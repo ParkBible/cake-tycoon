@@ -15,6 +15,7 @@ npm run dev        # 개발 서버
 npm test           # 게임 규칙 테스트
 npm run lint       # 코드 검사
 npm run build      # dist/에 배포용 파일 만들기
+npm run screenshot # 헤드리스 Chromium으로 게임 화면 찍기 (screenshots/)
 ```
 
 ## 배포

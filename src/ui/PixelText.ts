@@ -1,0 +1,47 @@
+import Phaser from 'phaser';
+import { FONT_FAMILY, FONT_SIZE } from '../config';
+import { binarizeAlpha } from '../display/binarizeAlpha';
+
+/** 이만큼 이상 불투명하면 글자, 그보다 옅으면 배경으로 본다 */
+const ALPHA_THRESHOLD = 128;
+
+export interface PixelTextOptions {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  /** 정수 배율. 글자 크기 자체를 키우면 다시 흐려지므로 크게 쓸 때는 이걸 쓴다 */
+  scale?: number;
+}
+
+/**
+ * 픽셀 폰트 전용 글자. 게임 안의 글자는 모두 이걸로 만든다.
+ *
+ * 브라우저는 캔버스에 글자를 그릴 때 가장자리를 반투명하게 번지게 그려서 픽셀 폰트가 흐려진다.
+ * 갈무리를 12px로 정수 좌표에 그린 뒤 반투명 픽셀을 잘라 내면 비트맵 원본(BDF)과 픽셀까지 똑같아진다.
+ */
+export class PixelText extends Phaser.GameObjects.Text {
+  constructor(scene: Phaser.Scene, { x, y, text, color, scale = 1 }: PixelTextOptions) {
+    super(scene, x, y, text, { fontFamily: FONT_FAMILY, fontSize: `${FONT_SIZE}px`, color });
+    this.setScale(scale);
+  }
+
+  override updateText(): this {
+    super.updateText();
+
+    const { width, height } = this.canvas;
+    const image = this.context.getImageData(0, 0, width, height);
+    binarizeAlpha(image.data, ALPHA_THRESHOLD);
+    this.context.putImageData(image, 0, 0);
+
+    // 부모가 번진 상태로 이미 GPU에 올려 둔 텍스처를 잘라 낸 결과로 바꿔 올린다
+    if (this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
+      this.frame.source.glTexture = this.renderer.canvasToTexture(
+        this.canvas,
+        this.frame.source.glTexture ?? undefined,
+        true,
+      );
+    }
+    return this;
+  }
+}

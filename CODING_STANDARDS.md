@@ -36,7 +36,8 @@
 
 - 기준 해상도는 640×360. 숫자로 쓰지 말고 `GAME_WIDTH`, `GAME_HEIGHT`를 쓴다
 - 게임 오브젝트의 위치와 크기는 **정수 픽셀**로 둔다. 반 픽셀에 놓이면 흐려지거나 떨린다
-- 글자는 `FONT_FAMILY`(Galmuri11)를 쓰고, 크기는 `FONT_SIZE`(12px)의 배수로만 쓴다
+- 글자는 **`PixelText`(`src/ui/PixelText.ts`)로만** 만든다. Phaser 기본 `Text`를 그대로 쓰면 브라우저가 가장자리를 번지게 그려서 픽셀이 흐려진다
+- 글자 크기는 12px 고정이다. 크게 쓸 때는 글자 크기를 바꾸지 않고 `scale`을 정수로 준다
 - 그림은 `art/`의 원본을 고쳐서 다시 만든다. `public/assets/`의 PNG를 직접 고치지 않는다
 
 ---
@@ -85,6 +86,7 @@
 - [ ] `npm run format:check` 통과
 - [ ] `npm test` 통과
 - [ ] `npm run build` 통과
+- [ ] 화면이 바뀌었으면 `npm run screenshot`으로 찍어서 확인
 - [ ] 커밋 메시지는 Conventional Commits (`feat:`, `fix:`, `chore:` …)
 
 ---
@@ -94,5 +96,6 @@
 - scene 안에서 `if (patience <= 0)` 같은 게임 규칙을 판단한다 → `core/`로 옮긴다
 - `this.time.delayedCall`로 게임 규칙의 시간을 잰다 → `core/`의 `update(dt)`로 옮긴다. 연출용 지연은 괜찮다
 - 밸런스 수치를 코드에 숫자로 쓴다 → `data/`로 옮긴다
-- 글자 크기를 12의 배수가 아닌 값으로 쓴다 → 픽셀이 뭉개진다
+- `this.add.text`로 글자를 만든다 → `PixelText`로 바꾼다
+- 큰 글자를 `fontSize`로 키운다 → 12px로 두고 `scale`을 정수로 준다
 - 위치 계산에서 `/ 2`로 반 픽셀이 생기는데 그대로 둔다 → `Math.round` 하거나 `roundPixels`에 맡긴 걸 확인한다

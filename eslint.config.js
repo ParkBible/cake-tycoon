@@ -12,6 +12,10 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
+    files: ['scripts/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // 게임 규칙과 밸런스 수치는 화면을 몰라야 테스트·시뮬레이션이 된다 (CODING_STANDARDS.md)
     files: ['src/core/**/*.ts', 'src/data/**/*.ts'],
     rules: {

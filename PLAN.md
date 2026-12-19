@@ -181,7 +181,8 @@
 | 저장 | 브라우저 localStorage |
 | 배포 | GitHub Pages (GitHub Actions로 자동 배포), 나중에 itch.io |
 | 픽셀 아트 설정 | Phaser `pixelArt: true` (확대해도 흐려지지 않게), 640×360을 정수 배율로만 확대 |
-| 한글 픽셀 폰트 | 갈무리(Galmuri) 또는 Neo둥근모 — 둘 다 무료(SIL OFL) |
+| 한글 픽셀 폰트 | 갈무리11(Galmuri11, 무료 SIL OFL). 12px로 그린 뒤 번진 가장자리를 잘라 내서 비트맵 원본과 똑같이 보이게 함 (`PixelText`) |
+| 화면 확인 | Playwright 헤드리스 Chromium으로 게임 화면 캡처 (`npm run screenshot`) |
 | 그림 만들기 | 픽셀을 글자 격자로 적은 원본(`art/`) → 스크립트가 PNG 스프라이트 시트로 변환 (6-1장) |
 | 음악·효과음 | Web Audio API로 옛날 게임기 소리를 직접 합성. 악보는 코드 데이터로 적음 (6-2장) |
 | 가게 이름 입력 | Phaser DOM 요소로 HTML 입력창을 띄움 (모바일 한글 키보드 대응) |
@@ -304,7 +305,8 @@ interface SaveData {
 - [x] git 저장소 만들기, `.gitignore`
 - [x] Vite + TypeScript + Phaser 프로젝트 만들기 (패키지 관리는 npm)
 - [x] 640×360 기준 해상도, `pixelArt: true`, 정수 배율 확대를 처음부터 설정 (나중에 바꾸면 배치를 다 다시 해야 함)
-- [x] 한글 픽셀 폰트 넣기 (Galmuri11, 12px 배수)
+- [x] 한글 픽셀 폰트 넣기 (Galmuri11 12px, `PixelText`로 비트맵 원본과 같은 픽셀)
+- [x] 화면 캡처 스크립트 (`npm run screenshot`, Playwright 헤드리스 Chromium)
 - [x] ESLint, Prettier, Vitest 설정 (`core/`·`data/`에서 Phaser·Math.random·setTimeout 금지 규칙 포함)
 - [x] `CODING_STANDARDS.md` 작성 (리뷰 기준 문서. 이게 있어야 PR 전 `/review:review`가 동작함)
 - [x] GitHub Actions: 린트 → 테스트 → 빌드 → GitHub Pages 배포 (`.github/workflows/ci.yml`)
