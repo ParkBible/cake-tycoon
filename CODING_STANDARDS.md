@@ -1,0 +1,98 @@
+# 코딩 규칙
+
+케이크타이쿤 코드 리뷰 기준. PR 전 `/review:review`가 이 문서를 기준으로 본다.
+전체 설계는 `PLAN.md` 4장 참고.
+
+---
+
+## 1. 구조
+
+### 1-1. 게임 규칙과 화면을 나눈다
+- `src/core/`(게임 규칙)와 `src/data/`(밸런스 수치)는 **Phaser를 import하지 않는다**. ESLint가 막는다
+- `src/scenes/`는 `core/`의 상태를 읽어서 그리고, 입력이 들어오면 `core/` 함수를 부르기만 한다
+- 점수 계산, 시간 판정, 주문 비교 같은 **게임 규칙을 scene에 쓰지 않는다**. 규칙이 scene에 있으면 테스트도 시뮬레이션도 못 한다
+
+### 1-2. 시간
+- `core/`는 `update(dtMs)`로만 시간을 받는다
+- `core/`에서 `Date.now()`, `performance.now()`, `setTimeout`, `setInterval`을 쓰지 않는다 (`setTimeout`·`setInterval`은 ESLint가 막는다)
+- 시간 단위는 밀리초(ms)로 통일한다. 변수 이름에 단위를 붙인다 (`bakeMs`, `durationSec`처럼 ms가 아니면 꼭 표시)
+
+### 1-3. 랜덤
+- `core/`에서 `Math.random()`을 쓰지 않는다 (ESLint가 막는다). 시드를 넣는 랜덤(`core/rng.ts`)을 인자로 받는다
+- 같은 시드와 같은 입력이면 항상 같은 결과가 나와야 한다
+
+### 1-4. 수치는 data/에
+- 굽는 시간, 인내심, 가격, 목표 금액 같은 **밸런스 수치는 `src/data/`에만** 둔다
+- `core/`와 `scenes/`에 밸런스 수치를 숫자로 바로 쓰지 않는다
+- 화면 배치 좌표는 scene에 둬도 되지만, 이름 붙은 상수로 뺀다 (`const OVEN_X = 48`)
+
+### 1-5. 저장 형식
+- `SaveData`의 모양이 바뀌면 `version`을 올리고, 예전 버전을 새 버전으로 바꾸는 코드와 테스트를 같이 넣는다
+- 예전 저장 파일을 불러오다 실패해도 게임이 멈추면 안 된다
+
+---
+
+## 2. 픽셀 아트
+
+- 기준 해상도는 640×360. 숫자로 쓰지 말고 `GAME_WIDTH`, `GAME_HEIGHT`를 쓴다
+- 게임 오브젝트의 위치와 크기는 **정수 픽셀**로 둔다. 반 픽셀에 놓이면 흐려지거나 떨린다
+- 글자는 `FONT_FAMILY`(Galmuri11)를 쓰고, 크기는 `FONT_SIZE`(12px)의 배수로만 쓴다
+- 그림은 `art/`의 원본을 고쳐서 다시 만든다. `public/assets/`의 PNG를 직접 고치지 않는다
+
+---
+
+## 3. TypeScript
+
+- `strict` 기준. `any`를 쓰지 않는다. 어쩔 수 없으면 바로 위에 이유를 주석으로 적는다
+- `as` 타입 단언은 최소한으로. 외부 데이터(저장 파일 등)는 검사한 뒤 타입을 좁힌다
+- `enum` 대신 문자열 유니언 + `as const`를 쓴다 (`type SheetId = 'vanilla' | 'choco' | 'matcha'`)
+- `!` (null 아님 단언)을 쓰지 않는다. 없을 수 있으면 처리하고, 없을 수 없으면 구조를 바꾼다
+
+---
+
+## 4. 이름
+
+| 대상 | 규칙 | 예 |
+|---|---|---|
+| 일반 파일 | camelCase | `oven.ts`, `zoom.ts` |
+| Scene 파일과 클래스 | PascalCase + `Scene` | `GameScene.ts` → `class GameScene` |
+| 상수 | UPPER_SNAKE_CASE | `GAME_WIDTH`, `BLINK_MS` |
+| 데이터 ID | 소문자 kebab 또는 한 단어 | `'vanilla'`, `'hasty'`, `'shop-day'` |
+| 테스트 | 대상 경로를 `tests/` 아래에 그대로 | `src/core/oven.ts` → `tests/core/oven.test.ts` |
+
+---
+
+## 5. 테스트
+
+- `core/`에 함수를 추가하거나 바꾸면 테스트를 같이 올린다
+- 버그를 고칠 때는 그 버그를 재현하는 테스트를 먼저 쓴다
+- 테스트 이름은 한국어로, 무엇을 확인하는지 문장으로 쓴다 (`'다 구운 뒤 6초가 지나면 탄다'`)
+- 화면(scene)은 테스트하지 않는다. 대신 규칙을 `core/`로 빼서 테스트한다
+
+---
+
+## 6. 주석
+
+- **왜** 그렇게 했는지를 적는다. 코드를 읽으면 알 수 있는 **무엇**은 적지 않는다
+- 한국어로 쓴다
+- 임시로 해 둔 것은 언제 바꿀지 적는다 (`// 임시 색. M2 시험판에서 팔레트가 정해지면 바꾼다`)
+
+---
+
+## 7. PR 올리기 전
+
+- [ ] `npm run lint` 통과
+- [ ] `npm run format:check` 통과
+- [ ] `npm test` 통과
+- [ ] `npm run build` 통과
+- [ ] 커밋 메시지는 Conventional Commits (`feat:`, `fix:`, `chore:` …)
+
+---
+
+## 8. 흔한 실수 (리뷰에서 특히 볼 것)
+
+- scene 안에서 `if (patience <= 0)` 같은 게임 규칙을 판단한다 → `core/`로 옮긴다
+- `this.time.delayedCall`로 게임 규칙의 시간을 잰다 → `core/`의 `update(dt)`로 옮긴다. 연출용 지연은 괜찮다
+- 밸런스 수치를 코드에 숫자로 쓴다 → `data/`로 옮긴다
+- 글자 크기를 12의 배수가 아닌 값으로 쓴다 → 픽셀이 뭉개진다
+- 위치 계산에서 `/ 2`로 반 픽셀이 생기는데 그대로 둔다 → `Math.round` 하거나 `roundPixels`에 맡긴 걸 확인한다

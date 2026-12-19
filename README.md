@@ -1,0 +1,23 @@
+# 케이크타이쿤
+
+부상으로 은퇴한 전직 격투기 선수 민구가 어울리지 않게 공주풍인 케이크 가게를 운영하는 타임 매니지먼트 게임.
+
+- 기획과 일정: [PLAN.md](PLAN.md)
+- 코딩 규칙: [CODING_STANDARDS.md](CODING_STANDARDS.md)
+
+## 실행
+
+Node 26 이상이 필요하다.
+
+```sh
+npm install
+npm run dev        # 개발 서버
+npm test           # 게임 규칙 테스트
+npm run lint       # 코드 검사
+npm run build      # dist/에 배포용 파일 만들기
+```
+
+## 배포
+
+`main`에 푸시하면 GitHub Actions가 검사·빌드한 뒤 GitHub Pages에 올린다.
+처음 한 번은 GitHub 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꿔야 한다.
