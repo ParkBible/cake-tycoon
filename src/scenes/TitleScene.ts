@@ -31,7 +31,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const hint = this.add
-      .existing(new PixelText(this, { x: centerX, y: 220, text: '준비 중', color: HINT_COLOR }))
+      .existing(new PixelText(this, { x: centerX, y: 220, text: '눌러서 시작', color: HINT_COLOR }))
       .setOrigin(0.5);
 
     // 옛날 게임처럼 부드럽게 사라지지 않고 딱딱 깜빡인다
@@ -40,5 +40,10 @@ export class TitleScene extends Phaser.Scene {
       loop: true,
       callback: () => hint.setVisible(!hint.visible),
     });
+
+    const start = () => this.scene.start('Game');
+    this.input.once(Phaser.Input.Events.POINTER_DOWN, start);
+    this.input.keyboard?.once('keydown-SPACE', start);
+    this.input.keyboard?.once('keydown-ENTER', start);
   }
 }

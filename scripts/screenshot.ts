@@ -4,11 +4,16 @@
 //   npm run screenshot
 //   npm run screenshot -- --out screenshots/phone.png --width 844 --height 390 --dpr 3
 //   npm run screenshot -- --canvas      (검은 여백 없이 게임 화면만)
+//   npm run screenshot -- --query seed=1 (손님과 주문을 고정)
+//
+// --steps로 누르고 기다리고 찍는 순서를 줄 수 있다. 좌표는 640×360 게임 좌표.
+//   npm run screenshot -- --steps "click:320,180 wait:2000 shot:screenshots/game.png key:R"
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from 'playwright';
+import { chromium, type Locator, type Page } from 'playwright';
 import { createServer } from 'vite';
+import { GAME_WIDTH } from '../src/config.ts';
 
 const { values } = parseArgs({
   options: {
@@ -18,8 +23,41 @@ const { values } = parseArgs({
     dpr: { type: 'string', default: '1' },
     wait: { type: 'string', default: '0' },
     canvas: { type: 'boolean', default: false },
+    steps: { type: 'string', default: '' },
+    query: { type: 'string', default: '' },
   },
 });
+
+async function shoot(page: Page, canvas: Locator, path: string): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  await (values.canvas ? canvas : page).screenshot({ path });
+  console.log(path);
+}
+
+async function runStep(page: Page, canvas: Locator, step: string): Promise<void> {
+  const [kind, arg = ''] = step.split(/:(.*)/s);
+  switch (kind) {
+    case 'click': {
+      const [x = NaN, y = NaN] = arg.split(',').map(Number);
+      const box = await canvas.boundingBox();
+      if (!box || Number.isNaN(x) || Number.isNaN(y)) throw new Error(`누를 수 없다: ${step}`);
+      const scale = box.width / GAME_WIDTH;
+      await page.mouse.click(box.x + (x + 0.5) * scale, box.y + (y + 0.5) * scale);
+      return;
+    }
+    case 'wait':
+      await page.waitForTimeout(Number(arg));
+      return;
+    case 'key':
+      await page.keyboard.press(arg);
+      return;
+    case 'shot':
+      await shoot(page, canvas, arg);
+      return;
+    default:
+      throw new Error(`모르는 단계: ${step}`);
+  }
+}
 
 const server = await createServer({
   server: { host: '127.0.0.1', port: 5190 },
@@ -42,18 +80,20 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
 
-  await page.goto(url);
+  await page.goto(values.query ? `${url}?${values.query}` : url);
   // 캔버스는 폰트를 다 받은 뒤에 만들어지므로, 캔버스가 생기고 두 프레임이 지나면 첫 장면이 그려져 있다
   const canvas = page.locator('canvas');
   await canvas.waitFor();
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
-  await page.waitForTimeout(Number(values.wait));
 
-  await mkdir(dirname(values.out), { recursive: true });
-  await (values.canvas ? canvas : page).screenshot({ path: values.out });
-  console.log(values.out);
+  for (const step of values.steps.split(/\s+/).filter(Boolean)) {
+    await runStep(page, canvas, step);
+  }
+
+  await page.waitForTimeout(Number(values.wait));
+  await shoot(page, canvas, values.out);
 } finally {
   await browser.close();
   await server.close();

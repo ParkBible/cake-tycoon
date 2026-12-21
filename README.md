@@ -18,6 +18,8 @@ npm run build      # dist/에 배포용 파일 만들기
 npm run screenshot # 헤드리스 Chromium으로 게임 화면 찍기 (screenshots/)
 ```
 
+개발 서버 주소 뒤에 `?seed=1`처럼 숫자를 붙이면 손님과 주문이 매번 똑같이 나온다.
+
 ## 배포
 
 `main`에 푸시하면 GitHub Actions가 검사·빌드한 뒤 GitHub Pages에 올린다.

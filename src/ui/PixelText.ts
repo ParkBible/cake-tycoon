@@ -30,6 +30,8 @@ export class PixelText extends Phaser.GameObjects.Text {
     super.updateText();
 
     const { width, height } = this.canvas;
+    // 빈 글자면 캔버스 크기가 0이라 읽을 픽셀이 없다
+    if (width === 0 || height === 0) return this;
     const image = this.context.getImageData(0, 0, width, height);
     binarizeAlpha(image.data, ALPHA_THRESHOLD);
     this.context.putImageData(image, 0, 0);

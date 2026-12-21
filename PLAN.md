@@ -310,13 +310,15 @@ interface SaveData {
 - [x] ESLint, Prettier, Vitest 설정 (`core/`·`data/`에서 Phaser·Math.random·setTimeout 금지 규칙 포함)
 - [x] `CODING_STANDARDS.md` 작성 (리뷰 기준 문서. 이게 있어야 PR 전 `/review:review`가 동작함)
 - [x] GitHub Actions: 린트 → 테스트 → 빌드 → GitHub Pages 배포 (`.github/workflows/ci.yml`)
-- [ ] GitHub 원격 저장소 만들고 푸시, Settings → Pages → Source를 GitHub Actions로
+- [x] GitHub 공개 저장소(ParkBible/cake-tycoon) 푸시, GitHub Pages 배포 (https://parkbible.github.io/cake-tycoon/)
 
 **M1 — 핵심 루프 시제품** ⭐ 가장 중요
-- [ ] `core/oven.ts`, `plate.ts`, `order.ts`, `customer.ts` + 테스트
-- [ ] GameScene: 오븐 1개, 접시 2개, 재료 버튼, 손님 자리 3개
-- [ ] 고르기 → 누르기 조작
-- [ ] 인내심 하트 줄어들기, 내주면 돈 받기
+- [x] `core/oven.ts`, `plate.ts`, `order.ts`, `customer.ts`, `rng.ts`, `day.ts` + 테스트 (M2의 `day.ts`를 미리 만들고 하루 타이머만 M2로 남김)
+- [x] GameScene: 오븐 1개, 접시 2개, 재료 버튼, 손님 자리 3개
+- [x] 고르기 → 누르기 조작 (고른 접시가 없으면 크림·토핑은 올릴 수 있는 첫 접시에, 손님을 누르면 주문과 같은 케이크를 찾아서 내줌)
+- [x] 인내심 하트 줄어들기, 내주면 돈 받기
+- [x] 잘못 만든 케이크 버리기, 주문과 다르면 거절 (M2 항목이지만 시제품에서 막히지 않으려면 필요해서 당겨 옴)
+- [x] 주소에 `?seed=숫자`를 붙이면 손님·주문 고정, 캡처 스크립트에 누르기·기다리기 순서 (`--steps`)
 - [ ] **재미 확인**: 직접 10판 이상 해보고 "한 판 더 하고 싶은가?" 판단. 재미없으면 M2로 넘어가기 전에 조작과 템포부터 고친다
 
 **M2 — 하루 구조**
