@@ -234,22 +234,25 @@ src/
 │   └── ShopScene.ts       # 업그레이드
 ├── ui/                    # 버튼, 하트 게이지, 말풍선, 대화창 같은 공용 화면 조각
 ├── audio/                 # 칩튠 소리 엔진
+│   ├── notation.ts        # 트래커 방식 악보 읽기 (테스트 대상)
 │   ├── synth.ts           # 펄스파·삼각파·노이즈 소리 만들기
-│   ├── sequencer.ts       # 악보를 박자에 맞춰 재생, 템포 바꾸기, 반복
-│   └── sfx.ts             # 효과음
-├── data/music/            # 곡 악보 (title.ts, shop-day.ts ...)
+│   ├── songPlayer.ts      # 악보를 박자에 맞춰 재생, 템포 바꾸기, 반복
+│   ├── measure.ts         # 곡을 미리 그려 보고 소리 크기 재기 (npm run check:music)
+│   └── sfx.ts             # 효과음 (M6)
+├── data/music/            # 곡 악보 (shopDay.ts …)
 └── debug/                 # 개발용: 시간 빠르게, 돈 넣기, 날짜 건너뛰기, 그림 모아보기, 음악 듣기
-art/                       # 픽셀 아트 원본 (글자 격자 + 팔레트)
+art/                       # 픽셀 아트 원본 (글자 격자 + 팔레트). Node가 바로 읽는다
 ├── palette.ts
-├── characters/            # 민구, 새미, 다온, 손님
-├── shop/                  # 가게 배경, 오븐, 접시, 꾸미기
-├── cakes/                 # 시트, 크림, 토핑 (층별)
-├── story/                 # 스토리 장면 배경
-└── ui/
+├── sprite.ts              # 글자 격자 → 픽셀, 테두리 자동, 좌우 대칭 펼치기
+├── index.ts               # 빌드할 그림 목록
+└── sprites/               # 그림 하나에 파일 하나 (M5에서 캐릭터·가게·케이크·스토리로 나눔)
 scripts/
-└── build-art.ts           # art/ → public/assets/*.png + 미리보기 이미지
-tests/                     # core/ 테스트
-public/assets/             # 만들어진 이미지, 폰트
+├── build-art.ts           # art/ → public/assets/generated/*.png + screenshots/art/ 4배 미리보기
+├── png.ts                 # 외부 라이브러리 없이 PNG 쓰기
+├── check-music.ts         # 곡 소리 크기 점검
+└── screenshot.ts          # 헤드리스 Chromium으로 게임 화면 찍기
+tests/                     # core/·audio/·art/·scripts/ 테스트
+public/assets/generated/   # npm run art가 만드는 PNG (git에 안 올림, dev·build 전에 자동 생성)
 ```
 
 ### 데이터 예시
@@ -333,9 +336,9 @@ interface SaveData {
 - [x] 디버그: 주소에 `?debug=1`을 붙이면 화면 왼쪽 아래에 ×1·×2·×4 배속, 마감 버튼 (키보드 1·2·4·E도 됨). 마감은 손님·오븐은 그대로 두고 시계만 건너뜀
 - 디버그 "돈 넣기"는 쓸 곳(상점)이 생기는 M3로 옮김
 - [ ] **그림·음악 시험판** — 많이 만들기 전에 방향부터 확인
-  - [ ] `scripts/build-art.ts`와 그림 모아보기 화면
-  - [ ] 팔레트, 민구·새미 서 있는 그림, 케이크 1개
-  - [ ] `audio/` 소리 엔진과 음악 듣기 화면, 장사 중 곡 앞부분 8~16마디
+  - [x] `scripts/build-art.ts`와 그림 모아보기 화면 (주소에 `?scene=gallery`)
+  - [x] 팔레트, 민구·새미 서 있는 그림, 케이크 1개
+  - [x] `audio/` 소리 엔진과 음악 듣기 화면(`?scene=jukebox`), 장사 중 곡 앞부분 8마디
   - [ ] 사용자 확인 → 피드백 반영 후 M5·M6에서 이 기준으로 나머지를 만든다
 
 **M3 — 진행과 경제**
@@ -414,7 +417,7 @@ export const sheetChoco = [
 
 **스타일 기준** (초기값, M2 시험판에서 확정)
 - **크기** (640×360 기준): 캐릭터 32×48px 안팎, 대화창 얼굴 그림 64×64, 재료 아이콘 16×16 또는 24×24, 케이크 32×32
-- **색**: 팔레트는 24~32색으로 제한한다. 가게와 UI는 분홍·파스텔, 민구는 어두운 색으로 가게와 대비가 확 나게
+- **색**: 팔레트는 24~32색으로 제한한다 (시험판은 캐릭터 둘과 케이크 하나에 34색. 확정할 때 겹치는 색을 합쳐 줄인다). 가게와 UI는 분홍·파스텔, 민구는 어두운 색으로 가게와 대비가 확 나게
 - **민구** (제안): 큰 덩치, 흉터, 테이핑한 손에 프릴 앞치마. 안 어울릴수록 좋다
 - **새미**: 밝은색 머리카락(밝은 갈색~금발 중 시험판에서 고름). 선한 눈매는 동그란 눈, 살짝 처진 눈꼬리, 눈동자의 밝은 점으로 표현한다
 - **다온**: 환자복, 작은 체구. 엔딩에서는 평상복으로 바뀐다
@@ -428,7 +431,7 @@ export const sheetChoco = [
 - 악보는 트래커 방식의 글자 데이터로 적는다
 
 ```ts
-// src/data/music/shop-day.ts — 한 칸 = 16분음표, '.' = 쉼
+// src/data/music/shopDay.ts — 한 칸 = 16분음표, '.' = 쉼, '-' = 앞 음 이어서
 export const shopDay = {
   bpm: 160,
   lead:  ['C5 . E5 . G5 . E5 . A5 . G5 . E5 . C5 .', /* ... */],  // 펄스파
