@@ -6,5 +6,5 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["."]
+  "include": [".", "../art", "../tests/scripts"]
 }
