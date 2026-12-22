@@ -1,5 +1,5 @@
 import type { CreamId, Menu, SheetId, ToppingId } from '../data/recipes';
-import { createCustomer, tickCustomer, type Customer } from './customer';
+import { createCustomer, heartsLeft, tickCustomer, type Customer } from './customer';
 import { EMPTY_OVEN, startBaking, tickOven, type Oven } from './oven';
 import { countSteps, createOrder, isSameCake, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
@@ -44,8 +44,8 @@ export class Day {
   private plateSlots: Plate[];
   private seatSlots: (Customer | null)[];
   private earnedMoney = 0;
-  private servedCount = 0;
-  private lostCount = 0;
+  private servedTotal = 0;
+  private lostTotal = 0;
   private arrivalInMs: number;
   private nextCustomerId = 1;
   private pendingEvents: DayEvent[] = [];
@@ -76,13 +76,18 @@ export class Day {
     return this.earnedMoney;
   }
 
-  get served(): number {
-    return this.servedCount;
+  get servedCount(): number {
+    return this.servedTotal;
   }
 
   /** 기다리다 화나서 떠난 손님 수 */
-  get lost(): number {
-    return this.lostCount;
+  get lostCount(): number {
+    return this.lostTotal;
+  }
+
+  /** 손님의 남은 인내심을 하트 수로 */
+  heartsLeft(customer: Customer): number {
+    return heartsLeft(customer, this.config.msPerHeart);
   }
 
   canBake(): boolean {
@@ -159,7 +164,7 @@ export class Day {
 
     const earned = countSteps(customer.order) * this.config.pricePerStep;
     this.earnedMoney += earned;
-    this.servedCount += 1;
+    this.servedTotal += 1;
     this.plateSlots[index] = null;
     this.seatSlots[seatIndex] = null;
     this.pendingEvents.push({ type: 'served', seat: seatIndex, earned });
@@ -186,7 +191,7 @@ export class Day {
       if (!customer) return null;
       const next = tickCustomer(customer, dtMs);
       if (next.patienceMs > 0) return next;
-      this.lostCount += 1;
+      this.lostTotal += 1;
       this.pendingEvents.push({ type: 'customer-left', seat });
       return null;
     });

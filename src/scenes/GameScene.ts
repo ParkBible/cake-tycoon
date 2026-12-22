@@ -14,9 +14,10 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const day = new Day(PROTOTYPE_DAY, createRng(readSeed()));
-    this.session = { day, view: new KitchenView(this, day) };
+    const restart = () => this.scene.restart();
+    this.session = { day, view: new KitchenView(this, day, restart) };
 
-    this.input.keyboard?.on('keydown-R', () => this.scene.restart());
+    this.input.keyboard?.on('keydown-R', restart);
   }
 
   override update(_time: number, deltaMs: number): void {

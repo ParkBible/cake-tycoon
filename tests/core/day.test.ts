@@ -59,8 +59,22 @@ describe('Day', () => {
 
       day.update(1);
       expect(day.seats[seat]).toBeNull();
-      expect(day.lost).toBe(1);
+      expect(day.lostCount).toBe(1);
       expect(day.drainEvents()).toEqual([{ type: 'customer-left', seat }]);
+    });
+
+    it('남은 인내심을 하트 수로 알려 준다', () => {
+      const day = openDay({ arrivalIntervalMs: [99999, 99999] });
+      day.update(500);
+      const seat = occupiedSeat(day);
+      const hearts = () => {
+        const customer = day.seats[seat];
+        return customer ? day.heartsLeft(customer) : 0;
+      };
+
+      expect(hearts()).toBe(3);
+      day.update(1000);
+      expect(hearts()).toBe(2);
     });
 
     it('자리가 다 차 있으면 다음 손님은 자리가 나자마자 앉는다', () => {
@@ -107,7 +121,7 @@ describe('Day', () => {
 
       expect(day.serve(seat, plate)).toBe('served');
       expect(day.money).toBe(30);
-      expect(day.served).toBe(1);
+      expect(day.servedCount).toBe(1);
       expect(day.seats[seat]).toBeNull();
       expect(day.plates[plate]).toBeNull();
       expect(day.drainEvents()).toEqual([{ type: 'served', seat, earned: 30 }]);
@@ -157,6 +171,17 @@ describe('Day', () => {
 
       expect(day.canAddCream(first)).toBe(false);
       expect(day.addCream('fresh', first)).toBeNull();
+    });
+
+    it('크림까지 바른 접시가 있어야 토핑을 올릴 수 있다고 알려 준다', () => {
+      const day = openDay();
+      const plate = bakeOntoPlate(day);
+      expect(day.canAddTopping(null)).toBe(false);
+      expect(day.canAddTopping(plate)).toBe(false);
+
+      day.addCream('fresh', plate);
+      expect(day.canAddTopping(null)).toBe(true);
+      expect(day.canAddTopping(plate)).toBe(true);
     });
 
     it('크림을 바르기 전에는 토핑을 올릴 수 없다', () => {
