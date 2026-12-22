@@ -1,7 +1,9 @@
 import galmuri11Url from 'galmuri/dist/Galmuri11.woff2?url';
 import Phaser from 'phaser';
 import { FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { readStartScene } from './debug/urlOptions';
 import { computeZoom } from './display/zoom';
+import { GalleryScene } from './scenes/GalleryScene';
 import { GameScene } from './scenes/GameScene';
 import { ResultScene } from './scenes/ResultScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -9,6 +11,23 @@ import { TitleScene } from './scenes/TitleScene';
 // Phaser는 글자를 캔버스에 한 번 그려 두고 쓰기 때문에, 폰트를 다 받은 뒤에 게임을 시작해야 한다
 const font = new FontFace(FONT_FAMILY, `url(${galmuri11Url})`);
 document.fonts.add(await font.load());
+
+const SCENES: Record<string, new () => Phaser.Scene> = {
+  Title: TitleScene,
+  Game: GameScene,
+  Result: ResultScene,
+  Gallery: GalleryScene,
+};
+
+/** Phaser는 목록의 첫 장면부터 연다. 개발용 화면을 바로 열고 싶으면 그 장면을 맨 앞으로 옮긴다 */
+function orderScenes(startKey: string | null): (new () => Phaser.Scene)[] {
+  const keys = Object.keys(SCENES);
+  const ordered =
+    startKey && keys.includes(startKey)
+      ? [startKey, ...keys.filter((key) => key !== startKey)]
+      : keys;
+  return ordered.flatMap((key) => SCENES[key] ?? []);
+}
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -23,7 +42,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [TitleScene, GameScene, ResultScene],
+  scene: orderScenes(readStartScene()),
 });
 
 function fitToWindow(): void {
