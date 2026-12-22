@@ -16,6 +16,8 @@ export function rectCenterX(rect: Rect): number {
 
 export const HUD_Y = 4;
 export const HUD_MARGIN_X = 12;
+/** 돈 줄 아래 콤보 줄 */
+export const HUD_SECOND_LINE_Y = HUD_Y + 14;
 
 // ── 손님 ──
 export const BUBBLE = { top: 20, width: 48, height: 32 } as const;
@@ -28,6 +30,8 @@ export const FLOATING_TEXT = { bottom: HEAD.top - 4, rise: 16 } as const;
 
 // ── 카운터와 작업대 ──
 export const COUNTER = { top: 130, height: 12 } as const;
+/** "마감!" 알림이 떠오르기 시작하는 높이 (아래쪽 기준) */
+export const CLOSING_NOTICE_BOTTOM = COUNTER.top - 4;
 export const WORKTABLE = { top: 142, height: 80 } as const;
 
 // ── 접시와 쓰레기통 ──

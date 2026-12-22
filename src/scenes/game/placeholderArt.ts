@@ -43,6 +43,8 @@ export const COLORS = {
   progressTrack: 0x5a5060,
   progressBaking: 0xffc845,
   progressDone: 0x6ccf6c,
+  progressBurnt: 0x8a2030,
+  burntSheet: 0x2a1a14,
   button: 0xfff8fb,
 } as const;
 
@@ -197,7 +199,7 @@ export function drawOven(g: Graphics, rect: Rect, oven: Oven): void {
   };
   fillRect(g, ovenWindow, COLORS.ovenWindow);
   if (oven.status !== 'empty') {
-    g.fillStyle(SHEET_COLORS[oven.sheet]);
+    g.fillStyle(oven.status === 'burnt' ? COLORS.burntSheet : SHEET_COLORS[oven.sheet]);
     g.fillRect(
       ovenWindow.left + OVEN_SHEET.inset,
       ovenWindow.top + OVEN_SHEET.top,
@@ -213,7 +215,12 @@ export function drawOven(g: Graphics, rect: Rect, oven: Oven): void {
     height: PROGRESS_BAR.height,
   };
   fillRect(g, bar, COLORS.progressTrack);
-  const fillColor = oven.status === 'done' ? COLORS.progressDone : COLORS.progressBaking;
+  const fillColor = {
+    empty: COLORS.progressBaking,
+    baking: COLORS.progressBaking,
+    done: COLORS.progressDone,
+    burnt: COLORS.progressBurnt,
+  }[oven.status];
   fillRect(g, { ...bar, width: Math.round(bar.width * bakeProgress(oven)) }, fillColor);
 }
 

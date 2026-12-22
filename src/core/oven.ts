@@ -8,7 +8,13 @@ export type Oven =
       readonly elapsedMs: number;
       readonly bakeMs: number;
     }
-  | { readonly status: 'done'; readonly sheet: SheetId };
+  | {
+      readonly status: 'done';
+      readonly sheet: SheetId;
+      /** 다 구운 뒤로 지난 시간 */
+      readonly restingMs: number;
+    }
+  | { readonly status: 'burnt' };
 
 export const EMPTY_OVEN: Oven = { status: 'empty' };
 
@@ -16,14 +22,31 @@ export function startBaking(sheet: SheetId, bakeMs: number): Oven {
   return { status: 'baking', sheet, elapsedMs: 0, bakeMs };
 }
 
-export function tickOven(oven: Oven, dtMs: number): Oven {
-  if (oven.status !== 'baking') return oven;
-  const elapsedMs = oven.elapsedMs + dtMs;
-  if (elapsedMs >= oven.bakeMs) return { status: 'done', sheet: oven.sheet };
-  return { ...oven, elapsedMs };
+/** burnMs: 다 구운 뒤 이만큼 더 두면 탄다. null이면 타지 않는다 */
+export function tickOven(oven: Oven, dtMs: number, burnMs: number | null): Oven {
+  switch (oven.status) {
+    case 'empty':
+    case 'burnt':
+      return oven;
+    case 'baking': {
+      const elapsedMs = oven.elapsedMs + dtMs;
+      if (elapsedMs < oven.bakeMs) return { ...oven, elapsedMs };
+      // 굽기가 끝나고 남은 시간은 그대로 다 구운 뒤의 시간으로 넘긴다
+      return tickOven(
+        { status: 'done', sheet: oven.sheet, restingMs: 0 },
+        elapsedMs - oven.bakeMs,
+        burnMs,
+      );
+    }
+    case 'done': {
+      const restingMs = oven.restingMs + dtMs;
+      if (burnMs !== null && restingMs >= burnMs) return { status: 'burnt' };
+      return { ...oven, restingMs };
+    }
+  }
 }
 
-/** 0~1. 빈 오븐은 0, 다 구웠으면 1 */
+/** 0~1. 빈 오븐은 0, 다 구웠거나 탔으면 1 */
 export function bakeProgress(oven: Oven): number {
   switch (oven.status) {
     case 'empty':
@@ -31,6 +54,7 @@ export function bakeProgress(oven: Oven): number {
     case 'baking':
       return oven.elapsedMs / oven.bakeMs;
     case 'done':
+    case 'burnt':
       return 1;
   }
 }

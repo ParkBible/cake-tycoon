@@ -3,18 +3,26 @@ import { Day, type DayConfig } from '../../src/core/day';
 import { createRng } from '../../src/core/rng';
 import type { Menu } from '../../src/data/recipes';
 
-// 메뉴가 하나뿐이라 주문은 항상 바닐라 + 생크림 + 체리
+// 메뉴가 하나뿐이라 주문은 항상 바닐라 + 생크림 + 체리.
+// 하루는 끝나지 않고, 시트는 타지 않고, 팁·콤보는 0이라서 돈은 기본 가격만 들어온다.
+// 시간·타기·팁·콤보는 그 규칙을 보는 테스트에서만 켠다.
 const config: DayConfig = {
   menu: { sheets: ['vanilla'], creams: ['fresh'], toppings: ['cherry'], steps: 3 },
+  durationMs: 999_999,
   ovenCount: 1,
   plateCount: 2,
   seatCount: 2,
   bakeMs: 1000,
+  burnMs: null,
   patienceHearts: 3,
   msPerHeart: 1000,
   firstArrivalMs: 500,
   arrivalIntervalMs: [2000, 2000],
   pricePerStep: 10,
+  tipPerHeart: 0,
+  comboStep: 0,
+  maxComboMultiplier: 1,
+  goals: [30, 60, 90],
 };
 
 function openDay(overrides: Partial<DayConfig> = {}): Day {
@@ -242,6 +250,152 @@ describe('Day', () => {
       const day = openDay();
       const plate = bakeOntoPlate(day);
       expect(day.serve(0, plate)).toBe('nothing');
+    });
+  });
+
+  describe('하루 시간', () => {
+    it('시간이 다 되면 새 손님을 받지 않고 남은 손님만 받는다', () => {
+      const day = openDay({ durationMs: 1000, seatCount: 1, patienceHearts: 100 });
+      day.update(500);
+      day.update(500);
+      expect(day.phase).toBe('closing');
+      expect(day.remainingMs).toBe(0);
+      expect(day.drainEvents()).toContainEqual({ type: 'closing' });
+
+      const plate = bakeOntoPlate(day);
+      day.addCream('fresh', plate);
+      day.addTopping('cherry', plate);
+      day.serve(0, plate);
+      day.update(5000);
+
+      expect(day.phase).toBe('closed');
+      expect(day.servedCount).toBe(1);
+      expect(day.seats[0]).toBeNull();
+      expect(day.drainEvents()).toContainEqual({ type: 'closed' });
+    });
+
+    it('마감 때 손님이 없으면 바로 문을 닫는다', () => {
+      const day = openDay({ durationMs: 400 });
+      day.update(400);
+      expect(day.phase).toBe('closed');
+    });
+
+    it('남은 손님이 화나서 떠나도 마지막 손님이 끝나면 문을 닫는다', () => {
+      const day = openDay({ durationMs: 1000, arrivalIntervalMs: [99999, 99999] });
+      day.update(500);
+      day.update(500);
+      expect(day.phase).toBe('closing');
+      day.update(3000);
+      expect(day.phase).toBe('closed');
+      expect(day.lostCount).toBe(1);
+    });
+
+    it('문을 닫은 뒤에는 시간이 흘러도 아무것도 바뀌지 않는다', () => {
+      const day = openDay({ durationMs: 400 });
+      day.bake('vanilla');
+      day.update(400);
+      day.drainEvents();
+      day.update(99999);
+      expect(day.ovens[0]?.status).toBe('baking');
+      expect(day.drainEvents()).toEqual([]);
+    });
+
+    it('목표 금액에 따라 별을 매긴다', () => {
+      const day = openDay({ durationMs: 999_999 });
+      day.update(500);
+      expect(day.result()).toMatchObject({ money: 0, stars: 0 });
+
+      const plate = bakeOntoPlate(day);
+      day.addCream('fresh', plate);
+      day.addTopping('cherry', plate);
+      day.serve(occupiedSeat(day), plate);
+      expect(day.result()).toEqual({
+        money: 30,
+        servedCount: 1,
+        lostCount: 0,
+        goals: [30, 60, 90],
+        stars: 1,
+      });
+    });
+  });
+
+  describe('타는 시트', () => {
+    it('다 구운 시트를 너무 오래 두면 타고, 탄 시트는 접시로 옮길 수 없다', () => {
+      const day = openDay({ burnMs: 500 });
+      day.bake('vanilla');
+      day.update(config.bakeMs + 500);
+      expect(day.ovens[0]?.status).toBe('burnt');
+      expect(day.drainEvents()).toContainEqual({ type: 'burnt', oven: 0 });
+      expect(day.takeFromOven(0)).toBeNull();
+    });
+
+    it('탄 시트를 버리면 오븐이 빈다', () => {
+      const day = openDay({ burnMs: 500 });
+      day.bake('vanilla');
+      day.update(config.bakeMs + 500);
+      expect(day.canBake()).toBe(false);
+
+      expect(day.clearBurnt(0)).toBe(true);
+      expect(day.canBake()).toBe(true);
+      expect(day.clearBurnt(0)).toBe(false);
+    });
+  });
+
+  describe('팁과 콤보', () => {
+    const scoring = { tipPerHeart: 2, comboStep: 0.5, maxComboMultiplier: 2 };
+
+    /** 앉아 있는 손님 하나에게 바로 내준다 */
+    function serveOne(day: Day): void {
+      const plate = bakeOntoPlate(day);
+      day.addCream('fresh', plate);
+      day.addTopping('cherry', plate);
+      day.serve(occupiedSeat(day), plate);
+    }
+
+    it('남은 하트만큼 팁을 받고, 연속으로 내줄수록 팁이 커진다', () => {
+      // 자리가 하나라 다음 손님은 앞 손님이 받아 간 뒤에 앉는다
+      const day = openDay({
+        ...scoring,
+        seatCount: 1,
+        patienceHearts: 100,
+        arrivalIntervalMs: [10, 10],
+      });
+      day.update(500);
+      serveOne(day);
+      // 굽는 1초 동안 하트 1개가 줄어 99개 남음 → 팁 198, 기본 30
+      expect(day.money).toBe(228);
+      expect(day.comboStreak).toBe(1);
+      expect(day.comboMultiplier).toBe(1.5);
+
+      day.update(10);
+      day.drainEvents();
+      serveOne(day);
+      const served = day.drainEvents().find((event) => event.type === 'served');
+      // 하트 99개 남음 → 팁 198 × 1.5 = 297, 기본 30
+      expect(served).toMatchObject({ earned: 327 });
+    });
+
+    it('손님이 거절하면 콤보가 끊긴다', () => {
+      const day = openDay({ ...scoring, patienceHearts: 100, arrivalIntervalMs: [10, 10] });
+      day.update(500);
+      serveOne(day);
+      day.update(10);
+
+      const plate = bakeOntoPlate(day);
+      day.serve(occupiedSeat(day), plate);
+      expect(day.comboStreak).toBe(0);
+    });
+
+    it('손님이 화나서 떠나면 콤보가 끊긴다', () => {
+      const day = openDay({ ...scoring, arrivalIntervalMs: [10, 10], seatCount: 1 });
+      day.update(500);
+      serveOne(day);
+      expect(day.comboStreak).toBe(1);
+
+      day.update(10);
+      day.update(3000);
+      expect(day.lostCount).toBe(1);
+      expect(day.comboStreak).toBe(0);
     });
   });
 });
