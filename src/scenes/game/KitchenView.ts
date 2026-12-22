@@ -10,9 +10,9 @@ import {
   type ToppingId,
 } from '../../data/recipes';
 import { PixelText } from '../../ui/PixelText';
+import { addHitZone } from '../../ui/hitZone';
 import {
   BUTTON_LABEL,
-  CLOSING_NOTICE_BOTTOM,
   CREAM_COLUMN_X,
   FLOATING_TEXT,
   HUD_MARGIN_X,
@@ -172,7 +172,9 @@ export class KitchenView {
       comboStreak > 0 ? `콤보 ${comboStreak} · 팁 ×${comboMultiplier.toFixed(1)}` : '',
     );
     this.timerText.setText(
-      this.day.phase === 'open' ? `남은 시간 ${formatClock(this.day.remainingMs)}` : '마감',
+      this.day.phase === 'open'
+        ? `남은 시간 ${formatClock(this.day.remainingMs)}`
+        : '마감! 남은 손님만 받아요',
     );
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
   }
@@ -269,16 +271,9 @@ export class KitchenView {
         this.showFloatingText(rectCenterX(rect), rect.top, '탔다!', TEXT_COLORS.angry);
         return;
       }
-      case 'closing':
-        this.showFloatingText(
-          GAME_WIDTH / 2,
-          CLOSING_NOTICE_BOTTOM,
-          '마감! 남은 손님만 받아요',
-          TEXT_COLORS.normal,
-        );
-        return;
       case 'baked':
       case 'customer-arrived':
+      case 'closing':
       case 'closed':
         return;
     }
@@ -318,11 +313,7 @@ export class KitchenView {
   }
 
   private addZone(rect: Rect, onPress: () => void): void {
-    this.scene.add
-      .zone(rect.left, rect.top, rect.width, rect.height)
-      .setOrigin(0)
-      .setInteractive({ useHandCursor: true })
-      .on(Phaser.Input.Events.POINTER_DOWN, onPress);
+    addHitZone(this.scene, rect, onPress);
   }
 }
 

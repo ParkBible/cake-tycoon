@@ -27,7 +27,7 @@ export class GameScene extends Phaser.Scene {
     if (isDebugMode()) {
       attachGameDebug(this, {
         setSpeed: (speed) => (this.speed = speed),
-        skipToClosing: () => day.update(day.remainingMs),
+        skipToClosing: () => day.fastForwardToClosing(),
       });
     }
   }

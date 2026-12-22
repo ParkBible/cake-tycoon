@@ -1,18 +1,10 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
+import type { Rect } from '../../ui/rect';
+
+export { rectCenterX, type Rect } from '../../ui/rect';
 
 // 하루 장사 화면 배치 (640×360 기준). 진짜 그림이 들어오는 M5에서 다시 맞춘다.
 // 오븐은 상점에서 하나 더 살 수 있으니 처음부터 두 개 들어갈 자리를 비워 둔다.
-
-export interface Rect {
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export function rectCenterX(rect: Rect): number {
-  return rect.left + rect.width / 2;
-}
 
 export const HUD_Y = 4;
 export const HUD_MARGIN_X = 12;
@@ -30,8 +22,6 @@ export const FLOATING_TEXT = { bottom: HEAD.top - 4, rise: 16 } as const;
 
 // ── 카운터와 작업대 ──
 export const COUNTER = { top: 130, height: 12 } as const;
-/** "마감!" 알림이 떠오르기 시작하는 높이 (아래쪽 기준) */
-export const CLOSING_NOTICE_BOTTOM = COUNTER.top - 4;
 export const WORKTABLE = { top: 142, height: 80 } as const;
 
 // ── 접시와 쓰레기통 ──

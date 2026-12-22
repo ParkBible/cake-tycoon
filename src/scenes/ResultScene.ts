@@ -1,33 +1,20 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
-import type { DayResult } from '../core/day';
-import type { Stars } from '../core/scoring';
+import { parseDayResult, type DayResult } from '../core/day';
+import { MAX_STARS, type Stars } from '../core/scoring';
 import { PixelText } from '../ui/PixelText';
-import { rectCenterX, type Rect } from './game/layout';
-import { COLORS, TEXT_COLORS, drawButton } from './game/placeholderArt';
+import { addHitZone } from '../ui/hitZone';
+import { rectCenterX, type Rect } from '../ui/rect';
+import { COLORS, STAR_SIZE, TEXT_COLORS, drawButton, drawStar } from './game/placeholderArt';
 
 // 정산 화면 배치 (640×360). 임시 그림이라 M5에서 다시 맞춘다
 const TITLE_Y = 32;
-const STARS = { top: 76, scale: 3, gap: 12, full: 0xffc845, empty: 0xe6c3cc } as const;
+const STARS_ROW = { top: 76, gap: 12 } as const;
 const MESSAGE_Y = 118;
 const MONEY_Y = 140;
 const GOALS_Y = 180;
 const CUSTOMERS_Y = 198;
 const BUTTON = { top: 252, width: 96, height: 24, gap: 16, labelY: 6 } as const;
-
-const STAR_PIXELS = [
-  '.....X.....',
-  '....XXX....',
-  '....XXX....',
-  'XXXXXXXXXXX',
-  '.XXXXXXXXX.',
-  '..XXXXXXX..',
-  '..XXXXXXX..',
-  '.XXXX.XXXX.',
-  '.XXX...XXX.',
-  'XX.......XX',
-];
-const STAR_WIDTH = 11;
 
 const MESSAGES: Record<Stars, string> = {
   0: '목표를 못 채웠어요',
@@ -43,12 +30,13 @@ export class ResultScene extends Phaser.Scene {
     super('Result');
   }
 
-  init(result: DayResult): void {
-    this.result = result;
+  init(data: unknown): void {
+    this.result = parseDayResult(data);
   }
 
   create(): void {
     const result = this.result;
+    // 정산 결과 없이 들어오면 보여 줄 게 없으니 타이틀로 돌려보낸다
     if (!result) {
       this.scene.start('Title');
       return;
@@ -86,18 +74,10 @@ export class ResultScene extends Phaser.Scene {
   }
 
   private drawStars(g: Phaser.GameObjects.Graphics, stars: Stars): void {
-    const size = STAR_WIDTH * STARS.scale;
-    const rowWidth = size * 3 + STARS.gap * 2;
+    const rowWidth = STAR_SIZE * MAX_STARS + STARS_ROW.gap * (MAX_STARS - 1);
     const rowLeft = Math.round(GAME_WIDTH / 2 - rowWidth / 2);
-    for (let i = 0; i < 3; i++) {
-      g.fillStyle(i < stars ? STARS.full : STARS.empty);
-      const left = rowLeft + i * (size + STARS.gap);
-      STAR_PIXELS.forEach((row, y) => {
-        [...row].forEach((pixel, x) => {
-          if (pixel !== 'X') return;
-          g.fillRect(left + x * STARS.scale, STARS.top + y * STARS.scale, STARS.scale, STARS.scale);
-        });
-      });
+    for (let i = 0; i < MAX_STARS; i++) {
+      drawStar(g, rowLeft + i * (STAR_SIZE + STARS_ROW.gap), STARS_ROW.top, i < stars);
     }
   }
 
@@ -114,20 +94,17 @@ export class ResultScene extends Phaser.Scene {
     onPress: () => void,
   ): void {
     drawButton(g, rect, true, null);
+    const labelTop = rect.top + BUTTON.labelY;
     this.add
       .existing(
         new PixelText(this, {
           x: rectCenterX(rect),
-          y: rect.top + BUTTON.labelY,
+          y: labelTop,
           text: label,
           color: TEXT_COLORS.normal,
         }),
       )
       .setOrigin(0.5, 0);
-    this.add
-      .zone(rect.left, rect.top, rect.width, rect.height)
-      .setOrigin(0)
-      .setInteractive({ useHandCursor: true })
-      .on(Phaser.Input.Events.POINTER_DOWN, onPress);
+    addHitZone(this, rect, onPress);
   }
 }
