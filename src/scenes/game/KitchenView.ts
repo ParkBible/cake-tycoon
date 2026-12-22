@@ -1,0 +1,304 @@
+import Phaser from 'phaser';
+import { GAME_WIDTH } from '../../config';
+import type { Day, DayEvent } from '../../core/day';
+import {
+  CREAM_NAMES,
+  SHEET_NAMES,
+  TOPPING_NAMES,
+  type CreamId,
+  type SheetId,
+  type ToppingId,
+} from '../../data/recipes';
+import { PixelText } from '../../ui/PixelText';
+import {
+  BUTTON_LABEL,
+  CREAM_COLUMN_X,
+  FLOATING_TEXT,
+  HUD_MARGIN_X,
+  HUD_Y,
+  OVEN_STATUS_GAP,
+  RESTART,
+  RESTART_LABEL_Y,
+  SHEET_COLUMN_X,
+  STATION_LABEL_Y,
+  TOPPING_COLUMN_X,
+  TRASH,
+  TRASH_LABEL_GAP,
+  ovenRect,
+  plateCenterX,
+  plateHitRect,
+  rectCenterX,
+  seatCenterX,
+  seatHitRect,
+  stationButtonRect,
+  type Rect,
+} from './layout';
+import {
+  COLORS,
+  CREAM_COLORS,
+  DISABLED_ALPHA,
+  SHEET_COLORS,
+  TEXT_COLORS,
+  TOPPING_COLORS,
+  drawBackdrop,
+  drawButton,
+  drawCustomer,
+  drawOven,
+  drawPlate,
+  drawTrash,
+} from './placeholderArt';
+
+const FLOATING_TEXT_MS = 700;
+
+type Station =
+  | { readonly kind: 'sheet'; readonly id: SheetId }
+  | { readonly kind: 'cream'; readonly id: CreamId }
+  | { readonly kind: 'topping'; readonly id: ToppingId };
+
+interface StationButton {
+  readonly station: Station;
+  readonly rect: Rect;
+  readonly label: PixelText;
+}
+
+/**
+ * 하루 장사 화면. Day의 상태를 그리고, 누른 곳을 Day의 동작으로 바꿔 전달한다.
+ * 어느 접시를 골랐는지(selectedPlate)만 화면이 직접 가진다.
+ * 무엇을 어떻게 그리는지는 placeholderArt.ts, 어디에 놓는지는 layout.ts에 있다.
+ */
+export class KitchenView {
+  private readonly graphics: Phaser.GameObjects.Graphics;
+  private readonly moneyText: PixelText;
+  private readonly statsText: PixelText;
+  private readonly ovenStatusTexts: PixelText[];
+  private readonly buttons: StationButton[];
+  private selectedPlate: number | null = null;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly day: Day,
+    private readonly onRestart: () => void,
+  ) {
+    scene.cameras.main.setBackgroundColor(COLORS.background);
+    drawBackdrop(scene.add.graphics());
+    this.graphics = scene.add.graphics();
+
+    this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.money);
+    this.statsText = this.addText(GAME_WIDTH - HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.normal);
+    this.statsText.setOrigin(1, 0);
+
+    this.addText(ovenRect(0).left, STATION_LABEL_Y, '오븐', TEXT_COLORS.normal);
+    this.addText(SHEET_COLUMN_X, STATION_LABEL_Y, '시트', TEXT_COLORS.normal);
+    this.addText(CREAM_COLUMN_X, STATION_LABEL_Y, '크림', TEXT_COLORS.normal);
+    this.addText(TOPPING_COLUMN_X, STATION_LABEL_Y, '토핑', TEXT_COLORS.normal);
+
+    const trashLabelTop = TRASH.top + TRASH.height + TRASH_LABEL_GAP;
+    this.addText(rectCenterX(TRASH), trashLabelTop, '버리기', TEXT_COLORS.normal).setOrigin(0.5, 0);
+
+    const restartLabelTop = RESTART.top + RESTART_LABEL_Y;
+    this.addText(rectCenterX(RESTART), restartLabelTop, '다시 시작', TEXT_COLORS.normal).setOrigin(
+      0.5,
+      0,
+    );
+
+    this.ovenStatusTexts = day.ovens.map((_, index) => {
+      const rect = ovenRect(index);
+      const top = rect.top + rect.height + OVEN_STATUS_GAP;
+      return this.addText(rectCenterX(rect), top, '', TEXT_COLORS.normal).setOrigin(0.5, 0);
+    });
+
+    const { menu } = day.config;
+    this.buttons = [
+      ...menu.sheets.map((id, row) =>
+        this.addButton({ kind: 'sheet', id }, SHEET_COLUMN_X, row, SHEET_NAMES[id]),
+      ),
+      ...menu.creams.map((id, row) =>
+        this.addButton({ kind: 'cream', id }, CREAM_COLUMN_X, row, CREAM_NAMES[id]),
+      ),
+      ...menu.toppings.map((id, row) =>
+        this.addButton({ kind: 'topping', id }, TOPPING_COLUMN_X, row, TOPPING_NAMES[id]),
+      ),
+    ];
+
+    this.addHitZones();
+  }
+
+  render(events: readonly DayEvent[]): void {
+    for (const event of events) this.playEvent(event);
+
+    const g = this.graphics;
+    const { seatCount, patienceHearts } = this.day.config;
+    g.clear();
+
+    this.day.seats.forEach((customer, seat) => {
+      if (!customer) return;
+      const hearts = this.day.heartsLeft(customer);
+      drawCustomer(g, customer, seatCenterX(seat, seatCount), hearts, patienceHearts);
+    });
+
+    this.day.plates.forEach((plate, index) => {
+      const selection = index === this.selectedPlate ? plateHitRect(index) : null;
+      drawPlate(g, plate, plateCenterX(index), selection);
+    });
+
+    drawTrash(g, TRASH, this.selectedPlate !== null);
+
+    this.day.ovens.forEach((oven, index) => {
+      drawOven(g, ovenRect(index), oven);
+      const status = { empty: '', baking: '굽는 중', done: '완성!' }[oven.status];
+      this.ovenStatusTexts[index]?.setText(status);
+    });
+
+    for (const button of this.buttons) {
+      const enabled = this.isStationEnabled(button.station);
+      drawButton(g, button.rect, enabled, stationColor(button.station));
+      button.label.setAlpha(enabled ? 1 : DISABLED_ALPHA);
+    }
+
+    drawButton(g, RESTART, true, null);
+
+    this.moneyText.setText(`돈 ${this.day.money}`);
+    this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
+  }
+
+  // ── 누르기 ──────────────────────────────────────────
+
+  private addHitZones(): void {
+    const { seatCount } = this.day.config;
+    for (let seat = 0; seat < seatCount; seat++) {
+      this.addZone(seatHitRect(seat, seatCount), () => this.onSeat(seat));
+    }
+    this.day.plates.forEach((_, plate) => {
+      this.addZone(plateHitRect(plate), () => this.onPlate(plate));
+    });
+    this.day.ovens.forEach((_, oven) => {
+      this.addZone(ovenRect(oven), () => this.onOven(oven));
+    });
+    this.addZone(TRASH, () => this.onTrash());
+    for (const button of this.buttons) {
+      this.addZone(button.rect, () => this.onStation(button.station));
+    }
+    this.addZone(RESTART, this.onRestart);
+  }
+
+  private onSeat(seat: number): void {
+    const result = this.day.serve(seat, this.selectedPlate);
+    if (result === 'served') this.selectedPlate = null;
+  }
+
+  private onPlate(plate: number): void {
+    if (this.day.plates[plate] === null || this.selectedPlate === plate) {
+      this.selectedPlate = null;
+    } else {
+      this.selectedPlate = plate;
+    }
+  }
+
+  private onOven(oven: number): void {
+    const plate = this.day.takeFromOven(oven);
+    // 방금 시트를 받은 접시를 골라 둬야 바로 크림·토핑을 이어서 올릴 수 있다
+    if (plate !== null) this.selectedPlate = plate;
+  }
+
+  private onTrash(): void {
+    if (this.selectedPlate === null) return;
+    this.day.trash(this.selectedPlate);
+    this.selectedPlate = null;
+  }
+
+  private onStation(station: Station): void {
+    switch (station.kind) {
+      case 'sheet':
+        this.day.bake(station.id);
+        return;
+      case 'cream':
+        this.selectedPlate =
+          this.day.addCream(station.id, this.selectedPlate) ?? this.selectedPlate;
+        return;
+      case 'topping':
+        this.selectedPlate =
+          this.day.addTopping(station.id, this.selectedPlate) ?? this.selectedPlate;
+        return;
+    }
+  }
+
+  private isStationEnabled(station: Station): boolean {
+    switch (station.kind) {
+      case 'sheet':
+        return this.day.canBake();
+      case 'cream':
+        return this.day.canAddCream(this.selectedPlate);
+      case 'topping':
+        return this.day.canAddTopping(this.selectedPlate);
+    }
+  }
+
+  // ── 연출 ────────────────────────────────────────────
+
+  private playEvent(event: DayEvent): void {
+    const { seatCount } = this.day.config;
+    switch (event.type) {
+      case 'served':
+        this.showFloatingText(event.seat, seatCount, `+${event.earned}`, TEXT_COLORS.earned);
+        return;
+      case 'rejected':
+        this.showFloatingText(event.seat, seatCount, '이게 아니야!', TEXT_COLORS.angry);
+        return;
+      case 'customer-left':
+        this.showFloatingText(event.seat, seatCount, '흥!', TEXT_COLORS.angry);
+        return;
+      case 'baked':
+      case 'customer-arrived':
+        return;
+    }
+  }
+
+  /** 손님 머리 위로 글자가 잠깐 떠올랐다가 사라진다 */
+  private showFloatingText(seat: number, seatCount: number, text: string, color: string): void {
+    const { bottom, rise } = FLOATING_TEXT;
+    const label = this.addText(seatCenterX(seat, seatCount), bottom, text, color).setOrigin(0.5, 1);
+    this.scene.tweens.add({
+      targets: label,
+      y: bottom - rise,
+      duration: FLOATING_TEXT_MS,
+      ease: 'Quad.easeOut',
+      onComplete: () => label.destroy(),
+    });
+  }
+
+  // ── 만들기 도우미 ────────────────────────────────────
+
+  private addText(x: number, y: number, text: string, color: string): PixelText {
+    return this.scene.add.existing(new PixelText(this.scene, { x, y, text, color }));
+  }
+
+  private addButton(station: Station, column: number, row: number, name: string): StationButton {
+    const rect = stationButtonRect(column, row);
+    const label = this.addText(
+      rect.left + BUTTON_LABEL.x,
+      rect.top + BUTTON_LABEL.y,
+      name,
+      TEXT_COLORS.normal,
+    );
+    return { station, rect, label };
+  }
+
+  private addZone(rect: Rect, onPress: () => void): void {
+    this.scene.add
+      .zone(rect.left, rect.top, rect.width, rect.height)
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.POINTER_DOWN, onPress);
+  }
+}
+
+function stationColor(station: Station): number {
+  switch (station.kind) {
+    case 'sheet':
+      return SHEET_COLORS[station.id];
+    case 'cream':
+      return CREAM_COLORS[station.id];
+    case 'topping':
+      return TOPPING_COLORS[station.id];
+  }
+}

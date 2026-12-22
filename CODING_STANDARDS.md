@@ -55,7 +55,9 @@
 
 | 대상 | 규칙 | 예 |
 |---|---|---|
-| 일반 파일 | camelCase | `oven.ts`, `zoom.ts` |
+| `core/`·`data/` 파일 | camelCase (클래스를 내보내도) | `oven.ts`, `day.ts` → `class Day` |
+| `ui/`·`scenes/`의 클래스 파일 | 클래스 이름 그대로 PascalCase | `PixelText.ts` → `class PixelText`, `KitchenView.ts` |
+| 그 밖의 함수·상수 모음 | camelCase | `zoom.ts`, `layout.ts` |
 | Scene 파일과 클래스 | PascalCase + `Scene` | `GameScene.ts` → `class GameScene` |
 | 상수 | UPPER_SNAKE_CASE | `GAME_WIDTH`, `BLINK_MS` |
 | 데이터 ID | 소문자 kebab 또는 한 단어 | `'vanilla'`, `'hasty'`, `'shop-day'` |

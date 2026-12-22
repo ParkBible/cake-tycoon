@@ -2,6 +2,7 @@ import galmuri11Url from 'galmuri/dist/Galmuri11.woff2?url';
 import Phaser from 'phaser';
 import { FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { computeZoom } from './display/zoom';
+import { GameScene } from './scenes/GameScene';
 import { TitleScene } from './scenes/TitleScene';
 
 // Phaser는 글자를 캔버스에 한 번 그려 두고 쓰기 때문에, 폰트를 다 받은 뒤에 게임을 시작해야 한다
@@ -21,7 +22,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [TitleScene],
+  scene: [TitleScene, GameScene],
 });
 
 function fitToWindow(): void {
