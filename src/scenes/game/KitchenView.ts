@@ -10,11 +10,13 @@ import {
   type ToppingId,
 } from '../../data/recipes';
 import { PixelText } from '../../ui/PixelText';
+import { addHitZone } from '../../ui/hitZone';
 import {
   BUTTON_LABEL,
   CREAM_COLUMN_X,
   FLOATING_TEXT,
   HUD_MARGIN_X,
+  HUD_SECOND_LINE_Y,
   HUD_Y,
   OVEN_STATUS_GAP,
   RESTART,
@@ -69,6 +71,8 @@ interface StationButton {
 export class KitchenView {
   private readonly graphics: Phaser.GameObjects.Graphics;
   private readonly moneyText: PixelText;
+  private readonly comboText: PixelText;
+  private readonly timerText: PixelText;
   private readonly statsText: PixelText;
   private readonly ovenStatusTexts: PixelText[];
   private readonly buttons: StationButton[];
@@ -84,6 +88,8 @@ export class KitchenView {
     this.graphics = scene.add.graphics();
 
     this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.money);
+    this.comboText = this.addText(HUD_MARGIN_X, HUD_SECOND_LINE_Y, '', TEXT_COLORS.earned);
+    this.timerText = this.addText(GAME_WIDTH / 2, HUD_Y, '', TEXT_COLORS.normal).setOrigin(0.5, 0);
     this.statsText = this.addText(GAME_WIDTH - HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.normal);
     this.statsText.setOrigin(1, 0);
 
@@ -145,7 +151,9 @@ export class KitchenView {
 
     this.day.ovens.forEach((oven, index) => {
       drawOven(g, ovenRect(index), oven);
-      const status = { empty: '', baking: '굽는 중', done: '완성!' }[oven.status];
+      const status = { empty: '', baking: '굽는 중', done: '완성!', burnt: '눌러서 버리기' }[
+        oven.status
+      ];
       this.ovenStatusTexts[index]?.setText(status);
     });
 
@@ -157,7 +165,17 @@ export class KitchenView {
 
     drawButton(g, RESTART, true, null);
 
-    this.moneyText.setText(`돈 ${this.day.money}`);
+    const [goal] = this.day.config.goals;
+    this.moneyText.setText(`돈 ${this.day.money} / 목표 ${goal}`);
+    const { comboStreak, comboMultiplier } = this.day;
+    this.comboText.setText(
+      comboStreak > 0 ? `콤보 ${comboStreak} · 팁 ×${comboMultiplier.toFixed(1)}` : '',
+    );
+    this.timerText.setText(
+      this.day.phase === 'open'
+        ? `남은 시간 ${formatClock(this.day.remainingMs)}`
+        : '마감! 남은 손님만 받아요',
+    );
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
   }
 
@@ -195,6 +213,7 @@ export class KitchenView {
   }
 
   private onOven(oven: number): void {
+    if (this.day.clearBurnt(oven)) return;
     const plate = this.day.takeFromOven(oven);
     // 방금 시트를 받은 접시를 골라 둬야 바로 크림·토핑을 이어서 올릴 수 있다
     if (plate !== null) this.selectedPlate = plate;
@@ -239,27 +258,37 @@ export class KitchenView {
     const { seatCount } = this.day.config;
     switch (event.type) {
       case 'served':
-        this.showFloatingText(event.seat, seatCount, `+${event.earned}`, TEXT_COLORS.earned);
+        this.floatOverSeat(event.seat, seatCount, `+${event.earned}`, TEXT_COLORS.earned);
         return;
       case 'rejected':
-        this.showFloatingText(event.seat, seatCount, '이게 아니야!', TEXT_COLORS.angry);
+        this.floatOverSeat(event.seat, seatCount, '이게 아니야!', TEXT_COLORS.angry);
         return;
       case 'customer-left':
-        this.showFloatingText(event.seat, seatCount, '흥!', TEXT_COLORS.angry);
+        this.floatOverSeat(event.seat, seatCount, '흥!', TEXT_COLORS.angry);
         return;
+      case 'burnt': {
+        const rect = ovenRect(event.oven);
+        this.showFloatingText(rectCenterX(rect), rect.top, '탔다!', TEXT_COLORS.angry);
+        return;
+      }
       case 'baked':
       case 'customer-arrived':
+      case 'closing':
+      case 'closed':
         return;
     }
   }
 
-  /** 손님 머리 위로 글자가 잠깐 떠올랐다가 사라진다 */
-  private showFloatingText(seat: number, seatCount: number, text: string, color: string): void {
-    const { bottom, rise } = FLOATING_TEXT;
-    const label = this.addText(seatCenterX(seat, seatCount), bottom, text, color).setOrigin(0.5, 1);
+  private floatOverSeat(seat: number, seatCount: number, text: string, color: string): void {
+    this.showFloatingText(seatCenterX(seat, seatCount), FLOATING_TEXT.bottom, text, color);
+  }
+
+  /** 글자가 잠깐 떠올랐다가 사라진다. bottom은 글자 아래쪽이 시작하는 높이 */
+  private showFloatingText(centerX: number, bottom: number, text: string, color: string): void {
+    const label = this.addText(centerX, bottom, text, color).setOrigin(0.5, 1);
     this.scene.tweens.add({
       targets: label,
-      y: bottom - rise,
+      y: bottom - FLOATING_TEXT.rise,
       duration: FLOATING_TEXT_MS,
       ease: 'Quad.easeOut',
       onComplete: () => label.destroy(),
@@ -284,11 +313,7 @@ export class KitchenView {
   }
 
   private addZone(rect: Rect, onPress: () => void): void {
-    this.scene.add
-      .zone(rect.left, rect.top, rect.width, rect.height)
-      .setOrigin(0)
-      .setInteractive({ useHandCursor: true })
-      .on(Phaser.Input.Events.POINTER_DOWN, onPress);
+    addHitZone(this.scene, rect, onPress);
   }
 }
 
@@ -301,4 +326,12 @@ function stationColor(station: Station): number {
     case 'topping':
       return TOPPING_COLORS[station.id];
   }
+}
+
+/** 남은 시간을 2:05처럼 보여 준다. 1초라도 남았으면 올려서 센다 */
+function formatClock(ms: number): string {
+  const totalSeconds = Math.ceil(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }

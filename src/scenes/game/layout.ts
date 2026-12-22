@@ -1,21 +1,15 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
+import type { Rect } from '../../ui/rect';
+
+export { rectCenterX, type Rect } from '../../ui/rect';
 
 // 하루 장사 화면 배치 (640×360 기준). 진짜 그림이 들어오는 M5에서 다시 맞춘다.
 // 오븐은 상점에서 하나 더 살 수 있으니 처음부터 두 개 들어갈 자리를 비워 둔다.
 
-export interface Rect {
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export function rectCenterX(rect: Rect): number {
-  return rect.left + rect.width / 2;
-}
-
 export const HUD_Y = 4;
 export const HUD_MARGIN_X = 12;
+/** 돈 줄 아래 콤보 줄 */
+export const HUD_SECOND_LINE_Y = HUD_Y + 14;
 
 // ── 손님 ──
 export const BUBBLE = { top: 20, width: 48, height: 32 } as const;

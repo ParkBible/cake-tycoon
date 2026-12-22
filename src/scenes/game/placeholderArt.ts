@@ -43,6 +43,10 @@ export const COLORS = {
   progressTrack: 0x5a5060,
   progressBaking: 0xffc845,
   progressDone: 0x6ccf6c,
+  progressBurnt: 0x8a2030,
+  burntSheet: 0x2a1a14,
+  starFull: 0xffc845,
+  starEmpty: 0xe6c3cc,
   button: 0xfff8fb,
 } as const;
 
@@ -78,6 +82,23 @@ const CUSTOMER_COLORS = [0x7fb2e5, 0x9fd38a, 0xf0a860, 0xb894e0] as const;
 
 const HEART_PIXELS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 const HEART_WIDTH = 7;
+
+const STAR_PIXELS = [
+  '.....X.....',
+  '....XXX....',
+  '....XXX....',
+  'XXXXXXXXXXX',
+  '.XXXXXXXXX.',
+  '..XXXXXXX..',
+  '..XXXXXXX..',
+  '.XXXX.XXXX.',
+  '.XXX...XXX.',
+  'XX.......XX',
+];
+/** 정산 화면 별은 원본을 3배로 키워 그린다 */
+const STAR_SCALE = 3;
+/** 정산 화면 별 하나의 너비 */
+export const STAR_SIZE = 11 * STAR_SCALE;
 
 // ── 그림 안쪽 치수 ──
 const BUBBLE_TAIL = { width: 4, height: 3 } as const;
@@ -197,7 +218,7 @@ export function drawOven(g: Graphics, rect: Rect, oven: Oven): void {
   };
   fillRect(g, ovenWindow, COLORS.ovenWindow);
   if (oven.status !== 'empty') {
-    g.fillStyle(SHEET_COLORS[oven.sheet]);
+    g.fillStyle(oven.status === 'burnt' ? COLORS.burntSheet : SHEET_COLORS[oven.sheet]);
     g.fillRect(
       ovenWindow.left + OVEN_SHEET.inset,
       ovenWindow.top + OVEN_SHEET.top,
@@ -213,7 +234,12 @@ export function drawOven(g: Graphics, rect: Rect, oven: Oven): void {
     height: PROGRESS_BAR.height,
   };
   fillRect(g, bar, COLORS.progressTrack);
-  const fillColor = oven.status === 'done' ? COLORS.progressDone : COLORS.progressBaking;
+  const fillColor = {
+    empty: COLORS.progressBaking,
+    baking: COLORS.progressBaking,
+    done: COLORS.progressDone,
+    burnt: COLORS.progressBurnt,
+  }[oven.status];
   fillRect(g, { ...bar, width: Math.round(bar.width * bakeProgress(oven)) }, fillColor);
 }
 
@@ -264,11 +290,29 @@ function drawCake(g: Graphics, cake: Cake, centerX: number, bottomY: number): vo
   }
 }
 
+/** 정산 화면의 별. 받은 별은 채워서, 못 받은 별은 흐리게 */
+export function drawStar(g: Graphics, left: number, top: number, earned: boolean): void {
+  const color = earned ? COLORS.starFull : COLORS.starEmpty;
+  drawPixelPattern(g, STAR_PIXELS, left, top, color, STAR_SCALE);
+}
+
 function drawHeart(g: Graphics, left: number, top: number, color: number): void {
+  drawPixelPattern(g, HEART_PIXELS, left, top, color, 1);
+}
+
+/** 'X'로 적은 픽셀 그림을 scale 배로 그린다 */
+function drawPixelPattern(
+  g: Graphics,
+  pattern: readonly string[],
+  left: number,
+  top: number,
+  color: number,
+  scale: number,
+): void {
   g.fillStyle(color);
-  HEART_PIXELS.forEach((row, y) => {
+  pattern.forEach((row, y) => {
     [...row].forEach((pixel, x) => {
-      if (pixel === 'X') g.fillRect(left + x, top + y, 1, 1);
+      if (pixel === 'X') g.fillRect(left + x * scale, top + y * scale, scale, scale);
     });
   });
 }

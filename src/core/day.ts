@@ -4,29 +4,75 @@ import { EMPTY_OVEN, startBaking, tickOven, type Oven } from './oven';
 import { countSteps, createOrder, isSameCake, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
 import type { Rng } from './rng';
+import {
+  comboMultiplier,
+  earningFor,
+  isStarGoals,
+  isStars,
+  starsFor,
+  type ScoringRules,
+  type StarGoals,
+  type Stars,
+} from './scoring';
 
-export interface DayConfig {
+export interface DayConfig extends ScoringRules {
   readonly menu: Menu;
+  /** 손님을 받는 시간. 지나면 새 손님은 안 오고, 남은 손님만 받고 문을 닫는다 */
+  readonly durationMs: number;
   readonly ovenCount: number;
   readonly plateCount: number;
   readonly seatCount: number;
   readonly bakeMs: number;
+  /** 다 구운 시트를 이만큼 더 두면 탄다. null이면 타지 않는다 */
+  readonly burnMs: number | null;
   readonly patienceHearts: number;
   readonly msPerHeart: number;
   /** 장사를 시작하고 첫 손님이 오기까지 */
   readonly firstArrivalMs: number;
   /** 손님이 앉은 뒤 다음 손님이 오기까지 (최소, 최대) */
   readonly arrivalIntervalMs: readonly [number, number];
-  /** 케이크 한 단계(시트·크림·토핑)마다 받는 돈 */
-  readonly pricePerStep: number;
+  readonly goals: StarGoals;
+}
+
+/**
+ * - open: 손님을 받는 중
+ * - closing: 시간이 다 돼서 새 손님은 안 오고, 남은 손님만 받는 중
+ * - closed: 남은 손님까지 다 끝나서 정산할 때
+ */
+export type DayPhase = 'open' | 'closing' | 'closed';
+
+export interface DayResult {
+  readonly money: number;
+  readonly servedCount: number;
+  readonly lostCount: number;
+  readonly goals: StarGoals;
+  readonly stars: Stars;
+}
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+/** 화면 사이에 넘어온 값이 정산 결과 모양인지 확인한다. 아니면 null */
+export function parseDayResult(data: unknown): DayResult | null {
+  if (typeof data !== 'object' || data === null) return null;
+  if (!('money' in data && 'servedCount' in data && 'lostCount' in data)) return null;
+  if (!('goals' in data && 'stars' in data)) return null;
+
+  const { money, servedCount, lostCount, goals, stars } = data;
+  if (!isCount(money) || !isCount(servedCount) || !isCount(lostCount)) return null;
+  if (!isStarGoals(goals) || !isStars(stars)) return null;
+  return { money, servedCount, lostCount, goals, stars };
 }
 
 export type DayEvent =
   | { readonly type: 'baked'; readonly oven: number }
+  | { readonly type: 'burnt'; readonly oven: number }
   | { readonly type: 'customer-arrived'; readonly seat: number }
   | { readonly type: 'customer-left'; readonly seat: number }
   | { readonly type: 'served'; readonly seat: number; readonly earned: number }
-  | { readonly type: 'rejected'; readonly seat: number };
+  | { readonly type: 'rejected'; readonly seat: number }
+  | { readonly type: 'closing' }
+  | { readonly type: 'closed' };
 
 /**
  * - served: 손님이 받아 갔다
@@ -46,6 +92,10 @@ export class Day {
   private earnedMoney = 0;
   private servedTotal = 0;
   private lostTotal = 0;
+  /** 실수 없이 연속으로 내준 수. 거절당하거나 손님이 떠나면 0으로 돌아간다 */
+  private streak = 0;
+  private elapsedMs = 0;
+  private currentPhase: DayPhase = 'open';
   private arrivalInMs: number;
   private nextCustomerId = 1;
   private pendingEvents: DayEvent[] = [];
@@ -85,6 +135,34 @@ export class Day {
     return this.lostTotal;
   }
 
+  get phase(): DayPhase {
+    return this.currentPhase;
+  }
+
+  /** 손님을 받을 수 있는 남은 시간. 마감 뒤에는 0 */
+  get remainingMs(): number {
+    return Math.max(0, this.config.durationMs - this.elapsedMs);
+  }
+
+  get comboStreak(): number {
+    return this.streak;
+  }
+
+  /** 다음 손님에게 내줄 때 팁에 붙는 배수 */
+  get comboMultiplier(): number {
+    return comboMultiplier(this.streak, this.config);
+  }
+
+  result(): DayResult {
+    return {
+      money: this.earnedMoney,
+      servedCount: this.servedTotal,
+      lostCount: this.lostTotal,
+      goals: this.config.goals,
+      stars: starsFor(this.earnedMoney, this.config.goals),
+    };
+  }
+
   /** 손님의 남은 인내심을 하트 수로 */
   heartsLeft(customer: Customer): number {
     return heartsLeft(customer, this.config.msPerHeart);
@@ -111,6 +189,22 @@ export class Day {
     this.plateSlots[plateIndex] = { sheet: oven.sheet, cream: null, topping: null };
     this.ovenSlots[ovenIndex] = EMPTY_OVEN;
     return plateIndex;
+  }
+
+  /**
+   * 개발용: 손님과 오븐은 그대로 둔 채 시계만 마감 시각으로 옮긴다.
+   * 다음 update에서 마감이 시작되고, 남은 손님은 평소처럼 받는다.
+   */
+  fastForwardToClosing(): void {
+    if (this.currentPhase !== 'open') return;
+    this.elapsedMs = Math.max(this.elapsedMs, this.config.durationMs);
+  }
+
+  /** 탄 시트를 버려서 오븐을 비운다 */
+  clearBurnt(ovenIndex: number): boolean {
+    if (this.ovenSlots[ovenIndex]?.status !== 'burnt') return false;
+    this.ovenSlots[ovenIndex] = EMPTY_OVEN;
+    return true;
   }
 
   canAddCream(plateIndex: number | null): boolean {
@@ -158,16 +252,19 @@ export class Day {
     if (!plate) return 'nothing';
 
     if (!isSameCake(plate, customer.order)) {
+      this.streak = 0;
       this.pendingEvents.push({ type: 'rejected', seat: seatIndex });
       return 'rejected';
     }
 
-    const earned = countSteps(customer.order) * this.config.pricePerStep;
-    this.earnedMoney += earned;
+    const steps = countSteps(customer.order);
+    const earning = earningFor(steps, this.heartsLeft(customer), this.streak, this.config);
+    this.earnedMoney += earning.total;
     this.servedTotal += 1;
+    this.streak += 1;
     this.plateSlots[index] = null;
     this.seatSlots[seatIndex] = null;
-    this.pendingEvents.push({ type: 'served', seat: seatIndex, earned });
+    this.pendingEvents.push({ type: 'served', seat: seatIndex, earned: earning.total });
     return 'served';
   }
 
@@ -179,10 +276,16 @@ export class Day {
   }
 
   update(dtMs: number): void {
+    if (this.currentPhase === 'closed') return;
+    this.elapsedMs += dtMs;
+
     this.ovenSlots = this.ovenSlots.map((oven, index) => {
-      const next = tickOven(oven, dtMs);
-      if (oven.status === 'baking' && next.status === 'done') {
+      const next = tickOven(oven, dtMs, this.config.burnMs);
+      if (oven.status === 'baking' && next.status !== 'baking') {
         this.pendingEvents.push({ type: 'baked', oven: index });
+      }
+      if (oven.status !== 'burnt' && next.status === 'burnt') {
+        this.pendingEvents.push({ type: 'burnt', oven: index });
       }
       return next;
     });
@@ -192,12 +295,25 @@ export class Day {
       const next = tickCustomer(customer, dtMs);
       if (next.patienceMs > 0) return next;
       this.lostTotal += 1;
+      this.streak = 0;
       this.pendingEvents.push({ type: 'customer-left', seat });
       return null;
     });
 
-    this.arrivalInMs = Math.max(0, this.arrivalInMs - dtMs);
-    if (this.arrivalInMs === 0) this.seatNextCustomer();
+    if (this.currentPhase === 'open') {
+      if (this.elapsedMs >= this.config.durationMs) {
+        this.currentPhase = 'closing';
+        this.pendingEvents.push({ type: 'closing' });
+      } else {
+        this.arrivalInMs = Math.max(0, this.arrivalInMs - dtMs);
+        if (this.arrivalInMs === 0) this.seatNextCustomer();
+      }
+    }
+
+    if (this.currentPhase === 'closing' && this.seatSlots.every((customer) => !customer)) {
+      this.currentPhase = 'closed';
+      this.pendingEvents.push({ type: 'closed' });
+    }
   }
 
   /** 지난번에 꺼낸 뒤로 생긴 일들. 화면이 효과음·연출을 붙이는 데 쓴다 */
