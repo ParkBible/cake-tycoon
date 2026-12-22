@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { comboMultiplier, earningFor, starsFor, type ScoringRules } from '../../src/core/scoring';
+import {
+  comboMultiplier,
+  earningFor,
+  isStarGoals,
+  isStars,
+  starsFor,
+  type ScoringRules,
+} from '../../src/core/scoring';
 
 const rules: ScoringRules = {
   pricePerStep: 10,
@@ -19,7 +26,7 @@ describe('comboMultiplier', () => {
 
 describe('earningFor', () => {
   it('기본 가격은 단계 수에 비례하고 팁은 남은 하트에 비례한다', () => {
-    expect(earningFor(3, 4, 0, rules)).toEqual({ base: 30, tip: 8, multiplier: 1, total: 38 });
+    expect(earningFor(3, 4, 0, rules)).toEqual({ base: 30, tip: 8, total: 38 });
   });
 
   it('콤보 배수는 팁에만 붙는다', () => {
@@ -44,5 +51,16 @@ describe('starsFor', () => {
     expect(starsFor(390, goals)).toBe(2);
     expect(starsFor(510, goals)).toBe(3);
     expect(starsFor(9999, goals)).toBe(3);
+  });
+});
+
+describe('isStars / isStarGoals', () => {
+  it('별 수는 0~3 정수만, 목표는 숫자 세 개만 받는다', () => {
+    expect([0, 1, 2, 3].every(isStars)).toBe(true);
+    expect(isStars(4)).toBe(false);
+    expect(isStars('1')).toBe(false);
+    expect(isStarGoals([300, 390, 510])).toBe(true);
+    expect(isStarGoals([300, 390])).toBe(false);
+    expect(isStarGoals([300, '390', 510])).toBe(false);
   });
 });

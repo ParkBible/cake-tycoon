@@ -25,6 +25,7 @@ describe('oven', () => {
     expect(oven.status).toBe('done');
     oven = tickOven(oven, 1, BURN_MS);
     expect(oven).toEqual({ status: 'burnt' });
+    expect(bakeProgress(oven)).toBe(1);
   });
 
   it('한 번에 큰 시간이 지나도 굽기 다음 타기까지 이어서 계산한다', () => {

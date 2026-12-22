@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Day, type DayConfig } from '../../src/core/day';
+import { Day, parseDayResult, type DayConfig } from '../../src/core/day';
 import { createRng } from '../../src/core/rng';
 import type { Menu } from '../../src/data/recipes';
 
@@ -42,6 +42,14 @@ function bakeOntoPlate(day: Day): number {
   const plate = day.takeFromOven(0);
   if (plate === null) throw new Error('접시로 옮기지 못했다');
   return plate;
+}
+
+/** 주문대로(바닐라 + 생크림 + 체리) 만들어서 앉아 있는 첫 손님에게 내준다 */
+function serveFirstCustomer(day: Day): void {
+  const plate = bakeOntoPlate(day);
+  day.addCream('fresh', plate);
+  day.addTopping('cherry', plate);
+  day.serve(occupiedSeat(day), plate);
 }
 
 describe('Day', () => {
@@ -262,10 +270,7 @@ describe('Day', () => {
       expect(day.remainingMs).toBe(0);
       expect(day.drainEvents()).toContainEqual({ type: 'closing' });
 
-      const plate = bakeOntoPlate(day);
-      day.addCream('fresh', plate);
-      day.addTopping('cherry', plate);
-      day.serve(0, plate);
+      serveFirstCustomer(day);
       day.update(5000);
 
       expect(day.phase).toBe('closed');
@@ -300,15 +305,34 @@ describe('Day', () => {
       expect(day.drainEvents()).toEqual([]);
     });
 
+    it('마감까지 빨리 감아도 손님과 오븐은 그대로 두고 마감만 시작한다', () => {
+      const day = openDay({ patienceHearts: 100 });
+      day.update(500);
+      day.bake('vanilla');
+      const seat = occupiedSeat(day);
+
+      day.fastForwardToClosing();
+      day.update(1);
+      expect(day.phase).toBe('closing');
+      expect(day.seats[seat]).not.toBeNull();
+      expect(day.ovens[0]?.status).toBe('baking');
+    });
+
+    it('정산 결과는 모양을 확인한 뒤에만 받아들인다', () => {
+      const day = openDay();
+      expect(parseDayResult(day.result())).toEqual(day.result());
+      expect(parseDayResult({})).toBeNull();
+      expect(parseDayResult(null)).toBeNull();
+      expect(parseDayResult({ ...day.result(), stars: 5 })).toBeNull();
+      expect(parseDayResult({ ...day.result(), goals: [1, 2] })).toBeNull();
+    });
+
     it('목표 금액에 따라 별을 매긴다', () => {
       const day = openDay({ durationMs: 999_999 });
       day.update(500);
       expect(day.result()).toMatchObject({ money: 0, stars: 0 });
 
-      const plate = bakeOntoPlate(day);
-      day.addCream('fresh', plate);
-      day.addTopping('cherry', plate);
-      day.serve(occupiedSeat(day), plate);
+      serveFirstCustomer(day);
       expect(day.result()).toEqual({
         money: 30,
         servedCount: 1,
@@ -344,14 +368,6 @@ describe('Day', () => {
   describe('팁과 콤보', () => {
     const scoring = { tipPerHeart: 2, comboStep: 0.5, maxComboMultiplier: 2 };
 
-    /** 앉아 있는 손님 하나에게 바로 내준다 */
-    function serveOne(day: Day): void {
-      const plate = bakeOntoPlate(day);
-      day.addCream('fresh', plate);
-      day.addTopping('cherry', plate);
-      day.serve(occupiedSeat(day), plate);
-    }
-
     it('남은 하트만큼 팁을 받고, 연속으로 내줄수록 팁이 커진다', () => {
       // 자리가 하나라 다음 손님은 앞 손님이 받아 간 뒤에 앉는다
       const day = openDay({
@@ -361,7 +377,7 @@ describe('Day', () => {
         arrivalIntervalMs: [10, 10],
       });
       day.update(500);
-      serveOne(day);
+      serveFirstCustomer(day);
       // 굽는 1초 동안 하트 1개가 줄어 99개 남음 → 팁 198, 기본 30
       expect(day.money).toBe(228);
       expect(day.comboStreak).toBe(1);
@@ -369,7 +385,7 @@ describe('Day', () => {
 
       day.update(10);
       day.drainEvents();
-      serveOne(day);
+      serveFirstCustomer(day);
       const served = day.drainEvents().find((event) => event.type === 'served');
       // 하트 99개 남음 → 팁 198 × 1.5 = 297, 기본 30
       expect(served).toMatchObject({ earned: 327 });
@@ -378,7 +394,7 @@ describe('Day', () => {
     it('손님이 거절하면 콤보가 끊긴다', () => {
       const day = openDay({ ...scoring, patienceHearts: 100, arrivalIntervalMs: [10, 10] });
       day.update(500);
-      serveOne(day);
+      serveFirstCustomer(day);
       day.update(10);
 
       const plate = bakeOntoPlate(day);
@@ -389,7 +405,7 @@ describe('Day', () => {
     it('손님이 화나서 떠나면 콤보가 끊긴다', () => {
       const day = openDay({ ...scoring, arrivalIntervalMs: [10, 10], seatCount: 1 });
       day.update(500);
-      serveOne(day);
+      serveFirstCustomer(day);
       expect(day.comboStreak).toBe(1);
 
       day.update(10);

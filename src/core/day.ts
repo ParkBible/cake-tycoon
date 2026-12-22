@@ -4,7 +4,16 @@ import { EMPTY_OVEN, startBaking, tickOven, type Oven } from './oven';
 import { countSteps, createOrder, isSameCake, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
 import type { Rng } from './rng';
-import { comboMultiplier, earningFor, starsFor, type ScoringRules, type Stars } from './scoring';
+import {
+  comboMultiplier,
+  earningFor,
+  isStarGoals,
+  isStars,
+  starsFor,
+  type ScoringRules,
+  type StarGoals,
+  type Stars,
+} from './scoring';
 
 export interface DayConfig extends ScoringRules {
   readonly menu: Menu;
@@ -22,8 +31,7 @@ export interface DayConfig extends ScoringRules {
   readonly firstArrivalMs: number;
   /** 손님이 앉은 뒤 다음 손님이 오기까지 (최소, 최대) */
   readonly arrivalIntervalMs: readonly [number, number];
-  /** 별 1·2·3개를 받는 최소 금액 */
-  readonly goals: readonly [number, number, number];
+  readonly goals: StarGoals;
 }
 
 /**
@@ -37,8 +45,23 @@ export interface DayResult {
   readonly money: number;
   readonly servedCount: number;
   readonly lostCount: number;
-  readonly goals: readonly [number, number, number];
+  readonly goals: StarGoals;
   readonly stars: Stars;
+}
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+/** 화면 사이에 넘어온 값이 정산 결과 모양인지 확인한다. 아니면 null */
+export function parseDayResult(data: unknown): DayResult | null {
+  if (typeof data !== 'object' || data === null) return null;
+  if (!('money' in data && 'servedCount' in data && 'lostCount' in data)) return null;
+  if (!('goals' in data && 'stars' in data)) return null;
+
+  const { money, servedCount, lostCount, goals, stars } = data;
+  if (!isCount(money) || !isCount(servedCount) || !isCount(lostCount)) return null;
+  if (!isStarGoals(goals) || !isStars(stars)) return null;
+  return { money, servedCount, lostCount, goals, stars };
 }
 
 export type DayEvent =
@@ -166,6 +189,15 @@ export class Day {
     this.plateSlots[plateIndex] = { sheet: oven.sheet, cream: null, topping: null };
     this.ovenSlots[ovenIndex] = EMPTY_OVEN;
     return plateIndex;
+  }
+
+  /**
+   * 개발용: 손님과 오븐은 그대로 둔 채 시계만 마감 시각으로 옮긴다.
+   * 다음 update에서 마감이 시작되고, 남은 손님은 평소처럼 받는다.
+   */
+  fastForwardToClosing(): void {
+    if (this.currentPhase !== 'open') return;
+    this.elapsedMs = Math.max(this.elapsedMs, this.config.durationMs);
   }
 
   /** 탄 시트를 버려서 오븐을 비운다 */

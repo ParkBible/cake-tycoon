@@ -1,4 +1,8 @@
+export const MAX_STARS = 3;
 export type Stars = 0 | 1 | 2 | 3;
+
+/** 별 1·2·3개를 받는 최소 금액 */
+export type StarGoals = readonly [number, number, number];
 
 export interface ScoringRules {
   /** 케이크 한 단계(시트·크림·토핑)마다 받는 돈 */
@@ -13,7 +17,6 @@ export interface ScoringRules {
 export interface Earning {
   readonly base: number;
   readonly tip: number;
-  readonly multiplier: number;
   readonly total: number;
 }
 
@@ -35,13 +38,24 @@ export function earningFor(
   const base = steps * rules.pricePerStep;
   const multiplier = comboMultiplier(streak, rules);
   const tip = Math.round(heartsLeft * rules.tipPerHeart * multiplier);
-  return { base, tip, multiplier, total: base + tip };
+  return { base, tip, total: base + tip };
 }
 
-/** goals는 별 1·2·3개를 받는 최소 금액 */
-export function starsFor(money: number, goals: readonly [number, number, number]): Stars {
+export function starsFor(money: number, goals: StarGoals): Stars {
   if (money >= goals[2]) return 3;
   if (money >= goals[1]) return 2;
   if (money >= goals[0]) return 1;
   return 0;
+}
+
+export function isStars(value: unknown): value is Stars {
+  return value === 0 || value === 1 || value === 2 || value === 3;
+}
+
+export function isStarGoals(value: unknown): value is StarGoals {
+  return (
+    Array.isArray(value) &&
+    value.length === MAX_STARS &&
+    value.every((goal) => typeof goal === 'number' && Number.isFinite(goal))
+  );
 }
