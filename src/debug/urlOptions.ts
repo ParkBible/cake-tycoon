@@ -15,7 +15,7 @@ export function isDebugMode(): boolean {
 }
 
 /** 주소 뒤에 ?scene=gallery 처럼 붙이면 그 개발용 화면부터 연다. 값은 Phaser 장면 이름 */
-const START_SCENES: Readonly<Record<string, string>> = { gallery: 'Gallery' };
+const START_SCENES: Readonly<Record<string, string>> = { gallery: 'Gallery', jukebox: 'Jukebox' };
 
 export function readStartScene(): string | null {
   const name = params().get('scene');

@@ -5,6 +5,7 @@ import { readStartScene } from './debug/urlOptions';
 import { computeZoom } from './display/zoom';
 import { GalleryScene } from './scenes/GalleryScene';
 import { GameScene } from './scenes/GameScene';
+import { JukeboxScene } from './scenes/JukeboxScene';
 import { ResultScene } from './scenes/ResultScene';
 import { TitleScene } from './scenes/TitleScene';
 
@@ -17,6 +18,7 @@ const SCENES: Record<string, new () => Phaser.Scene> = {
   Game: GameScene,
   Result: ResultScene,
   Gallery: GalleryScene,
+  Jukebox: JukeboxScene,
 };
 
 /** Phaser는 목록의 첫 장면부터 연다. 개발용 화면을 바로 열고 싶으면 그 장면을 맨 앞으로 옮긴다 */
