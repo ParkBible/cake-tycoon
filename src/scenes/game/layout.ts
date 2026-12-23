@@ -62,11 +62,13 @@ export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 20 } as const;
 /** 러시아워를 알리는 큰 글자가 시작하는 높이 (아래쪽 기준) */
 export const RUSH_TEXT_BOTTOM = 196;
 
-// ── 접시와 쓰레기통 ──
+// ── 접시와 쓰레기통, 그 사이에 선 민구 ──
 /** 접시는 주방 그림의 작업대(art/sprites/shop.ts의 TABLE) 위에 놓인다 */
 export const PLATE_TOP = 192;
 const PLATE_ROW = { firstCenterX: 168, gap: 96 } as const;
 const PLATE_HIT = { top: 146, width: 64, height: 60 } as const;
+/** 작업대 오른쪽 바닥. bottom은 발끝 높이이고, 아래 '토핑' 글자와 닿지 않는다 */
+export const MINGU = { centerX: 480, bottom: 208 } as const;
 export const TRASH: Rect = { left: 552, top: 156, width: 32, height: 33 };
 /** 작아서 누르는 범위를 아래 글자까지 넓힌다. 근처에 다른 버튼이 없어서 잘못 누를 일은 적다 */
 export const TRASH_HIT: Rect = { left: 544, top: 150, width: 48, height: 60 };
@@ -118,7 +120,7 @@ export const OPENING_TALK_TOP = 42;
 
 /**
  * 튜토리얼 말풍선. 1~2일차에는 토핑이 없어서 비는 자리에 둔다.
- * 위로는 새미 얼굴이 40px 올라오고, 아래로는 그만하기 버튼과 닿지 않는다
+ * 위로는 새미가 '버리기' 글자 바로 아래까지 올라오고, 아래로는 그만하기 버튼과 닿지 않는다
  */
 export const TUTORIAL_BUBBLE: Rect = {
   left: TOPPING_COLUMN_X,

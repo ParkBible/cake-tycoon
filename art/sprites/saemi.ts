@@ -1,14 +1,13 @@
-import { mirrorRows, outlined, patchRows } from '../sprite.ts';
+import { SAEMI_POSES, type SaemiPose } from '../../src/data/people.ts';
+import { mirrored, stackParts, type Part, type PartCanvas } from '../part.ts';
+import { outlined, type SpriteSource } from '../sprite.ts';
 
 // 새미: 밝은 갈색 머리, 선한 눈매(동그란 눈, 눈동자 빛, 위 눈꺼풀이 바깥으로 갈수록 한 칸 처짐), 민트 카디건.
-// 왼쪽 반만 적고 좌우로 펼친 뒤, 좌우가 다른 머리핀만 덧그린다. 32×48
-const LEFT_HALF = [
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
+// 조각은 모두 32×48 기준으로 적는다. 팔을 들어도 그림 크기가 같게 양옆을 조금 비워 둔다.
+
+const CANVAS: PartCanvas = { width: 40, height: 48, left: 4, top: 0 };
+
+const HEAD = mirrored(6, [
   '...........YYYYY',
   '.........YYYYYYY',
   '........YYYYYYYY',
@@ -20,24 +19,51 @@ const LEFT_HALF = [
   '....YYYYYYYYYYYY',
   '....YYYyYYSYYYSY',
   '....YYYyYSSSSSSS',
-  '....YYYyYSSdddSS',
-  '....YYYyYSddCdSS',
-  '....YYYyYSSddSSS',
-  '....YYYyySbbSSSS',
-  '....YYYyySSSSSSO',
+  '....YYYyYSSSSSSS',
+  '....YYYyYSSSSSSS',
+  '....YYYyYSSSSSSS',
+  '....YYYyySSSSSSS',
+  '....YYYyySSSSSSS',
   '....YYYyySSSSSSS',
   '....YYYyyysSSSSS',
   '....YYYyyyyysSSS',
-  '.....YYYMMMMMMCC',
-  '.....YYyMMMMMMCC',
-  '.....YyMMMMMMMCC',
-  '.....yMMmMMMMMCC',
-  '......MMmMMMMMCC',
-  '......MMmMMMMMCC',
-  '......MMmMMMMMCC',
-  '......MMmPPPPPPP',
-  '......SSsCCCCCCC',
-  '......SSsCCCCCCC',
+  '.....YYY........',
+  '.....YYy........',
+  '.....Yy.........',
+  '.....y..........',
+]);
+
+/** 오른쪽 머리에 꽂은 분홍 머리핀 */
+const HAIRPIN: Part = { left: 21, top: 12, rows: ['PP', 'Pp'] };
+
+const GENTLE_FACE = mirrored(17, [
+  '...........ddd..',
+  '..........ddCd..',
+  '...........dd...',
+  '..........bb....',
+  '...............O',
+]);
+/** 말하느라 입을 벌린다 */
+const TALKING_FACE = mirrored(17, [
+  '...........ddd..',
+  '..........ddCd..',
+  '...........dd...',
+  '..........bb....',
+  '..............OO',
+  '...............q',
+]);
+
+const BODY = mirrored(25, [
+  '........MMMMMMCC',
+  '........MMMMMMCC',
+  '.......MMMMMMMCC',
+  '........mMMMMMCC',
+  '.........MMMMMCC',
+  '.........MMMMMCC',
+  '.........MMMMMCC',
+  '.........PPPPPPP',
+  '.........CCCCCCC',
+  '.........CCCCCCC',
   '.......CCCCCCCCC',
   '.......CCCCCCCCC',
   '......cCCCCCCCCC',
@@ -49,15 +75,49 @@ const LEFT_HALF = [
   '..........CCC...',
   '.........DDDD...',
   '.........dddd...',
-  '................',
-  '................',
-];
+]);
 
-export const SAEMI = outlined(
-  'saemi',
-  // 오른쪽 머리에 분홍 머리핀
-  patchRows(mirrorRows(LEFT_HALF), [
-    { x: 21, y: 12, pixels: 'PP' },
-    { x: 21, y: 13, pixels: 'Pp' },
-  ]),
+const LEFT_ARM: Part = {
+  left: 6,
+  top: 28,
+  rows: ['MM.', 'MMm', 'MMm', 'MMm', 'MMm', 'SSs', 'SSs'],
+};
+const RIGHT_ARM: Part = {
+  left: 23,
+  top: 28,
+  rows: ['.MM', 'mMM', 'mMM', 'mMM', 'mMM', 'sSS', 'sSS'],
+};
+/** 검지를 세운 팔. "여기 보세요" 하는 손짓 */
+const POINTING_ARM: Part = {
+  left: 23,
+  top: 12,
+  rows: [
+    '.........S..',
+    '.........S..',
+    '.........S..',
+    '.........S..',
+    '.......SSSS.',
+    '.......SSSs.',
+    '.......SSSs.',
+    '........Ss..',
+    '.......MMMM.',
+    '.......MMMm.',
+    '......MMMMm.',
+    '......MMMm..',
+    '.....MMMMm..',
+    '.....MMMm...',
+    '....MMMMm...',
+    '..MMMMMm....',
+    '.MMMMMm.....',
+    '.MMMmm......',
+  ],
+};
+
+const POSES: Readonly<Record<SaemiPose, readonly Part[]>> = {
+  stand: [BODY, LEFT_ARM, RIGHT_ARM, HEAD, HAIRPIN, GENTLE_FACE],
+  explain: [BODY, LEFT_ARM, POINTING_ARM, HEAD, HAIRPIN, TALKING_FACE],
+};
+
+export const SAEMI: readonly SpriteSource[] = SAEMI_POSES.map((pose) =>
+  outlined(`saemi-${pose}`, stackParts(CANVAS, POSES[pose])),
 );

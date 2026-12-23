@@ -1,4 +1,5 @@
 import type { CustomerLook, CustomerMood } from '../data/customers';
+import type { MinguPose, SaemiPose } from '../data/people';
 import type { CreamId, SheetId, ToppingId } from '../data/recipes';
 import type { Decoration } from '../data/upgrades';
 
@@ -34,7 +35,7 @@ export const SPRITE_KEYS = {
   shopSignEnd: 'shop-sign-end',
   shopSignMiddle: 'shop-sign-middle',
 
-  mingu: 'mingu',
-  saemi: 'saemi',
+  mingu: (pose: MinguPose) => `mingu-${pose}`,
+  saemi: (pose: SaemiPose) => `saemi-${pose}`,
   cake: 'cake',
 } as const;

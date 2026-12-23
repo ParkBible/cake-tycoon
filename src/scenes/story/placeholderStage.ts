@@ -2,7 +2,6 @@ import type Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import type { BackdropId, PersonId, StoryCut } from '../../data/story';
 import { centeredRowLeft, type Rect } from '../../ui/rect';
-import { SAEMI_HAIR_COLOR } from '../../ui/saemiFace';
 import { CROWN_PIXELS, HEART_PIXELS, drawPanel, drawPixelPattern, fillRect } from '../../ui/shapes';
 import { SKIN_COLOR } from '../../ui/theme';
 
@@ -29,7 +28,7 @@ interface PersonShape {
 
 const PEOPLE: Record<PersonId, PersonShape> = {
   mingu: { bodyWidth: 60, bodyHeight: 84, hair: 0x2c2430, hairLength: 0 },
-  saemi: { bodyWidth: 40, bodyHeight: 72, hair: SAEMI_HAIR_COLOR, hairLength: 28 },
+  saemi: { bodyWidth: 40, bodyHeight: 72, hair: 0xc08a58, hairLength: 28 },
   daon: { bodyWidth: 30, bodyHeight: 40, hair: 0x5a3a2c, hairLength: 18 },
 };
 

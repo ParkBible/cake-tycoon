@@ -6,6 +6,7 @@ import {
   type CustomerLook,
   type CustomerMood,
 } from '../data/customers';
+import { MINGU_POSES, SAEMI_POSES, type MinguPose, type SaemiPose } from '../data/people';
 import {
   CREAM_IDS,
   CREAM_NAMES,
@@ -91,11 +92,17 @@ function customerPage(mood: CustomerMood): GalleryPage {
   };
 }
 
-const PEOPLE_AND_CAKE: readonly GalleryItem[] = [
-  single('민구', SPRITE_KEYS.mingu),
-  single('새미', SPRITE_KEYS.saemi),
-  single('케이크', SPRITE_KEYS.cake),
-];
+const MINGU_POSE_LABELS: Readonly<Record<MinguPose, string>> = {
+  stand: '서 있기',
+  'stir-1': '젓기 1',
+  'stir-2': '젓기 2',
+  serve: '내주기',
+  sulk: '시무룩',
+};
+const SAEMI_POSE_LABELS: Readonly<Record<SaemiPose, string>> = {
+  stand: '서 있기',
+  explain: '설명',
+};
 
 const PAGES: readonly GalleryPage[] = [
   {
@@ -198,12 +205,24 @@ const PAGES: readonly GalleryPage[] = [
     ],
   },
   {
-    title: '민구·새미·케이크 한 판',
+    title: '민구·새미',
     rows: [
-      { bottom: 228, scale: 4, items: PEOPLE_AND_CAKE },
-      // 아직 게임 화면에 안 나와서 원래 크기도 여기서 본다. 민구가 주방에 서고 새미가 대화창에 나오면(M5) 뺀다
-      { bottom: 308, scale: 1, items: PEOPLE_AND_CAKE },
+      {
+        bottom: 156,
+        scale: 2,
+        items: MINGU_POSES.map((pose) => single(MINGU_POSE_LABELS[pose], SPRITE_KEYS.mingu(pose))),
+      },
+      {
+        bottom: 296,
+        scale: 2,
+        items: SAEMI_POSES.map((pose) => single(SAEMI_POSE_LABELS[pose], SPRITE_KEYS.saemi(pose))),
+      },
     ],
+  },
+  {
+    title: '케이크 한 판',
+    // 아직 게임 화면에 안 나와서 원래 크기도 같이 본다
+    rows: [{ bottom: 228, scale: 4, items: [single('케이크', SPRITE_KEYS.cake)] }],
   },
 ];
 

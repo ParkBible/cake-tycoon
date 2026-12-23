@@ -11,8 +11,8 @@ import { DECOR_SPRITES, SHOP_KITCHEN, SHOP_WALL, SIGN_SPRITES } from './sprites/
 
 /** 빌드할 그림 목록. 여기에 넣은 그림만 PNG로 나온다 */
 export const SPRITES: readonly SpriteSource[] = [
-  MINGU,
-  SAEMI,
+  ...MINGU,
+  ...SAEMI,
   CAKE,
   ...Object.values(SHEET_LAYERS),
   BURNT_SHEET,

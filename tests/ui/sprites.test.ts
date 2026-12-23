@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SPRITES } from '../../art/index.ts';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
+import { MINGU_POSES, SAEMI_POSES } from '../../src/data/people';
 import { CREAM_IDS, SHEET_IDS, TOPPING_IDS } from '../../src/data/recipes';
 import { DECORATIONS } from '../../src/data/upgrades';
 import { SPRITE_KEYS } from '../../src/ui/sprites';
@@ -18,6 +19,8 @@ const USED_NAMES = Object.entries({
   customer: CUSTOMER_LOOKS.flatMap((look) =>
     CUSTOMER_MOODS.map((mood) => SPRITE_KEYS.customer(look, mood)),
   ),
+  mingu: MINGU_POSES.map(SPRITE_KEYS.mingu),
+  saemi: SAEMI_POSES.map(SPRITE_KEYS.saemi),
 }).flatMap(([, names]) => names);
 
 describe('SPRITE_KEYS', () => {
