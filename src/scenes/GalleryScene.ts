@@ -306,7 +306,7 @@ const PAGES: readonly GalleryPage[] = [
   {
     title: '가게',
     rows: [
-      { bottom: 164, scale: 1, items: [single('벽', SPRITE_KEYS.shopWall)] },
+      { bottom: 164, scale: 1, items: [single('벽', SPRITE_KEYS.shopWall('wide'))] },
       {
         bottom: 288,
         scale: 3,
@@ -322,7 +322,25 @@ const PAGES: readonly GalleryPage[] = [
   {
     title: '가게 주방',
     rows: [
-      { bottom: 280, scale: 1, items: [single('카운터·작업대·바닥', SPRITE_KEYS.shopKitchen)] },
+      {
+        bottom: 280,
+        scale: 1,
+        items: [single('카운터·작업대·바닥', SPRITE_KEYS.shopKitchen('wide'))],
+      },
+    ],
+  },
+  {
+    title: '세로 가게',
+    rows: [{ bottom: 280, scale: 1, items: [single('벽', SPRITE_KEYS.shopWall('tall'))] }],
+  },
+  {
+    title: '세로 가게 주방',
+    rows: [
+      {
+        bottom: GAME_HEIGHT,
+        scale: 1,
+        items: [{ ...single('', SPRITE_KEYS.shopKitchen('tall')), isTurned: true }],
+      },
     ],
   },
   {

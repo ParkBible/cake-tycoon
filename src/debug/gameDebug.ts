@@ -19,7 +19,9 @@ const BUTTONS: readonly DebugButton[] = [
   { label: '마감', key: 'E', speed: null },
 ];
 
-export interface GameDebugHandlers {
+export interface GameDebugOptions {
+  /** 처음 배속. 화면을 돌려서 새로 만들어도 고른 배속이 남게 받는다 */
+  readonly speed: number;
   setSpeed(speed: number): void;
   /** 손님과 오븐은 그대로 두고 마감 시각으로 건너뛴다 */
   skipToClosing(): void;
@@ -29,18 +31,18 @@ export interface GameDebugHandlers {
  * 하루 장사 화면의 개발용 버튼. 밸런스를 볼 때 하루를 끝까지 기다리지 않으려고 쓴다.
  * 휴대폰에서도 누를 수 있게 화면 버튼으로 두고, 키보드 1·2·4·E로도 누를 수 있다.
  */
-export function attachGameDebug(scene: Phaser.Scene, handlers: GameDebugHandlers): void {
+export function attachGameDebug(scene: Phaser.Scene, options: GameDebugOptions): void {
   const area = debugButtonArea(scene);
-  let currentSpeed = 1;
+  let currentSpeed = options.speed;
 
   const views = BUTTONS.map((button, index) => {
     const press = () => {
       if (button.speed === null) {
-        handlers.skipToClosing();
+        options.skipToClosing();
         return;
       }
       currentSpeed = button.speed;
-      handlers.setSpeed(button.speed);
+      options.setSpeed(button.speed);
       showCurrentSpeed();
     };
     scene.input.keyboard?.on(`keydown-${button.key}`, press);

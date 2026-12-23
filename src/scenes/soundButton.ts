@@ -1,16 +1,13 @@
 import Phaser from 'phaser';
 import { isMuted } from '../core/soundSettings';
 import { settingsStore } from '../storage/settingsStore';
-import { cornerButtonRect } from '../ui/cornerButton';
+import { cornerButtonHitRect, cornerButtonRect } from '../ui/cornerButton';
 import { addHitZone } from '../ui/hitZone';
 import { screenSizeOf } from '../ui/screen';
 import { BUTTON_LIP, drawPanel } from '../ui/shapes';
 import { SPRITE_KEYS } from '../ui/sprites';
 import { withClick } from '../ui/withClick';
 import { openSoundSettings } from './navigation';
-
-/** 그림은 작게 두고 화면 구석까지 넓게 눌리게 한다. 아래로는 첫 손님 자리와 겹치지 않는다 */
-const HIT = { width: 44, height: 40 } as const;
 
 /**
  * 소리 크기를 바꾸는 스피커 버튼. 둘 다 끄면 그림이 바뀐다.
@@ -36,7 +33,7 @@ export function addSoundButton(scene: Phaser.Scene): void {
 
   addHitZone(
     scene,
-    { ...HIT, left: width - HIT.width, top: 0 },
+    cornerButtonHitRect(width),
     withClick(() => openSoundSettings(scene)),
   );
 }

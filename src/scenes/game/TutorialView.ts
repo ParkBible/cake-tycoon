@@ -8,7 +8,6 @@ import { PANEL_CORNER, drawRoundFrame } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { paletteColor } from '../../ui/theme';
 import type { KitchenView } from './KitchenView';
-import { TUTORIAL_BUBBLE } from './layout';
 
 /** 짚는 곳을 두르는 테두리. 고른 접시의 붉은 테두리와 헷갈리지 않게 금색으로, 원래 테두리 바깥에 그린다 */
 const SPOTLIGHT = { corner: PANEL_CORNER + 1, thickness: 2, color: paletteColor('v') } as const;
@@ -30,7 +29,7 @@ export class TutorialView {
     private readonly kitchen: KitchenView,
     private readonly lines: TutorialLines,
   ) {
-    this.bubble = scene.add.existing(new SaemiBubble(scene, TUTORIAL_BUBBLE));
+    this.bubble = scene.add.existing(new SaemiBubble(scene, kitchen.layout.tutorialBubble));
     this.spotlight = scene.add.graphics();
     this.hand = scene.add.image(0, 0, SPRITE_KEYS.hand).setOrigin(0).setVisible(false);
   }

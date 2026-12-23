@@ -1,18 +1,20 @@
 import Phaser from 'phaser';
-import { FONT_SIZE, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { FONT_SIZE, type ScreenShape } from '../config';
 import { PixelText } from './PixelText';
 import { isBlinkOn } from './blink';
 import { expandRect, rectCenterX, type Rect } from './rect';
+import { screenShapeOf, screenSizeOf } from './screen';
 import { PANEL_CORNER, drawPanel, drawRoundFrame } from './shapes';
 import { centeredTextY } from './textLayout';
 import { TEXT_COLORS, paletteColor } from './theme';
 
-// 대화창 배치 (640×360)
-const BOX = { left: 24, width: GAME_WIDTH - 48, height: 84 } as const;
-/** 따로 정하지 않으면 화면 아래쪽에 둔다 */
-const DEFAULT_TOP = GAME_HEIGHT - 96;
+/** 화면 양 끝에 비워 두는 폭. 세로 화면은 좁아서 대사가 세 줄을 넘지 않게 더 바깥까지 쓴다 */
+const MARGIN_X: Readonly<Record<ScreenShape, number>> = { wide: 24, tall: 12 };
+const BOX_HEIGHT = 84;
+/** 따로 정하지 않으면 화면 아래쪽에 이만큼 띄워 둔다 */
+const BOTTOM_GAP = 12;
 /** 말하는 사람 이름표. 대화창 위쪽 테두리와 한 줄 겹쳐서 붙어 보인다 */
-const NAME = { left: BOX.left + 12, aboveBox: 21, width: 64, height: 22 } as const;
+const NAME = { insetX: 12, aboveBox: 21, width: 64, height: 22 } as const;
 /** 대화창 테두리 안쪽을 한 번 더 두르는 옅은 줄. inset은 대화창 끝에서 떨어진 거리 */
 const INNER_LINE = {
   inset: 3,
@@ -47,6 +49,7 @@ interface DialogState extends Speech {
 
 /** 말하는 사람 이름과 대사가 나오는 대화창. 글자가 언제 얼마나 나왔는지는 core/dialogue.ts가 정하고 여기서는 그리기만 한다 */
 export class DialogBox extends Phaser.GameObjects.Container {
+  private readonly box: Rect;
   private readonly lineText: PixelText;
   private readonly nextMark: PixelText;
   private readonly nameLabel: PixelText;
@@ -55,10 +58,23 @@ export class DialogBox extends Phaser.GameObjects.Container {
   private readonly faceFrame: Phaser.GameObjects.Container;
 
   /** top은 대화창 위쪽 끝. 이름표는 그 위로 조금 더 올라온다 */
-  constructor(scene: Phaser.Scene, top = DEFAULT_TOP) {
+  constructor(scene: Phaser.Scene, top?: number) {
     super(scene, 0, 0);
-    const box: Rect = { ...BOX, top };
-    const nameRect: Rect = { ...NAME, top: top - NAME.aboveBox };
+    const screen = screenSizeOf(scene);
+    const left = MARGIN_X[screenShapeOf(scene)];
+    const box: Rect = {
+      left,
+      top: top ?? screen.height - BOTTOM_GAP - BOX_HEIGHT,
+      width: screen.width - left * 2,
+      height: BOX_HEIGHT,
+    };
+    this.box = box;
+    const nameRect: Rect = {
+      left: box.left + NAME.insetX,
+      top: box.top - NAME.aboveBox,
+      width: NAME.width,
+      height: NAME.height,
+    };
     const boxPanel = new Phaser.GameObjects.Graphics(scene);
     drawPanel(boxPanel, box, 'card');
     const { inset } = INNER_LINE;
@@ -85,7 +101,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.faceFrame = new Phaser.GameObjects.Container(scene, 0, 0, [framePanel, this.faceImage]);
 
     this.lineText = new PixelText(scene, {
-      x: textLeft(null),
+      x: this.textLeft(null),
       y: box.top + PADDING.y,
       text: '',
       color: TEXT_COLORS.normal,
@@ -117,7 +133,8 @@ export class DialogBox extends Phaser.GameObjects.Container {
    * 글자를 하나씩 내보내면서 나누면, 줄 끝에서 쓰던 낱말이 중간에 다음 줄로 튀어 내려간다
    */
   wrap(text: string, face: string | null): string {
-    this.lineText.setWordWrapWidth(BOX.left + BOX.width - PADDING.x - textLeft(face));
+    const { left, width } = this.box;
+    this.lineText.setWordWrapWidth(left + width - PADDING.x - this.textLeft(face));
     const lines = this.lineText.getWrappedText(text);
     // 대사마다 너비가 다르다. 풀어 두지 않으면 이미 나눈 줄을 엉뚱한 너비로 또 나눈다
     this.lineText.setWordWrapWidth(null);
@@ -130,11 +147,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.nameLabel.setText(name ?? '');
     this.faceFrame.setVisible(face !== null);
     if (face !== null) this.faceImage.setTexture(face);
-    this.lineText.setX(textLeft(face)).setText(text);
+    this.lineText.setX(this.textLeft(face)).setText(text);
     this.nextMark.setVisible(isWaiting && isBlinkOn(this.scene.time.now, NEXT_MARK.blinkMs));
   }
-}
 
-function textLeft(face: string | null): number {
-  return BOX.left + (face === null ? PADDING.x : TEXT_LEFT_BESIDE_FACE);
+  private textLeft(face: string | null): number {
+    return this.box.left + (face === null ? PADDING.x : TEXT_LEFT_BESIDE_FACE);
+  }
 }

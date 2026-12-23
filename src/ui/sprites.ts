@@ -43,8 +43,8 @@ export const SPRITE_KEYS = {
   heartEmpty: 'heart-empty',
   heartPiece: (side: 'left' | 'right') => `heart-${side}-piece`,
 
-  shopWall: 'shop-wall',
-  shopKitchen: 'shop-kitchen',
+  shopWall: (shape: ScreenShape) => `shop-wall-${shape}`,
+  shopKitchen: (shape: ScreenShape) => `shop-kitchen-${shape}`,
   decoration: (id: Decoration) => id,
   shopSignEnd: 'shop-sign-end',
   shopSignMiddle: 'shop-sign-middle',

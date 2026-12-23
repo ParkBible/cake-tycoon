@@ -3,7 +3,7 @@ import type { DayEvent } from '../../core/day';
 import type { MinguPose } from '../../data/people';
 import { isBlinkOn } from '../../ui/blink';
 import { SPRITE_KEYS } from '../../ui/sprites';
-import { MINGU } from './layout';
+import type { KitchenLayout } from './layout';
 
 interface Reaction {
   readonly pose: MinguPose;
@@ -24,12 +24,12 @@ const REACTIONS: Readonly<Partial<Record<DayEvent['type'], Reaction>>> = {
 /** 거품기를 한쪽에서 다른 쪽으로 옮기는 간격 */
 const STIR_MS = 250;
 
-/** 작업대 옆에 선 민구. 가게에서 일어난 일을 몸짓으로 보여 줄 뿐, 누를 수는 없다 */
+/** 주방 바닥에 선 민구. 가게에서 일어난 일을 몸짓으로 보여 줄 뿐, 누를 수는 없다 */
 export class MinguView extends Phaser.GameObjects.Image {
   private reaction: { readonly pose: MinguPose; readonly untilMs: number } | null = null;
 
-  constructor(scene: Phaser.Scene) {
-    super(scene, MINGU.centerX, MINGU.bottom, SPRITE_KEYS.mingu('stand'));
+  constructor(scene: Phaser.Scene, { mingu }: KitchenLayout) {
+    super(scene, mingu.centerX, mingu.bottom, SPRITE_KEYS.mingu('stand'));
     this.setOrigin(0.5, 1);
   }
 

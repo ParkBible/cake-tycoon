@@ -13,7 +13,7 @@ import { DAON_PORTRAITS } from './sprites/portraits/daon.ts';
 import { MINGU_PORTRAITS } from './sprites/portraits/mingu.ts';
 import { SAEMI_PORTRAITS } from './sprites/portraits/saemi.ts';
 import { SAEMI } from './sprites/saemi.ts';
-import { DECOR_SPRITES, SHOP_KITCHEN, SHOP_WALL, SIGN_SPRITES } from './sprites/shop.ts';
+import { DECOR_SPRITES, SHOP_BACKDROPS, SIGN_SPRITES } from './sprites/shop.ts';
 import { drawArena } from './sprites/stage/arena.ts';
 import { STAGE_PROPS } from './sprites/stage/props.ts';
 import { drawShopFront } from './sprites/stage/shopFront.ts';
@@ -43,8 +43,7 @@ export const SPRITES: readonly SpriteSource[] = [
   CAKE_STAND,
   ...CUSTOMERS,
   ...ORDER_SPRITES,
-  SHOP_WALL,
-  SHOP_KITCHEN,
+  ...SHOP_BACKDROPS,
   ...DECOR_SPRITES,
   ...SIGN_SPRITES,
   drawArena(),

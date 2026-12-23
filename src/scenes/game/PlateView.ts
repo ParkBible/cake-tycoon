@@ -4,24 +4,35 @@ import { expandRect } from '../../ui/rect';
 import { drawHighlight } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { CakeView } from './CakeView';
-import { PLATE_CAKE_BOTTOM, PLATE_TOP, plateCenterX, plateHitRect } from './layout';
+import {
+  plateCakeBottom,
+  plateCenterX,
+  plateHitRect,
+  plateTop,
+  type KitchenLayout,
+} from './layout';
 
 /** 접시와 그 위 케이크. 고르면 테두리를 두른다 */
 export class PlateView extends Phaser.GameObjects.Container {
   private readonly selection: Phaser.GameObjects.Graphics;
   private readonly cake: CakeView;
 
-  constructor(scene: Phaser.Scene, index: number) {
+  constructor(scene: Phaser.Scene, layout: KitchenLayout, index: number) {
     super(scene, 0, 0);
-    const centerX = plateCenterX(index);
+    const centerX = plateCenterX(layout, index);
     this.selection = new Phaser.GameObjects.Graphics(scene);
     // 테두리가 옆 접시나 간판에 걸치지 않게 누르는 영역 안쪽에 그린다
     drawHighlight(
       this.selection,
-      expandRect(plateHitRect(index), { horizontal: -1, vertical: -1 }),
+      expandRect(plateHitRect(layout, index), { horizontal: -1, vertical: -1 }),
     );
-    const stand = new Phaser.GameObjects.Image(scene, centerX, PLATE_TOP, SPRITE_KEYS.cakeStand);
-    this.cake = new CakeView(scene, centerX, PLATE_CAKE_BOTTOM);
+    const stand = new Phaser.GameObjects.Image(
+      scene,
+      centerX,
+      plateTop(layout),
+      SPRITE_KEYS.cakeStand,
+    );
+    this.cake = new CakeView(scene, centerX, plateCakeBottom(layout));
     this.add([this.selection, stand.setOrigin(0.5, 0), this.cake]);
   }
 

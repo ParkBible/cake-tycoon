@@ -11,16 +11,15 @@ import { TEXT_COLORS } from '../../ui/theme';
 import { CakeView } from './CakeView';
 import type { SeatView } from './SeatView';
 import {
-  COMBO_WORD,
-  FLOATING_TEXT,
-  HUD_MONEY_CENTER,
-  HUD_Y,
-  PLATE_CAKE_BOTTOM,
-  RUSH_WORD,
-  SERVED_CAKE_BOTTOM,
+  FLOATING_TEXT_RISE,
+  comboWordPlace,
+  floatingTextBottom,
   ovenRect,
+  plateCakeBottom,
   plateCenterX,
+  rushWordPlace,
   seatCenterX,
+  type KitchenLayout,
 } from './layout';
 
 const FLOATING_TEXT_MS = 700;
@@ -37,8 +36,8 @@ const COIN = {
   /** 더 많으면 손님을 가린다 */
   maxCount: 6,
   gap: 12,
-  /** 튀어 올랐을 때의 높이 */
-  hopTop: 100,
+  /** 카운터에서 튀어 오르는 높이 */
+  hopHeight: 30,
   hopArcHeight: 16,
   hopMs: 220,
   flyMs: 300,
@@ -46,12 +45,15 @@ const COIN = {
   staggerMs: 40,
 } as const;
 
+/** 동전이 날아가 들어가는 자리. 돈 글자의 왼쪽 위에서 첫 글자 가운데까지 */
+const MONEY_CENTER = { x: 6, y: 7 } as const;
 /** 동전이 들어올 때 돈 글자가 살짝 뛴다 */
 const MONEY_HOP = { height: 2, durationMs: 60 } as const;
 
 type ServedEvent = Extract<DayEvent, { readonly type: 'served' }>;
 
 export interface EventEffectsOptions {
+  readonly layout: KitchenLayout;
   readonly seats: readonly SeatView[];
   /** 동전이 날아가 들어가는 글자 */
   readonly moneyText: PixelText;
@@ -92,7 +94,7 @@ export class EventEffects {
         shakeScreen(this.scene);
         return;
       case 'burnt': {
-        const rect = ovenRect(event.oven);
+        const rect = ovenRect(this.options.layout, event.oven);
         this.floatText(rectCenterX(rect), rect.top, '탔다!', TEXT_COLORS.angry);
         shakeScreen(this.scene);
         return;
@@ -109,15 +111,16 @@ export class EventEffects {
   }
 
   private serveCake({ seat, plate, cake, earned, streak }: ServedEvent): void {
-    const seatView = this.options.seats[seat];
+    const { layout, seats } = this.options;
+    const seatView = seats[seat];
     const flyingCake = this.scene.add.existing(new CakeView(this.scene, 0, 0));
     flyingCake.show(cake);
     this.flyingMoney += earned;
     // 규칙에서는 이미 받은 케이크지만, 닿을 때까지는 받을 손님과 주문이 그대로 보여야 한다
     seatView?.hold();
     fly(this.scene, flyingCake, {
-      from: { x: plateCenterX(plate), y: PLATE_CAKE_BOTTOM },
-      to: { x: this.seatX(seat), y: SERVED_CAKE_BOTTOM },
+      from: { x: plateCenterX(layout, plate), y: plateCakeBottom(layout) },
+      to: { x: this.seatX(seat), y: layout.counterTop },
       arcHeight: CAKE_ARC_HEIGHT,
       durationMs: CAKE_FLIGHT_MS,
       onArrive: () => {
@@ -132,10 +135,12 @@ export class EventEffects {
 
   private throwCoins(seat: number, earned: number): void {
     const count = Phaser.Math.Clamp(Math.round(earned / COIN.moneyPerCoin), 1, COIN.maxCount);
-    const from = { x: this.seatX(seat), y: SERVED_CAKE_BOTTOM };
+    const { counterTop, moneyText } = this.options.layout;
+    const from = { x: this.seatX(seat), y: counterTop };
+    const moneyCenter = { x: moneyText.x + MONEY_CENTER.x, y: moneyText.y + MONEY_CENTER.y };
     spreadAround(from.x, count, COIN.gap).forEach((x, index) => {
       const coin = this.scene.add.image(from.x, from.y, SPRITE_KEYS.coin);
-      const top = { x, y: COIN.hopTop };
+      const top = { x, y: counterTop - COIN.hopHeight };
       fly(this.scene, coin, {
         from,
         to: top,
@@ -145,7 +150,7 @@ export class EventEffects {
         onArrive: () =>
           fly(this.scene, coin, {
             from: top,
-            to: HUD_MONEY_CENTER,
+            to: moneyCenter,
             arcHeight: 0,
             durationMs: COIN.flyMs,
             ease: 'Quad.easeIn',
@@ -161,9 +166,10 @@ export class EventEffects {
   }
 
   private hopMoney(): void {
-    const { moneyText } = this.options;
-    moneyText.setY(HUD_Y - MONEY_HOP.height);
-    this.scene.time.delayedCall(MONEY_HOP.durationMs, () => moneyText.setY(HUD_Y));
+    const { moneyText, layout } = this.options;
+    const { y } = layout.moneyText;
+    moneyText.setY(y - MONEY_HOP.height);
+    this.scene.time.delayedCall(MONEY_HOP.durationMs, () => moneyText.setY(y));
   }
 
   // 두 말은 같은 높이에 떠서 겹치면 읽을 수 없다. 콤보는 왼쪽 위 글자와 소리로도 알 수 있으니 러시아워에 양보한다
@@ -171,7 +177,7 @@ export class EventEffects {
   private announceRush(): void {
     this.comboWord?.setVisible(false);
     this.rushWord = showBigWord(this.scene, 'rush-hour', {
-      ...RUSH_WORD,
+      ...rushWordPlace(this.options.layout),
       durationMs: RUSH_WORD_MS,
     });
   }
@@ -179,13 +185,17 @@ export class EventEffects {
   private announceCombo(streak: number): void {
     const word = comboWord(streak);
     if (!word || this.rushWord?.active) return;
-    this.comboWord = showBigWord(this.scene, word, { ...COMBO_WORD, durationMs: COMBO_WORD_MS });
+    this.comboWord = showBigWord(this.scene, word, {
+      ...comboWordPlace(this.options.layout),
+      durationMs: COMBO_WORD_MS,
+    });
   }
 
   /** 잘못 냈다가 바로 맞게 내면 두 글자가 겹쳐 읽을 수 없다. 자리마다 마지막 것만 남긴다 */
   private floatOverSeat(seat: number, text: string, color: string): void {
     this.seatFloats.get(seat)?.setVisible(false);
-    const label = this.floatText(this.seatX(seat), FLOATING_TEXT.bottom, text, color);
+    const bottom = floatingTextBottom(this.options.layout);
+    const label = this.floatText(this.seatX(seat), bottom, text, color);
     this.seatFloats.set(seat, label);
   }
 
@@ -194,7 +204,7 @@ export class EventEffects {
     const label = addPixelText(this.scene, { x, y: bottom, text, color }).setOrigin(0.5, 1);
     this.scene.tweens.add({
       targets: label,
-      y: bottom - FLOATING_TEXT.rise,
+      y: bottom - FLOATING_TEXT_RISE,
       duration: FLOATING_TEXT_MS,
       ease: 'Quad.easeOut',
       onComplete: () => label.destroy(),
@@ -203,6 +213,6 @@ export class EventEffects {
   }
 
   private seatX(seat: number): number {
-    return seatCenterX(seat, this.options.seats.length);
+    return seatCenterX(this.options.layout, seat);
   }
 }

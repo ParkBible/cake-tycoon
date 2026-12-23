@@ -47,6 +47,8 @@ const USED_NAMES = Object.entries({
   stageRain: RAIN_FRAMES.map(SPRITE_KEYS.stageRain),
   lemonCake: LEMON_CAKES.map(SPRITE_KEYS.lemonCake),
   bigWord: BIG_WORD_IDS.map(SPRITE_KEYS.bigWord),
+  shopWall: SCREEN_SHAPES.map(SPRITE_KEYS.shopWall),
+  shopKitchen: SCREEN_SHAPES.map(SPRITE_KEYS.shopKitchen),
   menuBackdrop: SCREEN_SHAPES.map(SPRITE_KEYS.menuBackdrop),
 }).flatMap(([, names]) => names);
 

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
-import { Day } from '../core/day';
+import { Day, type DayResult } from '../core/day';
 import { dayConfigFor } from '../core/economy';
 import { openingLines } from '../core/guide';
 import { createRng } from '../core/rng';
@@ -15,14 +15,25 @@ import { SPEAKER_NAMES } from '../data/story';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
 import { saveStore } from '../storage/saveStore';
-import { Talk } from '../ui/Talk';
+import { Talk, type TalkLine } from '../ui/Talk';
 import { showBigWord } from '../ui/bigWord';
+import { screenShapeOf } from '../ui/screen';
 import { SPRITE_KEYS } from '../ui/sprites';
 import { UI_COLORS } from '../ui/theme';
 import { KitchenView } from './game/KitchenView';
 import { TutorialView } from './game/TutorialView';
-import { OPENING_TALK_TOP, OPENING_WORD } from './game/layout';
-import { goToDaySelect, goToResult, readDay, readIsRestart, restartGame } from './navigation';
+import { kitchenLayoutOf } from './game/layout';
+import {
+  GameProgress,
+  goToDaySelect,
+  goToResult,
+  readDay,
+  readIsRestart,
+  readProgress,
+  restartGame,
+  type GameProgressState,
+  type ResumableScene,
+} from './navigation';
 import { addSoundButton } from './soundButton';
 
 /** "READY..."를 보여 주고 문을 열기까지. 하루의 시간이 흐르기 전의 연출이고, 주방 버튼은 미리 눌러 둘 수 있다 */
@@ -36,6 +47,15 @@ const OPENING_FADE_SEC = 0.4;
 /** 문을 닫을 때 음악이 잦아드는 시간. 정산 화면으로 넘어가기 전에 끝난다 */
 const CLOSING_FADE_SEC = 1;
 
+const NEW_DAY_STATE: GameProgressState = {
+  selectedPlate: null,
+  talkIndex: 0,
+  isRunning: false,
+  speed: 1,
+};
+/** 하던 날을 다시 시작할 때. 방금 들은 말이라 새미가 되풀이하지 않는다 */
+const RESTARTED_DAY_STATE: GameProgressState = { ...NEW_DAY_STATE, talkIndex: null };
+
 interface Session {
   readonly day: Day;
   readonly view: KitchenView;
@@ -47,9 +67,11 @@ interface Session {
   isRunning: boolean;
 }
 
-export class GameScene extends Phaser.Scene {
+export class GameScene extends Phaser.Scene implements ResumableScene {
   private dayNumber = 1;
-  private isRestart = false;
+  /** 화면을 돌려서 새로 만들 때 넘겨받은 하던 장사. 새로 시작하는 날이면 null */
+  private dayInProgress: Day | null = null;
+  private initialState = NEW_DAY_STATE;
   private session: Session | null = null;
   private speed = 1;
 
@@ -59,9 +81,24 @@ export class GameScene extends Phaser.Scene {
 
   init(data: unknown): void {
     this.dayNumber = readDay(data) ?? saveStore.data.unlockedDay;
-    this.isRestart = readIsRestart(data);
+    const progress = readProgress(data);
+    this.dayInProgress = progress?.day ?? null;
+    const newDayState = readIsRestart(data) ? RESTARTED_DAY_STATE : NEW_DAY_STATE;
+    this.initialState = progress?.state ?? newDayState;
     this.session = null;
-    this.speed = 1;
+    this.speed = this.initialState.speed;
+  }
+
+  resumeData(): object {
+    if (!this.session) return { day: this.dayNumber };
+    const { day, view, talk, isRunning } = this.session;
+    const progress = new GameProgress(day, {
+      selectedPlate: view.selectedPlate,
+      talkIndex: talk && talk.lineIndex,
+      isRunning,
+      speed: this.speed,
+    });
+    return { day: this.dayNumber, progress };
   }
 
   create(): void {
@@ -72,42 +109,43 @@ export class GameScene extends Phaser.Scene {
     }
     // 화면이 흔들릴 때 가장자리에 드러나는 색. 정하지 않으면 어두운 줄이 번쩍인다
     this.cameras.main.setBackgroundColor(UI_COLORS.background);
-    const day = new Day(dayConfigFor(plan, saveStore.data.upgrades), createRng(readSeed()));
+    const { selectedPlate, talkIndex, isRunning } = this.initialState;
+    const day =
+      this.dayInProgress ??
+      new Day(dayConfigFor(plan, saveStore.data.upgrades), createRng(readSeed()));
     // 문을 닫으면 그날 돈이 이미 저장돼 있다. 정산을 못 보고 나가지 않게 그 뒤로는 막는다
     const beforeClosed = (leave: () => void) => () => {
       if (day.phase !== 'closed') leave();
     };
     const restart = beforeClosed(() => restartGame(this, this.dayNumber));
-    const view = new KitchenView(this, day, {
+    const layout = kitchenLayoutOf(screenShapeOf(this));
+    const view = new KitchenView(this, layout, day, {
       title: `${this.dayNumber}일차`,
       shopName: signName(saveStore.data.shopName),
       decorLevel: saveStore.data.upgrades.decor,
+      selectedPlate,
       onRestart: restart,
       onQuit: beforeClosed(() => goToDaySelect(this)),
     });
     const lines = tutorialFor(saveStore.data, this.dayNumber);
     const tutorial = lines && new TutorialView(this, view, lines);
-    const opening = this.isRestart ? [] : openingLines(saveStore.data, this.dayNumber);
-    const face = SPRITE_KEYS.saemiFace('calm');
-    const talkLines = opening.map((text) => ({
-      name: SPEAKER_NAMES.saemi,
-      face,
-      text,
-      voice: TALK_SFX.saemi,
-    }));
-    const talk = talkLines.length > 0 ? new Talk(this, talkLines, OPENING_TALK_TOP) : null;
-    this.session = { day, view, tutorial, talk, isRunning: false };
+    const talk = talkIndex === null ? null : this.openTalk(layout.openingTalkTop, talkIndex);
+    this.session = { day, view, tutorial, talk, isRunning };
     if (talk) gameAudio.playMusic(MENU);
-    else this.announceOpening(this.session);
+    else if (!isRunning) this.announceOpening(this.session);
+    if (day.phase === 'closed') this.scheduleResult(day.result());
     addSoundButton(this);
 
     this.input.keyboard?.on('keydown-R', restart);
     if (isDebugMode()) {
       attachGameDebug(this, {
+        speed: this.speed,
         setSpeed: (speed) => (this.speed = speed),
         skipToClosing: () => day.fastForwardToClosing(),
       });
     }
+    // 소리 크기 화면에 덮여 멈춘 채로 돌리면 update가 불리지 않는다. 빈 가게로 보이지 않게 한 번 그려 둔다
+    this.update(0, 0);
   }
 
   override update(_time: number, deltaMs: number): void {
@@ -122,6 +160,17 @@ export class GameScene extends Phaser.Scene {
     if (talk) this.updateTalk(this.session, talk, deltaMs);
   }
 
+  /** 문 열기 전에 새미가 할 말이 있으면 대화창을 띄운다 */
+  private openTalk(boxTop: number, startIndex: number): Talk | null {
+    const lines = openingLines(saveStore.data, this.dayNumber).map((text): TalkLine => ({
+      name: SPEAKER_NAMES.saemi,
+      face: SPRITE_KEYS.saemiFace('calm'),
+      text,
+      voice: TALK_SFX.saemi,
+    }));
+    return lines.length > 0 ? new Talk(this, lines, { boxTop, startIndex }) : null;
+  }
+
   private updateTalk(session: Session, talk: Talk, deltaMs: number): void {
     talk.update(deltaMs);
     if (!talk.isFinished) return;
@@ -131,11 +180,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private announceOpening(session: Session): void {
+    const { openingWord } = session.view.layout;
     gameAudio.stopMusic(OPENING_FADE_SEC);
-    showBigWord(this, 'ready', { ...OPENING_WORD, durationMs: READY_MS });
+    showBigWord(this, 'ready', { ...openingWord, durationMs: READY_MS });
     this.time.delayedCall(READY_MS, () => {
       session.isRunning = true;
-      showBigWord(this, 'open', { ...OPENING_WORD, durationMs: OPEN_MS });
+      showBigWord(this, 'open', { ...openingWord, durationMs: OPEN_MS });
     });
   }
 
@@ -154,6 +204,10 @@ export class GameScene extends Phaser.Scene {
   private finishDay(day: Day): void {
     const result = day.result();
     saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
+    this.scheduleResult(result);
+  }
+
+  private scheduleResult(result: DayResult): void {
     this.time.delayedCall(RESULT_DELAY_MS, () => goToResult(this, this.dayNumber, result));
   }
 }
