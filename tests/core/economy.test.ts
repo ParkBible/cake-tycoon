@@ -8,6 +8,7 @@ import {
   upgradedKitchen,
   type Wallet,
 } from '../../src/core/economy';
+import { CUSTOMER_TRAITS } from '../../src/data/customers';
 import { DAYS } from '../../src/data/days';
 import { BASE_KITCHEN, SCORING } from '../../src/data/kitchen';
 import { NO_UPGRADES, UPGRADES } from '../../src/data/upgrades';
@@ -72,6 +73,7 @@ describe('dayConfigFor', () => {
     if (!plan) throw new Error('5일차가 없다');
     const config = dayConfigFor(plan, { ...NO_UPGRADES, 'third-plate': 1 });
     expect(config).toMatchObject({ ...SCORING, plateCount: 3, ovenCount: 1 });
+    expect(config.customerTraits).toEqual(CUSTOMER_TRAITS);
     expect(config).toMatchObject({ menu: plan.menu, burnMs: plan.burnMs, goals: plan.goals });
   });
 });

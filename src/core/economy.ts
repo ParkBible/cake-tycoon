@@ -1,3 +1,4 @@
+import { CUSTOMER_TRAITS } from '../data/customers';
 import { BASE_KITCHEN, SCORING, type Kitchen } from '../data/kitchen';
 import type { DayPlan } from '../data/days';
 import {
@@ -49,5 +50,10 @@ export function upgradedKitchen(levels: UpgradeLevels): Kitchen {
 
 /** 그날 설정과 가게 업그레이드를 합쳐서 하루 장사 설정을 만든다 */
 export function dayConfigFor(plan: DayPlan, levels: UpgradeLevels): DayConfig {
-  return { ...upgradedKitchen(levels), ...SCORING, ...plan };
+  return {
+    ...upgradedKitchen(levels),
+    ...SCORING,
+    customerTraits: CUSTOMER_TRAITS,
+    ...plan,
+  };
 }

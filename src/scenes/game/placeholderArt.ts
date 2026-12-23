@@ -4,11 +4,22 @@ import type { Customer } from '../../core/customer';
 import type { Cake } from '../../core/order';
 import { bakeProgress, type Oven } from '../../core/oven';
 import type { Plate } from '../../core/plate';
+import type { CustomerKind } from '../../data/customers';
 import type { CreamId, SheetId, ToppingId } from '../../data/recipes';
 import type { Rect } from '../../ui/rect';
 import { drawPanel, drawPixelPattern, fillRect, frameRect } from '../../ui/shapes';
 import { DISABLED_ALPHA, UI_COLORS } from '../../ui/theme';
-import { BODY, BUBBLE, CAKE_WIDTH, COUNTER, HEAD, HEARTS, PLATE, WORKTABLE } from './layout';
+import {
+  BODY,
+  BUBBLE,
+  CAKE_WIDTH,
+  COUNTER,
+  GROUP_STEP,
+  HEAD,
+  HEARTS,
+  PLATE,
+  WORKTABLE,
+} from './layout';
 
 // 임시 그림. 네모와 색만으로 그리고, M5에서 픽셀 아트로 바꾼다.
 // 화면 어디에 놓을지는 layout.ts가, 그 안을 어떻게 그릴지는 이 파일이 정한다.
@@ -62,6 +73,47 @@ const CUSTOMER_COLORS = [0x7fb2e5, 0x9fd38a, 0xf0a860, 0xb894e0] as const;
 const HEART_PIXELS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 const HEART_WIDTH = 7;
 
+/** 머리 둘레에 붙이는 표시 */
+interface Accessory {
+  readonly pixels: readonly string[];
+  readonly pixelSize: number;
+  readonly color: number;
+  /** 손님 가운데에서 그림 왼쪽까지 */
+  readonly offsetX: number;
+  readonly top: number;
+}
+
+const SWEAT: Accessory = {
+  pixels: ['..X..', '.XXX.', 'XXXXX', 'XXXXX', '.XXX.'],
+  pixelSize: 2,
+  color: 0x4aa8e8,
+  offsetX: HEAD.size / 2 + 3,
+  top: HEAD.top,
+};
+/** 말풍선과 머리 사이가 좁아서 머리에 조금 걸쳐 씌운다 */
+const CROWN: Accessory = {
+  pixels: ['X..X..X', 'XX.X.XX', 'XXXXXXX', 'XXXXXXX'],
+  pixelSize: 2,
+  color: 0xffc845,
+  offsetX: -7,
+  top: HEAD.top - 4,
+};
+
+interface KindLook {
+  readonly peopleCount: number;
+  /** 옷 색. null이면 손님마다 다르다 */
+  readonly color: number | null;
+  readonly accessory: Accessory | null;
+}
+
+/** 종류마다 겉모습이 달라야 말풍선을 보기 전에 누구부터 챙길지 정할 수 있다 */
+const KIND_LOOKS: Record<CustomerKind, KindLook> = {
+  normal: { peopleCount: 1, color: null, accessory: null },
+  hasty: { peopleCount: 1, color: 0xe0604a, accessory: SWEAT },
+  group: { peopleCount: 2, color: null, accessory: null },
+  vip: { peopleCount: 1, color: 0x4a3458, accessory: CROWN },
+};
+
 // ── 그림 안쪽 치수 ──
 const BUBBLE_TAIL = { width: 4, height: 3 } as const;
 /** 말풍선 아래 테두리에서 주문 케이크 바닥까지 */
@@ -101,7 +153,9 @@ export function drawCustomer(
   hearts: number,
   maxHearts: number,
 ): void {
-  const bubble: Rect = { ...BUBBLE, left: centerX - BUBBLE.width / 2 };
+  const cakeCenters = spreadAround(centerX, customer.orders.length, BUBBLE.cakeStep);
+  const bubbleWidth = BUBBLE.width + (customer.orders.length - 1) * BUBBLE.cakeStep;
+  const bubble: Rect = { ...BUBBLE, width: bubbleWidth, left: centerX - bubbleWidth / 2 };
   fillRect(g, bubble, COLORS.bubble);
   frameRect(g, bubble, UI_COLORS.border);
   g.fillStyle(UI_COLORS.border);
@@ -111,12 +165,10 @@ export function drawCustomer(
     BUBBLE_TAIL.width,
     BUBBLE_TAIL.height,
   );
-  drawCake(g, customer.order, centerX, bubble.top + bubble.height - BUBBLE_CAKE_MARGIN);
+  const cakeBottom = bubble.top + bubble.height - BUBBLE_CAKE_MARGIN;
+  customer.orders.forEach((cake, i) => drawCake(g, cake, cakeCenters[i] ?? centerX, cakeBottom));
 
-  g.fillStyle(COLORS.head);
-  g.fillRect(centerX - HEAD.size / 2, HEAD.top, HEAD.size, HEAD.size);
-  g.fillStyle(customerColor(customer.id));
-  g.fillRect(centerX - BODY.width / 2, BODY.top, BODY.width, BODY.height);
+  drawBodies(g, customer, centerX);
 
   const rowWidth = maxHearts * HEART_WIDTH + (maxHearts - 1) * HEARTS.gap;
   const rowLeft = Math.round(centerX - rowWidth / 2);
@@ -124,6 +176,24 @@ export function drawCustomer(
     const color = i < hearts ? COLORS.heartFull : COLORS.heartEmpty;
     drawHeart(g, rowLeft + i * (HEART_WIDTH + HEARTS.gap), HEARTS.top, color);
   }
+}
+
+function drawBodies(g: Graphics, { id, kind }: Customer, centerX: number): void {
+  const { peopleCount, color, accessory } = KIND_LOOKS[kind];
+  const people = spreadAround(centerX, peopleCount, GROUP_STEP);
+  people.forEach((personX, i) => drawPerson(g, personX, color ?? customerColor(id + i)));
+
+  if (accessory) {
+    const { pixels, pixelSize, color: accessoryColor, offsetX, top } = accessory;
+    drawPixelPattern(g, pixels, centerX + offsetX, top, accessoryColor, pixelSize);
+  }
+}
+
+function drawPerson(g: Graphics, centerX: number, color: number): void {
+  g.fillStyle(COLORS.head);
+  g.fillRect(centerX - HEAD.size / 2, HEAD.top, HEAD.size, HEAD.size);
+  g.fillStyle(color);
+  g.fillRect(centerX - BODY.width / 2, BODY.top, BODY.width, BODY.height);
 }
 
 /** 접시와 그 위 케이크. selection이 있으면 그 영역에 고른 테두리를 두른다 */
@@ -251,6 +321,12 @@ function drawCake(g: Graphics, cake: Cake, centerX: number, bottomY: number): vo
 
 function drawHeart(g: Graphics, left: number, top: number, color: number): void {
   drawPixelPattern(g, HEART_PIXELS, left, top, color, 1);
+}
+
+/** 가운데를 기준으로 똑같은 간격으로 늘어놓은 x 좌표들 */
+function spreadAround(centerX: number, count: number, step: number): number[] {
+  const firstX = centerX - ((count - 1) * step) / 2;
+  return Array.from({ length: count }, (_, i) => firstX + i * step);
 }
 
 function customerColor(customerId: number): number {

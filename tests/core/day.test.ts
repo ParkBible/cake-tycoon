@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Day, parseDayResult, type DayConfig } from '../../src/core/day';
+import { heartsLeft } from '../../src/core/customer';
 import { createRng } from '../../src/core/rng';
+import type { CustomerTraits } from '../../src/data/customers';
 import type { Menu } from '../../src/data/recipes';
+
+const PLAIN: CustomerTraits = { patienceScale: 1, cakeCount: 1, tipMultiplier: 1 };
 
 // 메뉴가 하나뿐이라 주문은 항상 바닐라 + 생크림 + 체리.
 // 하루는 끝나지 않고, 시트는 타지 않고, 팁·콤보는 0이라서 돈은 기본 가격만 들어온다.
-// 시간·타기·팁·콤보는 그 규칙을 보는 테스트에서만 켠다.
+// 시간·타기·팁·콤보·특수 손님은 그 규칙을 보는 테스트에서만 켠다.
 const config: DayConfig = {
   menu: { sheets: ['vanilla'], creams: ['fresh'], toppings: ['cherry'], steps: 3 },
   durationMs: 999_999,
@@ -17,8 +21,16 @@ const config: DayConfig = {
   burnWarningMs: null,
   patienceHearts: 3,
   msPerHeart: 1000,
+  customerMix: { normal: 1 },
+  customerTraits: {
+    normal: PLAIN,
+    hasty: { ...PLAIN, patienceScale: 0.5 },
+    group: { ...PLAIN, cakeCount: 2 },
+    vip: { ...PLAIN, tipMultiplier: 3 },
+  },
   firstArrivalMs: 500,
   arrivalIntervalMs: [2000, 2000],
+  rushHour: null,
   pricePerStep: 10,
   tipPerHeart: 0,
   comboStep: 0,
@@ -86,7 +98,7 @@ describe('Day', () => {
       const seat = occupiedSeat(day);
       const hearts = () => {
         const customer = day.seats[seat];
-        return customer ? day.heartsLeft(customer) : 0;
+        return customer ? heartsLeft(customer) : 0;
       };
 
       expect(hearts()).toBe(3);
@@ -122,6 +134,112 @@ describe('Day', () => {
         return day.seats;
       };
       expect(run()).toEqual(run());
+    });
+  });
+
+  describe('특수 손님', () => {
+    it('급한 손님은 인내심이 두 배 빨리 준다', () => {
+      const day = openDay({ customerMix: { hasty: 1 }, arrivalIntervalMs: [99999, 99999] });
+      day.update(500);
+      const seat = occupiedSeat(day);
+      expect(day.seats[seat]?.kind).toBe('hasty');
+
+      day.update(1499);
+      expect(day.seats[seat]).not.toBeNull();
+      day.update(1);
+      expect(day.seats[seat]).toBeNull();
+    });
+
+    it('단체 손님은 케이크마다 돈을 내고, 두 개를 다 받아야 일어난다', () => {
+      const day = openDay({
+        customerMix: { group: 1 },
+        patienceHearts: 100,
+        arrivalIntervalMs: [99999, 99999],
+      });
+      day.update(500);
+      const seat = occupiedSeat(day);
+
+      serveFirstCustomer(day);
+      expect(day.seats[seat]?.orders).toHaveLength(1);
+      expect(day.money).toBe(30);
+      expect(day.servedCount).toBe(0);
+
+      serveFirstCustomer(day);
+      expect(day.seats[seat]).toBeNull();
+      expect(day.money).toBe(60);
+      expect(day.servedCount).toBe(1);
+      // 콤보는 손님이 아니라 내준 케이크로 센다
+      expect(day.comboStreak).toBe(2);
+    });
+
+    it('단체 손님이 하나만 받고 떠나면 놓친 손님이지만 받은 돈은 남는다', () => {
+      const day = openDay({ customerMix: { group: 1 }, arrivalIntervalMs: [99999, 99999] });
+      day.update(500);
+      serveFirstCustomer(day);
+      day.update(3000);
+      expect(day.money).toBe(30);
+      expect(day.servedCount).toBe(0);
+      expect(day.lostCount).toBe(1);
+    });
+
+    it('VIP는 팁을 세 배로 준다', () => {
+      const earned = (customerMix: DayConfig['customerMix']) => {
+        const day = openDay({ customerMix, tipPerHeart: 2 });
+        day.update(500);
+        serveFirstCustomer(day);
+        return day.money;
+      };
+      // 굽는 1초 동안 하트 1개가 줄어 2개 남음 → 팁 4
+      expect(earned({ normal: 1 })).toBe(34);
+      expect(earned({ vip: 1 })).toBe(42);
+    });
+  });
+
+  describe('러시아워', () => {
+    const rushHour = {
+      lastMs: 1000,
+      arrivalIntervalMs: [100, 100],
+      customerMix: { vip: 1 },
+    } as const;
+    // 손님은 0.5초, 2.5초에 앉고, 러시아워가 아니면 다음은 4.5초다
+    const rushDay = { rushHour, durationMs: 4000, seatCount: 5, patienceHearts: 100 } as const;
+
+    it('시작하면 한 번 알리고, 정해 둔 간격을 기다리지 않고 바로 몰려온다', () => {
+      const day = openDay(rushDay);
+      day.update(500);
+      day.update(2000);
+      day.update(499);
+      expect(day.isRushHour).toBe(false);
+      expect(day.seats.filter(Boolean)).toHaveLength(2);
+      day.drainEvents();
+
+      day.update(1);
+      expect(day.isRushHour).toBe(true);
+      expect(day.drainEvents()[0]).toEqual({ type: 'rush-started' });
+      expect(day.seats.filter(Boolean)).toHaveLength(3);
+
+      day.update(100);
+      expect(day.seats.filter(Boolean)).toHaveLength(4);
+      expect(day.drainEvents()).not.toContainEqual({ type: 'rush-started' });
+    });
+
+    it('시작한 뒤에 오는 손님은 러시아워 비율로 고른다', () => {
+      const day = openDay(rushDay);
+      const kinds = () => day.seats.flatMap((customer) => (customer ? [customer.kind] : []));
+      day.update(500);
+      day.update(2499);
+      expect(kinds()).toEqual(['normal', 'normal']);
+
+      day.update(1);
+      expect(kinds().filter((kind) => kind === 'vip')).toHaveLength(1);
+    });
+
+    it('마감하면 끝난다', () => {
+      const day = openDay(rushDay);
+      day.update(500);
+      day.update(3500);
+      expect(day.phase).toBe('closing');
+      expect(day.isRushHour).toBe(false);
     });
   });
 
