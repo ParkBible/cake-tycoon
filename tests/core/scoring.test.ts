@@ -26,19 +26,26 @@ describe('comboMultiplier', () => {
 });
 
 describe('earningFor', () => {
+  const serving = { steps: 3, heartsLeft: 4, streak: 0, tipMultiplier: 1 };
+
   it('기본 가격은 단계 수에 비례하고 팁은 남은 하트에 비례한다', () => {
-    expect(earningFor(3, 4, 0, rules)).toEqual({ base: 30, tip: 8, total: 38 });
+    expect(earningFor(serving, rules)).toEqual({ base: 30, tip: 8, total: 38 });
   });
 
   it('콤보 배수는 팁에만 붙는다', () => {
-    const earning = earningFor(3, 4, 5, rules);
+    const earning = earningFor({ ...serving, streak: 5 }, rules);
     expect(earning.base).toBe(30);
     expect(earning.tip).toBe(12);
     expect(earning.total).toBe(42);
   });
 
+  it('손님 팁 배수도 팁에만 붙고 콤보와 곱해진다', () => {
+    const earning = earningFor({ ...serving, streak: 5, tipMultiplier: 3 }, rules);
+    expect(earning).toEqual({ base: 30, tip: 36, total: 66 });
+  });
+
   it('하트가 없으면 팁도 없다', () => {
-    expect(earningFor(2, 0, 9, rules).total).toBe(20);
+    expect(earningFor({ ...serving, steps: 2, heartsLeft: 0, streak: 9 }, rules).total).toBe(20);
   });
 });
 

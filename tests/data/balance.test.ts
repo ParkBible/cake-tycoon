@@ -6,7 +6,7 @@ import { autoPlayDay } from '../support/autoPlayer';
 
 // 수치를 바꿨을 때 게임이 막히거나 너무 쉬워지지 않는지 자동 플레이어로 확인한다.
 /** 다음 버튼을 누르기까지 걸리는 시간 */
-const ACTION_MS = { slow: 1600, casual: 1200, skilled: 700 } as const;
+const ACTION_MS = { verySlow: 2000, slow: 1600, casual: 1200, skilled: 700 } as const;
 const SEEDS = Array.from({ length: 20 }, (_, index) => index + 1);
 /** 이날부터는 배우는 날이 아니다 */
 const FIRST_REAL_DAY = 3;
@@ -27,6 +27,9 @@ function earnings(plan: DayPlan, upgrades: UpgradeLevels, actionMs: number): num
 
 const worst = (sorted: readonly number[]): number => sorted[0] ?? 0;
 const median = (sorted: readonly number[]): number => sorted[Math.floor(sorted.length / 2)] ?? 0;
+/** 열 판 중 아홉 판은 이만큼 넘게 번다 */
+const nineInTen = (sorted: readonly number[]): number =>
+  sorted[Math.floor(sorted.length / 10)] ?? 0;
 
 describe('밸런스', () => {
   it.each(DAYS)('$day일차: 느긋해도 실수만 안 하면 업그레이드 없이 별 1개를 딴다', (plan) => {
@@ -49,6 +52,11 @@ describe('밸런스', () => {
 
   it.each(DAYS)('$day일차: 조금 느려도 업그레이드를 다 사면 별 1개를 딴다', (plan) => {
     const money = worst(earnings(plan, ALL_UPGRADES, ACTION_MS.slow));
+    expect(money).toBeGreaterThanOrEqual(plan.goals[0]);
+  });
+
+  it.each(DAYS)('$day일차: 많이 느려도 업그레이드를 다 사면 거의 별 1개를 딴다', (plan) => {
+    const money = nineInTen(earnings(plan, ALL_UPGRADES, ACTION_MS.verySlow));
     expect(money).toBeGreaterThanOrEqual(plan.goals[0]);
   });
 

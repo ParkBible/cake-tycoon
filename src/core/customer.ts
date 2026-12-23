@@ -1,13 +1,33 @@
-import type { Cake } from './order';
+import {
+  CUSTOMER_KINDS,
+  type CustomerKind,
+  type CustomerMix,
+  type CustomerTraits,
+} from '../data/customers';
+import { isSameCake, type Cake } from './order';
+import type { Rng } from './rng';
 
 export interface Customer {
   readonly id: number;
-  readonly order: Cake;
+  readonly kind: CustomerKind;
+  /** 아직 못 받은 케이크. 다 받으면 자리에서 일어난다 */
+  readonly orders: readonly Cake[];
   readonly patienceMs: number;
+  /** 하트 하나가 버티는 시간. 손님 종류마다 다르다 */
+  readonly msPerHeart: number;
 }
 
-export function createCustomer(id: number, order: Cake, patienceMs: number): Customer {
-  return { id, order, patienceMs };
+export interface CustomerOptions extends Pick<Customer, 'id' | 'kind' | 'orders'> {
+  readonly hearts: number;
+  /** 보통 손님의 하트 하나가 버티는 시간 */
+  readonly baseMsPerHeart: number;
+  readonly traits: CustomerTraits;
+}
+
+export function createCustomer(options: CustomerOptions): Customer {
+  const { id, kind, orders, hearts, baseMsPerHeart, traits } = options;
+  const msPerHeart = Math.round(baseMsPerHeart * traits.patienceScale);
+  return { id, kind, orders, patienceMs: hearts * msPerHeart, msPerHeart };
 }
 
 export function tickCustomer(customer: Customer, dtMs: number): Customer {
@@ -15,6 +35,24 @@ export function tickCustomer(customer: Customer, dtMs: number): Customer {
 }
 
 /** 남은 하트 수. 하트 하나가 조금이라도 남아 있으면 하나로 센다 */
-export function heartsLeft(customer: Customer, msPerHeart: number): number {
-  return Math.ceil(customer.patienceMs / msPerHeart);
+export function heartsLeft(customer: Customer): number {
+  return Math.ceil(customer.patienceMs / customer.msPerHeart);
+}
+
+/** 주문한 케이크를 하나 받은 뒤의 손님. 주문에 없는 케이크면 null */
+export function receiveCake(customer: Customer, cake: Cake): Customer | null {
+  const index = customer.orders.findIndex((order) => isSameCake(order, cake));
+  if (index === -1) return null;
+  return { ...customer, orders: customer.orders.filter((_, other) => other !== index) };
+}
+
+/** 비율에 맞춰 다음에 올 손님 종류를 고른다 */
+export function pickCustomerKind(mix: CustomerMix, rng: Rng): CustomerKind {
+  const total = CUSTOMER_KINDS.reduce((sum, kind) => sum + (mix[kind] ?? 0), 0);
+  let roll = rng.next() * total;
+  for (const kind of CUSTOMER_KINDS) {
+    roll -= mix[kind] ?? 0;
+    if (roll < 0) return kind;
+  }
+  return 'normal';
 }

@@ -9,10 +9,12 @@ import { createRng } from '../../src/core/rng';
  */
 const TICK_MS = 50;
 
+/** 내줘야 하는 케이크 하나. 단체 손님은 일감이 둘이다 */
 interface Task {
   readonly customer: Customer;
+  readonly order: Cake;
   readonly seat: number;
-  /** 이 손님 몫으로 정한 접시. 아직 없으면 null */
+  /** 이 케이크 몫으로 정한 접시. 아직 없으면 null */
   readonly plate: number | null;
 }
 
@@ -31,16 +33,17 @@ function assignPlates(day: Day): Task[] {
   return day.seats
     .flatMap((customer, seat) => (customer ? [{ customer, seat }] : []))
     .sort((a, b) => a.customer.patienceMs - b.customer.patienceMs)
-    .map(({ customer, seat }) => {
+    .flatMap(({ customer, seat }) => customer.orders.map((order) => ({ customer, order, seat })))
+    .map(({ customer, order, seat }) => {
       const candidates = day.plates.flatMap((plate, index) =>
-        plate && !taken.has(index) && canBecome(plate, customer.order) ? [{ plate, index }] : [],
+        plate && !taken.has(index) && canBecome(plate, order) ? [{ plate, index }] : [],
       );
       const best =
-        candidates.find(({ plate }) => isSameCake(plate, customer.order)) ??
+        candidates.find(({ plate }) => isSameCake(plate, order)) ??
         candidates.find(({ plate }) => plate.cream !== null) ??
         candidates[0];
       if (best) taken.add(best.index);
-      return { customer, seat, plate: best?.index ?? null };
+      return { customer, order, seat, plate: best?.index ?? null };
     });
 }
 
@@ -48,16 +51,16 @@ function assignPlates(day: Day): Task[] {
 function act(day: Day): boolean {
   const tasks = assignPlates(day);
 
-  for (const { customer, seat, plate } of tasks) {
+  for (const { order, seat, plate } of tasks) {
     if (plate === null) continue;
     const cake = day.plates[plate];
     if (!cake) continue;
-    if (isSameCake(cake, customer.order)) return day.serve(seat, plate) === 'served';
-    if (cake.cream === null && customer.order.cream !== null) {
-      return day.addCream(customer.order.cream, plate) !== null;
+    if (isSameCake(cake, order)) return day.serve(seat, plate) === 'served';
+    if (cake.cream === null && order.cream !== null) {
+      return day.addCream(order.cream, plate) !== null;
     }
-    if (customer.order.topping !== null) {
-      return day.addTopping(customer.order.topping, plate) !== null;
+    if (order.topping !== null) {
+      return day.addTopping(order.topping, plate) !== null;
     }
   }
 
@@ -77,14 +80,14 @@ function act(day: Day): boolean {
 
   // 굽고 있는 시트로 채워질 손님을 빼고, 남은 손님 중 가장 급한 주문의 시트를 굽는다
   const inOven = day.ovens.flatMap((oven) => ('sheet' in oven ? [oven.sheet] : []));
-  for (const { customer, plate } of tasks) {
+  for (const { order, plate } of tasks) {
     if (plate !== null) continue;
-    const reserved = inOven.indexOf(customer.order.sheet);
+    const reserved = inOven.indexOf(order.sheet);
     if (reserved !== -1) {
       inOven.splice(reserved, 1);
       continue;
     }
-    if (day.canBake()) return day.bake(customer.order.sheet);
+    if (day.canBake()) return day.bake(order.sheet);
   }
   return false;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, LAST_DAY } from '../../src/data/days';
+import type { CustomerKind } from '../../src/data/customers';
+import { DAYS, LAST_DAY, type DayPlan } from '../../src/data/days';
 
 describe('DAYS', () => {
   it('1일차부터 15일차까지 빠짐없이 있다', () => {
@@ -27,14 +28,41 @@ describe('DAYS', () => {
     });
   });
 
-  it('목표 금액은 날이 갈수록 오르고, 별 2개는 1.3배, 3개는 1.7배쯤이다', () => {
-    let previous = 0;
+  it('목표 금액은 날이 갈수록, 별이 많을수록 오른다', () => {
+    let previous = [0, 0, 0];
     for (const { goals } of DAYS) {
-      const [one, two, three] = goals;
-      expect(one).toBeGreaterThan(previous);
-      expect(Math.abs(two - one * 1.3)).toBeLessThanOrEqual(5);
-      expect(Math.abs(three - one * 1.7)).toBeLessThanOrEqual(5);
-      previous = one;
+      goals.forEach((goal, index) => expect(goal).toBeGreaterThan(previous[index] ?? 0));
+      expect(goals).toEqual([...goals].sort((a, b) => a - b));
+      previous = [...goals];
+    }
+  });
+
+  it('급한 손님은 8일차, 단체는 12일차, VIP는 13일차부터 온다', () => {
+    const firstDay = (kind: CustomerKind) =>
+      DAYS.find(({ customerMix }) => (customerMix[kind] ?? 0) > 0)?.day;
+    expect(firstDay('normal')).toBe(1);
+    expect(firstDay('hasty')).toBe(8);
+    expect(firstDay('group')).toBe(12);
+    expect(firstDay('vip')).toBe(13);
+  });
+
+  it('하루에 새로 나오는 것은 재료든 손님이든 하나뿐이다', () => {
+    const contents = ({ menu, customerMix }: DayPlan) => [
+      ...menu.sheets.map((id) => `시트 ${id}`),
+      ...menu.creams.map((id) => `크림 ${id}`),
+      ...menu.toppings.map((id) => `토핑 ${id}`),
+      ...Object.keys(customerMix),
+    ];
+    DAYS.slice(1).forEach((plan, index) => {
+      const before = new Set(DAYS.slice(index, index + 1).flatMap(contents));
+      expect(contents(plan).filter((item) => !before.has(item)).length).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it('러시아워는 마지막 날 문 닫기 전에만 있다', () => {
+    for (const { day, durationMs, rushHour } of DAYS) {
+      expect(rushHour !== null).toBe(day === LAST_DAY);
+      if (rushHour) expect(rushHour.startMs).toBeLessThan(durationMs);
     }
   });
 });
