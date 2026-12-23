@@ -60,27 +60,38 @@ interface KitchenPlan {
   readonly table: { readonly left: number; readonly width: number };
   /** 맨 앞의 붙박이장이 시작하는 높이. 재료 버튼과 그 위의 이름이 이 앞에 놓인다 */
   readonly cupboardTop: number;
-  /** 재료 버튼 뒤에 파 놓은 칸. src/scenes/game/layout.ts의 ingredients와 맞춘다 */
-  readonly niches: readonly Rect[];
+  /**
+   * 재료 버튼 뒤의 서랍장. 버튼 하나마다 서랍 하나라, 아직 안 파는 재료의 자리에는 서랍이 보인다.
+   * src/scenes/game/layout.ts의 ingredients와 맞춘다
+   */
+  readonly drawers: {
+    readonly lefts: readonly number[];
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+    readonly gap: number;
+  };
   readonly doors: readonly Rect[];
   /** 오븐 아래 상태 글자가 놓이는 이름표 */
   readonly labels: readonly Rect[];
 }
 
+const DRAWER_ROWS = 3;
+
 const PLANS: Readonly<Record<ScreenShape, KitchenPlan>> = {
   wide: {
     table: { left: 120, width: 288 },
     cupboardTop: 78,
-    niches: [
-      ...[212, 320, 428].map((left) => ({ left: left - 3, top: 95, width: 106, height: 134 })),
-      { left: 537, top: 95, width: 94, height: 134 },
-    ],
+    drawers: { lefts: [212, 320, 428], top: 98, width: 100, height: 40, gap: 4 },
     // 두 번째 오븐은 상점에서 사야 놓인다. 그 전에는 자리에 찬장 문이 보인다
     doors: [
       { left: 12, top: 98, width: 88, height: 84 },
       { left: 108, top: 98, width: 88, height: 84 },
       { left: 12, top: 203, width: 88, height: 24 },
       { left: 108, top: 203, width: 88, height: 24 },
+      { left: 540, top: 98, width: 88, height: 80 },
+      { left: 540, top: 186, width: 42, height: 40 },
+      { left: 586, top: 186, width: 42, height: 40 },
     ],
     labels: [
       { left: 10, top: 184, width: 92, height: 16 },
@@ -90,8 +101,12 @@ const PLANS: Readonly<Record<ScreenShape, KitchenPlan>> = {
   tall: {
     table: { left: 12, width: 336 },
     cupboardTop: 196,
-    niches: [12, 126, 240].map((left) => ({ left: left - 3, top: 213, width: 114, height: 150 })),
-    doors: [{ left: 12, top: 371, width: 152, height: 38 }],
+    drawers: { lefts: [12, 126, 240], top: 217, width: 108, height: 44, gap: 4 },
+    doors: [
+      { left: 12, top: 370, width: 156, height: 40 },
+      { left: 176, top: 370, width: 84, height: 40 },
+      { left: 264, top: 370, width: 84, height: 40 },
+    ],
     labels: [],
   },
 };
@@ -167,13 +182,22 @@ function drawTable(p: Painter, { left, width }: KitchenPlan['table']): void {
 }
 
 /** 화면 맨 앞을 가로지르는 세이지색 붙박이장 */
-function drawCupboard(p: Painter, { cupboardTop, niches, doors, labels }: KitchenPlan): void {
+function drawCupboard(p: Painter, { cupboardTop, drawers, doors, labels }: KitchenPlan): void {
   const { width, height } = p;
   p.rect(0, cupboardTop, width, height - cupboardTop, tone('sage', 3))
     .rect(0, cupboardTop, width, 1, tone('caramel', 4))
     .rect(0, cupboardTop + 1, width, 1, tone('caramel', 3))
     .rect(0, cupboardTop + 2, width, 1, tone('caramel', 1));
-  for (const niche of niches) sunken(p, niche, 'sage', 2);
+  const { lefts, top, width: drawerWidth, height: drawerHeight, gap } = drawers;
+  for (const left of lefts) {
+    const frameHeight = DRAWER_ROWS * (drawerHeight + gap) - gap;
+    const frame = { left: left - 3, top: top - 3, width: drawerWidth + 6, height: frameHeight + 6 };
+    sunken(p, frame, 'sage', 2);
+    for (let row = 0; row < DRAWER_ROWS; row++) {
+      const y = top + row * (drawerHeight + gap);
+      drawCupboardDoor(p, { left, top: y, width: drawerWidth, height: drawerHeight });
+    }
+  }
   for (const door of doors) drawCupboardDoor(p, door);
   for (const label of labels) raised(p, label, 'cream');
   p.rect(0, height - 1, width, 1, tone('sage', 1));

@@ -1,3 +1,4 @@
+import type { Rect } from '../../src/ui/rect.ts';
 import { arch, box, polygon } from '../mask.ts';
 import { SMALL_HEART } from '../motifs.ts';
 import type { Painter } from '../painter.ts';
@@ -212,17 +213,12 @@ export function drawCastleWindow(p: Painter, left: number, top: number): void {
   p.rect(left - 9, sillY + 4, width + 18, 1, tone('cream', 1));
 }
 
-/** 나무 상판을 얹은 세이지색 붙박이장 문짝. 가운데에 금 손잡이가 달렸다 */
-export function drawCupboardDoor(
-  p: Painter,
-  { left, top, width, height }: { left: number; top: number; width: number; height: number },
-  knobAt: 'middle' | 'top' = 'middle',
-): void {
-  raised(p, { left, top, width, height }, 'sage');
+/** 세이지색 붙박이장의 문짝이나 서랍. 가운데에 금 손잡이가 달렸다 */
+export function drawCupboardDoor(p: Painter, rect: Rect): void {
+  const { left, top, width, height } = rect;
+  raised(p, rect, 'sage');
   sunken(p, { left: left + 4, top: top + 4, width: width - 8, height: height - 8 }, 'sage');
-  const knobY = knobAt === 'middle' ? top + Math.floor(height / 2) - 1 : top + 8;
-  const knobX = left + Math.floor(width / 2) - 1;
-  p.rect(knobX, knobY, 3, 3, tone('gold', 2))
-    .set(knobX, knobY, tone('gold', 4))
-    .rect(knobX, knobY + 3, 3, 1, tone('sage', 1));
+  const knob = { left: left + Math.floor(width / 2) - 4, top: top + Math.floor(height / 2) - 2 };
+  p.rect(knob.left + 1, knob.top + 3, 8, 2, tone('sage', 1));
+  raised(p, { ...knob, width: 8, height: 4 }, 'gold', 2);
 }
