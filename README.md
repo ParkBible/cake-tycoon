@@ -3,6 +3,7 @@
 부상으로 은퇴한 전직 격투기 선수 민구가 어울리지 않게 공주풍인 케이크 가게를 운영하는 타임 매니지먼트 게임.
 
 - 기획과 일정: [PLAN.md](PLAN.md)
+- 그림 스타일 가이드: [art/README.md](art/README.md)
 - 코딩 규칙: [CODING_STANDARDS.md](CODING_STANDARDS.md)
 
 ## 실행
@@ -17,7 +18,7 @@ npm run lint       # 코드 검사
 npm run build      # dist/에 배포용 파일 만들기
 npm run screenshot # 헤드리스 Chromium으로 게임 화면 찍기 (screenshots/)
 npm run screenshot -- --device "iPhone 15 Pro landscape"  # 휴대폰 화면·터치 흉내
-npm run art        # art/ 그림을 PNG로 (dev·build 전에 자동으로도 돈다)
+npm run art        # art/ 그림을 PNG로 (dev·build·screenshot 전에 자동으로도 돈다)
 npm run check:music # 곡이 깨지거나 안 들리는지 소리 크기 점검
 ```
 
@@ -27,7 +28,7 @@ npm run check:music # 곡이 깨지거나 안 들리는지 소리 크기 점검
 - `?debug=1`: 하루 장사 화면에서 1·2·4 배속, E로 마감까지 건너뛰기. 상점에서 돈 +500
 - 둘 다 쓰려면 `?seed=1&debug=1`
 - `?scene=dayselect`, `?scene=shop`, `?scene=storylist`, `?scene=shopname`: 날짜 고르기, 상점, 이야기 목록, 가게 이름 짓기를 바로 열기
-- `?scene=gallery`: 그림 모아보기
+- `?scene=gallery`: 그림 모아보기 (누르면 다음 장)
 - `?scene=jukebox`: 음악 듣기
 
 ## 배포
