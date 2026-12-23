@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buyUpgrade,
+  canBuyUpgrade,
+  dayConfigFor,
+  nextUpgradeStep,
+  upgradedKitchen,
+  type Wallet,
+} from '../../src/core/economy';
+import { DAYS } from '../../src/data/days';
+import { BASE_KITCHEN, SCORING } from '../../src/data/kitchen';
+import { NO_UPGRADES, UPGRADES } from '../../src/data/upgrades';
+
+const [firstOven, secondOven] = UPGRADES['oven-speed'];
+const firstCost = firstOven?.cost ?? 0;
+const secondCost = secondOven?.cost ?? 0;
+
+describe('buyUpgrade', () => {
+  it('값을 내고 한 단계 올린다', () => {
+    const wallet: Wallet = { coins: firstCost + 50, upgrades: NO_UPGRADES };
+    const bought = buyUpgrade(wallet, 'oven-speed');
+    expect(bought).toEqual({ coins: 50, upgrades: { ...NO_UPGRADES, 'oven-speed': 1 } });
+  });
+
+  it('값이 딱 맞으면 살 수 있고 1원이라도 모자라면 못 산다', () => {
+    expect(canBuyUpgrade('oven-speed', NO_UPGRADES, firstCost)).toBe(true);
+    expect(canBuyUpgrade('oven-speed', NO_UPGRADES, firstCost - 1)).toBe(false);
+    expect(buyUpgrade({ coins: firstCost - 1, upgrades: NO_UPGRADES }, 'oven-speed')).toBeNull();
+  });
+
+  it('다음 단계는 그 단계 값을 내고, 다 사면 더 살 수 없다', () => {
+    const once = { coins: secondCost, upgrades: { ...NO_UPGRADES, 'oven-speed': 1 } };
+    const twice = buyUpgrade(once, 'oven-speed');
+    expect(twice).toEqual({ coins: 0, upgrades: { ...NO_UPGRADES, 'oven-speed': 2 } });
+
+    const maxed = { ...NO_UPGRADES, 'oven-speed': 2 };
+    expect(nextUpgradeStep('oven-speed', maxed)).toBeNull();
+    expect(canBuyUpgrade('oven-speed', maxed, 999_999)).toBe(false);
+    expect(buyUpgrade({ coins: 999_999, upgrades: maxed }, 'oven-speed')).toBeNull();
+  });
+
+  it('지갑 말고 다른 저장 내용은 그대로 둔다', () => {
+    const save = { coins: firstCost, upgrades: NO_UPGRADES, unlockedDay: 4 };
+    expect(buyUpgrade(save, 'oven-speed')?.unlockedDay).toBe(4);
+  });
+});
+
+describe('upgradedKitchen', () => {
+  it('아무것도 안 샀으면 처음 가게 그대로다', () => {
+    expect(upgradedKitchen(NO_UPGRADES)).toEqual(BASE_KITCHEN);
+  });
+
+  it('산 것만 바뀌고, 두 단계를 사면 뒤 단계 효과가 남는다', () => {
+    const kitchen = upgradedKitchen({ ...NO_UPGRADES, 'oven-speed': 2, 'second-oven': 1 });
+    expect(kitchen).toEqual({ ...BASE_KITCHEN, ...secondOven?.effect, ovenCount: 2 });
+  });
+});
+
+describe('dayConfigFor', () => {
+  it('그날 설정, 업그레이드한 가게, 점수 규칙을 합친다', () => {
+    const plan = DAYS[4];
+    if (!plan) throw new Error('5일차가 없다');
+    const config = dayConfigFor(plan, { ...NO_UPGRADES, 'third-plate': 1 });
+    expect(config).toMatchObject({ ...SCORING, plateCount: 3, ovenCount: 1 });
+    expect(config).toMatchObject({ menu: plan.menu, burnMs: plan.burnMs, goals: plan.goals });
+  });
+});
