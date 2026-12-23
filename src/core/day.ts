@@ -9,6 +9,15 @@ import {
   tickCustomer,
   type Customer,
 } from './customer';
+import {
+  NEW_FAVOR,
+  advanceFavor,
+  isFavorResult,
+  type Favor,
+  type FavorNews,
+  type FavorProgress,
+  type FavorResult,
+} from './favor';
 import { EMPTY_OVEN, isAboutToBurn, startBaking, tickOven, type Oven } from './oven';
 import { countSteps, createOrder, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
@@ -65,6 +74,8 @@ export interface DayConfig extends ScoringRules {
   /** 이른 것부터. 서로 겹치지 않는다 */
   readonly rushHours: readonly RushHour[];
   readonly goals: StarGoals;
+  /** 오늘의 부탁. 배우는 날에는 없다 */
+  readonly favor: Favor | null;
 }
 
 /**
@@ -80,15 +91,18 @@ export interface DayResult {
   readonly lostCount: number;
   readonly goals: StarGoals;
   readonly stars: Stars;
+  /** 부탁이 없던 날이면 null */
+  readonly favor: FavorResult | null;
 }
 
 /** 화면 사이에 넘어온 값이 정산 결과 모양인지 확인한다. 아니면 null */
 export function parseDayResult(data: unknown): DayResult | null {
   if (!isRecord(data)) return null;
-  const { money, servedCount, lostCount, goals, stars } = data;
+  const { money, servedCount, lostCount, goals, stars, favor } = data;
   if (!isCount(money) || !isCount(servedCount) || !isCount(lostCount)) return null;
   if (!isStarGoals(goals) || !isStars(stars)) return null;
-  return { money, servedCount, lostCount, goals, stars };
+  if (favor !== null && !isFavorResult(favor)) return null;
+  return { money, servedCount, lostCount, goals, stars, favor };
 }
 
 export type DayEvent =
@@ -110,6 +124,8 @@ export type DayEvent =
   | { readonly type: 'rush-started' }
   /** 손님이 뜸해질 때. 러시아워인 채로 문을 닫으면 closing만 온다 */
   | { readonly type: 'rush-ended' }
+  | { readonly type: 'favor-done'; readonly reward: number }
+  | { readonly type: 'favor-failed' }
   | { readonly type: 'closing' }
   | { readonly type: 'closed' };
 
@@ -133,6 +149,7 @@ export class Day {
   private lostTotal = 0;
   /** 실수 없이 연속으로 내준 케이크 수. 거절당하거나 손님이 떠나면 0으로 돌아간다 */
   private streak = 0;
+  private currentFavor = NEW_FAVOR;
   private elapsedMs = 0;
   private currentPhase: DayPhase = 'open';
   private arrivalInMs: number;
@@ -202,13 +219,23 @@ export class Day {
     return comboMultiplier(this.streak, this.config);
   }
 
+  /** 오늘의 부탁을 어디까지 했는지. 부탁이 없는 날에는 처음 그대로다 */
+  get favorProgress(): FavorProgress {
+    return this.currentFavor;
+  }
+
   result(): DayResult {
+    const { favor } = this.config;
     return {
       money: this.earnedMoney,
       servedCount: this.servedTotal,
       lostCount: this.lostTotal,
       goals: this.config.goals,
       stars: starsFor(this.earnedMoney, this.config.goals),
+      favor: favor && {
+        isDone: this.currentFavor.status === 'done',
+        reward: favor.reward,
+      },
     };
   }
 
@@ -305,6 +332,7 @@ export class Day {
     if (!waiting) {
       this.streak = 0;
       this.pendingEvents.push({ type: 'rejected', seat: seatIndex });
+      this.reportToFavor({ type: 'rejected' });
       return 'rejected';
     }
 
@@ -331,6 +359,13 @@ export class Day {
       earned: earning.total,
       streak: this.streak,
     });
+    this.reportToFavor({
+      type: 'served',
+      cake: plate,
+      streak: this.streak,
+      isRushHour: this.isRushHour,
+      finished: isDone ? customer.kind : null,
+    });
     return 'served';
   }
 
@@ -353,6 +388,7 @@ export class Day {
       }
       if (oven.status !== 'burnt' && next.status === 'burnt') {
         this.pendingEvents.push({ type: 'burnt', oven: index });
+        this.reportToFavor({ type: 'burnt' });
       }
       return next;
     });
@@ -364,6 +400,7 @@ export class Day {
       this.lostTotal += 1;
       this.streak = 0;
       this.pendingEvents.push({ type: 'customer-left', seat });
+      this.reportToFavor({ type: 'lost' });
       return null;
     });
 
@@ -382,6 +419,8 @@ export class Day {
 
     if (this.currentPhase === 'closing' && this.seatSlots.every((customer) => !customer)) {
       this.currentPhase = 'closed';
+      // 끝까지 지키는 부탁의 보상까지 받은 뒤에 정산해야 해서 closed보다 먼저 알린다
+      this.reportToFavor({ type: 'closed' });
       this.pendingEvents.push({ type: 'closed' });
     }
   }
@@ -391,6 +430,20 @@ export class Day {
     const events = this.pendingEvents;
     this.pendingEvents = [];
     return events;
+  }
+
+  private reportToFavor(news: FavorNews): void {
+    const { favor } = this.config;
+    if (!favor) return;
+    const { status } = this.currentFavor;
+    this.currentFavor = advanceFavor(favor.goal, this.currentFavor, news);
+    if (this.currentFavor.status === status) return;
+    if (this.currentFavor.status === 'failed') {
+      this.pendingEvents.push({ type: 'favor-failed' });
+      return;
+    }
+    this.earnedMoney += favor.reward;
+    this.pendingEvents.push({ type: 'favor-done', reward: favor.reward });
   }
 
   /** 지금 지나고 있는 러시아워. 아니면 null */

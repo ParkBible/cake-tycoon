@@ -14,7 +14,7 @@ import type { Stars } from '../../src/core/scoring';
 import { LAST_DAY } from '../../src/data/days';
 
 function dayResult(stars: Stars, money = 200): DayResult {
-  return { money, servedCount: 5, lostCount: 0, goals: [100, 200, 300], stars };
+  return { money, servedCount: 5, lostCount: 0, goals: [100, 200, 300], stars, favor: null };
 }
 
 describe('recordDay', () => {

@@ -35,13 +35,13 @@ const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
   // 영수증 양옆에 선다
   wide: {
     titleSeparator: ' ',
-    receipt: { left: 130, top: 58, width: 380, height: 188 },
+    receipt: { left: 130, top: 58, width: 380, height: 206 },
     people: { marginX: 65, bottom: 284 },
   },
   // 영수증 아래에 나란히 선다. 버튼이 두 줄일 때도 발이 가려지지 않는 높이다
   tall: {
     titleSeparator: '\n',
-    receipt: { left: 12, top: 148, width: 336, height: 188 },
+    receipt: { left: 12, top: 140, width: 336, height: 206 },
     people: { marginX: 110, bottom: 492 },
   },
 };
@@ -56,6 +56,7 @@ const COINS_Y = 102;
 const DIVIDER = { top: 128, marginX: 16 } as const;
 const GOALS_Y = 136;
 const CUSTOMERS_Y = 156;
+const FAVOR_Y = 176;
 
 const MESSAGES: Record<Exclude<Stars, 3>, string> = {
   0: '목표를 못 채웠어요. 번 돈으로 상점에 가 볼까요?',
@@ -131,6 +132,13 @@ export class ResultScene extends Phaser.Scene {
       `내준 손님 ${result.servedCount} · 놓친 손님 ${result.lostCount}`,
       TEXT_COLORS.normal,
     );
+
+    const { favor } = result;
+    if (favor) {
+      const outcome = favor.isDone ? `성공! +${favor.reward}` : '못 했어요';
+      const color = favor.isDone ? TEXT_COLORS.earned : TEXT_COLORS.normal;
+      this.addCenteredText(FAVOR_Y, `오늘의 부탁 ${outcome}`, color);
+    }
 
     // 이야기가 이어지는 날은 다른 버튼을 눌러 지나치지 않게 버튼을 하나만 둔다.
     // 다시 하기와 상점은 이야기가 끝나고 가는 날짜 고르기에서 할 수 있다

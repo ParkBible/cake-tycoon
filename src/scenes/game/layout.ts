@@ -124,6 +124,15 @@ export interface KitchenLayout {
    * 새로 들어온 재료 버튼과 카운터 앞 이름표가 가려지지 않는다
    */
   readonly openingTalkTop: number;
+  /** 오늘의 부탁을 적은 쪽지. 부탁이 없는 1~2일차에는 뜨지 않는다 */
+  readonly favorCard: {
+    readonly rect: Rect;
+    readonly titleText: TextPlace;
+    readonly goalText: TextPlace;
+    /** 부탁을 한 줄에 적을지 두 줄로 나눌지 */
+    readonly goalSeparator: ' ' | '\n';
+    readonly statusText: TextPlace;
+  };
   /** 튜토리얼 말풍선. 토핑이 없고 재료가 두 줄까지인 1~2일차에 비는 자리에 둔다. 새미는 그 위로 올라온다 */
   readonly tutorialBubble: Rect;
 }
@@ -160,6 +169,14 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
     quit: { rect: { left: 540, top: 316, width: 42, height: 40 }, label: '그만\n하기' },
     restart: { rect: { left: 586, top: 316, width: 42, height: 40 }, label: '다시\n시작' },
     openingTalkTop: 42,
+    // 토핑 열 오른쪽, 버리기 글자와 그만하기 버튼 사이
+    favorCard: {
+      rect: { left: 540, top: 228, width: 88, height: 80 },
+      titleText: { x: 584, y: 234, align: 'center' },
+      goalText: { x: 584, y: 252, align: 'center' },
+      goalSeparator: '\n',
+      statusText: { x: 584, y: 288, align: 'center' },
+    },
     // 비어 있는 토핑 열. 위로는 새미가 '버리기' 글자 바로 아래까지 올라오고, 아래로는 그만하기 버튼과 닿지 않는다
     tutorialBubble: { left: 428, top: 246, width: 200, height: 66 },
   },
@@ -192,6 +209,14 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
     quit: { rect: { left: 176, top: 592, width: 84, height: 40 }, label: '그만하기' },
     restart: { rect: { left: 264, top: 592, width: 84, height: 40 }, label: '다시 시작' },
     openingTalkTop: 78,
+    // 오븐 오른쪽, 작업대와 민구 머리 사이
+    favorCard: {
+      rect: { left: 200, top: 307, width: 148, height: 38 },
+      titleText: { x: 206, y: 311 },
+      goalText: { x: 206, y: 327 },
+      goalSeparator: ' ',
+      statusText: { x: 342, y: 311, align: 'right' },
+    },
     // 비어 있는 재료 버튼 셋째 줄
     tutorialBubble: { left: MARGIN_X, top: 535, width: 336, height: 52 },
   },

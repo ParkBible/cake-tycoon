@@ -20,6 +20,15 @@ const NORMAL_TRAITS: CustomerTraits = {
   orderStyle: 'whole-cake',
 };
 
+/** 게임 안에서 부르는 이름. 종류보다 겉모습이 먼저 보이는 손님은 겉모습으로 부른다 */
+export const CUSTOMER_NAMES: Readonly<Record<CustomerKind, string>> = {
+  normal: '보통 손님',
+  easygoing: '밀짚모자 손님',
+  hasty: '급한 손님',
+  group: '단체 손님',
+  vip: 'VIP',
+};
+
 /** 손님 종류별 비율. 합이 1이 아니어도 되고, 없는 종류는 오지 않는다 */
 export type CustomerMix = Readonly<Partial<Record<CustomerKind, number>>>;
 

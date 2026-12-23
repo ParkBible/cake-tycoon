@@ -3,6 +3,7 @@ import type { DayEvent } from '../../core/day';
 import { comboWord } from '../../data/bigWords';
 import { CAKE_FLIGHT_MS } from '../../data/effects';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
+import type { Point } from '../../ui/arc';
 import { showBigWord } from '../../ui/bigWord';
 import { fly, shakeScreen } from '../../ui/motion';
 import { rectCenterX, spreadAround } from '../../ui/rect';
@@ -29,14 +30,14 @@ const COMBO_WORD_MS = 1000;
 /** 접시에서 손님에게 던지듯 내준다 */
 const CAKE_ARC_HEIGHT = 24;
 
-/** 동전은 손님 앞에서 튀어 올랐다가 왼쪽 위 돈 글자로 날아간다 */
+/** 동전은 손님이나 부탁 쪽지 앞에서 튀어 올랐다가 왼쪽 위 돈 글자로 날아간다 */
 const COIN = {
   /** 번 돈이 이만큼 늘 때마다 하나 더. 숫자를 읽지 않아도 많이 벌었는지 보인다 */
   moneyPerCoin: 10,
   /** 더 많으면 손님을 가린다 */
   maxCount: 6,
   gap: 12,
-  /** 카운터에서 튀어 오르는 높이 */
+  /** 나온 자리에서 튀어 오르는 높이 */
   hopHeight: 30,
   hopArcHeight: 16,
   hopMs: 220,
@@ -102,6 +103,10 @@ export class EventEffects {
       case 'rush-started':
         this.announceRush();
         return;
+      case 'favor-done':
+        this.payForFavor(event.reward);
+        return;
+      case 'favor-failed':
       case 'baked':
       case 'customer-arrived':
       case 'rush-ended':
@@ -128,20 +133,26 @@ export class EventEffects {
         flyingCake.destroy();
         seatView?.release();
         this.floatOverSeat(seat, `+${earned}`, TEXT_COLORS.earned);
-        this.throwCoins(seat, earned);
+        this.throwCoins({ x: this.seatX(seat), y: layout.counterTop }, earned);
         this.announceCombo(streak);
       },
     });
   }
 
-  private throwCoins(seat: number, earned: number): void {
+  /** 쪽지에서 동전이 튀어나온다. 해냈다는 말은 쪽지에 뜨니 떠오르는 글자는 띄우지 않는다. 동전에 가려 읽을 수도 없다 */
+  private payForFavor(reward: number): void {
+    const { rect } = this.options.layout.favorCard;
+    this.flyingMoney += reward;
+    this.throwCoins({ x: rectCenterX(rect), y: rect.top }, reward);
+  }
+
+  private throwCoins(from: Point, earned: number): void {
     const count = Phaser.Math.Clamp(Math.round(earned / COIN.moneyPerCoin), 1, COIN.maxCount);
-    const { counterTop, moneyText } = this.options.layout;
-    const from = { x: this.seatX(seat), y: counterTop };
+    const { moneyText } = this.options.layout;
     const moneyCenter = { x: moneyText.x + MONEY_CENTER.x, y: moneyText.y + MONEY_CENTER.y };
     spreadAround(from.x, count, COIN.gap).forEach((x, index) => {
       const coin = this.scene.add.image(from.x, from.y, SPRITE_KEYS.coin);
-      const top = { x, y: counterTop - COIN.hopHeight };
+      const top = { x, y: from.y - COIN.hopHeight };
       fly(this.scene, coin, {
         from,
         to: top,

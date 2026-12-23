@@ -19,6 +19,7 @@ import { rectCenterX, type Rect } from '../../ui/rect';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../../ui/theme';
 import { EventEffects } from './EventEffects';
+import { FavorView } from './FavorView';
 import { MinguView } from './MinguView';
 import { OvenView } from './OvenView';
 import { PlateView } from './PlateView';
@@ -83,6 +84,8 @@ export class KitchenView {
   private readonly comboText: PixelText;
   private readonly timerText: PixelText;
   private readonly statsText: PixelText;
+  /** 부탁이 없는 날은 null */
+  private readonly favor: FavorView | null;
   private readonly buttons: readonly StationButton[];
   private readonly effects: EventEffects;
   private selectedPlateIndex: number | null;
@@ -98,7 +101,7 @@ export class KitchenView {
     addShopBackdrop(scene, layout, options.decorLevel);
     addShopSign(scene, layout, options.shopName);
 
-    const { patienceHearts, menu } = day.config;
+    const { patienceHearts, menu, favor } = day.config;
     const { popular } = menu;
     this.seats = day.seats.map((_, seat) => {
       const centerX = seatCenterX(layout, seat);
@@ -118,6 +121,8 @@ export class KitchenView {
     this.comboText = this.addText(layout.comboText, '', TEXT_COLORS.earned);
     this.timerText = this.addText(layout.timerText, '', timerColor(day));
     this.statsText = this.addText(layout.statsText, '');
+
+    this.favor = favor && scene.add.existing(new FavorView(scene, layout, favor));
 
     this.addText({ x: ovenRect(layout, 0).left, y: ovenLabelY }, '오븐');
     const labelColumn = (column: IngredientColumn, label: string) =>
@@ -200,6 +205,7 @@ export class KitchenView {
         ? `${rushLabel}남은 시간 ${formatClock(this.day.remainingMs)}`
         : '마감! 남은 손님만 받아요';
     this.timerText.setText(`${this.options.title} · ${clock}`);
+    this.favor?.show(this.day.favorProgress);
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
   }
 

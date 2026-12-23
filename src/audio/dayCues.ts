@@ -25,6 +25,9 @@ export function cuesFor(event: DayEvent): readonly SfxCue[] {
       return [{ id: 'rejected' }];
     case 'customer-left':
       return [{ id: 'angry' }];
+    case 'favor-done':
+      return [{ id: 'favor' }];
+    case 'favor-failed':
     case 'rush-started':
     case 'rush-ended':
     case 'closing':
