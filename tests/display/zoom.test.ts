@@ -43,4 +43,25 @@ describe('computeZoom', () => {
       0.75,
     );
   });
+
+  it('휴대폰 가로 화면이 기준보다 조금 낮으면 정수로 줄이지 않고 화면에 꽉 차게 키운다', () => {
+    // 아이폰 15 Pro 가로 (주소창 제외 734×343, 밀도 3): 정수면 2배(화면의 70%)뿐이라 꽉 채운다
+    const zoom = computeZoom({ viewWidth: 734, viewHeight: 343, devicePixelRatio: 3, ...game });
+    expect(zoom).toBeCloseTo(343 / 360);
+  });
+
+  it('휴대폰 세로 화면에서도 가로 폭에 꽉 차게 키운다', () => {
+    const zoom = computeZoom({ viewWidth: 393, viewHeight: 659, devicePixelRatio: 3, ...game });
+    expect(zoom).toBeCloseTo(393 / 640);
+  });
+
+  it('정수 배율이 화면을 충분히 채우면 휴대폰에서도 정수 배율을 지킨다', () => {
+    // 갤럭시 S24 가로 (780×360, 밀도 3): 딱 3배라 그대로
+    expect(computeZoom({ viewWidth: 780, viewHeight: 360, devicePixelRatio: 3, ...game })).toBe(1);
+  });
+
+  it('밀도가 낮은 화면은 덜 채우더라도 정수 배율을 지킨다', () => {
+    // 1920×960 모니터: 꽉 채우면 2.67배지만, 픽셀이 들쭉날쭉한 게 잘 보여서 2배
+    expect(computeZoom({ viewWidth: 1920, viewHeight: 960, devicePixelRatio: 1, ...game })).toBe(2);
+  });
 });
