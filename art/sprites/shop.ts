@@ -13,8 +13,13 @@ import { drawTiles, drawWallpaper, type WallLayout } from './shopWalls.ts';
  * 천장 띠에는 글자(돈, 시간)가 놓인다. 세로 화면은 두 줄이라 더 높다
  */
 const WALLS = {
-  // 진열장 성벽과 색이 같아서 겹치면 돌 사이가 메워져 보인다
-  wide: { valanceHeight: 32, wainscotTop: 104, bottom: 130, plainUntil: 100 },
+  wide: {
+    valanceHeight: 32,
+    wainscotTop: 104,
+    bottom: 130,
+    // 벽지 무늬가 진열장 성벽과 색이 같아서 겹치면 돌 사이가 메워져 보인다
+    plainUntil: 100,
+  },
   tall: { valanceHeight: 40, wainscotTop: 196, bottom: 222 },
 } as const satisfies Record<ScreenShape, WallLayout>;
 

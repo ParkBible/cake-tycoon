@@ -31,6 +31,7 @@ import {
   readIsRestart,
   readProgress,
   restartGame,
+  type GameProgressState,
   type ResumableScene,
 } from './navigation';
 import { addSoundButton } from './soundButton';
@@ -46,6 +47,15 @@ const OPENING_FADE_SEC = 0.4;
 /** 문을 닫을 때 음악이 잦아드는 시간. 정산 화면으로 넘어가기 전에 끝난다 */
 const CLOSING_FADE_SEC = 1;
 
+const NEW_DAY_STATE: GameProgressState = {
+  selectedPlate: null,
+  talkIndex: 0,
+  isRunning: false,
+  speed: 1,
+};
+/** 하던 날을 다시 시작할 때. 방금 들은 말이라 새미가 되풀이하지 않는다 */
+const RESTARTED_DAY_STATE: GameProgressState = { ...NEW_DAY_STATE, talkIndex: null };
+
 interface Session {
   readonly day: Day;
   readonly view: KitchenView;
@@ -59,9 +69,9 @@ interface Session {
 
 export class GameScene extends Phaser.Scene implements ResumableScene {
   private dayNumber = 1;
-  private isRestart = false;
   /** 화면을 돌려서 새로 만들 때 넘겨받은 하던 장사. 새로 시작하는 날이면 null */
-  private progress: GameProgress | null = null;
+  private dayInProgress: Day | null = null;
+  private initialState = NEW_DAY_STATE;
   private session: Session | null = null;
   private speed = 1;
 
@@ -71,10 +81,12 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
 
   init(data: unknown): void {
     this.dayNumber = readDay(data) ?? saveStore.data.unlockedDay;
-    this.isRestart = readIsRestart(data);
-    this.progress = readProgress(data);
+    const progress = readProgress(data);
+    this.dayInProgress = progress?.day ?? null;
+    const newDayState = readIsRestart(data) ? RESTARTED_DAY_STATE : NEW_DAY_STATE;
+    this.initialState = progress?.state ?? newDayState;
     this.session = null;
-    this.speed = this.progress?.state.speed ?? 1;
+    this.speed = this.initialState.speed;
   }
 
   resumeData(): object {
@@ -97,9 +109,10 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
     }
     // 화면이 흔들릴 때 가장자리에 드러나는 색. 정하지 않으면 어두운 줄이 번쩍인다
     this.cameras.main.setBackgroundColor(UI_COLORS.background);
-    const { progress } = this;
+    const { selectedPlate, talkIndex, isRunning } = this.initialState;
     const day =
-      progress?.day ?? new Day(dayConfigFor(plan, saveStore.data.upgrades), createRng(readSeed()));
+      this.dayInProgress ??
+      new Day(dayConfigFor(plan, saveStore.data.upgrades), createRng(readSeed()));
     // 문을 닫으면 그날 돈이 이미 저장돼 있다. 정산을 못 보고 나가지 않게 그 뒤로는 막는다
     const beforeClosed = (leave: () => void) => () => {
       if (day.phase !== 'closed') leave();
@@ -110,16 +123,16 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
       title: `${this.dayNumber}일차`,
       shopName: signName(saveStore.data.shopName),
       decorLevel: saveStore.data.upgrades.decor,
-      selectedPlate: progress?.state.selectedPlate ?? null,
+      selectedPlate,
       onRestart: restart,
       onQuit: beforeClosed(() => goToDaySelect(this)),
     });
     const lines = tutorialFor(saveStore.data, this.dayNumber);
     const tutorial = lines && new TutorialView(this, view, lines);
-    const talk = this.openTalk(layout.openingTalkTop);
-    this.session = { day, view, tutorial, talk, isRunning: progress?.state.isRunning ?? false };
+    const talk = talkIndex === null ? null : this.openTalk(layout.openingTalkTop, talkIndex);
+    this.session = { day, view, tutorial, talk, isRunning };
     if (talk) gameAudio.playMusic(MENU);
-    else if (!this.session.isRunning) this.announceOpening(this.session);
+    else if (!isRunning) this.announceOpening(this.session);
     if (day.phase === 'closed') this.scheduleResult(day.result());
     addSoundButton(this);
 
@@ -147,10 +160,8 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
     if (talk) this.updateTalk(this.session, talk, deltaMs);
   }
 
-  /** 문 열기 전에 새미가 할 말이 남아 있으면 대화창을 띄운다 */
-  private openTalk(boxTop: number): Talk | null {
-    const startIndex = this.progress ? this.progress.state.talkIndex : 0;
-    if (this.isRestart || startIndex === null) return null;
+  /** 문 열기 전에 새미가 할 말이 있으면 대화창을 띄운다 */
+  private openTalk(boxTop: number, startIndex: number): Talk | null {
     const lines = openingLines(saveStore.data, this.dayNumber).map((text): TalkLine => ({
       name: SPEAKER_NAMES.saemi,
       face: SPRITE_KEYS.saemiFace('calm'),

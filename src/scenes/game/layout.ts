@@ -34,6 +34,8 @@ export const FLOATING_TEXT_RISE = 20;
 // ── 카운터와 작업대 ──
 /** 접시는 주방 그림의 작업대(art/sprites/shop.ts) 위에 놓인다 */
 const PLATE_BELOW_COUNTER = 62;
+/** 접시는 세 개까지 살 수 있다. 덜 샀어도 셋이 들어갈 자리로 놓는다 */
+const MIDDLE_PLATE = 1;
 /** 케이크 바닥 테두리가 접시 윗면에 2px 걸친다 */
 const PLATE_CAKE_SINK = 2;
 /**
@@ -73,8 +75,8 @@ export interface PlacedButton {
 const INGREDIENT_COLUMNS = ['sheet', 'cream', 'topping'] as const;
 export type IngredientColumn = (typeof INGREDIENT_COLUMNS)[number];
 
-/** 큰 말을 띄우는 자리 */
-interface WordPlace {
+/** 그림을 놓는 자리. 가로는 가운데, 세로는 아래쪽 끝에 맞춘다 */
+interface BottomCenter {
   readonly centerX: number;
   readonly bottom: number;
 }
@@ -98,12 +100,11 @@ export interface KitchenLayout {
   /** 화분과 샹들리에. 손님 자리 사이의 한가운데라 손님과 말풍선에 가리지 않는다 */
   readonly decorCenterXs: readonly number[];
   /** 문을 열 때 뜨는 큰 말. 아직 비어 있는 손님 자리에서 화분 위에 뜬다 */
-  readonly openingWord: WordPlace;
-  readonly comboWordCenterX: number;
+  readonly openingWord: BottomCenter;
   readonly seatRow: SpacedRow;
   readonly plateRow: SpacedRow;
   /** bottom은 발끝 높이 */
-  readonly mingu: WordPlace;
+  readonly mingu: BottomCenter;
   readonly trash: Rect;
   /** 작아서 누르는 범위를 아래 글자까지 넓힌다. 근처에 다른 버튼이 없어서 잘못 누를 일은 적다 */
   readonly trashHit: Rect;
@@ -141,8 +142,6 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
     statsText: { x: topLineRight(SCREEN_SIZES.wide.width), y: HUD_Y, align: 'right' },
     decorCenterXs: [240, 400],
     openingWord: { centerX: SCREEN_SIZES.wide.width / 2, bottom: 102 },
-    // 러시아워 글자보다 길어서 화면 가운데에 두면 민구 얼굴을 덮는다. 작업대 가운데에 맞춘다
-    comboWordCenterX: 264,
     seatRow: { firstCenterX: 160, gap: 160 },
     plateRow: { firstCenterX: 168, gap: 96 },
     mingu: { centerX: 480, bottom: 208 },
@@ -176,7 +175,6 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
     statsText: { x: topLineRight(SCREEN_SIZES.tall.width), y: HUD_Y, align: 'right' },
     decorCenterXs: [120, 240],
     openingWord: { centerX: SCREEN_SIZES.tall.width / 2, bottom: 190 },
-    comboWordCenterX: SCREEN_SIZES.tall.width / 2,
     seatRow: { firstCenterX: 60, gap: 120 },
     plateRow: { firstCenterX: 72, gap: 108 },
     mingu: { centerX: 240, bottom: 404 },
@@ -191,8 +189,8 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
       button: { width: 108, height: 44 },
       gap: { x: 6, y: 4 },
     },
-    quit: { rect: { left: 176, top: 596, width: 84, height: 32 }, label: '그만하기' },
-    restart: { rect: { left: 264, top: 596, width: 84, height: 32 }, label: '다시 시작' },
+    quit: { rect: { left: 176, top: 592, width: 84, height: 40 }, label: '그만하기' },
+    restart: { rect: { left: 264, top: 592, width: 84, height: 40 }, label: '다시 시작' },
     openingTalkTop: 78,
     // 비어 있는 재료 버튼 셋째 줄
     tutorialBubble: { left: MARGIN_X, top: 535, width: 336, height: 52 },
@@ -256,12 +254,16 @@ export function plateHitRect(layout: KitchenLayout, index: number): Rect {
 
 // ── 장사 중에 뜨는 큰 말 ──
 
-export function rushWordPlace({ screen, counterTop }: KitchenLayout): WordPlace {
+export function rushWordPlace({ screen, counterTop }: KitchenLayout): BottomCenter {
   return { centerX: screen.width / 2, bottom: counterTop + BUSY_WORD_BELOW_COUNTER };
 }
 
-export function comboWordPlace(layout: KitchenLayout): WordPlace {
-  return { ...rushWordPlace(layout), centerX: layout.comboWordCenterX };
+/**
+ * 러시아워 글자보다 길어서 가로 화면 가운데에 두면 민구 얼굴을 덮는다.
+ * 작업대 가운데인 가운데 접시에 맞춘다
+ */
+export function comboWordPlace(layout: KitchenLayout): BottomCenter {
+  return { ...rushWordPlace(layout), centerX: plateCenterX(layout, MIDDLE_PLATE) };
 }
 
 // ── 오븐과 재료 버튼 ──

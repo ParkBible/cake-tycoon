@@ -3,6 +3,7 @@ import { dayConfigFor, nextUpgradeStep } from '../../src/core/economy';
 import { DAYS, type DayPlan } from '../../src/data/days';
 import { NO_UPGRADES, UPGRADES, UPGRADE_IDS, type UpgradeLevels } from '../../src/data/upgrades';
 import { autoPlayDay } from '../support/autoPlayer';
+import { ALL_UPGRADES } from '../support/upgrades';
 
 // 수치를 바꿨을 때 게임이 막히거나 너무 쉬워지지 않는지 자동 플레이어로 확인한다.
 /** 다음 버튼을 누르기까지 걸리는 시간 */
@@ -12,14 +13,6 @@ const SEEDS = Array.from({ length: 20 }, (_, index) => index + 1);
 const MANY_SEEDS = Array.from({ length: 300 }, (_, index) => index + 1);
 /** 이날부터는 배우는 날이 아니다 */
 const FIRST_REAL_DAY = 3;
-
-const ALL_UPGRADES: UpgradeLevels = {
-  'oven-speed': UPGRADES['oven-speed'].length,
-  'second-oven': UPGRADES['second-oven'].length,
-  'third-plate': UPGRADES['third-plate'].length,
-  'burn-warning': UPGRADES['burn-warning'].length,
-  decor: UPGRADES.decor.length,
-};
 
 /** 시드마다 하루를 돌려서 번 돈을 적은 것부터 늘어놓는다 */
 function earnings(

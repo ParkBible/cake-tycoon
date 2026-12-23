@@ -23,6 +23,17 @@ export interface ShopRequest {
   readonly upgrade: UpgradeId | null;
 }
 
+/** 장사 화면이 Day 말고도 들고 있는 것 */
+export interface GameProgressState {
+  readonly selectedPlate: number | null;
+  /** 문 열기 전에 새미가 하는 말 중 지금 듣는 줄. 0부터 센다. 할 말이 없거나 다 들었으면 null */
+  readonly talkIndex: number | null;
+  /** 문을 열어서 하루의 시간이 흐르고 있었는지 */
+  readonly isRunning: boolean;
+  /** 개발용 배속 */
+  readonly speed: number;
+}
+
 /**
  * 하던 장사. 화면을 돌려서 새로 만들 때만 장사 화면이 자기 자신에게 넘긴다.
  * 받는 쪽이 진짜 하던 장사인지 instanceof로 확인할 수 있게 클래스로 둔다
@@ -30,15 +41,7 @@ export interface ShopRequest {
 export class GameProgress {
   constructor(
     readonly day: Day,
-    readonly state: {
-      readonly selectedPlate: number | null;
-      /** 문 열기 전에 듣고 있던 새미의 말. 0부터 센다. 할 말이 없거나 다 들었으면 null */
-      readonly talkIndex: number | null;
-      /** 문을 열어서 하루의 시간이 흐르고 있었는지 */
-      readonly isRunning: boolean;
-      /** 개발용 배속 */
-      readonly speed: number;
-    },
+    readonly state: GameProgressState,
   ) {}
 }
 
