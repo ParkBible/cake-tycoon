@@ -2,7 +2,7 @@
 
 부상으로 은퇴한 전직 격투기 선수 민구가 어울리지 않게 공주풍인 케이크 가게를 운영하는 타임 매니지먼트 게임.
 
-- 기획과 일정: [PLAN.md](PLAN.md)
+- 기획과 일정: [PLAN.md](PLAN.md) (지금 공개된 게임), [PLAN2.md](PLAN2.md) (다음 판)
 - 그림 스타일 가이드: [art/README.md](art/README.md)
 - 코딩 규칙: [CODING_STANDARDS.md](CODING_STANDARDS.md)
 
