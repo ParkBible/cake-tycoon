@@ -10,8 +10,10 @@ import {
   type ToppingId,
 } from '../../data/recipes';
 import { PixelText } from '../../ui/PixelText';
+import { TextButton } from '../../ui/TextButton';
 import { addHitZone } from '../../ui/hitZone';
 import { expandRect, rectCenterX, type Rect } from '../../ui/rect';
+import { DISABLED_ALPHA, TEXT_COLORS, UI_COLORS } from '../../ui/theme';
 import {
   BUTTON_HIT_PADDING,
   BUTTON_LABEL,
@@ -23,7 +25,6 @@ import {
   OVEN_STATUS_GAP,
   RESTART,
   RESTART_HIT_PADDING,
-  RESTART_LABEL_Y,
   SHEET_COLUMN_X,
   STATION_LABEL_Y,
   TOPPING_COLUMN_X,
@@ -37,17 +38,14 @@ import {
   stationButtonRect,
 } from './layout';
 import {
-  COLORS,
   CREAM_COLORS,
-  DISABLED_ALPHA,
   SHEET_COLORS,
-  TEXT_COLORS,
   TOPPING_COLORS,
   drawBackdrop,
-  drawButton,
   drawCustomer,
   drawOven,
   drawPlate,
+  drawStationButton,
   drawTrash,
 } from './placeholderArt';
 
@@ -82,9 +80,9 @@ export class KitchenView {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly day: Day,
-    private readonly onRestart: () => void,
+    onRestart: () => void,
   ) {
-    scene.cameras.main.setBackgroundColor(COLORS.background);
+    scene.cameras.main.setBackgroundColor(UI_COLORS.background);
     drawBackdrop(scene.add.graphics());
     this.graphics = scene.add.graphics();
 
@@ -102,10 +100,13 @@ export class KitchenView {
     const trashLabelTop = TRASH.top + TRASH.height + TRASH_LABEL_GAP;
     this.addText(rectCenterX(TRASH), trashLabelTop, '버리기', TEXT_COLORS.normal).setOrigin(0.5, 0);
 
-    const restartLabelTop = RESTART.top + RESTART_LABEL_Y;
-    this.addText(rectCenterX(RESTART), restartLabelTop, '다시 시작', TEXT_COLORS.normal).setOrigin(
-      0.5,
-      0,
+    scene.add.existing(
+      new TextButton(scene, {
+        rect: RESTART,
+        label: '다시 시작',
+        onPress: onRestart,
+        hitPadding: RESTART_HIT_PADDING,
+      }),
     );
 
     this.ovenStatusTexts = day.ovens.map((_, index) => {
@@ -160,11 +161,9 @@ export class KitchenView {
 
     for (const button of this.buttons) {
       const enabled = this.isStationEnabled(button.station);
-      drawButton(g, button.rect, enabled, stationColor(button.station));
+      drawStationButton(g, button.rect, enabled, stationColor(button.station));
       button.label.setAlpha(enabled ? 1 : DISABLED_ALPHA);
     }
-
-    drawButton(g, RESTART, true, null);
 
     const [goal] = this.day.config.goals;
     this.moneyText.setText(`돈 ${this.day.money} / 목표 ${goal}`);
@@ -199,7 +198,6 @@ export class KitchenView {
         this.onStation(button.station),
       );
     }
-    this.addZone(expandRect(RESTART, RESTART_HIT_PADDING), this.onRestart);
   }
 
   private onSeat(seat: number): void {

@@ -25,3 +25,13 @@ export function expandRect(rect: Rect, padding: Padding): Rect {
     height: rect.height + padding.vertical * 2,
   };
 }
+
+/** 너비가 같은 것 count개를 centerX에 가운데 정렬할 때 첫 번째의 왼쪽 위치 */
+export function centeredRowLeft(
+  centerX: number,
+  count: number,
+  width: number,
+  gap: number,
+): number {
+  return Math.round(centerX - (width * count + gap * (count - 1)) / 2);
+}

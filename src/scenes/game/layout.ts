@@ -57,7 +57,6 @@ export const RESTART: Rect = {
   width: RESTART_SIZE.width,
   height: RESTART_SIZE.height,
 };
-export const RESTART_LABEL_Y = 4;
 /** 다시 시작 버튼은 그림이 작아서 누르는 범위를 사방으로 넓힌다. 아래쪽 여백(8px) 안에 들어간다 */
 export const RESTART_HIT_PADDING: Padding = { horizontal: 4, vertical: 4 };
 

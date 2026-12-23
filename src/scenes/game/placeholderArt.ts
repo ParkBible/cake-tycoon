@@ -6,6 +6,8 @@ import { bakeProgress, type Oven } from '../../core/oven';
 import type { Plate } from '../../core/plate';
 import type { CreamId, SheetId, ToppingId } from '../../data/recipes';
 import type { Rect } from '../../ui/rect';
+import { drawPanel, drawPixelPattern, fillRect, frameRect } from '../../ui/shapes';
+import { DISABLED_ALPHA, UI_COLORS } from '../../ui/theme';
 import { BODY, BUBBLE, CAKE_WIDTH, COUNTER, HEAD, HEARTS, PLATE, WORKTABLE } from './layout';
 
 // 임시 그림. 네모와 색만으로 그리고, M5에서 픽셀 아트로 바꾼다.
@@ -14,12 +16,10 @@ import { BODY, BUBBLE, CAKE_WIDTH, COUNTER, HEAD, HEARTS, PLATE, WORKTABLE } fro
 type Graphics = Phaser.GameObjects.Graphics;
 
 export const COLORS = {
-  background: 0xffe6ee,
   counter: 0xb07850,
   counterEdge: 0x8a5a3a,
   worktable: 0xf6e7d8,
   bubble: 0xfbe8f0,
-  border: 0xd9a0b4,
   head: 0xf5d0b0,
   heartFull: 0xe8344e,
   heartEmpty: 0xe6c3cc,
@@ -36,16 +36,6 @@ export const COLORS = {
   progressDone: 0x6ccf6c,
   progressBurnt: 0x8a2030,
   burntSheet: 0x2a1a14,
-  starFull: 0xffc845,
-  starEmpty: 0xe6c3cc,
-  button: 0xfff8fb,
-} as const;
-
-export const TEXT_COLORS = {
-  normal: '#5a3a48',
-  money: '#c2456e',
-  earned: '#c07800',
-  angry: '#d0304a',
 } as const;
 
 export const SHEET_COLORS: Record<SheetId, number> = {
@@ -66,30 +56,10 @@ export const TOPPING_COLORS: Record<ToppingId, number> = {
   blueberry: 0x3d55c8,
 };
 
-/** 누를 수 없는 버튼과 쓰레기통을 흐리게 그리는 정도 */
-export const DISABLED_ALPHA = 0.4;
-
 const CUSTOMER_COLORS = [0x7fb2e5, 0x9fd38a, 0xf0a860, 0xb894e0] as const;
 
 const HEART_PIXELS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 const HEART_WIDTH = 7;
-
-const STAR_PIXELS = [
-  '.....X.....',
-  '....XXX....',
-  '....XXX....',
-  'XXXXXXXXXXX',
-  '.XXXXXXXXX.',
-  '..XXXXXXX..',
-  '..XXXXXXX..',
-  '.XXXX.XXXX.',
-  '.XXX...XXX.',
-  'XX.......XX',
-];
-/** 정산 화면 별은 원본을 3배로 키워 그린다 */
-const STAR_SCALE = 3;
-/** 정산 화면 별 하나의 너비 */
-export const STAR_SIZE = 11 * STAR_SCALE;
 
 // ── 그림 안쪽 치수 ──
 const BUBBLE_TAIL = { width: 4, height: 3 } as const;
@@ -132,8 +102,8 @@ export function drawCustomer(
 ): void {
   const bubble: Rect = { ...BUBBLE, left: centerX - BUBBLE.width / 2 };
   fillRect(g, bubble, COLORS.bubble);
-  frameRect(g, bubble, COLORS.border);
-  g.fillStyle(COLORS.border);
+  frameRect(g, bubble, UI_COLORS.border);
+  g.fillStyle(UI_COLORS.border);
   g.fillRect(
     centerX - BUBBLE_TAIL.width / 2,
     bubble.top + bubble.height,
@@ -234,18 +204,15 @@ export function drawOven(g: Graphics, rect: Rect, oven: Oven): void {
   fillRect(g, { ...bar, width: Math.round(bar.width * bakeProgress(oven)) }, fillColor);
 }
 
-/** 버튼 바탕과 테두리. swatchColor가 있으면 왼쪽에 재료 색 칸을 그린다 */
-export function drawButton(
+/** 재료 버튼. 왼쪽에 재료 색 칸을 그린다 */
+export function drawStationButton(
   g: Graphics,
   rect: Rect,
   enabled: boolean,
-  swatchColor: number | null,
+  swatchColor: number,
 ): void {
+  drawPanel(g, rect, enabled);
   const alpha = enabled ? 1 : DISABLED_ALPHA;
-  fillRect(g, rect, COLORS.button, alpha);
-  frameRect(g, rect, COLORS.border, alpha);
-  if (swatchColor === null) return;
-
   const swatch: Rect = {
     left: rect.left + SWATCH.inset,
     top: rect.top + SWATCH.inset,
@@ -254,7 +221,7 @@ export function drawButton(
   };
   fillRect(g, swatch, swatchColor, alpha);
   // 생크림처럼 밝은 색도 버튼 바탕에 묻히지 않게 테두리를 두른다
-  frameRect(g, swatch, COLORS.border, alpha);
+  frameRect(g, swatch, UI_COLORS.border, alpha);
 }
 
 /** 케이크를 층별로 쌓아 그린다. 크기가 CAKE_WIDTH(16의 배수)라 픽셀이 딱 떨어진다 */
@@ -281,50 +248,12 @@ function drawCake(g: Graphics, cake: Cake, centerX: number, bottomY: number): vo
   }
 }
 
-/** 정산 화면의 별. 받은 별은 채워서, 못 받은 별은 흐리게 */
-export function drawStar(g: Graphics, left: number, top: number, earned: boolean): void {
-  const color = earned ? COLORS.starFull : COLORS.starEmpty;
-  drawPixelPattern(g, STAR_PIXELS, left, top, color, STAR_SCALE);
-}
-
 function drawHeart(g: Graphics, left: number, top: number, color: number): void {
   drawPixelPattern(g, HEART_PIXELS, left, top, color, 1);
 }
 
-/** 'X'로 적은 픽셀 그림을 scale 배로 그린다 */
-function drawPixelPattern(
-  g: Graphics,
-  pattern: readonly string[],
-  left: number,
-  top: number,
-  color: number,
-  scale: number,
-): void {
-  g.fillStyle(color);
-  pattern.forEach((row, y) => {
-    [...row].forEach((pixel, x) => {
-      if (pixel === 'X') g.fillRect(left + x * scale, top + y * scale, scale, scale);
-    });
-  });
-}
-
 function customerColor(customerId: number): number {
   return CUSTOMER_COLORS[customerId % CUSTOMER_COLORS.length] ?? CUSTOMER_COLORS[0];
-}
-
-function fillRect(g: Graphics, rect: Rect, color: number, alpha = 1): void {
-  g.fillStyle(color, alpha);
-  g.fillRect(rect.left, rect.top, rect.width, rect.height);
-}
-
-/** 1px 테두리를 안쪽으로 그린다. strokeRect는 반 픽셀에 걸려서 흐려지기 쉽다 */
-function frameRect(g: Graphics, rect: Rect, color: number, alpha = 1): void {
-  const { left, top, width, height } = rect;
-  g.fillStyle(color, alpha);
-  g.fillRect(left, top, width, 1);
-  g.fillRect(left, top + height - 1, width, 1);
-  g.fillRect(left, top + 1, 1, height - 2);
-  g.fillRect(left + width - 1, top + 1, 1, height - 2);
 }
 
 function insetRect(rect: Rect, by: number): Rect {
