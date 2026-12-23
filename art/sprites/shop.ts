@@ -2,6 +2,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../../src/config.ts';
 import { PixelCanvas } from '../canvas.ts';
 import { HEART_MOTIF } from '../motifs.ts';
 import { flipRows, mirrorRows, outlined, type SpriteSource } from '../sprite.ts';
+import { drawTiles, drawWallpaper } from './shopWalls.ts';
 
 // 가게 안. 벽과 주방은 화면 너비를 다 채우는 배경이라 테두리가 없고, 꾸미기로 사는 물건은 배경 앞에 놓인다
 
@@ -13,49 +14,6 @@ const VALANCE_HEIGHT = 32;
 const WAINSCOT_TOP = 104;
 
 const CABINET = { left: 12, top: 44, width: 88 } as const;
-
-const WALLPAPER_HEART = ['.P.P.', '.PPP.', '..P..'];
-const WALLPAPER_CROWN = ['P.P.P', 'PPPPP', 'PPPPP'];
-/** 천장 띠 아래에 늘어진 프릴 한 칸 */
-const VALANCE_FRILL = mirrorRows([
-  'vvvvvvvvvv',
-  'PPPPPPPPPP',
-  'PPPPPPPPPP',
-  'pPPPPPPPPP',
-  '.pPPPPPPPP',
-  '..pPPPPPPP',
-  '...ppPPPPP',
-  '.....ppppp',
-]);
-
-/** 분홍 줄무늬 벽지에 작은 하트와 왕관, 아래에는 크림색 나무판 */
-function drawWallpaper(canvas: PixelCanvas): void {
-  const stripe = 20;
-  const patternRows = [46, 62, 78, 94];
-  for (let x = 0; x < GAME_WIDTH; x += stripe * 2) {
-    canvas.rect(x, 0, stripe, WAINSCOT_TOP, 'C');
-    // 진열장 성벽과 색이 같아서 겹치면 돌 사이가 메워져 보인다
-    if (x + stripe < CABINET.left + CABINET.width) continue;
-    patternRows.forEach((y, row) => {
-      const isHeart = (x / (stripe * 2) + row) % 2 === 0;
-      canvas.stamp(isHeart ? WALLPAPER_HEART : WALLPAPER_CROWN, x + stripe + 7, y);
-    });
-  }
-
-  canvas.rect(0, 0, GAME_WIDTH, VALANCE_HEIGHT, 'C');
-  for (let x = 0; x < GAME_WIDTH; x += stripe) canvas.stamp(VALANCE_FRILL, x, VALANCE_HEIGHT);
-
-  const panel = 32;
-  canvas
-    .rect(0, WAINSCOT_TOP, GAME_WIDTH, WALL_HEIGHT - WAINSCOT_TOP, 'C')
-    .rect(0, WAINSCOT_TOP, GAME_WIDTH, 1, 'P')
-    .rect(0, WAINSCOT_TOP + 3, GAME_WIDTH, 1, 'c');
-  for (let x = 0; x < GAME_WIDTH; x += panel) {
-    canvas
-      .rect(x + 4, WAINSCOT_TOP + 7, panel - 8, 16, 'c')
-      .rect(x + 5, WAINSCOT_TOP + 8, panel - 10, 14, 'C');
-  }
-}
 
 /** 진열장 안의 작은 케이크들 */
 const DISPLAY_CAKES = [
@@ -162,7 +120,14 @@ function drawCastleWindow(canvas: PixelCanvas): void {
 
 function drawWall(): string[] {
   const canvas = new PixelCanvas(GAME_WIDTH, WALL_HEIGHT, 'I');
-  drawWallpaper(canvas);
+  drawWallpaper(canvas, {
+    width: GAME_WIDTH,
+    valanceHeight: VALANCE_HEIGHT,
+    wainscotTop: WAINSCOT_TOP,
+    bottom: WALL_HEIGHT,
+    // 진열장 성벽과 색이 같아서 겹치면 돌 사이가 메워져 보인다
+    plainUntil: CABINET.left + CABINET.width,
+  });
   drawCastleCabinet(canvas);
   drawCastleWindow(canvas);
   return canvas.toRows();
@@ -172,7 +137,6 @@ function drawWall(): string[] {
 
 const KITCHEN_HEIGHT = GAME_HEIGHT - WALL_HEIGHT;
 const COUNTER_HEIGHT = 12;
-const TILE = 20;
 /** 접시를 올려 두는 작업대. 접시 자리는 src/scenes/game/layout.ts의 PLATE_ROW와 맞춘다 */
 const TABLE = { left: 120, top: 36, width: 288, height: 46, drape: 8 } as const;
 
@@ -181,12 +145,7 @@ const TABLE_LACE = ['CCCCCCCC', 'CCcCCcCC', 'cCCCCCCc', '.cCCCCc.', '..cccc..'];
 
 function drawKitchen(): string[] {
   const canvas = new PixelCanvas(GAME_WIDTH, KITCHEN_HEIGHT, 'I');
-  for (let y = COUNTER_HEIGHT; y < KITCHEN_HEIGHT; y += TILE) {
-    const isOddRow = ((y - COUNTER_HEIGHT) / TILE) % 2 === 1;
-    for (let x = isOddRow ? TILE : 0; x < GAME_WIDTH; x += TILE * 2) {
-      canvas.rect(x, y, TILE, Math.min(TILE, KITCHEN_HEIGHT - y), 'C');
-    }
-  }
+  drawTiles(canvas, GAME_WIDTH, COUNTER_HEIGHT, KITCHEN_HEIGHT);
 
   // 카운터: 크림색 상판, 분홍 앞판에 흰 레이스
   canvas
