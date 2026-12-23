@@ -26,6 +26,7 @@ const USED_NAMES = Object.entries({
   sheetIcon: SHEET_IDS.map(SPRITE_KEYS.sheetIcon),
   creamIcon: CREAM_IDS.map(SPRITE_KEYS.creamIcon),
   toppingIcon: TOPPING_IDS.map(SPRITE_KEYS.toppingIcon),
+  heartPiece: [SPRITE_KEYS.heartPiece('left'), SPRITE_KEYS.heartPiece('right')],
   decoration: DECORATIONS.map(SPRITE_KEYS.decoration),
   customer: CUSTOMER_LOOKS.flatMap((look) =>
     CUSTOMER_MOODS.map((mood) => SPRITE_KEYS.customer(look, mood)),

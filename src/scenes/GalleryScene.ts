@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { BIG_WORD_IDS, type BigWordId } from '../data/bigWords';
+import { COMBO_WORD_IDS, PLAIN_WORD_IDS, type PlainWordId } from '../data/bigWords';
 import {
   CUSTOMER_LOOKS,
   CUSTOMER_MOODS,
@@ -151,17 +151,21 @@ const BACKDROP_LABELS: Readonly<Record<BackdropId, string>> = {
   'warm-night': '가게 안 (따뜻한 밤)',
 };
 
-const BIG_WORD_LABELS: Readonly<Record<BigWordId, string>> = {
+const PLAIN_WORD_LABELS: Readonly<Record<PlainWordId, string>> = {
   ready: '하루 시작 전',
   open: '문 열 때',
   'rush-hour': '러시아워',
   perfect: '별 셋',
 };
-const BIG_WORD_ITEMS = BIG_WORD_IDS.map((id) =>
-  single(BIG_WORD_LABELS[id], SPRITE_KEYS.bigWord(id)),
+const PLAIN_WORD_ITEMS = PLAIN_WORD_IDS.map((id) =>
+  single(PLAIN_WORD_LABELS[id], SPRITE_KEYS.bigWord(id)),
 );
+const COMBO_WORD_ITEMS = COMBO_WORD_IDS.map((id) => single('', SPRITE_KEYS.bigWord(id)));
 /** 2배로 키우면 한 줄에 다 들어가지 않는다 */
-const BIG_WORDS_PER_ROW = 2;
+const PLAIN_WORDS_PER_ROW = 2;
+const COMBO_WORDS_PER_ROW = 3;
+/** 원래 크기로 한 줄에 셋씩 놓는다 */
+const COMBO_ROWS = { firstBottom: 120, step: 60 } as const;
 
 const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = {
   calm: '평소',
@@ -268,8 +272,16 @@ const PAGES: readonly GalleryPage[] = [
         items: [
           single('말풍선', SPRITE_KEYS.orderBubble),
           single('단체 말풍선', SPRITE_KEYS.orderBubbleWide),
+        ],
+      },
+      {
+        bottom: 276,
+        scale: 4,
+        items: [
           single('하트', SPRITE_KEYS.heartFull),
           single('빈 하트', SPRITE_KEYS.heartEmpty),
+          single('왼 조각', SPRITE_KEYS.heartPiece('left')),
+          single('오른 조각', SPRITE_KEYS.heartPiece('right')),
         ],
       },
     ],
@@ -375,14 +387,25 @@ const PAGES: readonly GalleryPage[] = [
       {
         bottom: 220,
         scale: 2,
-        items: BIG_WORD_ITEMS.slice(0, BIG_WORDS_PER_ROW),
+        items: PLAIN_WORD_ITEMS.slice(0, PLAIN_WORDS_PER_ROW),
       },
       {
         bottom: 300,
         scale: 2,
-        items: BIG_WORD_ITEMS.slice(BIG_WORDS_PER_ROW),
+        items: PLAIN_WORD_ITEMS.slice(PLAIN_WORDS_PER_ROW),
       },
     ],
+  },
+  {
+    title: '콤보',
+    rows: Array.from(
+      { length: Math.ceil(COMBO_WORD_ITEMS.length / COMBO_WORDS_PER_ROW) },
+      (_, i) => ({
+        bottom: COMBO_ROWS.firstBottom + i * COMBO_ROWS.step,
+        scale: 1,
+        items: COMBO_WORD_ITEMS.slice(i * COMBO_WORDS_PER_ROW, (i + 1) * COMBO_WORDS_PER_ROW),
+      }),
+    ),
   },
   {
     title: '타이틀 배경',

@@ -39,6 +39,7 @@ export const SPRITE_KEYS = {
   orderBubbleWide: 'order-bubble-wide',
   heartFull: 'heart-full',
   heartEmpty: 'heart-empty',
+  heartPiece: (side: 'left' | 'right') => `heart-${side}-piece`,
 
   shopWall: 'shop-wall',
   shopKitchen: 'shop-kitchen',

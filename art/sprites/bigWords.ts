@@ -1,4 +1,4 @@
-import type { BigWordId } from '../../src/data/bigWords.ts';
+import { COMBO_CALLOUTS, type PlainWordId } from '../../src/data/bigWords.ts';
 import { PixelCanvas } from '../canvas.ts';
 import { PINK_FROSTING, STROKE, StrokeCanvas, frost, type FrostingColors } from '../frosting.ts';
 import { TRANSPARENT, outlined, type SpriteSource } from '../sprite.ts';
@@ -52,11 +52,20 @@ const drawP = (): LetterCanvas =>
 
 const LETTERS: Readonly<Record<string, LetterCanvas>> = {
   A: letter(14).ring().fill(0, 12, 5, 6).fill(9, 12, 5, 6).fill(5, 9, 4, 3).hole(5, 12, 4, 7),
+  B: letter(14)
+    .column(0)
+    .roundRect(0, TOP, 13, 12, STROKE, 2)
+    .roundRect(0, MIDDLE, 14, 12, STROKE, 2)
+    .fill(0, TOP, 5, HEIGHT)
+    .hole(5, 5, 3, 2)
+    .hole(5, 12, 4, 2),
   C: letter(14).ring().hole(9, 7, 5, 5),
   D: letter(14).ring().bar(0, TOP, 8, THICK).bar(0, BOTTOM, 8, THICK).column(0),
   E: letter(12).column(0).row(TOP, 12).row(MIDDLE, 11).row(BOTTOM, 12),
   F: letter(12).column(0).row(TOP, 12).row(MIDDLE, 11),
   H: letter(14).column(0).column(9).row(MIDDLE, 14),
+  I: letter(5).column(0),
+  M: letter(18).column(0).column(13).fill(4, 3, 3, 6).fill(6, 6, 6, 6).fill(11, 3, 3, 6),
   N: letter(15).column(0).column(10).fill(4, 3, 3, 6).fill(6, 6, 3, 6).fill(8, 9, 3, 6),
   O: letter(14).ring(),
   P: drawP(),
@@ -69,6 +78,16 @@ const LETTERS: Readonly<Record<string, LetterCanvas>> = {
     .bar(9, TOP, 5, 9)
     .roundRect(1, 6, 12, 6, STROKE, 2)
     .bar(4, 8, 6, 11),
+  0: letter(12).roundRect(0, TOP, 12, HEIGHT, STROKE, 3).hole(5, 5, 2, 9),
+  1: letter(8).column(3).bar(0, 2, 6, THICK),
+  2: letter(13).row(TOP, 13).row(MIDDLE, 13).row(BOTTOM, 13).fill(8, 2, 5, 8).fill(0, 9, 5, 8),
+  3: letter(13).row(TOP, 13).row(MIDDLE, 13).row(BOTTOM, 13).fill(8, 2, 5, 15).hole(0, 5, 2, 9),
+  4: letter(14).bar(0, TOP, THICK, 12).row(MIDDLE, 14).bar(7, TOP, THICK, HEIGHT),
+  5: letter(13)
+    .fill(0, TOP, 13, THICK)
+    .fill(0, TOP, THICK, 11)
+    .roundRect(0, MIDDLE, 13, 12, STROKE, 3)
+    .hole(0, 12, 8, 2),
   '!': letter(5).bar(0, TOP, THICK, 12).bar(0, BOTTOM, THICK, THICK),
   '.': letter(5).bar(0, BOTTOM, THICK, THICK),
 };
@@ -76,7 +95,7 @@ const LETTERS: Readonly<Record<string, LetterCanvas>> = {
 const GOLD: FrostingColors = { body: 'V', shade: 'v', cream: 'C' };
 const RED: FrostingColors = { body: 'Q', shade: 'q', cream: 'C' };
 
-const BIG_WORDS: Readonly<Record<BigWordId, { text: string; colors: FrostingColors }>> = {
+const PLAIN_WORDS: Readonly<Record<PlainWordId, { text: string; colors: FrostingColors }>> = {
   ready: { text: 'READY...', colors: GOLD },
   open: { text: 'OPEN!', colors: PINK_FROSTING },
   'rush-hour': { text: 'RUSH HOUR!', colors: RED },
@@ -101,6 +120,11 @@ function drawWord(text: string, colors: FrostingColors): string[] {
   return frost(canvas.toRows(), colors, CREAM_HEIGHT);
 }
 
-export const BIG_WORD_SPRITES: readonly SpriteSource[] = Object.entries(BIG_WORDS).map(
-  ([id, { text, colors }]) => outlined(`word-${id}`, drawWord(text, colors)),
-);
+export const BIG_WORD_SPRITES: readonly SpriteSource[] = [
+  ...Object.entries(PLAIN_WORDS).map(([id, { text, colors }]) =>
+    outlined(`word-${id}`, drawWord(text, colors)),
+  ),
+  ...COMBO_CALLOUTS.map((streak) =>
+    outlined(`word-combo-${streak}`, drawWord(`${streak} HIT COMBO!`, GOLD)),
+  ),
+];
