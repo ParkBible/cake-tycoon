@@ -59,6 +59,11 @@ describe('nameShop', () => {
     expect(nameShop(save, '민구네')).toEqual({ ...save, shopName: '민구네' });
   });
 
+  it('이미 지은 이름도 새 이름으로 바꾼다', () => {
+    const save = { ...NEW_SAVE, shopName: '민구네', coins: 120, unlockedDay: 3 };
+    expect(nameShop(save, '새미네')).toEqual({ ...save, shopName: '새미네' });
+  });
+
   it('비워 두고 지어도 지은 것으로 남아 다시 묻지 않는다', () => {
     expect(nameShop(NEW_SAVE, '  ').shopName).toBe('Principessa');
   });

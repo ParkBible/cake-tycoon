@@ -6,6 +6,8 @@ export interface TextInputOptions {
   /** 화면을 읽어 주는 프로그램이 부르는 이름 */
   readonly label: string;
   readonly placeholder: string;
+  /** 처음부터 적혀 있는 글자 */
+  readonly value: string;
   /** 칠 때마다 못 쓰는 글자를 뺀다 */
   readonly clip: (text: string) => string;
   /** 엔터나 휴대폰 키보드의 완료를 눌렀을 때 */
@@ -19,12 +21,16 @@ export interface TextInputOptions {
 export class TextInput {
   private readonly input = document.createElement('input');
 
-  constructor(scene: Phaser.Scene, { rect, label, placeholder, clip, onSubmit }: TextInputOptions) {
+  constructor(
+    scene: Phaser.Scene,
+    { rect, label, placeholder, value, clip, onSubmit }: TextInputOptions,
+  ) {
     const { input } = this;
     input.className = 'text-input';
     input.style.width = `${rect.width}px`;
     input.style.height = `${rect.height}px`;
     input.placeholder = placeholder;
+    input.value = value;
     input.ariaLabel = label;
     input.autocomplete = 'off';
     input.spellcheck = false;
@@ -69,7 +75,9 @@ export class TextInput {
     this.input.readOnly = false;
   }
 
+  /** 적혀 있던 글자를 모두 골라 둔다. 지우지 않고 바로 쳐도 새 글자로 바뀐다 */
   focus(): void {
     this.input.focus();
+    this.input.select();
   }
 }
