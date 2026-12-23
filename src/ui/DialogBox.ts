@@ -7,27 +7,33 @@ import { drawPanel } from './shapes';
 import { centeredTextY } from './textLayout';
 import { TEXT_COLORS } from './theme';
 
-// 대화창 배치 (640×360)
+// 대화창 배치 (640×360). 창과 이름표는 임시 네모라 M5의 UI 그림에서 바꾼다
 const BOX = { left: 24, width: GAME_WIDTH - 48, height: 84 } as const;
 /** 따로 정하지 않으면 화면 아래쪽에 둔다 */
 const DEFAULT_TOP = GAME_HEIGHT - 96;
 /** 말하는 사람 이름표. 대화창 위쪽 테두리와 한 줄 겹쳐서 붙어 보인다 */
 const NAME = { left: BOX.left + 12, aboveBox: 21, width: 64, height: 22 } as const;
 const PADDING = { x: 16, y: 14 } as const;
-/** 얼굴 그림을 끼우는 액자. 테두리 1px 안에 64×64 그림이 들어간다. textGap은 액자와 대사 사이 */
-const FACE_FRAME = { inset: 9, size: 66, textGap: 12 } as const;
+const FACE_SIZE = 64;
+/** 얼굴 그림을 끼우는 액자. inset은 대화창 끝에서 떨어진 거리, textGap은 액자와 대사 사이 */
+const FACE_FRAME = { inset: 9, border: 1, textGap: 12 } as const;
+const FACE_FRAME_SIZE = FACE_SIZE + FACE_FRAME.border * 2;
 /** 얼굴이 있을 때 대사가 시작하는 자리 (대화창 왼쪽 끝 기준) */
-const TEXT_LEFT_BESIDE_FACE = FACE_FRAME.inset + FACE_FRAME.size + FACE_FRAME.textGap;
+const TEXT_LEFT_BESIDE_FACE = FACE_FRAME.inset + FACE_FRAME_SIZE + FACE_FRAME.textGap;
 const LINE_SPACING = 8;
 /** 다 나왔으니 눌러도 된다는 표시 */
 const NEXT_MARK = { right: 12, bottom: 8, blinkMs: 400 } as const;
 
-export interface DialogState {
+/** 한 사람이 하는 말 하나 */
+export interface Speech {
   /** null이면 해설이라 이름표를 숨긴다 */
   readonly name: string | null;
   /** 말하는 사람 얼굴 그림. null이면 대사가 그 자리까지 넓게 나온다 */
   readonly face: string | null;
   readonly text: string;
+}
+
+interface DialogState extends Speech {
   /** 화면을 누르면 다음 말로 넘어가는 상태인지. 다음 표시(▼)를 깜빡인다 */
   readonly isWaiting: boolean;
 }
@@ -51,16 +57,16 @@ export class DialogBox extends Phaser.GameObjects.Container {
     const frameRect: Rect = {
       left: box.left + FACE_FRAME.inset,
       top: box.top + FACE_FRAME.inset,
-      width: FACE_FRAME.size,
-      height: FACE_FRAME.size,
+      width: FACE_FRAME_SIZE,
+      height: FACE_FRAME_SIZE,
     };
     const framePanel = new Phaser.GameObjects.Graphics(scene);
     drawPanel(framePanel, frameRect, true);
     // 말하는 사람은 대사마다 바뀌므로 빈 그림으로 만들어 둔다
     this.faceImage = new Phaser.GameObjects.Image(
       scene,
-      frameRect.left + 1,
-      frameRect.top + 1,
+      frameRect.left + FACE_FRAME.border,
+      frameRect.top + FACE_FRAME.border,
       '',
     ).setOrigin(0);
     this.faceFrame = new Phaser.GameObjects.Container(scene, 0, 0, [framePanel, this.faceImage]);

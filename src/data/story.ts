@@ -28,7 +28,7 @@ export interface Outfits {
 }
 
 /** 장소마다 입는 옷. 새미는 늘 같은 옷이고, 다온은 병실과 엔딩에만 나와서 나머지 장소의 옷은 쓰이지 않는다 */
-export const OUTFITS: Readonly<Record<BackdropId, Outfits>> = {
+export const BACKDROP_OUTFITS: Readonly<Record<BackdropId, Outfits>> = {
   arena: { mingu: 'fighter', daon: 'patient' },
   ward: { mingu: 'patient', daon: 'patient' },
   'shop-front': { mingu: 'apron', daon: 'dress' },
@@ -197,7 +197,7 @@ const AFTER_DAY_10: Story = {
         mingu('내일은 일찍 닫고 병원에 가 보려고. 다온이 줄 케이크도 구웠다.'),
         saemi('…안 가도 돼, 민구야.', 'worried'),
         saemi('다온이… 이제 그 병실에 없어.', 'worried'),
-        mingu('…….', 'sad'),
+        mingu('…….'),
         saemi('미안. 더는 말 못 하겠어.', 'worried'),
       ],
     },
