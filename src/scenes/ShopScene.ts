@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { addCoins, buyUpgrade, canBuyUpgrade, nextUpgradeStep } from '../core/economy';
 import { shopLine } from '../core/guide';
+import { MENU } from '../data/music/menu';
 import { UPGRADES, UPGRADE_IDS, type UpgradeId } from '../data/upgrades';
 import { attachShopDebug } from '../debug/shopDebug';
 import { isDebugMode } from '../debug/urlOptions';
@@ -60,6 +61,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create(): void {
+    gameAudio.playMusic(MENU);
     const header = addMenuHeader(this, '상점', saveStore.data.coins);
     addSoundButton(this);
 

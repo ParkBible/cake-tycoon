@@ -1,5 +1,10 @@
 import type { Song } from '../../audio/notation';
+import { LEMON_CAKE } from './lemonCake';
+import { LONELY } from './lonely';
+import { MENU } from './menu';
+import { REUNION } from './reunion';
 import { SHOP_DAY, SHOP_DAY_TEMPOS } from './shopDay';
+import { TITLE } from './title';
 
 export interface Tempo {
   readonly label: string;
@@ -12,4 +17,16 @@ export interface PlaylistEntry {
   readonly tempos: readonly Tempo[];
 }
 
-export const PLAYLIST: readonly PlaylistEntry[] = [{ song: SHOP_DAY, tempos: SHOP_DAY_TEMPOS }];
+const atOwnTempo = (song: Song): PlaylistEntry => ({
+  song,
+  tempos: [{ label: '기본', bpm: song.bpm }],
+});
+
+export const PLAYLIST: readonly PlaylistEntry[] = [
+  atOwnTempo(TITLE),
+  { song: SHOP_DAY, tempos: SHOP_DAY_TEMPOS },
+  atOwnTempo(MENU),
+  atOwnTempo(LONELY),
+  atOwnTempo(LEMON_CAKE),
+  atOwnTempo(REUNION),
+];

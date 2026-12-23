@@ -27,7 +27,7 @@ export class StoryStage extends Phaser.GameObjects.Container {
     this.setScale(STORY_STAGE_SCALE);
   }
 
-  show({ backdrop, actors, cake }: Omit<StoryCut, 'lines'>): void {
+  show({ backdrop, actors, cake }: Pick<StoryCut, 'backdrop' | 'actors' | 'cake'>): void {
     const { table, cakePlace, isDecorated } = FURNITURE[backdrop];
     const people = actors.map((actor) => ({ key: spriteOf(actor), spot: SPOTS[actor.spot] }));
     const seated = people.filter(({ spot }) => spot.isBehindTable);

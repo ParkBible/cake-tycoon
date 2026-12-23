@@ -9,7 +9,7 @@ import {
   type ToneChannel,
   type ToneEvent,
 } from './notation';
-import type { NotePlayer } from './synth';
+import { ChipSynth, type NotePlayer } from './synth';
 
 /** 모든 채널을 합친 뒤의 전체 소리 크기 */
 const MASTER_VOLUME = 0.7;
@@ -184,4 +184,21 @@ export class SongPlayer {
     }
     if (nowSec >= this.endSec) this.halt();
   }
+}
+
+/** 틀 준비가 된 곡 하나. gain은 이 곡만 지나는 길이라, 여기만 닫으면 미리 예약해 둔 음까지 같이 조용해진다 */
+export interface SongPlayback {
+  readonly player: SongPlayer;
+  readonly gain: GainNode;
+}
+
+/** 곡마다 소리 길을 새로 만들어 destination에 잇는다. 아직 틀지는 않는다 */
+export function createSongPlayback(
+  context: BaseAudioContext,
+  destination: AudioNode,
+  score: SongScore,
+): SongPlayback {
+  const gain = context.createGain();
+  gain.connect(destination);
+  return { player: new SongPlayer(context, new ChipSynth(context, gain), score), gain };
 }

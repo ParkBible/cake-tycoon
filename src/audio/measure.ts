@@ -7,8 +7,8 @@ import { createMasterOutput, SongScore } from './songPlayer';
 import { ChipSynth } from './synth';
 
 const SAMPLE_RATE = 44_100;
-/** 반복 이음새까지 보려고 두 바퀴를 그린다 */
-const LOOPS = 2;
+/** 반복 이음새까지 보려고, 한 바퀴를 돈 뒤 첫 마디를 한 번 더 그린다 */
+const BARS_AFTER_LOOP = 1;
 /** 마지막 음의 꼬리까지 담으려고 조금 더 그린다 */
 const TAIL_SEC = 0.5;
 /** 첫 바퀴가 끝나는 곳 앞뒤로 이만큼을 이음새로 본다 */
@@ -26,30 +26,53 @@ function peakOf(samples: Float32Array): number {
   return peak;
 }
 
-/** 소리를 스피커로 내지 않고 seconds만큼 미리 그린다 */
-async function renderSamples(
-  seconds: number,
-  schedule: (synth: ChipSynth) => void,
-): Promise<Float32Array> {
+/** 이때 이 소리들을 예약한다 */
+interface Cue {
+  readonly atSec: number;
+  readonly schedule: (synth: ChipSynth) => void;
+}
+
+/**
+ * 소리를 스피커로 내지 않고 seconds만큼 미리 그린다.
+ * 긴 곡의 음을 처음에 다 예약하면 기다리는 음까지 매 순간 계산하느라 몇 분씩 걸린다.
+ * 그래서 그리다가 잠깐씩 멈추고, 그때 울릴 음만 예약한다
+ */
+async function renderSamples(seconds: number, cues: readonly Cue[]): Promise<Float32Array> {
   const context = new OfflineAudioContext(1, Math.ceil(seconds * SAMPLE_RATE), SAMPLE_RATE);
-  schedule(new ChipSynth(context, createMasterOutput(context)));
+  const synth = new ChipSynth(context, createMasterOutput(context));
+  for (const { atSec, schedule } of cues) {
+    if (atSec <= 0) schedule(synth);
+    else {
+      void context.suspend(atSec).then(() => {
+        schedule(synth);
+        void context.resume();
+      });
+    }
+  }
   return (await context.startRendering()).getChannelData(0);
 }
 
 /**
- * 곡을 실제로 듣지 않고 두 바퀴 미리 그려 보고 소리 크기를 잰다.
+ * 곡을 실제로 듣지 않고 한 바퀴 조금 넘게 미리 그려 보고 소리 크기를 잰다.
  * Claude는 소리를 들을 수 없어서, 깨지거나 안 들리거나 이음새에서 끊기는지만이라도 숫자로 확인한다.
  */
 export async function measureSong(song: Song, bpm: number, label: string): Promise<SongLevels> {
   const score = new SongScore(song);
   const stepSec = score.stepDurationSec(bpm);
   const loopSec = score.lengthSteps * stepSec;
-  const samples = await renderSamples(loopSec * LOOPS + TAIL_SEC, (synth) => {
-    for (let step = 0; step < score.lengthSteps * LOOPS; step++) {
-      score.scheduleStep(synth, step, step * stepSec, bpm);
-    }
-  });
-  const played = samples.subarray(0, Math.floor(loopSec * LOOPS * SAMPLE_RATE));
+  const barSec = song.stepsPerBar * stepSec;
+  const barCount = score.lengthSteps / song.stepsPerBar + BARS_AFTER_LOOP;
+  // 마디마다 한 마디 앞서 예약한다
+  const cues = Array.from({ length: barCount }, (_, bar) => ({
+    atSec: (bar - 1) * barSec,
+    schedule: (synth: ChipSynth) => {
+      for (let step = bar * song.stepsPerBar; step < (bar + 1) * song.stepsPerBar; step++) {
+        score.scheduleStep(synth, step, step * stepSec, bpm);
+      }
+    },
+  }));
+  const samples = await renderSamples(barCount * barSec + TAIL_SEC, cues);
+  const loop = samples.subarray(0, Math.floor(loopSec * SAMPLE_RATE));
   const seamStart = Math.floor((loopSec - SEAM_HALF_WINDOW_SEC) * SAMPLE_RATE);
   const seamEnd = Math.floor((loopSec + SEAM_HALF_WINDOW_SEC) * SAMPLE_RATE);
 
@@ -57,7 +80,7 @@ export async function measureSong(song: Song, bpm: number, label: string): Promi
     label,
     loopSec,
     peak: peakOf(samples),
-    rms: rmsOf(played),
+    rms: rmsOf(loop),
     seamRms: rmsOf(samples.subarray(seamStart, seamEnd)),
   };
 }
@@ -76,9 +99,9 @@ export async function measurePlaylist(): Promise<SongLevels[]> {
 }
 
 async function measureSfx(sfx: Sfx, semitones: number): Promise<SfxLevels> {
-  const samples = await renderSamples(sfxDurationSec(sfx) + TAIL_SEC, (synth) =>
-    scheduleSfx(synth, sfx, 0, semitones),
-  );
+  const samples = await renderSamples(sfxDurationSec(sfx) + TAIL_SEC, [
+    { atSec: 0, schedule: (synth) => scheduleSfx(synth, sfx, 0, semitones) },
+  ]);
   const label = semitones === 0 ? sfx.label : `${sfx.label} +${semitones}`;
   return { label, peak: peakOf(samples) };
 }

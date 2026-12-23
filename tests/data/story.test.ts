@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { LONELY } from '../../src/data/music/lonely';
+import { LEMON_CAKE } from '../../src/data/music/lemonCake';
+import { REUNION } from '../../src/data/music/reunion';
 import { BACKDROP_OUTFITS, STORIES, STORY_IDS, type Actor } from '../../src/data/story';
 
 const CUTS = STORY_IDS.flatMap((id) => STORIES[id].cuts.map((cut) => ({ id, ...cut })));
@@ -56,5 +59,20 @@ describe('이야기 대본', () => {
         expect(outfitOf(actor)).toBe(BACKDROP_OUTFITS[backdrop][actor.person]);
       }
     }
+  });
+
+  it('인트로는 병실에서 쓸쓸하다가 케이크를 먹는 순간 밝아진다', () => {
+    const { cuts } = STORIES.intro;
+    const bite = cuts.findIndex(({ lines }) => lines[0]?.text === '새콤하고, 달고, 폭신했다.');
+    expect(cuts[bite - 1]?.music).toBe(LONELY);
+    expect(cuts.slice(bite).every(({ music }) => music === LEMON_CAKE)).toBe(true);
+  });
+
+  it('엔딩은 문 종소리에 음악이 끊겼다가 다온이 보이는 순간 테마곡이 돌아온다', () => {
+    const { cuts } = STORIES.ending;
+    const bell = cuts.findIndex(({ lines }) => lines[0]?.text === '딸랑.');
+    expect(cuts.slice(0, bell).every(({ music }) => music === LONELY)).toBe(true);
+    expect(cuts[bell]?.music).toBeNull();
+    expect(cuts.slice(bell + 1).every(({ music }) => music === REUNION)).toBe(true);
   });
 });

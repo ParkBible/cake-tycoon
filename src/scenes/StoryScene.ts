@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH } from '../config';
 import { fillShopName } from '../core/shopName';
 import { markStorySeen } from '../core/story';
@@ -92,6 +93,8 @@ export class StoryScene extends Phaser.Scene {
     if (cut !== this.shownCut) {
       stage.show(cut);
       colorDrain.setActive(cut.backdrop === 'rainy-night');
+      if (cut.music) gameAudio.playMusic(cut.music);
+      else gameAudio.stopMusic();
       this.shownCut = cut;
     }
   }
@@ -104,6 +107,8 @@ export class StoryScene extends Phaser.Scene {
     this.input.enabled = false;
     saveStore.save(markStorySeen(saveStore.data, story));
 
+    // 가게 이름 짓기는 인트로와 같은 곡을 쓰니, 끄지 않고 이어지게 둔다
+    if (!isNewGame) gameAudio.stopMusic(LEAVE_FADE_MS / 1000);
     this.cameras.main.fadeOut(LEAVE_FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       if (isNewGame) goToShopName(this, { isNewGame: true });
