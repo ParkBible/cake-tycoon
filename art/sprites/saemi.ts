@@ -71,12 +71,15 @@ const armDown =
   };
 /** 검지를 세운 팔. "여기 보세요" 하는 손짓 */
 const pointingArm: Layer = (p) => {
-  const forearm = strand([10.4, 33.6, 2.4], [14, 28.6, 2.2]);
-  const upperArm = strand([5.4, 29, 2.2], [8.4, 32.6, 2.4], [10.4, 33.8, 2.4]);
-  p.cel(upperArm, 'sage', { line: 1 });
-  p.stamp(['.ss.', 'sSs.', 'sSs.', 'sSss', 'sSSs', 'sSSs', '.ss.'], CX + 13, 20, MINI_COLORS);
-  p.cel(forearm, 'sage', { line: 1, shade: shadeOf(forearm, 1) });
-  p.stroke(tone('cream', 4), [CX + 13, 26], [CX + 16, 27]);
+  const upperArm = strand([5.4, 29, 2.2], [8.4, 32, 2.3]);
+  p.cel(upperArm, 'sage', { line: 1, shade: shadeOf(upperArm, 1) });
+  const forearm = strand([8.8, 32, 2.2], [12.4, 29.6, 2.2]);
+  p.cel(forearm, 'sage', { line: 1 });
+  // 뒤에 있는 머리카락과 색이 비슷해서 손은 짙은 선으로 두른다
+  p.stamp(['.oo..', 'oSo..', 'oSoo.', 'oSSSo', 'oSSSo', '.ccc.'], CX + 11, 22, {
+    ...MINI_COLORS,
+    o: tone('skin', 0),
+  });
 };
 /** 가슴 앞에서 두 손을 모은다 */
 const claspedArms: Layer = (p) => {
@@ -150,10 +153,10 @@ const frontHair: Layer = (p) => {
 const OPEN_EYES = miniEyes(CANVAS, {
   rows: ['.KK.', 'KKKK', 'KPPK', 'KPPK', '.ml.'],
   apart: 3,
-  top: 16,
+  top: 17,
   shine: { left: -6, right: 4, y: 2 },
 });
-const HAPPY_EYES = miniEyes(CANVAS, { rows: ['.KK.', 'K..K'], apart: 3, top: 18 });
+const HAPPY_EYES = miniEyes(CANVAS, { rows: ['.KK.', 'K..K'], apart: 3, top: 19 });
 const smile: Layer = (p) => void p.stamp(['q..q', '.qq.'], CX - 2, 22, MINI_COLORS);
 const openSmile: Layer = (p) => void p.stamp(['qqqq', '.RR.'], CX - 2, 22, MINI_COLORS);
 
