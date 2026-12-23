@@ -87,6 +87,7 @@ describe('isDay', () => {
 describe('parseSave', () => {
   const played: SaveData = {
     ...recordDay(recordDay(NEW_SAVE, 1, dayResult(2)), 2, dayResult(0)),
+    seenStories: ['intro'],
     upgrades: { ...NEW_SAVE.upgrades, 'oven-speed': 2, decor: 1 },
   };
 
@@ -99,20 +100,33 @@ describe('parseSave', () => {
     expect(parseSave(text)?.upgrades).toEqual({ ...played.upgrades, decor: 2 });
   });
 
+  it('이야기가 없던 1버전 저장은 진행 기록을 지키고 아직 안 본 것으로 읽는다', () => {
+    const text = JSON.stringify({ ...played, version: 1, seenStories: undefined });
+    expect(parseSave(text)).toEqual({ ...played, seenStories: [] });
+  });
+
+  it('지금은 없는 이야기를 본 저장은 그 이야기만 빼고 읽는다', () => {
+    const text = JSON.stringify({ ...played, seenStories: ['intro', 'day-99'] });
+    expect(parseSave(text)).toEqual(played);
+  });
+
   it('저장이 없으면 null', () => {
     expect(parseSave(null)).toBeNull();
   });
 
   it.each([
-    ['글자가 깨짐', '{"version":1,'],
+    ['글자가 깨짐', '{"version":2,'],
     ['객체가 아님', '[]'],
     ['null', 'null'],
     ['모르는 버전', JSON.stringify({ ...played, version: 99 })],
+    ['버전이 숫자가 아님', JSON.stringify({ ...played, version: '1' })],
+    ['버전 없음', JSON.stringify({ ...played, version: undefined })],
     ['음수 돈', JSON.stringify({ ...played, coins: -1 })],
     ['없는 날짜가 열림', JSON.stringify({ ...played, unlockedDay: LAST_DAY + 1 })],
     ['0일차', JSON.stringify({ ...played, unlockedDay: 0 })],
     ['없는 날짜의 별', JSON.stringify({ ...played, stars: { 99: 1 } })],
     ['별 4개', JSON.stringify({ ...played, stars: { 1: 4 } })],
+    ['본 이야기가 목록이 아님', JSON.stringify({ ...played, seenStories: 'intro' })],
     ['업그레이드 빠짐', JSON.stringify({ ...played, upgrades: {} })],
   ])('%s: 오류를 던지지 않고 null', (_, text) => {
     expect(parseSave(text)).toBeNull();
