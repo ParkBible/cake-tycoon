@@ -39,7 +39,7 @@
 - 게임 오브젝트의 위치와 크기는 **정수 픽셀**로 둔다. 반 픽셀에 놓이면 흐려지거나 떨린다
 - 글자는 **`PixelText`(`src/ui/PixelText.ts`)로만** 만든다. Phaser 기본 `Text`를 그대로 쓰면 브라우저가 가장자리를 번지게 그려서 픽셀이 흐려진다
 - 글자 크기는 12px 고정이다. 크게 쓸 때는 글자 크기를 바꾸지 않고 `scale`을 정수로 준다
-- 캔버스 밖 HTML로 띄우는 글자(세로 화면 안내 등)는 `font-size`를 12px의 정수 배(24px …)로만 쓴다
+- 캔버스 밖 HTML로 띄우는 글자(가게 이름 입력칸 등)는 `font-size`를 12px의 정수 배(24px …)로만 쓴다
 - 그림은 `art/`의 원본을 고쳐서 `npm run art`로 다시 만든다. `src/assets/generated/`의 PNG는 만들어지는 결과물이라 git에 올리지 않고 직접 고치지도 않는다
 - 그림은 `art/README.md`의 스타일 가이드를 따른다. 색은 `art/palette.ts`의 32색만 쓴다
 - `art/`와 `scripts/`는 Node가 TypeScript를 바로 읽는다. 그래서 타입만 지우면 돌아가는 문법만 쓰고(enum·생성자 매개변수 속성 금지), import 경로에 `.ts`를 붙인다
