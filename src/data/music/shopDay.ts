@@ -1,14 +1,147 @@
 import type { Song } from '../../audio/notation';
 
-/**
- * 장사 중 (시험판, 앞부분 8마디). PLAN.md 6-2: 슈퍼헥사곤처럼 몰아치되 밝고 귀엽게.
- * 시험판이라 사용자가 들어 본 피드백을 받은 뒤 M6에서 곡 전체로 늘리고 다듬는다.
- * C장조, 코드 진행 C–G–Am–F–C–G–F–G. 마지막 마디가 G(딸림화음)라 첫 마디 C로 자연스럽게 돌아간다.
- * - 멜로디(펄스 25%): 화음 음을 따라 통통 튀는 8분·16분음표
- * - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 작게 깔아서 멜로디를 가리지 않게 한다
- * - 베이스(삼각파): 8분음표로 근음 옥타브를 오간다
- * - 드럼: 매 박 킥, 2·4박 스네어, 8분 하이햇. 마지막 마디에 스네어 몰아치기
- */
+// 장사 중. PLAN.md 6-2: 슈퍼헥사곤처럼 몰아치되 밝고 귀엽게.
+// 하루 종일 들어도 덜 질리게, 8마디짜리 다섯 토막을 이어 붙여 64마디(150 BPM에서 약 1분 40초)를 돈다.
+// 모든 토막이 C장조이고 C나 G로 끝나서, 어느 토막 뒤에 붙여도 자연스럽게 이어진다.
+// - 멜로디(펄스 25%): 화음 음을 따라 통통 튀는 8분·16분음표
+// - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 작게 깔아서 멜로디를 가리지 않게 한다
+// - 베이스(삼각파): 8분음표로 근음 옥타브를 오간다
+// - 드럼: 매 박 킥, 2·4박 스네어, 8분 하이햇. 토막 끝에 스네어 몰아치기
+
+const ARPEGGIO = {
+  C: 'C5 E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6',
+  Dm: 'D4 F4 A4 D5 D4 F4 A4 D5 D4 F4 A4 D5 D4 F4 A4 D5',
+  Em: 'E4 G4 B4 E5 E4 G4 B4 E5 E4 G4 B4 E5 E4 G4 B4 E5',
+  F: 'F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5',
+  G: 'G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5',
+  Am: 'A4 C5 E5 A5 A4 C5 E5 A5 A4 C5 E5 A5 A4 C5 E5 A5',
+  'F–G': 'F4 A4 C5 F5 F4 A4 C5 F5 G4 B4 D5 G5 G4 B4 D5 G5',
+} as const;
+type Chord = keyof typeof ARPEGGIO;
+
+const BASS: Readonly<Record<Chord, string>> = {
+  C: 'C2 - C3 - C2 - C3 - C2 - C3 - C2 - C3 -',
+  Dm: 'D2 - D3 - D2 - D3 - D2 - D3 - D2 - D3 -',
+  Em: 'E2 - E3 - E2 - E3 - E2 - E3 - E2 - E3 -',
+  F: 'F2 - F3 - F2 - F3 - F2 - F3 - F2 - F3 -',
+  G: 'G2 - G3 - G2 - G3 - G2 - G3 - G2 - G3 -',
+  Am: 'A2 - A3 - A2 - A3 - A2 - A3 - A2 - A3 -',
+  'F–G': 'F2 - F3 - F2 - F3 - G2 - G3 - G2 - G3 -',
+};
+
+const BEAT = 'K . h . KS . h . K . h . KS . h .';
+const FILL = 'K . h . KS . h . K . S S S S S S';
+const DRIVING_DRUMS = [BEAT, BEAT, BEAT, BEAT, BEAT, BEAT, BEAT, FILL] as const;
+
+interface Section {
+  readonly chords: readonly Chord[];
+  readonly melody: readonly string[];
+  readonly bass: readonly string[];
+  readonly drums: readonly string[];
+}
+
+/** 베이스와 드럼이 쉬지 않고 달리는 토막 */
+function drivingSection(chords: readonly Chord[], melody: readonly string[]): Section {
+  return { chords, melody, bass: chords.map((chord) => BASS[chord]), drums: DRIVING_DRUMS };
+}
+
+/** 이 곡의 얼굴이 되는 소절 */
+const HOOK = drivingSection(
+  ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G'],
+  [
+    'E5 . G5 . C6 - G5 . E5 . G5 - A5 . G5 .',
+    'D5 . G5 . B5 - G5 . D6 - - . B5 . G5 .',
+    'C6 . B5 . A5 - E5 . A5 . C6 - E6 - - .',
+    'F5 - A5 - C6 - A5 . F5 . G5 . A5 - G5 .',
+    'E5 . G5 . C6 - G5 . E6 - D6 . C6 - G5 .',
+    'B5 . D6 . G6 - D6 . B5 . D6 - B5 . G5 .',
+    'A5 - C6 - F6 - E6 . D6 . C6 . A5 - C6 .',
+    'D6 - - . B5 - - . G5 - B5 - D6 - - -',
+  ],
+);
+
+/** 같은 진행을 위에서 내려오며 답하고 C로 마무리한다 */
+const ANSWER = drivingSection(
+  ['C', 'G', 'Am', 'F', 'C', 'G', 'F–G', 'C'],
+  [
+    'E6 . D6 . C6 - G5 . E5 . G5 - C6 . E6 .',
+    'D6 . B5 . G5 - D5 . G5 . B5 - D6 . B5 .',
+    'C6 . A5 . E5 - A5 . C6 . D6 - E6 - C6 .',
+    'A5 . C6 . F6 - C6 . A5 . G5 - F5 - A5 .',
+    'G5 . C6 . E6 - C6 . G5 . C6 - E6 - G6 .',
+    'D6 - B5 . G5 . B5 - D6 . G6 - D6 . B5 .',
+    'A5 . C6 . F6 - C6 . B5 . D6 - G6 - D6 .',
+    'E6 - - . C6 - - . G5 - C6 - - - . .',
+  ],
+);
+
+/** 음을 길게 끌며 위로 올라가 숨통을 틔운다 */
+const SOAR = drivingSection(
+  ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'G'],
+  [
+    'A5 - - C6 - - F6 - - - E6 - D6 - C6 -',
+    'B5 - - D6 - - G6 - - - F6 - E6 - D6 -',
+    'E6 - - B5 - - G5 - - - B5 - E6 - - -',
+    'C6 - - A5 - - E5 - - - A5 - C6 - - -',
+    'A5 - - C6 - - F6 - - - G6 - F6 - E6 -',
+    'D6 - - B5 - - G5 - - - A5 - B5 - D6 -',
+    'C6 - - . E6 - - . G6 - - - E6 - C6 -',
+    'D6 . D6 . D6 - B5 . G5 . A5 . B5 . D6 .',
+  ],
+);
+
+/** 같은 음을 두드리며 몰아친다. 단조로 살짝 어두워져서 가장 슈퍼헥사곤 같은 곳 */
+const CHASE = drivingSection(
+  ['Am', 'F', 'C', 'G', 'Am', 'F', 'G', 'G'],
+  [
+    'A5 A5 . A5 C6 . A5 . E6 - C6 . A5 . E5 .',
+    'F5 F5 . F5 A5 . F5 . C6 - A5 . F5 . C5 .',
+    'G5 G5 . G5 C6 . G5 . E6 - C6 . G5 . E5 .',
+    'G5 G5 . G5 B5 . G5 . D6 - B5 . G5 . D5 .',
+    'A5 A5 . A5 C6 . A5 . E6 - D6 . C6 . A5 .',
+    'F5 F5 . F5 A5 . C6 . F6 - E6 . C6 . A5 .',
+    'G5 . B5 . D6 - B5 . D6 . G6 - D6 . B5 .',
+    'G5 A5 B5 C6 D6 - B5 - G5 A5 B5 C6 D6 - - -',
+  ],
+);
+
+/** 드럼과 베이스를 덜어 한숨 돌린 뒤, 스네어로 쌓아 올려 다시 달린다 */
+const BREATHER: Section = {
+  chords: ['F', 'Em', 'Dm', 'G', 'F', 'Em', 'F', 'G'],
+  melody: [
+    'C6 - - - A5 - - - . . . . . . . .',
+    'B5 - - - G5 - - - . . . . . . . .',
+    'A5 - - - F5 - - - . . . . D5 - F5 -',
+    'G5 - - - - - - - . . . . . . . .',
+    'C6 - - - F6 - - - E6 - - - C6 - - -',
+    'B5 - - - E6 - - - D6 - - - B5 - - -',
+    'A5 - C6 - F6 - C6 - A5 - C6 - F6 - - -',
+    'G5 - B5 - D6 - G6 - D6 B5 D6 G6 D6 - - -',
+  ],
+  bass: [
+    'F2 - - - - - - - - - - - - - - -',
+    'E2 - - - - - - - - - - - - - - -',
+    'D2 - - - - - - - - - - - - - - -',
+    'G2 - - - - - - - - - - - - - - -',
+    BASS.F,
+    BASS.Em,
+    BASS.F,
+    BASS.G,
+  ],
+  drums: [
+    'K . . . h . . . K . . . h . . .',
+    'K . . . h . . . K . . . h . . .',
+    'K . . . h . . . K . . . h . . .',
+    'K . . . h . . . K . . . h . h .',
+    'K . h . K . h . K . h . K . h .',
+    'K . h . K . h . K . h . K . h .',
+    'KS . . . KS . . . KS . S . KS . S .',
+    'KS . S . KS . S . KS S S S KS S S S',
+  ],
+};
+
+const SECTIONS: readonly Section[] = [HOOK, ANSWER, SOAR, CHASE, BREATHER, ANSWER, SOAR, CHASE];
+
 export const SHOP_DAY: Song = {
   name: '장사 중',
   bpm: 150,
@@ -19,63 +152,27 @@ export const SHOP_DAY: Song = {
       label: '멜로디',
       wave: 'pulse25',
       volume: 0.16,
-      bars: [
-        'E5 . G5 . C6 - G5 . E5 . G5 - A5 . G5 .', // C
-        'D5 . G5 . B5 - G5 . D6 - - . B5 . G5 .', // G
-        'C6 . B5 . A5 - E5 . A5 . C6 - E6 - - .', // Am
-        'F5 - A5 - C6 - A5 . F5 . G5 . A5 - G5 .', // F
-        'E5 . G5 . C6 - G5 . E6 - D6 . C6 - G5 .', // C
-        'B5 . D6 . G6 - D6 . B5 . D6 - B5 . G5 .', // G
-        'A5 - C6 - F6 - E6 . D6 . C6 . A5 - C6 .', // F
-        'D6 - - . B5 - - . G5 - B5 - D6 - - -', // G
-      ],
+      bars: SECTIONS.flatMap(({ melody }) => melody),
     },
     arpeggio: {
       kind: 'tone',
       label: '화음',
       wave: 'pulse12',
       volume: 0.06,
-      bars: [
-        'C5 E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6', // C
-        'G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5', // G
-        'A4 C5 E5 A5 A4 C5 E5 A5 A4 C5 E5 A5 A4 C5 E5 A5', // Am
-        'F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5', // F
-        'C5 E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6 C5 E5 G5 C6', // C
-        'G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5', // G
-        'F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5 F4 A4 C5 F5', // F
-        'G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5 G4 B4 D5 G5', // G
-      ],
+      bars: SECTIONS.flatMap(({ chords }) => chords.map((chord) => ARPEGGIO[chord])),
     },
     bass: {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
       volume: 0.3,
-      bars: [
-        'C2 - C3 - C2 - C3 - C2 - C3 - C2 - C3 -', // C
-        'G2 - G3 - G2 - G3 - G2 - G3 - G2 - G3 -', // G
-        'A2 - A3 - A2 - A3 - A2 - A3 - A2 - A3 -', // Am
-        'F2 - F3 - F2 - F3 - F2 - F3 - F2 - F3 -', // F
-        'C2 - C3 - C2 - C3 - C2 - C3 - C2 - C3 -', // C
-        'G2 - G3 - G2 - G3 - G2 - G3 - G2 - G3 -', // G
-        'F2 - F3 - F2 - F3 - F2 - F3 - F2 - F3 -', // F
-        'G2 - G3 - G2 - G3 - G2 - G3 - G2 - G3 -', // G
-      ],
+      bars: SECTIONS.flatMap(({ bass }) => bass),
     },
     drums: {
       kind: 'drum',
       label: '드럼',
       volume: 0.35,
-      bars: [
-        'K . h . KS . h . K . h . KS . h .', // C
-        'K . h . KS . h . K . h . KS . h .', // G
-        'K . h . KS . h . K . h . KS . h .', // Am
-        'K . h . KS . h . K . h . KS . h .', // F
-        'K . h . KS . h . K . h . KS . h .', // C
-        'K . h . KS . h . K . h . KS . h .', // G
-        'K . h . KS . h . K . h . KS . h .', // F
-        'K . h . KS . h . K . S S S S S S', // G
-      ],
+      bars: SECTIONS.flatMap(({ drums }) => drums),
     },
   },
 };
