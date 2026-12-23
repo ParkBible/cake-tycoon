@@ -1,10 +1,8 @@
 import type Phaser from 'phaser';
-import { GAME_HEIGHT } from '../config';
-import { HUD_MARGIN_X } from '../scenes/game/layout';
 import { TextButton } from '../ui/TextButton';
+import { DEBUG_BUTTON_AREA } from './buttonPlacement';
 
-/** 화면 왼쪽 아래 디버그 버튼 줄. 다시 시작 버튼과 같은 높이에 둔다 */
-const BUTTON = { width: 36, height: 20, gap: 4, bottomMargin: 8 } as const;
+const BUTTON = { width: 36, gap: 4 } as const;
 
 interface DebugButton {
   readonly label: string;
@@ -32,7 +30,6 @@ export interface GameDebugHandlers {
  * 휴대폰에서도 누를 수 있게 화면 버튼으로 두고, 키보드 1·2·4·E로도 누를 수 있다.
  */
 export function attachGameDebug(scene: Phaser.Scene, handlers: GameDebugHandlers): void {
-  const top = GAME_HEIGHT - BUTTON.bottomMargin - BUTTON.height;
   let currentSpeed = 1;
 
   const views = BUTTONS.map((button, index) => {
@@ -46,10 +43,10 @@ export function attachGameDebug(scene: Phaser.Scene, handlers: GameDebugHandlers
       showCurrentSpeed();
     };
     scene.input.keyboard?.on(`keydown-${button.key}`, press);
-    const left = HUD_MARGIN_X + index * (BUTTON.width + BUTTON.gap);
+    const left = DEBUG_BUTTON_AREA.left + index * (BUTTON.width + BUTTON.gap);
     return scene.add.existing(
       new TextButton(scene, {
-        rect: { left, top, width: BUTTON.width, height: BUTTON.height },
+        rect: { ...DEBUG_BUTTON_AREA, left, width: BUTTON.width },
         label: button.label,
         onPress: press,
       }),

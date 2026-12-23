@@ -33,7 +33,7 @@ export class TitleScene extends Phaser.Scene {
       x: GAME_WIDTH / 2,
       y: TITLE_Y,
       text: '케이크타이쿤',
-      color: TEXT_COLORS.money,
+      color: TEXT_COLORS.accent,
       scale: 3,
       align: 'center',
     });
@@ -61,7 +61,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private showMenu(): void {
-    const { unlockedDay, coins } = saveStore.load();
+    const { unlockedDay, coins } = saveStore.data;
     this.replaceMenu([
       this.addMessage(MESSAGE_Y, `${unlockedDay}일차 · 모은 돈 ${coins}`, HINT_COLOR),
       ...addButtonRow(this, BUTTONS, [

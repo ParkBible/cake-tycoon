@@ -3,6 +3,7 @@ import type { DayResult } from '../../src/core/day';
 import {
   NEW_SAVE,
   isDay,
+  isDayOpen,
   nextOpenDay,
   parseSave,
   recordDay,
@@ -44,6 +45,19 @@ describe('recordDay', () => {
   it('마지막 날을 깨도 없는 날짜는 열리지 않는다', () => {
     const save: SaveData = { ...NEW_SAVE, unlockedDay: LAST_DAY };
     expect(recordDay(save, LAST_DAY, dayResult(3)).unlockedDay).toBe(LAST_DAY);
+  });
+});
+
+describe('isDayOpen', () => {
+  const save: SaveData = { ...NEW_SAVE, unlockedDay: 5 };
+
+  it('열린 날짜까지만 할 수 있다', () => {
+    expect([1, 5].every((day) => isDayOpen(save, day))).toBe(true);
+    expect(isDayOpen(save, 6)).toBe(false);
+  });
+
+  it('없는 날짜는 열려 있지 않다', () => {
+    expect(isDayOpen(save, 0)).toBe(false);
   });
 });
 

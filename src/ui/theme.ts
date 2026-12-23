@@ -12,7 +12,8 @@ export const UI_COLORS = {
 
 export const TEXT_COLORS = {
   normal: '#5a3a48',
-  money: '#c2456e',
+  /** 화면 제목과 눈에 띄어야 할 글자 */
+  accent: '#c2456e',
   earned: '#c07800',
   angry: '#d0304a',
 } as const;

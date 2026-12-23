@@ -48,7 +48,7 @@ export class JukeboxScene extends Phaser.Scene {
 
     const score = new SongScore(entry.song);
     const centerX = GAME_WIDTH / 2;
-    this.addText(centerX, TITLE_Y, '음악 듣기 · 시험판', TEXT_COLORS.money, 2);
+    this.addText(centerX, TITLE_Y, '음악 듣기 · 시험판', TEXT_COLORS.accent, 2);
     const songText = this.addText(centerX, SONG_Y, '', TEXT_COLORS.normal);
 
     this.addText(centerX, CHANNEL_LABEL_Y, '눌러서 채널 켜고 끄기', TEXT_COLORS.normal);

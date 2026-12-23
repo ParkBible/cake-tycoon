@@ -56,7 +56,6 @@ export class PixelText extends Phaser.GameObjects.Text {
   }
 }
 
-/** 글자를 만들어 화면에 올린다 */
 export function addPixelText(scene: Phaser.Scene, options: PixelTextOptions): PixelText {
   return scene.add.existing(new PixelText(scene, options));
 }

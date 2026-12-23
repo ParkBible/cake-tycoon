@@ -22,9 +22,9 @@ export function goToResult({ scene }: Phaser.Scene, day: number, result: DayResu
   scene.start('Result', { day, result });
 }
 
-/** nextDay는 상점에서 나와 바로 시작할 날 */
-export function goToShop({ scene }: Phaser.Scene, nextDay: number): void {
-  scene.start('Shop', { day: nextDay });
+/** startDay는 상점에서 나와 바로 시작할 날. 다음 날이 안 열렸으면 방금 한 날이다 */
+export function goToShop({ scene }: Phaser.Scene, startDay: number): void {
+  scene.start('Shop', { day: startDay });
 }
 
 /** 넘어온 값에서 날짜를 꺼낸다. 주소의 ?scene= 으로 바로 열면 넘어온 값이 없어서 null이다 */

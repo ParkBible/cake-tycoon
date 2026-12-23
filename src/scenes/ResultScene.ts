@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
 import { parseDayResult, type DayResult } from '../core/day';
 import { nextOpenDay } from '../core/save';
-import { MAX_STARS, type Stars } from '../core/scoring';
+import { MAX_STARS, isCleared, type Stars } from '../core/scoring';
 import { isRecord } from '../core/validate';
 import { LAST_DAY } from '../data/days';
 import { saveStore } from '../storage/saveStore';
@@ -29,7 +29,7 @@ const MESSAGES: Record<Stars, string> = {
   3: 'PERFECT!',
 };
 // M4에서 이 자리에 엔딩이 이어진다
-const LAST_DAY_MESSAGE = '15일 영업을 모두 마쳤어요!';
+const LAST_DAY_MESSAGE = `${LAST_DAY}일 영업을 모두 마쳤어요!`;
 
 export class ResultScene extends Phaser.Scene {
   private finished: { readonly day: number; readonly result: DayResult } | null = null;
@@ -52,16 +52,17 @@ export class ResultScene extends Phaser.Scene {
     }
     const { day, result } = this.finished;
     // 이번 결과는 GameScene이 문을 닫을 때 이미 저장했다
-    const save = saveStore.load();
+    const save = saveStore.data;
 
     this.cameras.main.setBackgroundColor(UI_COLORS.background);
-    this.addCenteredText(TITLE_Y, `${day}일차 영업 끝!`, TEXT_COLORS.money, 2);
+    this.addCenteredText(TITLE_Y, `${day}일차 영업 끝!`, TEXT_COLORS.accent, 2);
     drawStarRow(this.add.graphics(), STARS_ROW, result.stars, MAX_STARS);
-    const failed = result.stars === 0;
+    const cleared = isCleared(result.stars);
+    const message = MESSAGES[result.stars];
     this.addCenteredText(
       MESSAGE_Y,
-      day === LAST_DAY && !failed ? LAST_DAY_MESSAGE : MESSAGES[result.stars],
-      failed ? TEXT_COLORS.angry : TEXT_COLORS.normal,
+      cleared && day === LAST_DAY ? LAST_DAY_MESSAGE : message,
+      cleared ? TEXT_COLORS.normal : TEXT_COLORS.angry,
     );
     this.addCenteredText(MONEY_Y, `번 돈 ${result.money}`, TEXT_COLORS.earned, 2);
     this.addCenteredText(COINS_Y, `모은 돈 ${save.coins}`, TEXT_COLORS.normal);

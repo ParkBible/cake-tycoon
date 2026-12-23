@@ -2,7 +2,7 @@ import { LAST_DAY } from '../data/days';
 import { NO_UPGRADES, UPGRADES, UPGRADE_IDS, type UpgradeLevels } from '../data/upgrades';
 import type { DayResult } from './day';
 import type { Wallet } from './economy';
-import { isStars, type Stars } from './scoring';
+import { isCleared, isStars, type Stars } from './scoring';
 import { isCount, isRecord } from './validate';
 
 const SAVE_VERSION = 1;
@@ -35,15 +35,19 @@ export function recordDay(save: SaveData, day: number, result: DayResult): SaveD
   return {
     ...save,
     coins: save.coins + result.money,
-    unlockedDay: result.stars > 0 ? Math.max(save.unlockedDay, nextDay) : save.unlockedDay,
+    unlockedDay: isCleared(result.stars) ? Math.max(save.unlockedDay, nextDay) : save.unlockedDay,
     stars: { ...save.stars, [day]: stars },
   };
+}
+
+export function isDayOpen(save: SaveData, day: number): boolean {
+  return isDay(day) && day <= save.unlockedDay;
 }
 
 /** 이 날 다음에 바로 할 수 있는 날. 아직 안 열렸거나 마지막 날이면 null */
 export function nextOpenDay(save: SaveData, day: number): number | null {
   const next = day + 1;
-  return isDay(next) && next <= save.unlockedDay ? next : null;
+  return isDayOpen(save, next) ? next : null;
 }
 
 /** 저장 파일이나 화면 사이에 넘어온 값이 1~15일차 중 하나인지 */

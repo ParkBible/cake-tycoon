@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   comboMultiplier,
   earningFor,
+  isCleared,
   isStarGoals,
   isStars,
   starsFor,
@@ -51,6 +52,14 @@ describe('starsFor', () => {
     expect(starsFor(390, goals)).toBe(2);
     expect(starsFor(510, goals)).toBe(3);
     expect(starsFor(9999, goals)).toBe(3);
+  });
+});
+
+describe('isCleared', () => {
+  it('별을 하나라도 따야 깬 것이다', () => {
+    expect(isCleared(0)).toBe(false);
+    expect(isCleared(1)).toBe(true);
+    expect(isCleared(3)).toBe(true);
   });
 });
 

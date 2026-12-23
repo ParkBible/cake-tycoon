@@ -23,7 +23,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data: unknown): void {
-    this.dayNumber = readDay(data) ?? saveStore.load().unlockedDay;
+    this.dayNumber = readDay(data) ?? saveStore.data.unlockedDay;
     this.session = null;
     this.speed = 1;
   }
@@ -34,7 +34,7 @@ export class GameScene extends Phaser.Scene {
       goToDaySelect(this);
       return;
     }
-    const day = new Day(dayConfigFor(plan, saveStore.load().upgrades), createRng(readSeed()));
+    const day = new Day(dayConfigFor(plan, saveStore.data.upgrades), createRng(readSeed()));
     // 문을 닫으면 그날 돈이 이미 저장돼 있다. 정산을 못 보고 나가지 않게 그 뒤로는 막는다
     const beforeClosed = (leave: () => void) => () => {
       if (day.phase !== 'closed') leave();
@@ -69,7 +69,7 @@ export class GameScene extends Phaser.Scene {
   /** 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다 */
   private finishDay(day: Day): void {
     const result = day.result();
-    saveStore.save(recordDay(saveStore.load(), this.dayNumber, result));
+    saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
     this.time.delayedCall(RESULT_DELAY_MS, () => goToResult(this, this.dayNumber, result));
   }
 }

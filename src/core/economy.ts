@@ -20,6 +20,10 @@ export interface Wallet {
   readonly upgrades: UpgradeLevels;
 }
 
+export function addCoins<T extends Wallet>(wallet: T, amount: number): T {
+  return { ...wallet, coins: wallet.coins + amount };
+}
+
 export function canBuyUpgrade(wallet: Wallet, id: UpgradeId): boolean {
   return buyUpgrade(wallet, id) !== null;
 }

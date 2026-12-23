@@ -63,7 +63,7 @@ export const MENU_BUTTON = { width: 112, height: 28, gap: 16 } as const;
 
 const ROW_HIT_PADDING = 4;
 
-/** 화면 가운데에 버튼을 한 줄로 놓는다 */
+/** 줄은 화면 가운데에 맞춘다. 누르는 범위는 이웃 버튼과 겹치지 않는 만큼만 넓힌다 */
 export function addButtonRow(
   scene: Phaser.Scene,
   row: ButtonRow,

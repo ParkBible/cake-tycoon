@@ -9,7 +9,7 @@ import {
   type SheetId,
   type ToppingId,
 } from '../../data/recipes';
-import { PixelText } from '../../ui/PixelText';
+import { addPixelText, type PixelText, type PixelTextOptions } from '../../ui/PixelText';
 import { TextButton } from '../../ui/TextButton';
 import { addHitZone } from '../../ui/hitZone';
 import { expandRect, rectCenterX, type Rect } from '../../ui/rect';
@@ -98,11 +98,11 @@ export class KitchenView {
     drawBackdrop(scene.add.graphics());
     this.graphics = scene.add.graphics();
 
-    this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.money);
+    this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.accent);
     this.comboText = this.addText(HUD_MARGIN_X, HUD_SECOND_LINE_Y, '', TEXT_COLORS.earned);
-    this.timerText = this.addText(GAME_WIDTH / 2, HUD_Y, '', TEXT_COLORS.normal).setOrigin(0.5, 0);
-    this.statsText = this.addText(GAME_WIDTH - HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.normal);
-    this.statsText.setOrigin(1, 0);
+    this.timerText = this.addText(GAME_WIDTH / 2, HUD_Y, '', TEXT_COLORS.normal, 'center');
+    const statsRight = GAME_WIDTH - HUD_MARGIN_X;
+    this.statsText = this.addText(statsRight, HUD_Y, '', TEXT_COLORS.normal, 'right');
 
     this.addText(ovenRect(0).left, STATION_LABEL_Y, '오븐', TEXT_COLORS.normal);
     this.addText(SHEET_COLUMN_X, STATION_LABEL_Y, '시트', TEXT_COLORS.normal);
@@ -114,7 +114,7 @@ export class KitchenView {
     }
 
     const trashLabelTop = TRASH.top + TRASH.height + TRASH_LABEL_GAP;
-    this.addText(rectCenterX(TRASH), trashLabelTop, '버리기', TEXT_COLORS.normal).setOrigin(0.5, 0);
+    this.addText(rectCenterX(TRASH), trashLabelTop, '버리기', TEXT_COLORS.normal, 'center');
 
     this.addSideButton(QUIT, '그만하기', options.onQuit);
     this.addSideButton(RESTART, '다시 시작', options.onRestart);
@@ -122,7 +122,7 @@ export class KitchenView {
     this.ovenStatusTexts = day.ovens.map((_, index) => {
       const rect = ovenRect(index);
       const top = rect.top + rect.height + OVEN_STATUS_GAP;
-      return this.addText(rectCenterX(rect), top, '', TEXT_COLORS.normal).setOrigin(0.5, 0);
+      return this.addText(rectCenterX(rect), top, '', TEXT_COLORS.normal, 'center');
     });
 
     this.buttons = [
@@ -321,8 +321,14 @@ export class KitchenView {
 
   // ── 만들기 도우미 ────────────────────────────────────
 
-  private addText(x: number, y: number, text: string, color: string): PixelText {
-    return this.scene.add.existing(new PixelText(this.scene, { x, y, text, color }));
+  private addText(
+    x: number,
+    y: number,
+    text: string,
+    color: string,
+    align?: PixelTextOptions['align'],
+  ): PixelText {
+    return addPixelText(this.scene, { x, y, text, color, align });
   }
 
   private addButton(station: Station, column: number, row: number, name: string): StationButton {

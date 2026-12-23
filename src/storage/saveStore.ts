@@ -28,7 +28,7 @@ export class SaveStore {
   }
 
   /** 지금 기록. 아직 없으면 새 게임 */
-  load(): SaveData {
+  get data(): SaveData {
     return this.current ?? NEW_SAVE;
   }
 
