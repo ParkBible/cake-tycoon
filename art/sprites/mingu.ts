@@ -1,0 +1,66 @@
+import { mirrorRows, patchRows, type SpriteSource } from '../sprite.ts';
+
+// 민구: 덩치 큰 전직 격투기 선수. 새미보다 키가 크고 어깨가 넓다.
+// 짧은 머리, 굵은 눈썹, 남색 티셔츠 위에 분홍 프릴 앞치마, 흰 테이핑을 감은 손.
+// 왼쪽 반만 적고 좌우로 펼친 뒤, 얼굴 흉터만 덧그린다. 32×48
+const LEFT_HALF = [
+  '................',
+  '................',
+  '...........H..HH',
+  '..........HHHHHH',
+  '.........HHHHhHH',
+  '........HHHHHHHH',
+  '........HHHHHHHH',
+  '........HHSSSSSS',
+  '........HSSSSSSS',
+  '........HSKKKSSS',
+  '.......sSSSEESSS',
+  '.......sSSSSSSSs',
+  '........SSSSSSSS',
+  '........SSSSSKKK',
+  '........sSSSSSSS',
+  '.........sSSSSSS',
+  '..........sSSSSS',
+  '..NNNNNNNNNNsSSS',
+  '.NNNNNNNNNNNWPPP',
+  '.NNNNNNNNNNWPPPP',
+  '.NNNNnNNNNNWPPPP',
+  '.NNNnnNNNNNWPPPP',
+  '.SSSs.nNNNNWPPPP',
+  '.SSSs.nNNNWPPPPP',
+  '.SSSs.nNNNWPPPPP',
+  '.SsSs.nNNNWPPPPP',
+  '.SSSs.nNNWPPPPPP',
+  '.SSSs.nNNWPPPPPP',
+  '.CCCt.nNWPPPPPPP',
+  '.CCCt.WWWWWWWWWW',
+  '.CCtt.PPPPPPPPPP',
+  '......PPPPPPPPPP',
+  '......PPPPPPPPPP',
+  '......pPPPPPPPPP',
+  '......pPPPPPPPPP',
+  '......pPPPPPPPPP',
+  '.....WWWWWWWWWWW',
+  '.....W.W.W.W.W.W',
+  '.......GGGGG....',
+  '.......GGGGG....',
+  '.......GGgGG....',
+  '.......GGgGG....',
+  '.......GGgGG....',
+  '.......GGgGG....',
+  '......DDDDDD....',
+  '......dddddd....',
+  '................',
+  '................',
+];
+
+export const MINGU: SpriteSource = {
+  name: 'mingu',
+  outline: true,
+  // 눈꼬리에서 볼로 내려가는 비스듬한 흉터 (보는 사람 기준 오른쪽)
+  rows: patchRows(mirrorRows(LEFT_HALF), [
+    { x: 22, y: 10, pixels: 'R' },
+    { x: 21, y: 11, pixels: 'R' },
+    { x: 20, y: 12, pixels: 'R' },
+  ]),
+};

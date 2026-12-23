@@ -13,7 +13,11 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "screenshot": "node scripts/screenshot.ts"
+    "screenshot": "node scripts/screenshot.ts",
+    "art": "node scripts/build-art.ts",
+    "predev": "npm run art",
+    "prebuild": "npm run art",
+    "check:music": "node scripts/check-music.ts"
   },
   "dependencies": {
     "galmuri": "^2.40.3",

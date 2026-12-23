@@ -13,3 +13,8 @@ export function readSeed(): number {
 export function isDebugMode(): boolean {
   return params().get('debug') === '1';
 }
+
+/** 주소 뒤에 ?scene=gallery 처럼 붙인 장면 이름. 어떤 장면이 있는지는 main.ts가 안다 */
+export function readStartScene(): string | null {
+  return params().get('scene');
+}

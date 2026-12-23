@@ -1,0 +1,128 @@
+import type { Drum, Wave } from './notation';
+
+// 옛날 게임기 소리 칩(PSG)처럼 펄스파·삼각파·노이즈로 소리를 만든다.
+// 실시간(AudioContext)과 미리 그려 보기(OfflineAudioContext) 둘 다에서 돌도록 BaseAudioContext만 쓴다.
+// Web Audio는 시간을 초로 다루므로 이 폴더의 시간 값은 모두 초(…Sec)다.
+
+/** 펄스파를 만들 때 쓰는 배음 수. 많을수록 각진 소리, 너무 많으면 고음이 따갑다 */
+const PULSE_HARMONICS = 32;
+const ATTACK_SEC = 0.004;
+const RELEASE_SEC = 0.03;
+/** 음이 울리는 동안 처음 크기의 이만큼으로 줄어든다. 통통 튀는 느낌을 준다 */
+const SUSTAIN_LEVEL = 0.6;
+const DECAY_SEC = 0.08;
+const NOISE_BUFFER_SEC = 1;
+/** 지수 곡선은 0까지 못 내려가서 이 값을 끝으로 삼는다 */
+const SILENT_GAIN = 0.001;
+
+const PULSE_DUTIES: Readonly<Record<Exclude<Wave, 'triangle'>, number>> = {
+  pulse12: 0.125,
+  pulse25: 0.25,
+  pulse50: 0.5,
+};
+
+/** 드럼 소리 설정. 노이즈를 어떤 필터로 거르고 얼마나 짧게 끊을지 */
+const NOISE_DRUMS = {
+  S: { filter: 'bandpass', frequencyHz: 1800, durationSec: 0.12, gain: 0.8 },
+  h: { filter: 'highpass', frequencyHz: 7000, durationSec: 0.04, gain: 0.5 },
+  H: { filter: 'highpass', frequencyHz: 6000, durationSec: 0.18, gain: 0.45 },
+} as const satisfies Record<Exclude<Drum, 'K'>, object>;
+/** 킥은 노이즈 대신 삼각파 음높이를 떨어뜨려 낸다. 옛날 게임기에서 흔히 쓰던 방법 */
+const KICK = { startHz: 160, endHz: 40, durationSec: 0.14 } as const;
+
+export class ChipSynth {
+  private readonly pulseWaves = new Map<number, PeriodicWave>();
+  private readonly noise: AudioBuffer;
+
+  constructor(
+    private readonly context: BaseAudioContext,
+    private readonly output: AudioNode,
+  ) {
+    const { sampleRate } = context;
+    this.noise = context.createBuffer(1, sampleRate * NOISE_BUFFER_SEC, sampleRate);
+    const samples = this.noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  }
+
+  /** startSec에 frequencyHz 음을 durationSec 동안 낸다 */
+  playTone(
+    wave: Wave,
+    frequencyHz: number,
+    startSec: number,
+    durationSec: number,
+    volume: number,
+  ): void {
+    const oscillator = this.context.createOscillator();
+    if (wave === 'triangle') {
+      oscillator.type = 'triangle';
+    } else {
+      oscillator.setPeriodicWave(this.pulseWave(PULSE_DUTIES[wave]));
+    }
+    oscillator.frequency.setValueAtTime(frequencyHz, startSec);
+
+    const gain = this.envelope(startSec, durationSec, volume);
+    oscillator.connect(gain).connect(this.output);
+    oscillator.start(startSec);
+    oscillator.stop(startSec + durationSec + RELEASE_SEC);
+  }
+
+  playDrum(drum: Drum, startSec: number, volume: number): void {
+    if (drum === 'K') {
+      this.playKick(startSec, volume);
+      return;
+    }
+    const sound = NOISE_DRUMS[drum];
+    const source = this.context.createBufferSource();
+    source.buffer = this.noise;
+    const filter = this.context.createBiquadFilter();
+    filter.type = sound.filter;
+    filter.frequency.setValueAtTime(sound.frequencyHz, startSec);
+
+    const gain = this.context.createGain();
+    gain.gain.setValueAtTime(volume * sound.gain, startSec);
+    gain.gain.exponentialRampToValueAtTime(SILENT_GAIN, startSec + sound.durationSec);
+    source.connect(filter).connect(gain).connect(this.output);
+    source.start(startSec);
+    source.stop(startSec + sound.durationSec);
+  }
+
+  private playKick(startSec: number, volume: number): void {
+    const endSec = startSec + KICK.durationSec;
+    const oscillator = this.context.createOscillator();
+    oscillator.type = 'triangle';
+    oscillator.frequency.setValueAtTime(KICK.startHz, startSec);
+    oscillator.frequency.exponentialRampToValueAtTime(KICK.endHz, endSec);
+    const gain = this.context.createGain();
+    gain.gain.setValueAtTime(volume, startSec);
+    gain.gain.exponentialRampToValueAtTime(SILENT_GAIN, endSec);
+    oscillator.connect(gain).connect(this.output);
+    oscillator.start(startSec);
+    oscillator.stop(endSec);
+  }
+
+  /** 짧게 올라갔다가 조금 줄어서 버티다가, 끝에서 딸깍 소리 없이 내려간다 */
+  private envelope(startSec: number, durationSec: number, volume: number): GainNode {
+    const gain = this.context.createGain();
+    const endSec = startSec + durationSec;
+    gain.gain.setValueAtTime(0, startSec);
+    gain.gain.linearRampToValueAtTime(volume, startSec + ATTACK_SEC);
+    gain.gain.setTargetAtTime(volume * SUSTAIN_LEVEL, startSec + ATTACK_SEC, DECAY_SEC / 3);
+    gain.gain.setValueAtTime(volume * SUSTAIN_LEVEL, endSec);
+    gain.gain.linearRampToValueAtTime(0, endSec + RELEASE_SEC);
+    return gain;
+  }
+
+  /** 듀티비(위로 있는 시간 비율)가 duty인 펄스파. 푸리에 급수로 만든다 */
+  private pulseWave(duty: number): PeriodicWave {
+    const cached = this.pulseWaves.get(duty);
+    if (cached) return cached;
+    const real = new Float32Array(PULSE_HARMONICS + 1);
+    const imag = new Float32Array(PULSE_HARMONICS + 1);
+    for (let n = 1; n <= PULSE_HARMONICS; n++) {
+      real[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
+    }
+    const wave = this.context.createPeriodicWave(real, imag);
+    this.pulseWaves.set(duty, wave);
+    return wave;
+  }
+}

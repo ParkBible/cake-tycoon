@@ -16,6 +16,8 @@ npm test           # 게임 규칙 테스트
 npm run lint       # 코드 검사
 npm run build      # dist/에 배포용 파일 만들기
 npm run screenshot # 헤드리스 Chromium으로 게임 화면 찍기 (screenshots/)
+npm run art        # art/ 그림을 PNG로 (dev·build 전에 자동으로도 돈다)
+npm run check:music # 곡이 깨지거나 안 들리는지 소리 크기 점검
 ```
 
 개발 서버 주소 뒤에 붙일 수 있는 것:
@@ -23,6 +25,8 @@ npm run screenshot # 헤드리스 Chromium으로 게임 화면 찍기 (screensho
 - `?seed=1`: 손님과 주문이 매번 똑같이 나온다
 - `?debug=1`: 하루 장사 화면에서 1·2·4 배속, E로 마감까지 건너뛰기
 - 둘 다 쓰려면 `?seed=1&debug=1`
+- `?scene=gallery`: 그림 모아보기
+- `?scene=jukebox`: 음악 듣기
 
 ## 배포
 
