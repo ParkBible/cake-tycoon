@@ -3,6 +3,7 @@ import { GAME_WIDTH } from '../config';
 import { parseDayResult, type DayResult } from '../core/day';
 import { nextOpenDay } from '../core/save';
 import { MAX_STARS, isCleared, type Stars } from '../core/scoring';
+import { signName } from '../core/shopName';
 import { newStoryAfter } from '../core/story';
 import { isRecord } from '../core/validate';
 import { LAST_DAY } from '../data/days';
@@ -55,7 +56,8 @@ export class ResultScene extends Phaser.Scene {
     const save = saveStore.data;
 
     this.cameras.main.setBackgroundColor(UI_COLORS.background);
-    this.addCenteredText(TITLE_Y, `${day}일차 영업 끝!`, TEXT_COLORS.accent, 2);
+    const title = `${signName(save.shopName)} ${day}일차 영업 끝!`;
+    this.addCenteredText(TITLE_Y, title, TEXT_COLORS.accent, 2);
     drawStarRow(this.add.graphics(), STARS_ROW, result.stars, MAX_STARS);
     const cleared = isCleared(result.stars);
     const message = MESSAGES[result.stars];

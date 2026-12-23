@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH } from '../../config';
+import { FONT_SIZE, GAME_WIDTH } from '../../config';
 import { heartsLeft } from '../../core/customer';
 import type { Day, DayEvent } from '../../core/day';
 import {
@@ -14,6 +14,7 @@ import { addPixelText, type PixelText, type PixelTextOptions } from '../../ui/Pi
 import { TextButton } from '../../ui/TextButton';
 import { addHitZone } from '../../ui/hitZone';
 import { expandRect, rectCenterX, type Rect } from '../../ui/rect';
+import { drawPanel } from '../../ui/shapes';
 import { DISABLED_ALPHA, TEXT_COLORS, UI_COLORS } from '../../ui/theme';
 import {
   BUTTON_HIT_PADDING,
@@ -28,6 +29,7 @@ import {
   RESTART,
   RUSH_TEXT_BOTTOM,
   SHEET_COLUMN_X,
+  SHOP_SIGN,
   SIDE_BUTTON_HIT_PADDING,
   STATION_LABEL_Y,
   TOPPING_COLUMN_X,
@@ -72,6 +74,7 @@ interface StationButton {
 export interface KitchenViewOptions {
   /** 위쪽 남은 시간 앞에 붙는 이름 (3일차) */
   readonly title: string;
+  readonly shopName: string;
   readonly onRestart: () => void;
   readonly onQuit: () => void;
 }
@@ -100,6 +103,7 @@ export class KitchenView {
   ) {
     scene.cameras.main.setBackgroundColor(UI_COLORS.background);
     drawBackdrop(scene.add.graphics());
+    this.addShopSign(options.shopName);
     this.graphics = scene.add.graphics();
 
     this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.accent);
@@ -350,6 +354,15 @@ export class KitchenView {
     align?: PixelTextOptions['align'],
   ): PixelText {
     return addPixelText(this.scene, { x, y, text, color, align });
+  }
+
+  private addShopSign(shopName: string): void {
+    const { centerX, top, height, paddingX } = SHOP_SIGN;
+    const panel = this.scene.add.graphics();
+    const textTop = top + (height - FONT_SIZE) / 2;
+    const label = this.addText(centerX, textTop, shopName, TEXT_COLORS.accent, 'center');
+    const width = label.width + paddingX * 2;
+    drawPanel(panel, { left: Math.round(centerX - width / 2), top, width, height }, true);
   }
 
   private addButton(station: Station, column: number, row: number, name: string): StationButton {

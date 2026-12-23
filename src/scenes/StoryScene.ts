@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { Dialogue } from '../core/dialogue';
+import { fillShopName } from '../core/shopName';
 import { markStorySeen } from '../core/story';
 import {
   SPEAKER_NAMES,
@@ -14,14 +15,13 @@ import { DialogBox } from '../ui/DialogBox';
 import { TextButton } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
 import type { Rect } from '../ui/rect';
-import { goToDaySelect, goToGame, goToTitle, readStory, type StoryRequest } from './navigation';
+import { goToDaySelect, goToShopName, goToTitle, readStory, type StoryRequest } from './navigation';
 import { drawStage } from './story/placeholderStage';
 
 const SCREEN: Rect = { left: 0, top: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
 const SKIP: Rect = { left: GAME_WIDTH - 92, top: 12, width: 80, height: 24 };
 const SKIP_HIT_PADDING = { horizontal: 12, vertical: 10 } as const;
 const LEAVE_FADE_MS = 300;
-const FIRST_DAY = 1;
 
 /** 대사 한 줄과 그때의 장면 */
 interface Page extends StoryLine {
@@ -65,7 +65,7 @@ export class StoryScene extends Phaser.Scene {
       cut.lines.map((line) => ({ ...line, cut })),
     );
     const dialogue = new Dialogue(
-      pages.map(({ text }) => box.wrap(text)),
+      pages.map(({ text }) => box.wrap(fillShopName(text, saveStore.data.shopName))),
       STORY_CHAR_MS,
     );
     this.show = { pages, dialogue, box, stage };
@@ -104,7 +104,7 @@ export class StoryScene extends Phaser.Scene {
     box.render({
       name: page.speaker && SPEAKER_NAMES[page.speaker],
       text: dialogue.visibleText,
-      isTyping: dialogue.isTyping,
+      isWaiting: !dialogue.isTyping,
     });
   }
 
@@ -118,7 +118,7 @@ export class StoryScene extends Phaser.Scene {
 
     this.cameras.main.fadeOut(LEAVE_FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      if (isNewGame) goToGame(this, FIRST_DAY);
+      if (isNewGame) goToShopName(this, true);
       else goToDaySelect(this);
     });
   }

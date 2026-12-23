@@ -18,7 +18,8 @@ export interface DialogState {
   /** null이면 해설이라 이름표를 숨긴다 */
   readonly name: string | null;
   readonly text: string;
-  readonly isTyping: boolean;
+  /** 화면을 누르면 다음 말로 넘어가는 상태인지. 다음 표시(▼)를 깜빡인다 */
+  readonly isWaiting: boolean;
 }
 
 /** 화면 아래쪽 대화창. 글자가 언제 얼마나 나왔는지는 core/dialogue.ts가 정하고 여기서는 그리기만 한다 */
@@ -69,11 +70,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
   }
 
   /** 매 프레임 불러도 된다. 글자가 그대로면 다시 그리지 않는다 */
-  render({ name, text, isTyping }: DialogState): void {
+  render({ name, text, isWaiting }: DialogState): void {
     this.nameTag.setVisible(name !== null);
     this.nameLabel.setText(name ?? '');
     this.lineText.setText(text);
     const isBlinkOn = Math.floor(this.scene.time.now / NEXT_MARK.blinkMs) % 2 === 0;
-    this.nextMark.setVisible(!isTyping && isBlinkOn);
+    this.nextMark.setVisible(isWaiting && isBlinkOn);
   }
 }

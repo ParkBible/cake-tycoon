@@ -30,9 +30,14 @@ export function goToResult({ scene }: Phaser.Scene, day: number, result: DayResu
   scene.start('Result', { day, result });
 }
 
-/** 처음부터 시작한다. 인트로를 보고 나면 바로 첫날 장사로 이어진다 */
+/** 처음부터 시작한다. 인트로를 보고 가게 이름을 지으면 바로 첫날 장사로 이어진다 */
 export function startNewGame({ scene }: Phaser.Scene): void {
   scene.start('Story', { story: 'intro', isNewGame: true });
+}
+
+/** 이름을 짓고 나면 새 게임은 첫날 장사로, 하던 게임은 날짜 고르기로 간다 */
+export function goToShopName({ scene }: Phaser.Scene, isNewGame: boolean): void {
+  scene.start('ShopName', { isNewGame });
 }
 
 /** 다 보고 나면 날짜 고르기로 간다 */
@@ -54,9 +59,14 @@ export function readDay(data: unknown): number | null {
   return isRecord(data) && isDay(data.day) ? data.day : null;
 }
 
+/** 새 게임을 시작하는 중인지. 넘어온 값이 없으면 하던 게임으로 본다 */
+export function readIsNewGame(data: unknown): boolean {
+  return isRecord(data) && data.isNewGame === true;
+}
+
 /** 넘어온 값에서 보여 줄 이야기를 꺼낸다 */
 export function readStory(data: unknown): StoryRequest | null {
   if (!isRecord(data)) return null;
   const story = STORY_IDS.find((id) => id === data.story);
-  return story ? { story, isNewGame: data.isNewGame === true } : null;
+  return story ? { story, isNewGame: readIsNewGame(data) } : null;
 }

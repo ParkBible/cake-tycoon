@@ -2,12 +2,14 @@ import galmuri11Url from 'galmuri/dist/Galmuri11.woff2?url';
 import Phaser from 'phaser';
 import { FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { readStartScene } from './debug/urlOptions';
+import { touchQuery } from './display/touchDevice';
 import { computeZoom } from './display/zoom';
 import { DaySelectScene } from './scenes/DaySelectScene';
 import { GalleryScene } from './scenes/GalleryScene';
 import { GameScene } from './scenes/GameScene';
 import { JukeboxScene } from './scenes/JukeboxScene';
 import { ResultScene } from './scenes/ResultScene';
+import { ShopNameScene } from './scenes/ShopNameScene';
 import { ShopScene } from './scenes/ShopScene';
 import { StoryListScene } from './scenes/StoryListScene';
 import { StoryScene } from './scenes/StoryScene';
@@ -24,6 +26,7 @@ const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   Game: GameScene,
   Result: ResultScene,
   Shop: ShopScene,
+  ShopName: ShopNameScene,
   Story: StoryScene,
   StoryList: StoryListScene,
   Gallery: GalleryScene,
@@ -54,11 +57,11 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
+  // 가게 이름 입력창(ui/TextInput.ts)을 캔버스 위에 올릴 자리
+  dom: { createContainer: true },
   scene: orderScenes(readStartScene()),
 });
 
-/** 손가락으로 쓰는 기기인지. 휴대폰·태블릿만 정수 배율 대신 화면을 꽉 채울 수 있다 */
-const touchQuery = window.matchMedia('(pointer: coarse)');
 /** index.html이 '가로로 돌려 주세요' 안내를 띄우는 조건과 같다 */
 const portraitTouchQuery = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
 

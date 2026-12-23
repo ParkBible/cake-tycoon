@@ -3,6 +3,7 @@ import { Day } from '../core/day';
 import { dayConfigFor } from '../core/economy';
 import { createRng } from '../core/rng';
 import { recordDay } from '../core/save';
+import { signName } from '../core/shopName';
 import { DAYS } from '../data/days';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
@@ -42,6 +43,7 @@ export class GameScene extends Phaser.Scene {
     const restart = beforeClosed(() => goToGame(this, this.dayNumber));
     const view = new KitchenView(this, day, {
       title: `${this.dayNumber}일차`,
+      shopName: signName(saveStore.data.shopName),
       onRestart: restart,
       onQuit: beforeClosed(() => goToDaySelect(this)),
     });

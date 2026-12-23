@@ -24,6 +24,7 @@ export type BackdropId = 'arena' | 'ward' | 'shop-front' | 'shop' | 'rainy-night
 export interface StoryLine {
   /** null이면 해설 */
   readonly speaker: SpeakerId | null;
+  /** {shop}은 플레이어가 지은 가게 이름으로 바뀐다. 받침이 있을지 모르니 뒤에 은/는, 이/가를 붙이지 않는다 */
   readonly text: string;
 }
 
@@ -147,7 +148,7 @@ const AFTER_DAY_5: Story = {
       cast: ['mingu', 'saemi'],
       hasCake: false,
       lines: [
-        saemi('벌써 닷새째네. 이제 앞치마가 좀 어울린다?'),
+        saemi('{shop} 연 지도 벌써 닷새째네. 이제 앞치마가 좀 어울린다?'),
         mingu('놀리지 마라. …그보다 병원에는 다녀왔냐. 다온이는 어때.'),
         saemi('아, 다온이? 음….'),
         saemi('그보다 오븐부터 닦자! 내일은 손님이 더 많을 거야.'),
@@ -217,7 +218,8 @@ const ENDING: Story = {
       hasCake: true,
       lines: [
         narrate('다온은 창가 자리에 앉아 두 손으로 접시를 끌어당겼다.'),
-        daon('진짜 공주님이 된 것 같아…. 잘 먹겠습니다!'),
+        daon('{shop}…. 간판도 진짜 예쁘다. 공주님이 된 것 같아!'),
+        daon('잘 먹겠습니다!'),
         narrate('한 입 먹은 다온의 볼이 동그래졌다.'),
         daon('그때보다 더 맛있어!'),
         mingu('…많이 먹어라. 너는 평생 공짜다.'),

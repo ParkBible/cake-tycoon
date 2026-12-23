@@ -4,7 +4,7 @@ import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
 import { TEXT_COLORS } from '../ui/theme';
-import { goToDaySelect, startNewGame } from './navigation';
+import { goToDaySelect, goToShopName, startNewGame } from './navigation';
 import { addStorageNotice } from './storageNotice';
 
 // 임시 색. M5에서 타이틀 그림을 만들 때 바꾼다
@@ -41,7 +41,7 @@ export class TitleScene extends Phaser.Scene {
     addStorageNotice(this);
     if (saveStore.hasSave) {
       this.showMenu();
-      this.onStartKey(() => goToDaySelect(this));
+      this.onStartKey(() => this.resume());
     } else {
       this.showPressToStart();
     }
@@ -66,7 +66,7 @@ export class TitleScene extends Phaser.Scene {
     this.replaceMenu([
       this.addMessage(MESSAGE_Y, `${unlockedDay}일차 · 모은 돈 ${coins}`, HINT_COLOR),
       ...addButtonRow(this, BUTTONS, [
-        { label: '이어하기', onPress: () => goToDaySelect(this) },
+        { label: '이어하기', onPress: () => this.resume() },
         { label: '처음부터 하기', onPress: () => this.showEraseConfirm() },
       ]),
     ]);
@@ -85,6 +85,12 @@ export class TitleScene extends Phaser.Scene {
         { label: '취소', onPress: () => this.showMenu() },
       ]),
     ]);
+  }
+
+  /** 이름을 짓기 전에 창을 닫았거나 이름 짓기가 없던 때의 기록이면, 이름부터 짓고 이어서 한다 */
+  private resume(): void {
+    if (saveStore.data.shopName === null) goToShopName(this, false);
+    else goToDaySelect(this);
   }
 
   private eraseAndStart(): void {

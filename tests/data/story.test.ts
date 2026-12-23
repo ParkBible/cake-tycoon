@@ -10,6 +10,15 @@ describe('이야기 대본', () => {
     expect(CUTS.flatMap((cut) => cut.lines).every((line) => line.text.trim() !== '')).toBe(true);
   });
 
+  it('이름 자리는 {shop}만 쓰고, 받침에 따라 달라지는 말을 바로 뒤에 붙이지 않는다', () => {
+    const texts = CUTS.flatMap((cut) => cut.lines.map((line) => line.text));
+    const placeholders = texts.flatMap((text) => text.match(/\{.*?\}/g) ?? []);
+    expect(new Set(placeholders)).toEqual(new Set(['{shop}']));
+    expect(texts.filter((text) => /\{shop\}(은|는|이|가|을|를|과|와|으로|로)/.test(text))).toEqual(
+      [],
+    );
+  });
+
   it('말하는 사람은 그 장면에 서 있다', () => {
     const absent = CUTS.flatMap(({ id, cast, lines }) =>
       lines

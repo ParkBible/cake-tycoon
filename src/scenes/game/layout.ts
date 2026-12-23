@@ -26,6 +26,8 @@ export const RUSH_TEXT_BOTTOM = 196;
 
 // ── 카운터와 작업대 ──
 export const COUNTER = { top: 130, height: 12 } as const;
+/** 카운터 앞에 거는 가게 이름표. 손님 하트와 접시 사이라 어느 것도 가리지 않는다 */
+export const SHOP_SIGN = { centerX: GAME_WIDTH / 2, top: 127, height: 18, paddingX: 8 } as const;
 export const WORKTABLE = { top: 142, height: 80 } as const;
 
 // ── 접시와 쓰레기통 ──
