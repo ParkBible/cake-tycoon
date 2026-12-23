@@ -1,5 +1,5 @@
 import { PixelCanvas } from '../canvas.ts';
-import { STROKE, frost } from '../frosting.ts';
+import { PINK_FROSTING, STROKE, StrokeCanvas, frost } from '../frosting.ts';
 import { GOLD_CROWN } from '../motifs.ts';
 import { TRANSPARENT, outlined, type SpriteSource } from '../sprite.ts';
 
@@ -15,19 +15,16 @@ const SIZE = { width: CELL_WIDTH * LETTER_DROPS.length + 1, height: 46 } as cons
 /** 'ㅇ'의 바깥 원과, 거기서 구멍까지의 두께 */
 const RING = { top: 3, width: 26, height: 28, holeInset: 7 } as const;
 
-type DrawLetter = (canvas: PixelCanvas, left: number, top: number) => void;
-
-function bar(canvas: PixelCanvas, x: number, y: number, width: number, height: number): void {
-  canvas.roundRect(x, y, width, height, STROKE, 1);
-}
+type DrawLetter = (canvas: StrokeCanvas, left: number, top: number) => void;
 
 const drawKe: DrawLetter = (canvas, left, top) => {
-  bar(canvas, left, top + 2, 17, 7);
-  bar(canvas, left, top + 13, 17, 7);
-  bar(canvas, left + 10, top + 2, 7, 29);
-  bar(canvas, left + 17, top + 14, 6, 6);
-  bar(canvas, left + 20, top, 6, 37);
-  bar(canvas, left + 28, top, 6, 37);
+  canvas
+    .bar(left, top + 2, 17, 7)
+    .bar(left, top + 13, 17, 7)
+    .bar(left + 10, top + 2, 7, 29)
+    .bar(left + 17, top + 14, 6, 6)
+    .bar(left + 20, top, 6, 37)
+    .bar(left + 28, top, 6, 37);
 };
 
 const drawI: DrawLetter = (canvas, left, top) => {
@@ -40,34 +37,37 @@ const drawI: DrawLetter = (canvas, left, top) => {
       width - holeInset * 2,
       height - holeInset * 2,
       TRANSPARENT,
-    );
-  bar(canvas, left + 28, top, 7, 37);
+    )
+    .bar(left + 28, top, 7, 37);
 };
 
 const drawKeu: DrawLetter = (canvas, left, top) => {
-  bar(canvas, left + 4, top, 26, 7);
-  bar(canvas, left + 4, top + 11, 26, 7);
-  bar(canvas, left + 23, top, 7, 26);
-  bar(canvas, left, top + 28, 34, 8);
+  canvas
+    .bar(left + 4, top, 26, 7)
+    .bar(left + 4, top + 11, 26, 7)
+    .bar(left + 23, top, 7, 26)
+    .bar(left, top + 28, 34, 8);
 };
 
 const drawTa: DrawLetter = (canvas, left, top) => {
-  bar(canvas, left, top + 2, 7, 30);
-  bar(canvas, left, top + 2, 20, 7);
-  bar(canvas, left, top + 13, 19, 7);
-  bar(canvas, left, top + 25, 20, 7);
-  bar(canvas, left + 22, top, 7, 37);
-  bar(canvas, left + 28, top + 14, 7, 7);
+  canvas
+    .bar(left, top + 2, 7, 30)
+    .bar(left, top + 2, 20, 7)
+    .bar(left, top + 13, 19, 7)
+    .bar(left, top + 25, 20, 7)
+    .bar(left + 22, top, 7, 37)
+    .bar(left + 28, top + 14, 7, 7);
 };
 
 const drawKun: DrawLetter = (canvas, left, top) => {
-  bar(canvas, left + 5, top, 25, 6);
-  bar(canvas, left + 5, top + 8, 25, 5);
-  bar(canvas, left + 24, top, 6, 16);
-  bar(canvas, left, top + 17, 35, 6);
-  bar(canvas, left + 17, top + 17, 6, 11);
-  bar(canvas, left + 5, top + 25, 6, 13);
-  bar(canvas, left + 5, top + 32, 25, 6);
+  canvas
+    .bar(left + 5, top, 25, 6)
+    .bar(left + 5, top + 8, 25, 5)
+    .bar(left + 24, top, 6, 16)
+    .bar(left, top + 17, 35, 6)
+    .bar(left + 17, top + 17, 6, 11)
+    .bar(left + 5, top + 25, 6, 13)
+    .bar(left + 5, top + 32, 25, 6);
 };
 
 const LETTERS: readonly DrawLetter[] = [drawKe, drawI, drawKeu, drawTa, drawI, drawKun];
@@ -90,11 +90,11 @@ function drawLogo(): string[] {
     left: 1 + i * CELL_WIDTH,
     top: LETTERS_TOP + (LETTER_DROPS[i] ?? 0),
   }));
-  const strokes = new PixelCanvas(SIZE.width, SIZE.height);
+  const strokes = new StrokeCanvas(SIZE.width, SIZE.height);
   for (const { draw, left, top } of letterPlaces) draw(strokes, left, top);
 
   const canvas = new PixelCanvas(SIZE.width, SIZE.height);
-  canvas.stamp(frost(strokes.toRows(), { body: 'p', shade: 'O', cream: 'C' }), 0, 0);
+  canvas.stamp(frost(strokes.toRows(), PINK_FROSTING), 0, 0);
   const [firstI, secondI] = letterPlaces.filter(({ draw }) => draw === drawI);
   if (firstI) canvas.stamp(GOLD_CROWN, firstI.left + 4, firstI.top + RING.top - 6);
   if (secondI) canvas.stamp(STRAWBERRY, secondI.left + 9, secondI.top + RING.top - 7);

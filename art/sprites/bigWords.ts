@@ -1,6 +1,6 @@
 import type { BigWordId } from '../../src/data/bigWords.ts';
 import { PixelCanvas } from '../canvas.ts';
-import { STROKE, frost, type FrostingColors } from '../frosting.ts';
+import { PINK_FROSTING, STROKE, StrokeCanvas, frost, type FrostingColors } from '../frosting.ts';
 import { TRANSPARENT, outlined, type SpriteSource } from '../sprite.ts';
 
 // "READY... OPEN!"처럼 화면에 크게 띄우는 말. 로고와 같은 방법으로 칠한다
@@ -14,15 +14,13 @@ const BOTTOM = 14;
 /** 이웃한 글자의 테두리끼리 맞닿는 거리 */
 const LETTER_GAP = 2;
 const SPACE_WIDTH = 7;
+/** 로고보다 글자가 작아서 획마다 크림을 얹으면 알아보기 어렵다. 맨 윗획(테두리 한 줄 포함)에만 얹는다 */
+const CREAM_HEIGHT = THICK + 1;
 
 /** 글자 하나 크기의 도화지에 획을 긋는다 */
-class LetterCanvas extends PixelCanvas {
+class LetterCanvas extends StrokeCanvas {
   constructor(width: number) {
     super(width, HEIGHT);
-  }
-
-  bar(x: number, y: number, width: number, height: number): this {
-    return this.roundRect(x, y, width, height, STROKE, 1);
   }
 
   column(x: number): this {
@@ -75,13 +73,12 @@ const LETTERS: Readonly<Record<string, LetterCanvas>> = {
   '.': letter(5).bar(0, BOTTOM, THICK, THICK),
 };
 
-const PINK: FrostingColors = { body: 'p', shade: 'O', cream: 'C' };
 const GOLD: FrostingColors = { body: 'V', shade: 'v', cream: 'C' };
 const RED: FrostingColors = { body: 'Q', shade: 'q', cream: 'C' };
 
 const BIG_WORDS: Readonly<Record<BigWordId, { text: string; colors: FrostingColors }>> = {
   ready: { text: 'READY...', colors: GOLD },
-  open: { text: 'OPEN!', colors: PINK },
+  open: { text: 'OPEN!', colors: PINK_FROSTING },
   'rush-hour': { text: 'RUSH HOUR!', colors: RED },
   perfect: { text: 'PERFECT!', colors: GOLD },
 };
@@ -101,10 +98,7 @@ function drawWord(text: string, colors: FrostingColors): string[] {
   }
   const canvas = new PixelCanvas(left - LETTER_GAP + 1, HEIGHT + 2);
   for (const { left: x, rows } of placed) canvas.stamp(rows, x, 1);
-  // 로고보다 글자가 작아서 획마다 크림을 얹으면 알아보기 어렵다. 맨 위에만 남긴다
-  return frost(canvas.toRows(), colors).map((row, y) =>
-    y <= THICK ? row : row.replaceAll(colors.cream, colors.body),
-  );
+  return frost(canvas.toRows(), colors, CREAM_HEIGHT);
 }
 
 export const BIG_WORD_SPRITES: readonly SpriteSource[] = Object.entries(BIG_WORDS).map(

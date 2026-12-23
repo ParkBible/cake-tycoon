@@ -1,6 +1,7 @@
 import { PixelCanvas } from '../../canvas.ts';
 import { HEART_MOTIF, SMALL_CLOUD } from '../../motifs.ts';
 import { drawOutline, flipRows, type SpriteSource } from '../../sprite.ts';
+import { drawConeRoof } from './roof.ts';
 import { STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
 
 // 타이틀 배경. 다온이 꿈꾸던 공주님 성이 커다란 케이크로 서 있다. 사람과 로고는 화면에서 얹는다
@@ -50,22 +51,16 @@ function drawTier(
 /** 아이스크림콘을 엎어 놓은 지붕을 얹은 탑 */
 function drawTower(canvas: PixelCanvas, centerX: number, roofTop: number, bottom: number): void {
   const half = 9;
-  const roofHeight = 20;
-  const wallTop = roofTop + roofHeight;
+  const wallTop = roofTop + 21;
+  const wallHeight = bottom - wallTop;
+  drawConeRoof(canvas, { centerX, top: roofTop, bottom: wallTop, halfWidth: half + 2 });
   canvas
-    .rect(centerX - half, wallTop, half * 2, bottom - wallTop, 'C')
-    .rect(centerX + half - 4, wallTop, 4, bottom - wallTop, 'c');
-  for (let row = 0; row < roofHeight; row++) {
-    const roofHalf = Math.round(((row + 1) / roofHeight) * (half + 2));
-    canvas
-      .rect(centerX - roofHalf, roofTop + row, roofHalf * 2, 1, 'p')
-      .rect(centerX + Math.ceil(roofHalf / 2), roofTop + row, Math.floor(roofHalf / 2), 1, 'O');
-  }
-  canvas
-    .arch(centerX - 4, wallTop + 7, 8, 11, 'v')
-    .arch(centerX - 3, wallTop + 8, 6, 10, 'V')
-    .rect(centerX - 1, roofTop - 6, 1, 7, 'a')
-    .rect(centerX, roofTop - 6, 6, 4, 'Q');
+    .rect(centerX - half, wallTop, half * 2 + 1, wallHeight, 'C')
+    .rect(centerX + half - 3, wallTop, 4, wallHeight, 'c')
+    .arch(centerX - 4, wallTop + 7, 9, 11, 'v')
+    .arch(centerX - 3, wallTop + 8, 7, 10, 'V')
+    .rect(centerX, roofTop - 5, 1, 6, 'a')
+    .rect(centerX + 1, roofTop - 5, 6, 4, 'Q');
 }
 
 const STRAWBERRY = ['..FF..', '.QFFQ.', 'QQQQQq', 'QCQQQq', '.QQQq.', '..Qq..'];
@@ -75,8 +70,9 @@ function drawCastle(): string[] {
   const canvas = new PixelCanvas(width, height);
   const center = width / 2;
   const base = height - 1;
-  drawTower(canvas, center - 54, 8, base - 21);
-  drawTower(canvas, center + 54, 8, base - 21);
+  // 탑은 가운데 칸이 있는 홀수 너비라 오른쪽을 한 칸 당겨야 좌우가 똑같다
+  drawTower(canvas, center - 54, 7, base - 21);
+  drawTower(canvas, center + 53, 7, base - 21);
   drawTier(canvas, { left: center - 24, top: 18, width: 48, height: 18 }, 'P', 'p');
   drawTier(canvas, { left: center - 40, top: 36, width: 80, height: 18 }, 'V', 'v');
   drawTier(canvas, { left: center - 72, top: 53, width: 144, height: 22 }, 'P', 'p');
@@ -88,6 +84,7 @@ function drawCastle(): string[] {
     .rect(center - 1, base - 18, 2, 18, 'q')
     .rect(center + 3, base - 9, 2, 2, 'V');
   for (const x of [-52, 45]) canvas.stamp(HEART_MOTIF, center + x, base - 12);
+  // 배경이지만 타이틀의 주인공이라 테두리를 두른다. 앞에 선 사람보다 튀지 않게 짙은 자주색 대신 장미색으로
   return drawOutline(canvas.toRows(), 'O');
 }
 

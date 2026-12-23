@@ -23,6 +23,11 @@ describe('frost', () => {
     expect(frost(['##', '##'], COLORS)).toEqual(['pO', 'OO']);
   });
 
+  it('크림을 얹을 높이를 정하면 그 아래 획은 그늘만 들어간다', () => {
+    const rows = frost(['##', '##', '##', '..', '##', '##', '##'], COLORS, 3);
+    expect(rows).toEqual(['CC', 'pO', 'OO', '..', 'pO', 'pO', 'OO']);
+  });
+
   it('획이 없는 칸은 비워 둔다', () => {
     expect(frost(['...', '...'], COLORS)).toEqual(['...', '...']);
   });
