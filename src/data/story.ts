@@ -14,6 +14,7 @@ import type {
   SaemiMood,
   SaemiPose,
 } from './people';
+import type { SfxId } from './sfx';
 
 // 이야기 대본. 엔딩 반전 때문에 대사를 고칠 때 지킬 것 (PLAN.md 1장 엔딩 연출):
 // 5·10일차와 엔딩 앞부분은 다온이 잘못된 것처럼 들려도 되지만, 거짓말이면 안 된다.
@@ -70,6 +71,8 @@ export type Voice =
 export type StoryLine = Voice & {
   /** {shop}은 플레이어가 지은 가게 이름으로 바뀐다. 받침이 있을지 모르니 뒤에 은/는, 이/가를 붙이지 않는다 */
   readonly text: string;
+  /** 글자 소리 대신, 이 줄이 뜨는 순간 한 번 나는 소리 */
+  readonly sound?: SfxId;
 };
 
 /** 사람이 있을 자리. 어디인지는 scenes/story/stageLayout.ts가 정한다 */
@@ -114,6 +117,7 @@ export interface Story {
 }
 
 const narrate = (text: string): StoryLine => ({ speaker: null, text });
+const ring = (text: string): StoryLine => ({ speaker: null, text, sound: 'doorbell' });
 const stranger = (text: string): StoryLine => ({ speaker: 'stranger', text });
 const mingu = (text: string, mood: MinguMood = 'calm'): StoryLine => ({
   speaker: 'mingu',
@@ -319,7 +323,7 @@ const ENDING: Story = {
       actors: MINGU_ALONE,
       cake: 'slice',
       music: null,
-      lines: [narrate('딸랑.'), stranger('아저씨, 그거 내 케이크야?')],
+      lines: [ring('딸랑.'), stranger('아저씨, 그거 내 케이크야?')],
     },
     {
       backdrop: 'warm-night',

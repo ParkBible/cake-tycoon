@@ -3,34 +3,39 @@ import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH } from '../config';
 import { fillShopName } from '../core/shopName';
 import { markStorySeen } from '../core/story';
-import { NARRATOR_SFX, TALK_SFX } from '../data/sfx';
-import { SPEAKER_NAMES, STORIES, type StoryCut } from '../data/story';
+import { NARRATOR_SFX, TALK_SFX, type SfxId } from '../data/sfx';
+import { SPEAKER_NAMES, STORIES, type StoryCut, type StoryLine } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { Talk } from '../ui/Talk';
 import { TextButton } from '../ui/TextButton';
 import { faceOf } from '../ui/faces';
 import type { Rect } from '../ui/rect';
 import { goToDaySelect, goToShopName, goToTitle, readStory, type StoryRequest } from './navigation';
-import { addColorDrain } from './story/colorDrain';
+import { ColorDrain } from './story/ColorDrain';
 import { StoryStage } from './story/StoryStage';
 
 const SKIP: Rect = { left: GAME_WIDTH - 92, top: 12, width: 80, height: 24 };
 const SKIP_HIT_PADDING = { horizontal: 12, vertical: 10 } as const;
 const LEAVE_FADE_MS = 300;
 
+/** 대사 한 줄과 그때의 장면 */
+interface Page {
+  readonly cut: StoryCut;
+  readonly line: StoryLine;
+}
+
 interface Show {
   readonly talk: Talk;
-  /** 대사마다 그때의 장면 */
-  readonly cuts: readonly StoryCut[];
+  readonly pages: readonly Page[];
   readonly stage: StoryStage;
-  readonly colorDrain: Phaser.Filters.ColorMatrix;
+  readonly colorDrain: ColorDrain;
 }
 
 export class StoryScene extends Phaser.Scene {
   private request: StoryRequest | null = null;
   private show: Show | null = null;
-  /** 지금 보여 주는 장면. 장면이 바뀔 때만 다시 놓는다 */
-  private shownCut: StoryCut | null = null;
+  /** 지금 보여 주는 대사와 장면. 바뀔 때만 다시 놓고 소리를 낸다 */
+  private shownPage: Page | null = null;
   private isLeaving = false;
 
   constructor() {
@@ -40,7 +45,7 @@ export class StoryScene extends Phaser.Scene {
   init(data: unknown): void {
     this.request = readStory(data);
     this.show = null;
-    this.shownCut = null;
+    this.shownPage = null;
     this.isLeaving = false;
   }
 
@@ -60,15 +65,10 @@ export class StoryScene extends Phaser.Scene {
         name: line.speaker && SPEAKER_NAMES[line.speaker],
         face: faceOf(line, cut.backdrop),
         text: fillShopName(line.text, saveStore.data.shopName),
-        voice: line.speaker === null ? NARRATOR_SFX : TALK_SFX[line.speaker],
+        voice: voiceOf(line),
       })),
     );
-    this.show = {
-      talk,
-      cuts: pages.map(({ cut }) => cut),
-      stage,
-      colorDrain: addColorDrain(this.cameras.main),
-    };
+    this.show = { talk, pages, stage, colorDrain: new ColorDrain(this) };
 
     this.add.existing(
       new TextButton(this, {
@@ -82,21 +82,18 @@ export class StoryScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.show || this.isLeaving) return;
-    const { talk, cuts, stage, colorDrain } = this.show;
+    const { talk, pages } = this.show;
     talk.update(deltaMs);
 
-    const cut = cuts[talk.lineIndex];
-    if (!cut) {
+    const page = pages[talk.lineIndex];
+    if (!page) {
       this.leave();
       return;
     }
-    if (cut !== this.shownCut) {
-      stage.show(cut);
-      colorDrain.setActive(cut.backdrop === 'rainy-night');
-      if (cut.music) gameAudio.playMusic(cut.music);
-      else gameAudio.stopMusic();
-      this.shownCut = cut;
-    }
+    if (page === this.shownPage) return;
+    if (page.cut !== this.shownPage?.cut) showCut(this.show, page.cut);
+    if (page.line.sound) gameAudio.playSfx(page.line.sound);
+    this.shownPage = page;
   }
 
   /** 대사를 빠르게 넘기던 손이 다음 화면의 버튼까지 누르지 않게, 입력을 막고 잠깐 어두워진 뒤에 옮긴다 */
@@ -115,4 +112,18 @@ export class StoryScene extends Phaser.Scene {
       else goToDaySelect(this);
     });
   }
+}
+
+function showCut({ stage, colorDrain }: Show, cut: StoryCut): void {
+  stage.show(cut);
+  if (cut.backdrop === 'rainy-night') colorDrain.start();
+  else colorDrain.stop();
+  if (cut.music) gameAudio.playMusic(cut.music);
+  else gameAudio.stopMusic();
+}
+
+/** 글자가 나오는 동안 내는 소리. 따로 소리가 나는 줄은 그 소리만 또렷이 들리게 비운다 */
+function voiceOf({ speaker, sound }: StoryLine): SfxId | null {
+  if (sound) return null;
+  return speaker === null ? NARRATOR_SFX : TALK_SFX[speaker];
 }

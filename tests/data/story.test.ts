@@ -73,6 +73,7 @@ describe('이야기 대본', () => {
     const bell = cuts.findIndex(({ lines }) => lines[0]?.text === '딸랑.');
     expect(cuts.slice(0, bell).every(({ music }) => music === LONELY)).toBe(true);
     expect(cuts[bell]?.music).toBeNull();
+    expect(cuts[bell]?.lines[0]?.sound).toBe('doorbell');
     expect(cuts.slice(bell + 1).every(({ music }) => music === REUNION)).toBe(true);
   });
 });
