@@ -7,7 +7,14 @@ import type { Plate } from '../../core/plate';
 import type { CustomerKind } from '../../data/customers';
 import type { CreamId, SheetId, ToppingId } from '../../data/recipes';
 import type { Rect } from '../../ui/rect';
-import { drawPanel, drawPixelPattern, fillRect, frameRect } from '../../ui/shapes';
+import {
+  CROWN_PIXELS,
+  HEART_PIXELS,
+  drawPanel,
+  drawPixelPattern,
+  fillRect,
+  frameRect,
+} from '../../ui/shapes';
 import { DISABLED_ALPHA, UI_COLORS } from '../../ui/theme';
 import {
   BODY,
@@ -70,7 +77,6 @@ export const TOPPING_COLORS: Record<ToppingId, number> = {
 
 const CUSTOMER_COLORS = [0x7fb2e5, 0x9fd38a, 0xf0a860, 0xb894e0] as const;
 
-const HEART_PIXELS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 const HEART_WIDTH = 7;
 
 /** 머리 둘레에 붙이는 표시 */
@@ -92,7 +98,7 @@ const SWEAT: Accessory = {
 };
 /** 말풍선과 머리 사이가 좁아서 머리에 조금 걸쳐 씌운다 */
 const CROWN: Accessory = {
-  pixels: ['X..X..X', 'XX.X.XX', 'XXXXXXX', 'XXXXXXX'],
+  pixels: CROWN_PIXELS,
   pixelSize: 2,
   color: 0xffc845,
   offsetX: -7,

@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import type { BackdropId, PersonId, StoryCut } from '../../data/story';
-import { centeredRowLeft, type Rect } from '../../ui/rect';
-import { drawPixelPattern, fillRect } from '../../ui/shapes';
+import { centeredRowLeft } from '../../ui/rect';
+import { CROWN_PIXELS, HEART_PIXELS, drawPixelPattern, fillRect } from '../../ui/shapes';
 
 // 이야기 장면 임시 그림. 네모와 색만으로 어디이고 누가 있는지만 알 수 있게 그린다.
 // M5에서 배경 그림과 캐릭터 그림으로 바꾼다.
@@ -59,7 +59,7 @@ const PLACES: Record<BackdropId, Place> = {
     floor: 0xc4d4d0,
     clothes: { mingu: PATIENT_GOWN, saemi: SAEMI_BLOUSE, daon: PATIENT_GOWN },
     drawProps: (g) => {
-      drawWindow(g, WINDOW_LEFT, 0xa8d8f4);
+      drawWindow(g, 0xa8d8f4);
       drawBeds(g);
     },
   },
@@ -74,7 +74,7 @@ const PLACES: Record<BackdropId, Place> = {
     floor: 0xe8b8a0,
     clothes: SHOP_CLOTHES,
     drawProps: (g) => {
-      drawWindow(g, WINDOW_LEFT, 0xffc890);
+      drawWindow(g, 0xffc890);
       drawHearts(g, 0xf490b0);
     },
   },
@@ -84,8 +84,8 @@ const PLACES: Record<BackdropId, Place> = {
     floor: 0x504c58,
     clothes: { mingu: 0x8c8490, saemi: 0xa8a4a8, daon: 0xa8a4a8 },
     drawProps: (g) => {
-      drawWindow(g, WINDOW_LEFT, 0x2c3040);
-      drawRain(g, WINDOW_LEFT);
+      drawWindow(g, 0x2c3040);
+      drawRain(g);
       drawHearts(g, 0x807a88);
     },
   },
@@ -94,14 +94,26 @@ const PLACES: Record<BackdropId, Place> = {
     floor: 0xe8b8a0,
     clothes: SHOP_CLOTHES,
     drawProps: (g) => {
-      drawWindow(g, WINDOW_LEFT, 0x3a4878);
+      drawWindow(g, 0x3a4878);
       drawHearts(g, 0xf06a94);
     },
   },
 };
 
-const WINDOW = { top: 40, width: 112, height: 80, frame: 4 } as const;
-const WINDOW_LEFT = 72;
+const WINDOW = { left: 72, top: 40, width: 112, height: 80, frame: 4 } as const;
+/** 창에 맺힌 빗줄기. 자리는 창 왼쪽 위에서 잰다 */
+const RAIN = {
+  drops: [
+    { x: 12, y: 14 },
+    { x: 26, y: 44 },
+    { x: 40, y: 20 },
+    { x: 66, y: 34 },
+    { x: 80, y: 10 },
+    { x: 94, y: 48 },
+  ],
+  width: 2,
+  height: 16,
+} as const;
 /** 케이크를 올려 두는 창가 탁자 */
 const TABLE = { left: 88, top: 160, width: 80, topHeight: 6, legWidth: 8 } as const;
 
@@ -111,8 +123,18 @@ const LEMON_CAKE_PIXELS = {
 } as const;
 const LEMON_CAKE = { crust: 0xd89838, crumb: 0xffe88a, pixelSize: 3 } as const;
 
-const HEART_PIXELS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 const HEARTS = { lefts: [320, 416, 512], top: 28, pixelSize: 3 } as const;
+
+const BEDS = { lefts: [400, 524], top: 168, width: 104, sheetHeight: 28, frameHeight: 8 } as const;
+/** 베개는 침대 오른쪽 끝에, 이불보다 조금 높게 놓는다 */
+const PILLOW = { width: 24, height: 16, rise: 12 } as const;
+
+const ROPES = { tops: [120, 146, 172], height: 4 } as const;
+const RING_POSTS = { lefts: [72, 556], top: 104, width: 12 } as const;
+
+const SHOP_FRONT = { left: 160, top: 44, width: 320 } as const;
+const AWNING = { top: 68, height: 20, stripeWidth: 32 } as const;
+const SIGN_CROWN = { top: 24, pixelSize: 5 } as const;
 
 /** 장면을 처음부터 다시 그린다 */
 export function drawStage(g: Graphics, { backdrop, cast, hasCake }: StoryCut): void {
@@ -179,8 +201,8 @@ function drawCakeTable(g: Graphics): void {
   drawPixelPattern(g, LEMON_CAKE_PIXELS.crust, cakeLeft, cakeTop, crust, pixelSize);
 }
 
-function drawWindow(g: Graphics, left: number, sky: number): void {
-  const { top, width, height, frame } = WINDOW;
+function drawWindow(g: Graphics, sky: number): void {
+  const { left, top, width, height, frame } = WINDOW;
   fillRect(g, { left, top, width, height }, 0xffffff);
   fillRect(
     g,
@@ -195,18 +217,11 @@ function drawWindow(g: Graphics, left: number, sky: number): void {
   fillRect(g, { left: left + (width - frame) / 2, top, width: frame, height }, 0xffffff);
 }
 
-/** 창에 맺힌 빗줄기. 움직이는 비는 M6 연출에서 넣는다 */
-function drawRain(g: Graphics, windowLeft: number): void {
-  const drops = [
-    [12, 14],
-    [26, 44],
-    [40, 20],
-    [66, 34],
-    [80, 10],
-    [94, 48],
-  ] as const;
-  for (const [x, y] of drops) {
-    fillRect(g, { left: windowLeft + x, top: WINDOW.top + y, width: 2, height: 16 }, 0x8c98b0);
+/** 움직이는 비는 M6 연출에서 넣는다 */
+function drawRain(g: Graphics): void {
+  const { drops, width, height } = RAIN;
+  for (const { x, y } of drops) {
+    fillRect(g, { left: WINDOW.left + x, top: WINDOW.top + y, width, height }, 0x8c98b0);
   }
 }
 
@@ -217,31 +232,42 @@ function drawHearts(g: Graphics, color: number): void {
 }
 
 function drawBeds(g: Graphics): void {
-  for (const left of [400, 524]) {
-    fillRect(g, { left, top: 168, width: 104, height: 28 }, 0xffffff);
-    fillRect(g, { left, top: 196, width: 104, height: 8 }, 0x9ab0ac);
-    fillRect(g, { left: left + 80, top: 156, width: 24, height: 16 }, 0xd8e8f4);
+  const { lefts, top, width, sheetHeight, frameHeight } = BEDS;
+  for (const left of lefts) {
+    fillRect(g, { left, top, width, height: sheetHeight }, 0xffffff);
+    fillRect(g, { left, top: top + sheetHeight, width, height: frameHeight }, 0x9ab0ac);
+    fillRect(
+      g,
+      {
+        left: left + width - PILLOW.width,
+        top: top - PILLOW.rise,
+        width: PILLOW.width,
+        height: PILLOW.height,
+      },
+      0xd8e8f4,
+    );
   }
 }
 
 function drawRingRopes(g: Graphics): void {
-  for (const top of [120, 146, 172]) {
-    fillRect(g, { left: 0, top, width: GAME_WIDTH, height: 4 }, 0xc8283c);
+  for (const top of ROPES.tops) {
+    fillRect(g, { left: 0, top, width: GAME_WIDTH, height: ROPES.height }, 0xc8283c);
   }
-  for (const left of [72, 556]) {
-    fillRect(g, { left, top: 104, width: 12, height: FLOOR_Y - 104 }, 0xe8e0d0);
+  const { lefts, top, width } = RING_POSTS;
+  for (const left of lefts) {
+    fillRect(g, { left, top, width, height: FLOOR_Y - top }, 0xe8e0d0);
   }
 }
 
 function drawShopFront(g: Graphics): void {
-  const shop: Rect = { left: 160, top: 44, width: 320, height: FLOOR_Y - 44 };
-  fillRect(g, shop, 0xffd9e8);
-  const stripeWidth = 32;
-  for (let left = shop.left; left < shop.left + shop.width; left += stripeWidth * 2) {
-    fillRect(g, { left, top: 68, width: stripeWidth, height: 20 }, 0xf06a94);
-    fillRect(g, { left: left + stripeWidth, top: 68, width: stripeWidth, height: 20 }, 0xffffff);
+  const { left: shopLeft, top, width } = SHOP_FRONT;
+  fillRect(g, { left: shopLeft, top, width, height: FLOOR_Y - top }, 0xffd9e8);
+  const stripe = { top: AWNING.top, width: AWNING.stripeWidth, height: AWNING.height };
+  for (let left = shopLeft; left < shopLeft + width; left += stripe.width * 2) {
+    fillRect(g, { ...stripe, left }, 0xf06a94);
+    fillRect(g, { ...stripe, left: left + stripe.width }, 0xffffff);
   }
-  const crown = ['X..X..X', 'XX.X.XX', 'XXXXXXX', 'XXXXXXX'];
-  const pixelSize = 5;
-  drawPixelPattern(g, crown, GAME_WIDTH / 2 - 17, 24, 0xffc845, pixelSize);
+  const crownWidth = CROWN_PIXELS[0].length * SIGN_CROWN.pixelSize;
+  const crownLeft = Math.round((GAME_WIDTH - crownWidth) / 2);
+  drawPixelPattern(g, CROWN_PIXELS, crownLeft, SIGN_CROWN.top, 0xffc845, SIGN_CROWN.pixelSize);
 }

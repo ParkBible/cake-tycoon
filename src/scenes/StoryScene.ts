@@ -7,7 +7,6 @@ import {
   STORIES,
   STORY_CHAR_MS,
   type StoryCut,
-  type StoryId,
   type StoryLine,
 } from '../data/story';
 import { saveStore } from '../storage/saveStore';
@@ -15,7 +14,7 @@ import { DialogBox } from '../ui/DialogBox';
 import { TextButton } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
 import type { Rect } from '../ui/rect';
-import { goToDaySelect, goToGame, goToTitle, readStory } from './navigation';
+import { goToDaySelect, goToGame, goToTitle, readStory, type StoryRequest } from './navigation';
 import { drawStage } from './story/placeholderStage';
 
 const SCREEN: Rect = { left: 0, top: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
@@ -37,7 +36,7 @@ interface Show {
 }
 
 export class StoryScene extends Phaser.Scene {
-  private request: { readonly story: StoryId; readonly isNewGame: boolean } | null = null;
+  private request: StoryRequest | null = null;
   private show: Show | null = null;
   /** 지금 그려 둔 장면. 장면이 바뀔 때만 다시 그린다 */
   private drawnCut: StoryCut | null = null;

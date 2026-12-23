@@ -7,6 +7,13 @@ import { STORY_IDS, type StoryId } from '../data/story';
 // 화면을 옮길 때는 여기 함수만 쓴다. Phaser는 화면에 넘기는 값의 타입을 지켜 주지 않아서,
 // 무엇을 넘겨야 하는지는 여기서 정하고 받는 쪽은 확인하고 쓴다.
 
+/** 이야기 화면에 넘기는 값 */
+export interface StoryRequest {
+  readonly story: StoryId;
+  /** 새 게임을 시작하면서 보는 인트로인지 */
+  readonly isNewGame: boolean;
+}
+
 export function goToTitle({ scene }: Phaser.Scene): void {
   scene.start('Title');
 }
@@ -47,8 +54,8 @@ export function readDay(data: unknown): number | null {
   return isRecord(data) && isDay(data.day) ? data.day : null;
 }
 
-/** 넘어온 값에서 보여 줄 이야기를 꺼낸다. 새 게임을 시작하면서 보는 인트로인지도 같이 */
-export function readStory(data: unknown): { story: StoryId; isNewGame: boolean } | null {
+/** 넘어온 값에서 보여 줄 이야기를 꺼낸다 */
+export function readStory(data: unknown): StoryRequest | null {
   if (!isRecord(data)) return null;
   const story = STORY_IDS.find((id) => id === data.story);
   return story ? { story, isNewGame: data.isNewGame === true } : null;

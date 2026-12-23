@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
+import type { SaveData } from '../core/save';
 import { isStoryNew, isStoryOpen } from '../core/story';
 import { STORIES, STORY_IDS, type StoryId } from '../data/story';
 import { saveStore } from '../storage/saveStore';
@@ -32,7 +33,7 @@ export class StoryListScene extends Phaser.Scene {
           width: ROW.width,
           height: ROW.height,
         },
-        label: isOpen ? openLabel(id, isStoryNew(save, id)) : lockedLabel(id),
+        label: storyLabel(save, id),
         onPress: () => {
           if (isOpen) goToStory(this, id);
         },
@@ -47,11 +48,9 @@ export class StoryListScene extends Phaser.Scene {
   }
 }
 
-function openLabel(id: StoryId, isNew: boolean): string {
-  return isNew ? `${STORIES[id].title} NEW` : STORIES[id].title;
-}
-
 /** 제목만 봐도 뒷이야기를 짐작할 수 있으니 열리기 전에는 언제 열리는지만 알려 준다 */
-function lockedLabel(id: StoryId): string {
-  return `${STORIES[id].afterDay}일차 목표를 채우면 열려요`;
+function storyLabel(save: SaveData, id: StoryId): string {
+  const { title, afterDay } = STORIES[id];
+  if (afterDay !== null && !isStoryOpen(save, id)) return `${afterDay}일차 목표를 채우면 열려요`;
+  return isStoryNew(save, id) ? `${title} NEW` : title;
 }
