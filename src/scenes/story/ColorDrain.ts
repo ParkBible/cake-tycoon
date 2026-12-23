@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { DrainPace } from '../../data/story';
 
 /** 색을 빼고 남는 회색에 곱하는 값. 조금 어둡고 푸르스름하게 해서 불 꺼진 밤으로 보이게 한다 */
 const GRAY = { red: 0.78, green: 0.77, blue: 0.88 } as const;
@@ -29,19 +30,15 @@ export class ColorDrain {
     ]);
   }
 
-  /** 색을 서서히 빼기 시작한다. 이미 빠지고 있거나 다 빠졌으면 그대로 둔다 */
-  start(): void {
-    if (this.filter.active) return;
-    this.filter.setActive(true);
-    // alpha는 원래 색과 회색을 섞는 비율이다. 0이면 원래 색, 1이면 회색
+  /** 색을 뺀다. pace가 없으면 뺐던 색이 한 번에 돌아온다 */
+  show(pace: DrainPace | undefined): void {
     const { colorMatrix } = this.filter;
-    colorMatrix.alpha = 0;
-    this.scene.tweens.add({ targets: colorMatrix, alpha: 1, duration: DRAIN_MS });
-  }
-
-  /** 색이 한 번에 돌아온다 */
-  stop(): void {
-    this.scene.tweens.killTweensOf(this.filter.colorMatrix);
-    this.filter.setActive(false);
+    this.scene.tweens.killTweensOf(colorMatrix);
+    this.filter.setActive(pace !== undefined);
+    // alpha는 원래 색과 회색을 섞는 비율이다. 0이면 원래 색, 1이면 회색
+    colorMatrix.alpha = pace === 'instant' ? 1 : 0;
+    if (pace === 'slow') {
+      this.scene.tweens.add({ targets: colorMatrix, alpha: 1, duration: DRAIN_MS });
+    }
   }
 }

@@ -76,4 +76,16 @@ describe('이야기 대본', () => {
     expect(cuts[bell]?.lines[0]?.sound).toBe('doorbell');
     expect(cuts.slice(bell + 1).every(({ music }) => music === REUNION)).toBe(true);
   });
+
+  it('엔딩은 색이 서서히 빠져 종소리에는 회색이고, 다온이 보이는 순간 제 색으로 돌아온다', () => {
+    const { cuts } = STORIES.ending;
+    const daon = cuts.findIndex(({ actors }) => actors.some(({ person }) => person === 'daon'));
+    expect(cuts.slice(0, daon).map(({ drain }) => drain)).toEqual(['slow', 'instant']);
+    expect(cuts.slice(daon).every(({ drain }) => drain === undefined)).toBe(true);
+  });
+
+  it('화면 색을 빼는 건 엔딩뿐이다', () => {
+    const drained = CUTS.filter(({ drain }) => drain !== undefined);
+    expect(new Set(drained.map(({ id }) => id))).toEqual(new Set(['ending']));
+  });
 });

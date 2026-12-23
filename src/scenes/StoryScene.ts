@@ -116,8 +116,7 @@ export class StoryScene extends Phaser.Scene {
 
 function showCut({ stage, colorDrain }: Show, cut: StoryCut): void {
   stage.show(cut);
-  if (cut.backdrop === 'rainy-night') colorDrain.start();
-  else colorDrain.stop();
+  colorDrain.show(cut.drain);
   if (cut.music) gameAudio.playMusic(cut.music);
   else gameAudio.stopMusic();
 }

@@ -98,7 +98,10 @@ export type Actor =
 export const LEMON_CAKES = ['loaf', 'slice', 'bitten'] as const;
 export type LemonCake = (typeof LEMON_CAKES)[number];
 
-/** 그림과 음악이 그대로인 한 장면. 자세나 자리나 케이크나 곡이 바뀌면 장면을 나눈다 */
+/** 화면 색을 빼는 빠르기. slow는 제 색에서 서서히 회색이 되고, instant는 남은 색이 그 순간 다 빠진다 */
+export type DrainPace = 'slow' | 'instant';
+
+/** 그림과 음악과 화면 색이 그대로인 한 장면. 자세나 자리나 케이크나 곡이나 색이 바뀌면 장면을 나눈다 */
 export interface StoryCut {
   readonly backdrop: BackdropId;
   readonly actors: readonly Actor[];
@@ -106,6 +109,8 @@ export interface StoryCut {
   readonly cake: LemonCake | null;
   /** 흐르는 곡. 앞 장면과 같은 곡이면 끊기지 않고 이어지고, null이면 뚝 끊겨 조용해진다 */
   readonly music: Song | null;
+  /** 없으면 제 색 그대로다. 앞 장면에서 뺐던 색도 한 번에 돌아온다 */
+  readonly drain?: DrainPace;
   readonly lines: readonly StoryLine[];
 }
 
@@ -310,6 +315,7 @@ const ENDING: Story = {
       actors: MINGU_ALONE,
       cake: 'slice',
       music: LONELY,
+      drain: 'slow',
       lines: [
         narrate('영업이 끝난 밤. 창밖에는 비가 내렸다.'),
         narrate('민구는 창가 빈자리에 레몬 파운드 케이크 한 조각을 내려놓았다.'),
@@ -323,6 +329,8 @@ const ENDING: Story = {
       actors: MINGU_ALONE,
       cake: 'slice',
       music: null,
+      // 대사를 빨리 넘겨서 색이 덜 빠졌어도, 다온의 목소리는 회색 화면에서 들려야 반전이 산다
+      drain: 'instant',
       lines: [ring('딸랑.'), stranger('아저씨, 그거 내 케이크야?')],
     },
     {
