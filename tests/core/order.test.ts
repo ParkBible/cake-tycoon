@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countSteps, createOrder, isSameCake } from '../../src/core/order';
+import { canBecome, countSteps, createOrder, isSameCake } from '../../src/core/order';
 import { createRng } from '../../src/core/rng';
 import type { Menu } from '../../src/data/recipes';
 
@@ -33,6 +33,26 @@ describe('isSameCake', () => {
     expect(isSameCake(cake, { ...cake })).toBe(true);
     expect(isSameCake(cake, { ...cake, topping: null })).toBe(false);
     expect(isSameCake(cake, { ...cake, sheet: 'choco' })).toBe(false);
+  });
+});
+
+describe('canBecome', () => {
+  const order = { sheet: 'vanilla', cream: 'fresh', topping: 'cherry' } as const;
+
+  it('지금까지 올린 층이 주문과 같으면 이어서 만들 수 있다', () => {
+    expect(canBecome({ sheet: 'vanilla', cream: null, topping: null }, order)).toBe(true);
+    expect(canBecome({ sheet: 'vanilla', cream: 'fresh', topping: null }, order)).toBe(true);
+    expect(canBecome(order, order)).toBe(true);
+  });
+
+  it('한 층이라도 다르게 올렸으면 주문한 케이크가 될 수 없다', () => {
+    expect(canBecome({ sheet: 'choco', cream: null, topping: null }, order)).toBe(false);
+    expect(canBecome({ sheet: 'vanilla', cream: 'choco', topping: null }, order)).toBe(false);
+    expect(canBecome({ ...order, topping: 'strawberry' }, order)).toBe(false);
+  });
+
+  it('토핑이 없는 주문에 토핑을 올리면 되돌릴 수 없다', () => {
+    expect(canBecome(order, { ...order, topping: null })).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT_SIZE, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { PixelText } from './PixelText';
+import { isBlinkOn } from './blink';
 import type { Rect } from './rect';
 import { drawPanel } from './shapes';
 import { TEXT_COLORS } from './theme';
@@ -74,7 +75,6 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.nameTag.setVisible(name !== null);
     this.nameLabel.setText(name ?? '');
     this.lineText.setText(text);
-    const isBlinkOn = Math.floor(this.scene.time.now / NEXT_MARK.blinkMs) % 2 === 0;
-    this.nextMark.setVisible(isWaiting && isBlinkOn);
+    this.nextMark.setVisible(isWaiting && isBlinkOn(this.scene.time.now, NEXT_MARK.blinkMs));
   }
 }

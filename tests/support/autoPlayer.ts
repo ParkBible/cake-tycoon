@@ -1,6 +1,6 @@
 import { Day, type DayConfig, type DayResult } from '../../src/core/day';
 import type { Customer } from '../../src/core/customer';
-import { isSameCake, type Cake } from '../../src/core/order';
+import { canBecome, isSameCake, type Cake } from '../../src/core/order';
 import { createRng } from '../../src/core/rng';
 
 /**
@@ -16,15 +16,6 @@ interface Task {
   readonly seat: number;
   /** 이 케이크 몫으로 정한 접시. 아직 없으면 null */
   readonly plate: number | null;
-}
-
-/** 만드는 중인 케이크를 이어서 만들면 주문이 되는지 */
-function canBecome(cake: Cake, order: Cake): boolean {
-  return (
-    cake.sheet === order.sheet &&
-    (cake.cream === null || cake.cream === order.cream) &&
-    (cake.topping === null || cake.topping === order.topping)
-  );
 }
 
 /** 급한 손님부터 접시를 하나씩 맡긴다. 많이 만들어진 케이크를 먼저 쓴다 */

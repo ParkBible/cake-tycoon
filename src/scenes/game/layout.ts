@@ -19,6 +19,11 @@ export const GROUP_STEP = 36;
 export const HEARTS = { top: 118, gap: 1 } as const;
 /** 단체 손님의 넓은 말풍선(88px)까지 덮는다 */
 const SEAT_HIT = { top: 18, width: 96, height: 110 } as const;
+/**
+ * 튜토리얼이 손님을 두르는 테두리. 머리부터 하트까지만 감싸서 맨 윗줄 글자에 닿지 않고,
+ * 폭은 오른쪽 아래를 짚는 손가락이 하트를 가리지 않을 만큼 넓다
+ */
+const SEAT_MARK = { top: HEAD.top, width: 80, height: 67 } as const;
 /** 떠오르는 글자가 시작하는 높이 (아래쪽 기준) */
 export const FLOATING_TEXT = { bottom: HEAD.top - 4, rise: 16 } as const;
 /** 러시아워를 알리는 큰 글자가 시작하는 높이 (아래쪽 기준) */
@@ -72,6 +77,14 @@ export const QUIT: Rect = {
 /** 그림이 작아서 누르는 범위를 사방으로 넓힌다. 아래쪽 여백(8px)과 두 버튼 사이 틈의 절반 안에 들어간다 */
 export const SIDE_BUTTON_HIT_PADDING: Padding = { horizontal: 4, vertical: SIDE_BUTTON.gap / 2 };
 
+/** 튜토리얼 말풍선. 1~2일차에는 토핑이 없어서 비는 자리에 둔다. 아래로는 그만하기 버튼과 닿지 않는다 */
+export const TUTORIAL_BUBBLE: Rect = {
+  left: TOPPING_COLUMN_X,
+  top: 226,
+  width: GAME_WIDTH - HUD_MARGIN_X - TOPPING_COLUMN_X,
+  height: 66,
+};
+
 /** 손님 자리는 화면 가로를 똑같이 나눠서 놓는다 */
 export function seatCenterX(index: number, count: number): number {
   return Math.round((GAME_WIDTH * (index + 1)) / (count + 1));
@@ -79,6 +92,10 @@ export function seatCenterX(index: number, count: number): number {
 
 export function seatHitRect(index: number, count: number): Rect {
   return { ...SEAT_HIT, left: seatCenterX(index, count) - SEAT_HIT.width / 2 };
+}
+
+export function seatMarkRect(index: number, count: number): Rect {
+  return { ...SEAT_MARK, left: seatCenterX(index, count) - SEAT_MARK.width / 2 };
 }
 
 export function plateCenterX(index: number): number {
