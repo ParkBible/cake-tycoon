@@ -121,7 +121,6 @@ function drawCastleWindow(canvas: PixelCanvas): void {
 function drawWall(): string[] {
   const canvas = new PixelCanvas(GAME_WIDTH, WALL_HEIGHT, 'I');
   drawWallpaper(canvas, {
-    width: GAME_WIDTH,
     valanceHeight: VALANCE_HEIGHT,
     wainscotTop: WAINSCOT_TOP,
     bottom: WALL_HEIGHT,
@@ -145,7 +144,7 @@ const TABLE_LACE = ['CCCCCCCC', 'CCcCCcCC', 'cCCCCCCc', '.cCCCCc.', '..cccc..'];
 
 function drawKitchen(): string[] {
   const canvas = new PixelCanvas(GAME_WIDTH, KITCHEN_HEIGHT, 'I');
-  drawTiles(canvas, GAME_WIDTH, COUNTER_HEIGHT, KITCHEN_HEIGHT);
+  drawTiles(canvas, COUNTER_HEIGHT, KITCHEN_HEIGHT);
 
   // 카운터: 크림색 상판, 분홍 앞판에 흰 레이스
   canvas

@@ -160,12 +160,11 @@ const FLOOR_TOP = 272;
 function drawMenuBackdrop(): string[] {
   const canvas = new PixelCanvas(GAME_WIDTH, GAME_HEIGHT, 'I');
   drawWallpaper(canvas, {
-    width: GAME_WIDTH,
     valanceHeight: HEADER_HEIGHT,
     wainscotTop: WAINSCOT_TOP,
     bottom: FLOOR_TOP,
   });
-  drawTiles(canvas, GAME_WIDTH, FLOOR_TOP, GAME_HEIGHT);
+  drawTiles(canvas, FLOOR_TOP, GAME_HEIGHT);
   return canvas.toRows();
 }
 

@@ -1,3 +1,4 @@
+import { GAME_WIDTH } from '../../src/config.ts';
 import type { PixelCanvas } from '../canvas.ts';
 import { mirrorRows } from '../sprite.ts';
 
@@ -17,13 +18,12 @@ const VALANCE_FRILL = mirrorRows([
   '...ppPPPPP',
   '.....ppppp',
 ]);
-/** 벽지 무늬가 프릴 아래에서 시작하는 거리와 줄 간격 */
-const PATTERN = { belowValance: 14, step: 16 } as const;
+/** 벽지 무늬가 프릴 아래에서 시작하는 거리, 줄 간격, 나무판과 붙어 보이지 않게 떼어 두는 거리 */
+const PATTERN = { belowValance: 14, step: 16, aboveWainscot: 10 } as const;
 const PANEL = 32;
 const TILE = 20;
 
 export interface WallLayout {
-  readonly width: number;
   /** 글자가 읽히게 무늬 없이 비워 두는 천장 띠의 높이 */
   readonly valanceHeight: number;
   /** 벽지가 끝나고 크림색 나무판이 시작하는 높이 */
@@ -36,28 +36,29 @@ export interface WallLayout {
 /** 분홍 줄무늬 벽지에 작은 하트와 왕관, 위에는 프릴 달린 천장 띠, 아래에는 크림색 나무판 */
 export function drawWallpaper(
   canvas: PixelCanvas,
-  { width, valanceHeight, wainscotTop, bottom, plainUntil = 0 }: WallLayout,
+  { valanceHeight, wainscotTop, bottom, plainUntil = 0 }: WallLayout,
 ): void {
   const firstPatternY = valanceHeight + PATTERN.belowValance;
-  for (let x = 0; x < width; x += STRIPE * 2) {
+  const lastPatternY = wainscotTop - PATTERN.aboveWainscot;
+  for (let x = 0; x < GAME_WIDTH; x += STRIPE * 2) {
     canvas.rect(x, 0, STRIPE, wainscotTop, 'C');
     if (x + STRIPE < plainUntil) continue;
-    for (let row = 0; firstPatternY + (row + 1) * PATTERN.step <= wainscotTop + 6; row++) {
+    for (let row = 0; firstPatternY + row * PATTERN.step <= lastPatternY; row++) {
       const isHeart = (x / (STRIPE * 2) + row) % 2 === 0;
       const pattern = isHeart ? WALLPAPER_HEART : WALLPAPER_CROWN;
       canvas.stamp(pattern, x + STRIPE + 7, firstPatternY + row * PATTERN.step);
     }
   }
 
-  canvas.rect(0, 0, width, valanceHeight, 'C');
-  for (let x = 0; x < width; x += STRIPE) canvas.stamp(VALANCE_FRILL, x, valanceHeight);
+  canvas.rect(0, 0, GAME_WIDTH, valanceHeight, 'C');
+  for (let x = 0; x < GAME_WIDTH; x += STRIPE) canvas.stamp(VALANCE_FRILL, x, valanceHeight);
 
   canvas
-    .rect(0, wainscotTop, width, bottom - wainscotTop, 'C')
-    .rect(0, wainscotTop, width, 1, 'P')
-    .rect(0, wainscotTop + 3, width, 1, 'c');
+    .rect(0, wainscotTop, GAME_WIDTH, bottom - wainscotTop, 'C')
+    .rect(0, wainscotTop, GAME_WIDTH, 1, 'P')
+    .rect(0, wainscotTop + 3, GAME_WIDTH, 1, 'c');
   const panelHeight = bottom - wainscotTop - 10;
-  for (let x = 0; x < width; x += PANEL) {
+  for (let x = 0; x < GAME_WIDTH; x += PANEL) {
     canvas
       .rect(x + 4, wainscotTop + 7, PANEL - 8, panelHeight, 'c')
       .rect(x + 5, wainscotTop + 8, PANEL - 10, panelHeight - 2, 'C');
@@ -65,10 +66,10 @@ export function drawWallpaper(
 }
 
 /** 분홍과 크림색이 번갈아 놓인 바닥 타일. 분홍 칸은 도화지 바탕색(I)을 그대로 둔다 */
-export function drawTiles(canvas: PixelCanvas, width: number, top: number, bottom: number): void {
+export function drawTiles(canvas: PixelCanvas, top: number, bottom: number): void {
   for (let y = top; y < bottom; y += TILE) {
     const isOddRow = ((y - top) / TILE) % 2 === 1;
-    for (let x = isOddRow ? TILE : 0; x < width; x += TILE * 2) {
+    for (let x = isOddRow ? TILE : 0; x < GAME_WIDTH; x += TILE * 2) {
       canvas.rect(x, y, TILE, Math.min(TILE, bottom - y), 'C');
     }
   }
