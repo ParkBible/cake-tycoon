@@ -31,18 +31,22 @@ describe('isStoryNew', () => {
 
 describe('newStoryAfter', () => {
   it('5·10일차와 마지막 날을 깨면 그날 이야기가 이어진다', () => {
-    expect(newStoryAfter(cleared(5), 5)).toBe('day-5');
-    expect(newStoryAfter(cleared(10), 10)).toBe('day-10');
-    expect(newStoryAfter(cleared(LAST_DAY), LAST_DAY)).toBe('ending');
+    expect(newStoryAfter(cleared(5), 5, 1)).toBe('day-5');
+    expect(newStoryAfter(cleared(10), 10, 3)).toBe('day-10');
+    expect(newStoryAfter(cleared(LAST_DAY), LAST_DAY, 1)).toBe('ending');
   });
 
   it('이야기가 없는 날은 이어지지 않는다', () => {
-    expect(newStoryAfter(cleared(3), 3)).toBeNull();
+    expect(newStoryAfter(cleared(3), 3, 1)).toBeNull();
   });
 
-  it('목표를 못 채웠거나 이미 봤으면 이어지지 않는다', () => {
-    expect(newStoryAfter({ ...NEW_SAVE, stars: { 5: 0 } }, 5)).toBeNull();
-    expect(newStoryAfter(markStorySeen(cleared(5), 'day-5'), 5)).toBeNull();
+  it('이미 본 이야기는 이어지지 않는다', () => {
+    expect(newStoryAfter(markStorySeen(cleared(5), 'day-5'), 5, 1)).toBeNull();
+  });
+
+  it('이번에 목표를 못 채웠으면 예전에 깬 날이라도 이어지지 않는다', () => {
+    expect(newStoryAfter({ ...NEW_SAVE, stars: { 5: 0 } }, 5, 0)).toBeNull();
+    expect(newStoryAfter(cleared(5), 5, 0)).toBeNull();
   });
 });
 

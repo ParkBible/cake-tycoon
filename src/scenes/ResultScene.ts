@@ -77,7 +77,7 @@ export class ResultScene extends Phaser.Scene {
 
     // 이야기가 이어지는 날은 다른 버튼을 눌러 지나치지 않게 버튼을 하나만 둔다.
     // 다시 하기와 상점은 이야기가 끝나고 가는 날짜 고르기에서 할 수 있다
-    const story = newStoryAfter(save, day);
+    const story = newStoryAfter(save, day, result.stars);
     if (story) {
       const watch = () => goToStory(this, story);
       addButtonRow(this, BUTTONS, [{ label: '이어서', onPress: watch }]);
