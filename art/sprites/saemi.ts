@@ -95,8 +95,8 @@ const collar: Layer = (p) => {
 
 const FACE = symmetric([8, 10], [10, 15], [10, 20], [8, 24.5], [4, 27], [0, 27.4]);
 const face: Layer = (p) => {
-  p.cel(FACE, 'skin', { line: 1, shade: box(0, 0, CANVAS.width, 17) });
-  stampMirrored(p, ['rr'], { apart: 6, top: 23 }, MINI_COLORS);
+  p.cel(FACE, 'skin', { line: 1, shade: box(0, 0, CANVAS.width, 15) });
+  stampMirrored(p, ['rr'], { apart: 6, top: 22 }, MINI_COLORS);
 };
 const FRINGE = shape(
   [0, 1],
@@ -106,15 +106,15 @@ const FRINGE = shape(
   [13, 19],
   [11.5, 23],
   [10.5, 19],
-  [9.8, 15],
-  [8, 18],
-  [5, 18.6],
-  [3, 16],
-  [0, 18.6],
-  [-2.4, 13.5],
-  [-5, 18],
-  [-8, 18],
-  [-9.8, 15],
+  [9.8, 12.6],
+  [8, 15.4],
+  [5, 16],
+  [3, 13.4],
+  [0, 16],
+  [-2.4, 11],
+  [-5, 15.4],
+  [-8, 15.4],
+  [-9.8, 12.6],
   [-10.5, 19],
   [-11.5, 23],
   [-13, 19],
@@ -122,7 +122,7 @@ const FRINGE = shape(
   [-11, 6],
   [-6, 2],
 );
-const DOME = ellipse(CX, 17, 11.5, 11);
+const DOME = ellipse(CX, 15.4, 11.5, 10.6);
 const frontHair: Layer = (p) => {
   drawLockPair(
     p,
@@ -140,22 +140,22 @@ const frontHair: Layer = (p) => {
   );
   p.cel(FRINGE, HAIR, { line: 1, shade: box(CX + 10, 7, 4, 16) });
   p.tint(both(FRINGE, without(DOME, shifted(DOME, 0, 2))), 1);
-  drawParting(p, HAIR, [-2, 14], [-2, 11], [0, 5]);
-  drawParting(p, HAIR, [4, 17], [4, 13], [3, 9]);
-  drawParting(p, HAIR, [-7, 17], [-7, 13], [-6, 9]);
-  p.stamp(['h.h', 'hhh', '.h.'], CX + 6, 9, { h: tone('berry', 2) });
-  p.set(CX + 6, 9, tone('rose', 3));
+  drawParting(p, HAIR, [-2, 12], [-2, 9], [0, 4]);
+  drawParting(p, HAIR, [4, 14], [4, 11], [3, 7]);
+  drawParting(p, HAIR, [-7, 14], [-7, 11], [-6, 7]);
+  p.stamp(['h.h', 'hhh', '.h.'], CX + 6, 8, { h: tone('berry', 2) });
+  p.set(CX + 6, 8, tone('rose', 3));
 };
 
 const OPEN_EYES = miniEyes(CANVAS, {
   rows: ['.KK.', 'KKKK', 'KPPK', 'KPPK', '.ml.'],
   apart: 3,
-  top: 19,
+  top: 16,
   shine: { left: -6, right: 4, y: 2 },
 });
-const HAPPY_EYES = miniEyes(CANVAS, { rows: ['.KK.', 'K..K'], apart: 3, top: 20 });
-const smile: Layer = (p) => void p.stamp(['q..q', '.qq.'], CX - 2, 23, MINI_COLORS);
-const openSmile: Layer = (p) => void p.stamp(['qqqq', '.RR.'], CX - 2, 23, MINI_COLORS);
+const HAPPY_EYES = miniEyes(CANVAS, { rows: ['.KK.', 'K..K'], apart: 3, top: 18 });
+const smile: Layer = (p) => void p.stamp(['q..q', '.qq.'], CX - 2, 22, MINI_COLORS);
+const openSmile: Layer = (p) => void p.stamp(['qqqq', '.RR.'], CX - 2, 22, MINI_COLORS);
 
 const FEET = feet(CANVAS, { apart: 1, height: 6 }, 'skin', 'berry');
 const around = [groundShadow(CANVAS, 24)];
