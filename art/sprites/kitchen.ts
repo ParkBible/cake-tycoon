@@ -2,7 +2,7 @@ import type { Rect } from '../../src/ui/rect.ts';
 import { box, ellipse, polygon, union } from '../mask.ts';
 import { SMALL_HEART } from '../motifs.ts';
 import { Painter } from '../painter.ts';
-import { tone, type Material } from '../ramps.ts';
+import { tone, type Material, type Tone } from '../ramps.ts';
 import { SCENE_COLORS, castShadow, raised } from '../scenery.ts';
 import { TRANSPARENT, type SpriteSource } from '../sprite.ts';
 
@@ -18,14 +18,16 @@ interface OvenLook {
   readonly name: string;
   readonly isHot: boolean;
   readonly body: Material;
+  readonly bodyTone?: Tone;
 }
 
-function drawOven({ name, isHot, body }: OvenLook): SpriteSource {
+function drawOven({ name, isHot, body, bodyTone = 3 }: OvenLook): SpriteSource {
   const { width, height } = OVEN;
   const p = new Painter(width, height);
   // 짧은 다리와 법랑 몸통
   for (const x of [6, width - 14]) p.rect(x, height - 3, 8, 3, tone(body, 0));
   p.cel(box(0, 0, width, height - 1, 4), body, {
+    base: bodyTone,
     line: 0,
     shade: union(box(width - 4, 0, 4, height), box(0, height - 6, width, 6)),
     light: box(1, 14, 2, height - 22),
@@ -99,8 +101,8 @@ function drawOvenWindow(p: Painter, isHot: boolean): void {
 export const OVEN_SPRITES: readonly SpriteSource[] = [
   drawOven({ name: 'oven-off', isHot: false, body: 'rose' }),
   drawOven({ name: 'oven-on', isHot: true, body: 'rose' }),
-  // 타기 직전에 깜빡일 때 쓰는 붉은 오븐
-  drawOven({ name: 'oven-warning', isHot: true, body: 'red' }),
+  // 타기 직전에 깜빡일 때 쓰는 붉은 오븐. 분홍 오븐과 번갈아 나와도 눈에 띄게 짙은 빨강으로 칠한다
+  drawOven({ name: 'oven-warning', isHot: true, body: 'red', bodyTone: 2 }),
 ];
 
 function drawTrash(): SpriteSource {

@@ -455,7 +455,8 @@ export function drawShopFront(): SpriteSource {
   drawBench(p, 268, 104);
   drawStreetLamp(p, 312, 106);
   drawTopiary(p, 130, 93);
-  drawTopiary(p, 190, 93);
+  // 문 오른쪽은 사람이 서는 자리라 탑 옆에 둔다
+  drawTopiary(p, 256, 96);
   castShadow(p, { left: 104, top: 101, width: 20, height: 2 });
   p.stamp(STANDING_SIGN, 101, 85, SCENE_COLORS);
   return p.toSprite('stage-shop-front');

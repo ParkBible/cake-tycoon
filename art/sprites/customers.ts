@@ -333,8 +333,12 @@ const WHITE_BROWS: Layer = (p) => {
   stampMirrored(p, ['.xx', 'xx.'], { apart: 3, top: 13 }, { x: tone('silver', 1) });
 };
 const SWEAT_DROP = stamped(['.t..', '.tt.', 'tcTt', 'tTTt', '.tt.'], CX + 11, 3);
-/** 화난 표시. 원래 크기에서는 얼굴만으로 표정이 잘 안 보여서, 찡그릴 때 왼쪽 위에 붙인다 */
-const ANGER_MARK = stamped(['.q.q.', 'qR.Rq', '.....', 'qR.Rq', '.q.q.'], 0, 1);
+/** 화난 표시. 원래 크기에서는 얼굴만으로 표정이 잘 안 보여서, 찡그릴 때 왼쪽 위에 붙인다. 분홍 벽지에 묻히지 않게 흰 테를 두른다 */
+const ANGER_MARK = stamped(
+  ['.ccccc.', 'ccqcqcc', 'cqqcqqc', 'ccccccc', 'cqqcqqc', 'ccqcqcc', '.ccccc.'],
+  0,
+  0,
+);
 
 // ── 손님 ──
 

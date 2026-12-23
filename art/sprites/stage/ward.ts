@@ -73,7 +73,7 @@ function drawFloor(p: Painter): void {
     );
   }
   castShadow(p, { left: 0, top: FLOOR_TOP, width: STAGE_WIDTH, height: 2 });
-  const sunbeam = polygon([176, 116], [224, 116], [212, 142], [150, 142]);
+  const sunbeam = polygon([182, 116], [228, 116], [262, 142], [204, 142]);
   p.repaint(sunbeam, 'stone', 'cream');
 }
 

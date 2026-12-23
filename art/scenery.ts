@@ -191,7 +191,11 @@ export function drawGlint(p: Painter, { left, top, width, height }: Rect, x: num
     ] as const) {
       for (let i = 0; i < thickness; i++) {
         const at = x + start + i - row;
-        if (at >= left && at < left + width) p.set(at, top + row, stepped(p.get(at, top + row), 1));
+        if (at < left || at >= left + width) continue;
+        const pixel = p.get(at, top + row);
+        const lit = stepped(pixel, 1);
+        // 불 켜진 노란 유리처럼 이미 가장 밝은 색이면 흰빛을 얹어야 보인다
+        p.set(at, top + row, lit === pixel ? tone('cream', 4) : lit);
       }
     }
   }
