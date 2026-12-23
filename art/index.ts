@@ -17,6 +17,7 @@ import { STAGE_PROPS } from './sprites/stage/props.ts';
 import { drawShopFront } from './sprites/stage/shopFront.ts';
 import { SHOP_INSIDES } from './sprites/stage/shopInside.ts';
 import { drawWard } from './sprites/stage/ward.ts';
+import { UI_SPRITES } from './sprites/ui.ts';
 
 /** 빌드할 그림 목록. 여기에 넣은 그림만 PNG로 나온다 */
 export const SPRITES: readonly SpriteSource[] = [
@@ -48,4 +49,5 @@ export const SPRITES: readonly SpriteSource[] = [
   drawShopFront(),
   ...SHOP_INSIDES,
   ...STAGE_PROPS,
+  ...UI_SPRITES,
 ];
