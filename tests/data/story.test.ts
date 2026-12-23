@@ -52,7 +52,7 @@ describe('이야기 대본', () => {
     }
   });
 
-  it('서 있는 그림과 대화창 얼굴의 옷이 같다', () => {
+  it('서 있는 그림과 말하는 사람의 큰 그림의 옷이 같다', () => {
     for (const { backdrop, actors } of CUTS) {
       for (const actor of actors) {
         if (actor.person === 'saemi') continue;

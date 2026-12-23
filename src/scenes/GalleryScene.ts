@@ -209,11 +209,11 @@ const OUTFIT_LABELS: Readonly<Record<MinguOutfit | DaonOutfit, string>> = {
   apron: '앞치마',
   dress: '원피스',
 };
-/** 원래 크기 얼굴 세 줄이 한 장에 들어간다 */
-const FACE_ROWS = { firstBottom: 104, step: 92 } as const;
+/** 대화할 때 나오는 큰 그림 세 줄이 원래 크기로 한 장에 들어간다 */
+const STANDING_ROWS = { firstBottom: 118, step: 106 } as const;
 
-function facePage(title: string, rows: readonly (readonly GalleryItem[])[]): GalleryPage {
-  return { title, rows: stackRows(rows, FACE_ROWS) };
+function standingPage(title: string, rows: readonly (readonly GalleryItem[])[]): GalleryPage {
+  return { title, rows: stackRows(rows, STANDING_ROWS) };
 }
 
 function splitRows(items: readonly GalleryItem[], perRow: number): (readonly GalleryItem[])[] {
@@ -230,13 +230,16 @@ function stackRows(
   return rows.map((items, i) => ({ bottom: firstBottom + i * step, scale: 1, items }));
 }
 
-const minguFaces = (outfit: MinguOutfit): readonly GalleryItem[] =>
+const minguStandings = (outfit: MinguOutfit): readonly GalleryItem[] =>
   MINGU_MOODS.map((mood) =>
-    single(`${OUTFIT_LABELS[outfit]} ${MOOD_LABELS[mood]}`, SPRITE_KEYS.minguFace(outfit, mood)),
+    single(
+      `${OUTFIT_LABELS[outfit]} ${MOOD_LABELS[mood]}`,
+      SPRITE_KEYS.minguStanding(outfit, mood),
+    ),
   );
-const daonFaces = (outfit: DaonOutfit): readonly GalleryItem[] =>
+const daonStandings = (outfit: DaonOutfit): readonly GalleryItem[] =>
   DAON_MOODS.map((mood) =>
-    single(`${OUTFIT_LABELS[outfit]} ${MOOD_LABELS[mood]}`, SPRITE_KEYS.daonFace(outfit, mood)),
+    single(`${OUTFIT_LABELS[outfit]} ${MOOD_LABELS[mood]}`, SPRITE_KEYS.daonStanding(outfit, mood)),
   );
 
 const PAGES: readonly GalleryPage[] = [
@@ -392,10 +395,10 @@ const PAGES: readonly GalleryPage[] = [
       },
     ],
   },
-  facePage('민구 얼굴', MINGU_OUTFITS.map(minguFaces)),
-  facePage('새미·다온 얼굴', [
-    SAEMI_MOODS.map((mood) => single(`새미 ${MOOD_LABELS[mood]}`, SPRITE_KEYS.saemiFace(mood))),
-    ...DAON_OUTFITS.map(daonFaces),
+  standingPage('민구 큰 그림', MINGU_OUTFITS.map(minguStandings)),
+  standingPage('새미·다온 큰 그림', [
+    SAEMI_MOODS.map((mood) => single(`새미 ${MOOD_LABELS[mood]}`, SPRITE_KEYS.saemiStanding(mood))),
+    ...DAON_OUTFITS.map(daonStandings),
   ]),
   {
     title: '케이크 한 판·탁자',

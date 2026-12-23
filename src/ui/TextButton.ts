@@ -146,6 +146,7 @@ export class TextButton extends Phaser.GameObjects.Container {
   }
 }
 
+/** 가운데 맞춰 옆으로 늘어놓은 버튼들 */
 export interface ButtonRow {
   readonly top: number;
   readonly width: number;
@@ -156,27 +157,43 @@ export interface ButtonRow {
 /** 줄에 놓는 버튼 하나. 자리와 크기는 줄이 정한다 */
 export type RowButton = Pick<TextButtonOptions, 'label' | 'onPress' | 'isPrimary' | 'isSilent'>;
 
-const ROW_HIT_PADDING = 4;
+/** 위아래로 쌓은 버튼들 */
+export interface ButtonColumn extends ButtonRow {
+  readonly centerX: number;
+}
 
-/** 줄은 화면 가운데에 맞춘다. 누르는 범위는 이웃 버튼과 겹치지 않는 만큼만 넓힌다 */
+/** 누르는 범위를 바깥으로 넓히는 폭. 이웃 버튼 쪽으로는 틈의 절반까지만 넓혀 겹치지 않게 한다 */
+const HIT_PADDING = 4;
+
+/** 줄은 화면 가운데에 맞춘다 */
 export function addButtonRow(
   scene: Phaser.Scene,
-  row: ButtonRow,
+  { top, width, height, gap }: ButtonRow,
   buttons: readonly RowButton[],
 ): TextButton[] {
-  const centerX = screenSizeOf(scene).width / 2;
-  const rowLeft = centeredRowLeft(centerX, buttons.length, row.width, row.gap);
-  const hitPadding: Padding = {
-    horizontal: Math.min(ROW_HIT_PADDING, Math.floor(row.gap / 2)),
-    vertical: ROW_HIT_PADDING,
+  const rowLeft = centeredRowLeft(screenSizeOf(scene).width / 2, buttons.length, width, gap);
+  const hitPadding = {
+    horizontal: Math.min(HIT_PADDING, Math.floor(gap / 2)),
+    vertical: HIT_PADDING,
   };
   return buttons.map((button, index) => {
-    const rect: Rect = {
-      left: rowLeft + index * (row.width + row.gap),
-      top: row.top,
-      width: row.width,
-      height: row.height,
-    };
+    const rect = { left: rowLeft + index * (width + gap), top, width, height };
+    return scene.add.existing(new TextButton(scene, { ...button, rect, hitPadding }));
+  });
+}
+
+/** 옆으로 늘어놓을 자리가 없을 때 위에서부터 쌓는다 */
+export function addButtonColumn(
+  scene: Phaser.Scene,
+  { centerX, top, width, height, gap }: ButtonColumn,
+  buttons: readonly RowButton[],
+): TextButton[] {
+  const hitPadding = {
+    horizontal: HIT_PADDING,
+    vertical: Math.min(HIT_PADDING, Math.floor(gap / 2)),
+  };
+  return buttons.map((button, index) => {
+    const rect = { left: centerX - width / 2, top: top + index * (height + gap), width, height };
     return scene.add.existing(new TextButton(scene, { ...button, rect, hitPadding }));
   });
 }

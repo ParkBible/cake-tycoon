@@ -7,6 +7,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SPRITES } from '../art/index.ts';
 import { OUTLINE, PALETTE } from '../art/palette.ts';
+import { RAMP_PALETTE } from '../art/ramps.ts';
 import { rasterize, type Raster } from '../art/sprite.ts';
 import { encodePng } from './png.ts';
 
@@ -42,7 +43,7 @@ for (const dir of [GAME_DIR, PREVIEW_DIR]) {
 }
 
 for (const sprite of SPRITES) {
-  const raster = rasterize(sprite, PALETTE, OUTLINE);
+  const raster = rasterize(sprite, { ...PALETTE, ...RAMP_PALETTE }, OUTLINE);
   const big = preview(raster, PREVIEW_SCALE);
   await writeFile(
     join(GAME_DIR, `${sprite.name}.png`),

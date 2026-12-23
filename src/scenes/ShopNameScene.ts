@@ -11,7 +11,7 @@ import { touchQuery } from '../display/touchDevice';
 import { saveStore } from '../storage/saveStore';
 import { DialogBox } from '../ui/DialogBox';
 import { TextInput } from '../ui/TextInput';
-import { addButtonRow, type RowButton, type TextButton } from '../ui/TextButton';
+import { addButtonColumn, addButtonRow, type RowButton, type TextButton } from '../ui/TextButton';
 import { MENU_BUTTON } from '../ui/menuButtons';
 import { screenShapeOf } from '../ui/screen';
 import { SPRITE_KEYS } from '../ui/sprites';
@@ -27,8 +27,21 @@ import { StoryStage } from './story/StoryStage';
 import { SIGN_BOARD } from './story/stageLayout';
 import type { StageCut } from './story/stageView';
 
-/** 인물의 발끝과 대화창 사이. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다 */
-const BUTTONS_TOP: Readonly<Record<ScreenShape, number>> = { wide: 226, tall: 456 };
+interface Layout {
+  readonly addButtons: (scene: Phaser.Scene, buttons: readonly RowButton[]) => TextButton[];
+}
+
+const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
+  // 인물의 발끝과 대화창 사이. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다
+  wide: {
+    addButtons: (scene, buttons) => addButtonRow(scene, { ...MENU_BUTTON, top: 226 }, buttons),
+  },
+  // 대화창 위 왼쪽에 새미가 크게 서 있어서, 그 오른쪽에 위아래로 쌓는다
+  tall: {
+    addButtons: (scene, buttons) =>
+      addButtonColumn(scene, { centerX: 266, top: 440, width: 140, height: 36, gap: 12 }, buttons),
+  },
+};
 const FIRST_DAY = 1;
 
 /** 인트로의 마지막 장면과 같은 가게 앞 */
@@ -73,11 +86,10 @@ export class ShopNameScene extends Phaser.Scene implements ResumableScene {
     stage.show(NAMING_CUT, 'saemi');
     const box = this.add.existing(new DialogBox(this));
     const say = (text: string, mood: SaemiMood) => {
-      const face = SPRITE_KEYS.saemiFace(mood);
       box.render({
         name: SPEAKER_NAMES.saemi,
-        face,
-        text: box.wrap(text, face),
+        standing: SPRITE_KEYS.saemiStanding(mood),
+        text: box.wrap(text),
         isWaiting: false,
       });
     };
@@ -141,7 +153,6 @@ export class ShopNameScene extends Phaser.Scene implements ResumableScene {
 
   private replaceButtons(buttons: readonly RowButton[]): void {
     for (const button of this.buttons) button.destroy();
-    const top = BUTTONS_TOP[screenShapeOf(this)];
-    this.buttons = addButtonRow(this, { ...MENU_BUTTON, top }, buttons);
+    this.buttons = LAYOUTS[screenShapeOf(this)].addButtons(this, buttons);
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPRITES } from '../../../art/index.ts';
+import { tone } from '../../../art/ramps.ts';
 import { SCREEN_SHAPES } from '../../../src/config';
 import { dayConfigFor } from '../../../src/core/economy';
 import { DAYS } from '../../../src/data/days';
@@ -83,7 +84,7 @@ describe.each(SCREEN_SHAPES)('장사 화면 배치 (%s)', (shape) => {
   });
 
   it('샹들리에를 다는 높이가 벽 그림의 천장 띠 끝과 맞는다', () => {
-    const goldTrim = 'v'.repeat(layout.screen.width);
+    const goldTrim = tone('gold', 1).repeat(layout.screen.width);
     expect(wall.indexOf(goldTrim)).toBe(layout.valanceBottom);
   });
 
@@ -95,8 +96,11 @@ describe.each(SCREEN_SHAPES)('장사 화면 배치 (%s)', (shape) => {
       const left = plateCenterX(layout, plate) - width / 2;
       return kitchen.slice(top, top + stand.length).map((row) => row.slice(left, left + width));
     });
-    const tableTop = 'C'.repeat(width);
-    expect(underPlates.flat().filter((row) => row !== tableTop)).toEqual([]);
+    const tablecloth = [tone('cream', 4), tone('cream', 3), tone('rose', 4)];
+    const offTable = underPlates
+      .flat()
+      .filter((row) => [...row].some((pixel) => !tablecloth.includes(pixel)));
+    expect(offTable).toEqual([]);
   });
 
   it('누르는 자리끼리 겹치지 않는다', () => {

@@ -7,8 +7,8 @@ import { SPEAKER_NAMES, STORIES, type StoryCut, type StoryLine } from '../data/s
 import { saveStore } from '../storage/saveStore';
 import { Talk } from '../ui/Talk';
 import { TextButton } from '../ui/TextButton';
-import { faceOf } from '../ui/faces';
 import { screenSizeOf } from '../ui/screen';
+import { standingOf } from '../ui/standings';
 import {
   goToDaySelect,
   goToShopName,
@@ -79,7 +79,7 @@ export class StoryScene extends Phaser.Scene implements ResumableScene {
       this,
       pages.map(({ cut, line }) => ({
         name: line.speaker && SPEAKER_NAMES[line.speaker],
-        face: faceOf(line, cut.backdrop),
+        standing: standingOf(line, cut.backdrop),
         text: fillShopName(line.text, saveStore.data.shopName),
         voice: voiceOf(line),
       })),

@@ -1,6 +1,14 @@
 import { SCREEN_SIZES, type ScreenShape } from '../../src/config.ts';
-import { PixelCanvas } from '../canvas.ts';
-import { mirrorRows, outlined, patchRows, recolor, type SpriteSource } from '../sprite.ts';
+import { Painter } from '../painter.ts';
+import { tone } from '../ramps.ts';
+import {
+  mirrorRows,
+  outlined,
+  patchRows,
+  recolor,
+  type ColorSwap,
+  type SpriteSource,
+} from '../sprite.ts';
 import { drawTiles, drawWallpaper, type WallLayout } from './shopWalls.ts';
 
 // 메뉴와 튜토리얼에 쓰는 조각. 버튼과 대화창처럼 크기가 바뀌는 네모는 src/ui/shapes.ts가 그린다
@@ -182,6 +190,15 @@ const HAND_ROWS = [
   '......................',
 ];
 
+const HAND_COLORS = {
+  S: tone('skin', 3),
+  s: tone('skin', 2),
+  C: tone('cream', 4),
+  c: tone('cream', 2),
+  M: tone('sage', 3),
+  m: tone('sage', 2),
+} as const satisfies ColorSwap;
+
 // ── 메뉴 화면 뒤에 깔리는 가게 안 ──
 
 /**
@@ -196,10 +213,10 @@ const MENU_WALLS: Readonly<Record<ScreenShape, WallLayout>> = {
 function menuBackdrop(shape: ScreenShape): SpriteSource {
   const { width, height } = SCREEN_SIZES[shape];
   const wall = MENU_WALLS[shape];
-  const canvas = new PixelCanvas(width, height, 'I');
-  drawWallpaper(canvas, wall);
-  drawTiles(canvas, wall.bottom, height);
-  return { name: `menu-backdrop-${shape}`, outline: false, rows: canvas.toRows() };
+  const p = new Painter(width, height);
+  drawWallpaper(p, wall);
+  drawTiles(p, wall.bottom, height);
+  return p.toSprite(`menu-backdrop-${shape}`);
 }
 
 export const UI_SPRITES: readonly SpriteSource[] = [
@@ -210,7 +227,7 @@ export const UI_SPRITES: readonly SpriteSource[] = [
   { name: 'coin', outline: false, rows: COIN_ROWS },
   { name: 'speaker', outline: false, rows: SPEAKER_ROWS },
   { name: 'speaker-muted', outline: false, rows: SPEAKER_MUTED_ROWS },
-  outlined('hand', HAND_ROWS),
+  outlined('hand', recolor(HAND_ROWS, HAND_COLORS)),
   menuBackdrop('wide'),
   menuBackdrop('tall'),
 ];

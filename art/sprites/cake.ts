@@ -1,4 +1,5 @@
-import { mirrorRows, outlined } from '../sprite.ts';
+import { mirrorRows, outlined, recolor } from '../sprite.ts';
+import { CREAM_COLORS, SHEET_COLORS, TOPPING_COLORS } from './flavors.ts';
 
 // 딸기 생크림 케이크 한 판. 위에 딸기 셋, 옆면은 시트-크림-시트 두 층. 32×32
 const LEFT_HALF = [
@@ -6,11 +7,11 @@ const LEFT_HALF = [
   '................',
   '................',
   '..............FF',
-  '.......FF....QQQ',
-  '......QQQQ...QQQ',
-  '......QQQq...qQQ',
-  '.....cqQQq...qQQ',
-  '...cCCqqqCCCCqqq',
+  '.......FF....RRR',
+  '......RRRR...RRR',
+  '......RRRr...rRR',
+  '.....crRRr...rRR',
+  '...cCCrrrCCCCrrr',
   '..cCCCCCCCCCCCCC',
   '.cCCCCCCCCCCCCCC',
   '.cCCCCCCCCCCCCCC',
@@ -36,4 +37,11 @@ const LEFT_HALF = [
   '................',
 ];
 
-export const CAKE = outlined('cake', mirrorRows(LEFT_HALF));
+export const CAKE = outlined(
+  'cake',
+  recolor(mirrorRows(LEFT_HALF), {
+    ...TOPPING_COLORS.strawberry,
+    ...SHEET_COLORS.vanilla,
+    ...CREAM_COLORS.fresh,
+  }),
+);

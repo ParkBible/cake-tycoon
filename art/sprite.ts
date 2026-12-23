@@ -4,7 +4,7 @@
 /** 투명 픽셀을 나타내는 글자 */
 export const TRANSPARENT = '.';
 
-/** 글자 하나 → 색('#rrggbb') */
+/** 글자 하나 → 색('#rrggbb'). 비치는 색은 '#rrggbbaa' */
 export type Palette = Readonly<Record<string, string>>;
 
 export interface SpriteSource {
@@ -14,7 +14,7 @@ export interface SpriteSource {
   readonly rows: readonly string[];
 }
 
-/** 테두리를 두르는 그림. 게임에 놓이는 물건과 사람은 모두 이것으로 만든다 */
+/** 테두리를 두르는 그림. 케이크, 재료, 로고처럼 글자 격자로 적는 그림에 쓴다 */
 export function outlined(name: string, rows: readonly string[]): SpriteSource {
   return { name, outline: true, rows };
 }
@@ -25,9 +25,12 @@ export interface Raster {
   readonly rgba: Uint8Array;
 }
 
-function hexToRgb(hex: string): [number, number, number] {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
+/** '#rrggbb'나, 바닥 그림자처럼 비치는 색을 적은 '#rrggbbaa' */
+function hexToRgba(hex: string): readonly number[] {
+  const [red = 0, green = 0, blue = 0, alpha = 255] = (hex.slice(1).match(/../g) ?? []).map(
+    (part) => Number.parseInt(part, 16),
+  );
+  return [red, green, blue, alpha];
 }
 
 /** 줄 길이, 모르는 글자, 테두리 자리를 검사한다. 문제가 있으면 무엇이 틀렸는지 적어서 던진다 */
@@ -67,8 +70,7 @@ export function rasterize(sprite: SpriteSource, palette: Palette, outlineColor: 
   const width = sprite.rows[0]?.length ?? 0;
   const rgba = new Uint8Array(width * height * 4);
   const paint = (x: number, y: number, hex: string): void => {
-    const [r, g, b] = hexToRgb(hex);
-    rgba.set([r, g, b, 255], (y * width + x) * 4);
+    rgba.set(hexToRgba(hex), (y * width + x) * 4);
   };
 
   for (let y = 0; y < height; y++) {
@@ -95,19 +97,12 @@ function isBorder(rows: readonly string[], x: number, y: number): boolean {
   );
 }
 
-/** 테두리를 글자 격자에 미리 그려 넣는다. 배경까지 칠해진 그림처럼 자동 테두리를 쓸 수 없을 때 쓴다 */
-export function drawOutline(rows: readonly string[], pixel: string): string[] {
-  return rows.map((row, y) =>
-    [...row].map((cell, x) => (isBorder(rows, x, y) ? pixel : cell)).join(''),
-  );
-}
-
 /** 그림의 왼쪽과 오른쪽을 뒤집는다 */
 export function flipRows(rows: readonly string[]): string[] {
   return rows.map((row) => [...row].reverse().join(''));
 }
 
-/** 왼쪽 반만 적은 줄을 좌우 대칭으로 펼친다. 앞을 보고 선 캐릭터를 적을 때 쓴다 */
+/** 왼쪽 반만 적은 줄을 좌우 대칭으로 펼친다. 왕관이나 의자 등받이처럼 좌우가 같은 물건을 적을 때 쓴다 */
 export function mirrorRows(leftHalves: readonly string[]): string[] {
   const rightHalves = flipRows(leftHalves);
   return leftHalves.map((half, y) => half + (rightHalves[y] ?? ''));

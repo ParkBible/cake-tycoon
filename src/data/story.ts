@@ -147,8 +147,8 @@ const WARD_VISIT: readonly Actor[] = [
   DAON_IN_BED,
 ];
 const SHOP_TALK: readonly Actor[] = [
-  { person: 'mingu', pose: 'stand', spot: 'left' },
-  { person: 'saemi', pose: 'stand', spot: 'right' },
+  { person: 'mingu', pose: 'stand', spot: 'beside-table' },
+  { person: 'saemi', pose: 'stand', spot: 'door' },
 ];
 const MINGU_ALONE: readonly Actor[] = [{ person: 'mingu', pose: 'sad', spot: 'opposite-seat' }];
 const EATING: readonly Actor[] = [
@@ -256,8 +256,8 @@ const AFTER_DAY_5: Story = {
     {
       backdrop: 'shop',
       actors: [
-        { person: 'mingu', pose: 'stand', spot: 'left' },
-        { person: 'saemi', pose: 'laugh', spot: 'right' },
+        { person: 'mingu', pose: 'stand', spot: 'beside-table' },
+        { person: 'saemi', pose: 'laugh', spot: 'door' },
       ],
       cake: null,
       music: MENU,
