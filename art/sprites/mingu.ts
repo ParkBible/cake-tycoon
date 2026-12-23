@@ -32,9 +32,9 @@ const LEFT_HALF = [
   '.SsSs.nNNNWPPPPP',
   '.SSSs.nNNWPPPPPP',
   '.SSSs.nNNWPPPPPP',
-  '.TTTt.nNWPPPPPPP',
-  '.TTTt.WWWWWWWWWW',
-  '.TTtt.PPPPPPPPPP',
+  '.CCCt.nNWPPPPPPP',
+  '.CCCt.WWWWWWWWWW',
+  '.CCtt.PPPPPPPPPP',
   '......PPPPPPPPPP',
   '......PPPPPPPPPP',
   '......pPPPPPPPPP',
@@ -54,7 +54,7 @@ const LEFT_HALF = [
   '................',
 ];
 
-export const mingu: SpriteSource = {
+export const MINGU: SpriteSource = {
   name: 'mingu',
   outline: true,
   // 눈꼬리에서 볼로 내려가는 비스듬한 흉터 (보는 사람 기준 오른쪽)

@@ -1,6 +1,6 @@
 import { mirrorRows, patchRows, type SpriteSource } from '../sprite.ts';
 
-// 새미: 밝은 꿀색 머리, 선한 눈매(동그란 눈 + 바깥으로 살짝 처진 속눈썹), 민트 카디건.
+// 새미: 밝은 꿀색 머리, 선한 눈매(동그란 눈, 눈동자 빛, 위 눈꺼풀이 바깥으로 갈수록 한 칸 처짐), 민트 카디건.
 // 왼쪽 반만 적고 좌우로 펼친 뒤, 좌우가 다른 머리핀만 덧그린다. 32×48
 const LEFT_HALF = [
   '................',
@@ -20,28 +20,28 @@ const LEFT_HALF = [
   '....YYYYYYYYYYYY',
   '....YYYyYYSYYYSY',
   '....YYYyYSSSSSSS',
-  '....YYYyYSSEESSS',
-  '....YYYyYSEEWESS',
   '....YYYyYSSEEESS',
+  '....YYYyYSEEWESS',
+  '....YYYyYSSEESSS',
   '....YYYyySbbSSSS',
   '....YYYyySSSSSSO',
   '....YYYyySSSSSSS',
   '....YYYyyysSSSSS',
   '....YYYyyyyysSSS',
-  '.....YYYMMMMMMXX',
-  '.....YYyMMMMMMXX',
-  '.....YyMMMMMMMXX',
-  '.....yMMmMMMMMXX',
-  '......MMmMMMMMXX',
-  '......MMmMMMMMXX',
-  '......MMmMMMMMXX',
+  '.....YYYMMMMMMCC',
+  '.....YYyMMMMMMCC',
+  '.....YyMMMMMMMCC',
+  '.....yMMmMMMMMCC',
+  '......MMmMMMMMCC',
+  '......MMmMMMMMCC',
+  '......MMmMMMMMCC',
   '......MMmPPPPPPP',
-  '......SSsXXXXXXX',
-  '......SSsXXXXXXX',
-  '.......XXXXXXXXX',
-  '.......XXXXXXXXX',
-  '......xXXXXXXXXX',
-  '......xxxxxxxxxx',
+  '......SSsCCCCCCC',
+  '......SSsCCCCCCC',
+  '.......CCCCCCCCC',
+  '.......CCCCCCCCC',
+  '......cCCCCCCCCC',
+  '......cccccccccc',
   '..........SSs...',
   '..........SSs...',
   '..........SSs...',
@@ -53,7 +53,7 @@ const LEFT_HALF = [
   '................',
 ];
 
-export const saemi: SpriteSource = {
+export const SAEMI: SpriteSource = {
   name: 'saemi',
   outline: true,
   // 오른쪽 머리에 분홍 머리핀

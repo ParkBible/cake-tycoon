@@ -36,7 +36,7 @@ const LEFT_HALF = [
   '................',
 ];
 
-export const cake: SpriteSource = {
+export const CAKE: SpriteSource = {
   name: 'cake',
   outline: true,
   rows: mirrorRows(LEFT_HALF),
