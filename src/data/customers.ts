@@ -19,3 +19,30 @@ export const CUSTOMER_TRAITS: Readonly<Record<CustomerKind, CustomerTraits>> = {
   group: { patienceScale: 1.5, cakeCount: 2, tipMultiplier: 1 },
   vip: { patienceScale: 0.7, cakeCount: 1, tipMultiplier: 3 },
 };
+
+// ── 겉모습 ──
+
+/** 손님 그림 하나하나의 이름. 그림은 art/sprites/customers.ts에 있다 */
+export const CUSTOMER_LOOKS = ['bob', 'short', 'student', 'granny', 'hurried', 'noble'] as const;
+export type CustomerLook = (typeof CUSTOMER_LOOKS)[number];
+
+export const CUSTOMER_MOODS = ['calm', 'upset'] as const;
+export type CustomerMood = (typeof CUSTOMER_MOODS)[number];
+
+/** 하트가 이만큼 남으면 얼굴을 찡그린다. 하트를 세지 않아도 누가 급한지 보이게 하려는 것 */
+export const UPSET_HEARTS = 2;
+
+export interface CustomerParty {
+  readonly peopleCount: number;
+  readonly looks: readonly CustomerLook[];
+}
+
+const EVERYDAY_LOOKS: readonly CustomerLook[] = ['bob', 'short', 'student', 'granny'];
+
+/** 종류마다 겉모습이 달라야 말풍선을 보기 전에 누구부터 챙길지 정할 수 있다 */
+export const CUSTOMER_PARTIES: Readonly<Record<CustomerKind, CustomerParty>> = {
+  normal: { peopleCount: 1, looks: EVERYDAY_LOOKS },
+  hasty: { peopleCount: 1, looks: ['hurried'] },
+  group: { peopleCount: 2, looks: EVERYDAY_LOOKS },
+  vip: { peopleCount: 1, looks: ['noble'] },
+};

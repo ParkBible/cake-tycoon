@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   createCustomer,
+  customerLooks,
+  customerMood,
   heartsLeft,
   pickCustomerKind,
   receiveCake,
@@ -71,5 +73,30 @@ describe('pickCustomerKind', () => {
     expect(vipCount).toBeGreaterThan(200);
     expect(vipCount).toBeLessThan(300);
     expect(new Set(kinds)).toEqual(new Set(['normal', 'vip']));
+  });
+});
+
+describe('customerLooks', () => {
+  it('종류마다 겉모습이 달라서 보통 손님과 헷갈리지 않는다', () => {
+    const normalLooks = [1, 2, 3, 4].flatMap((id) => customerLooks({ id, kind: 'normal' }));
+    expect(new Set(normalLooks).size).toBe(4);
+    expect(normalLooks).not.toContain(customerLooks({ id: 1, kind: 'hasty' })[0]);
+    expect(normalLooks).not.toContain(customerLooks({ id: 1, kind: 'vip' })[0]);
+  });
+
+  it('단체 손님은 서로 다른 두 사람이고, 바로 다음에 온 손님과도 다르다', () => {
+    for (const id of [1, 2, 3, 4]) {
+      const group = customerLooks({ id, kind: 'group' });
+      const next = customerLooks({ id: id + 1, kind: 'normal' });
+      expect(new Set([...group, ...next]).size).toBe(3);
+    }
+  });
+});
+
+describe('customerMood', () => {
+  it('하트가 두 개 남으면 얼굴을 찡그린다', () => {
+    const customer = createCustomer(options);
+    expect(customerMood(customer)).toBe('calm');
+    expect(customerMood(tickCustomer(customer, 1000))).toBe('upset');
   });
 });
