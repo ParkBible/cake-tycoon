@@ -10,13 +10,19 @@ export const HUD_MARGIN_X = 12;
 export const HUD_SECOND_LINE_Y = HUD_Y + 14;
 
 // ── 손님 ──
-export const BUBBLE = { top: 20, width: 48, height: 32 } as const;
+/** 단체 손님은 케이크를 두 개 주문하므로 말풍선이 케이크 하나(cakeStep)만큼 넓어진다 */
+export const BUBBLE = { top: 20, width: 48, height: 32, cakeStep: 40 } as const;
 export const HEAD = { top: 58, size: 20 } as const;
 export const BODY = { top: 78, width: 32, height: 36 } as const;
+/** 단체 손님 두 사람의 가운데 사이 거리 */
+export const GROUP_STEP = 36;
 export const HEARTS = { top: 118, gap: 1 } as const;
-const SEAT_HIT = { top: 18, width: 64, height: 110 } as const;
+/** 단체 손님의 넓은 말풍선(88px)까지 덮는다 */
+const SEAT_HIT = { top: 18, width: 96, height: 110 } as const;
 /** 떠오르는 글자가 시작하는 높이 (아래쪽 기준) */
 export const FLOATING_TEXT = { bottom: HEAD.top - 4, rise: 16 } as const;
+/** 러시아워를 알리는 큰 글자가 시작하는 높이 (아래쪽 기준) */
+export const RUSH_TEXT_BOTTOM = 196;
 
 // ── 카운터와 작업대 ──
 export const COUNTER = { top: 130, height: 12 } as const;

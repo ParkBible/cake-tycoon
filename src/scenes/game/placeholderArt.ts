@@ -4,11 +4,22 @@ import type { Customer } from '../../core/customer';
 import type { Cake } from '../../core/order';
 import { bakeProgress, type Oven } from '../../core/oven';
 import type { Plate } from '../../core/plate';
+import type { CustomerKind } from '../../data/customers';
 import type { CreamId, SheetId, ToppingId } from '../../data/recipes';
 import type { Rect } from '../../ui/rect';
 import { drawPanel, drawPixelPattern, fillRect, frameRect } from '../../ui/shapes';
 import { DISABLED_ALPHA, UI_COLORS } from '../../ui/theme';
-import { BODY, BUBBLE, CAKE_WIDTH, COUNTER, HEAD, HEARTS, PLATE, WORKTABLE } from './layout';
+import {
+  BODY,
+  BUBBLE,
+  CAKE_WIDTH,
+  COUNTER,
+  GROUP_STEP,
+  HEAD,
+  HEARTS,
+  PLATE,
+  WORKTABLE,
+} from './layout';
 
 // 임시 그림. 네모와 색만으로 그리고, M5에서 픽셀 아트로 바꾼다.
 // 화면 어디에 놓을지는 layout.ts가, 그 안을 어떻게 그릴지는 이 파일이 정한다.
@@ -23,6 +34,8 @@ export const COLORS = {
   head: 0xf5d0b0,
   heartFull: 0xe8344e,
   heartEmpty: 0xe6c3cc,
+  sweat: 0x4aa8e8,
+  crown: 0xffc845,
   plate: 0xffffff,
   plateEdge: 0xc9c0c4,
   selection: 0xc2456e,
@@ -58,9 +71,25 @@ export const TOPPING_COLORS: Record<ToppingId, number> = {
 };
 
 const CUSTOMER_COLORS = [0x7fb2e5, 0x9fd38a, 0xf0a860, 0xb894e0] as const;
+/** 특수 손님은 옷 색만 보고도 알아볼 수 있게 늘 같은 색을 입힌다. 없는 종류는 손님마다 다르다 */
+const KIND_COLORS: Partial<Record<CustomerKind, number>> = { hasty: 0xe0604a, vip: 0x4a3458 };
 
 const HEART_PIXELS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 const HEART_WIDTH = 7;
+/** 급한 손님의 땀방울 */
+const SWEAT = {
+  pixels: ['..X..', '.XXX.', 'XXXXX', 'XXXXX', '.XXX.'],
+  pixelSize: 2,
+  gap: 3,
+  top: 58,
+} as const;
+/** VIP의 왕관. 머리에 조금 걸쳐서 씌운다 */
+const CROWN = {
+  pixels: ['X..X..X', 'XX.X.XX', 'XXXXXXX', 'XXXXXXX'],
+  width: 7,
+  pixelSize: 2,
+  top: 54,
+} as const;
 
 // ── 그림 안쪽 치수 ──
 const BUBBLE_TAIL = { width: 4, height: 3 } as const;
@@ -101,7 +130,9 @@ export function drawCustomer(
   hearts: number,
   maxHearts: number,
 ): void {
-  const bubble: Rect = { ...BUBBLE, left: centerX - BUBBLE.width / 2 };
+  const cakeCenters = spreadAround(centerX, customer.orders.length, BUBBLE.cakeStep);
+  const bubbleWidth = BUBBLE.width + (customer.orders.length - 1) * BUBBLE.cakeStep;
+  const bubble: Rect = { ...BUBBLE, width: bubbleWidth, left: centerX - bubbleWidth / 2 };
   fillRect(g, bubble, COLORS.bubble);
   frameRect(g, bubble, UI_COLORS.border);
   g.fillStyle(UI_COLORS.border);
@@ -111,12 +142,10 @@ export function drawCustomer(
     BUBBLE_TAIL.width,
     BUBBLE_TAIL.height,
   );
-  drawCake(g, customer.order, centerX, bubble.top + bubble.height - BUBBLE_CAKE_MARGIN);
+  const cakeBottom = bubble.top + bubble.height - BUBBLE_CAKE_MARGIN;
+  customer.orders.forEach((cake, i) => drawCake(g, cake, cakeCenters[i] ?? centerX, cakeBottom));
 
-  g.fillStyle(COLORS.head);
-  g.fillRect(centerX - HEAD.size / 2, HEAD.top, HEAD.size, HEAD.size);
-  g.fillStyle(customerColor(customer.id));
-  g.fillRect(centerX - BODY.width / 2, BODY.top, BODY.width, BODY.height);
+  drawBodies(g, customer, centerX);
 
   const rowWidth = maxHearts * HEART_WIDTH + (maxHearts - 1) * HEARTS.gap;
   const rowLeft = Math.round(centerX - rowWidth / 2);
@@ -124,6 +153,29 @@ export function drawCustomer(
     const color = i < hearts ? COLORS.heartFull : COLORS.heartEmpty;
     drawHeart(g, rowLeft + i * (HEART_WIDTH + HEARTS.gap), HEARTS.top, color);
   }
+}
+
+/** 종류마다 겉모습이 달라야 말풍선을 보기 전에 누구부터 챙길지 정할 수 있다 */
+function drawBodies(g: Graphics, { id, kind }: Customer, centerX: number): void {
+  const color = KIND_COLORS[kind];
+  const people = spreadAround(centerX, kind === 'group' ? 2 : 1, GROUP_STEP);
+  people.forEach((personX, i) => drawPerson(g, personX, color ?? customerColor(id + i)));
+
+  if (kind === 'hasty') {
+    const left = centerX + HEAD.size / 2 + SWEAT.gap;
+    drawPixelPattern(g, SWEAT.pixels, left, SWEAT.top, COLORS.sweat, SWEAT.pixelSize);
+  }
+  if (kind === 'vip') {
+    const left = centerX - (CROWN.width * CROWN.pixelSize) / 2;
+    drawPixelPattern(g, CROWN.pixels, left, CROWN.top, COLORS.crown, CROWN.pixelSize);
+  }
+}
+
+function drawPerson(g: Graphics, centerX: number, color: number): void {
+  g.fillStyle(COLORS.head);
+  g.fillRect(centerX - HEAD.size / 2, HEAD.top, HEAD.size, HEAD.size);
+  g.fillStyle(color);
+  g.fillRect(centerX - BODY.width / 2, BODY.top, BODY.width, BODY.height);
 }
 
 /** 접시와 그 위 케이크. selection이 있으면 그 영역에 고른 테두리를 두른다 */
@@ -251,6 +303,12 @@ function drawCake(g: Graphics, cake: Cake, centerX: number, bottomY: number): vo
 
 function drawHeart(g: Graphics, left: number, top: number, color: number): void {
   drawPixelPattern(g, HEART_PIXELS, left, top, color, 1);
+}
+
+/** 가운데를 기준으로 똑같은 간격으로 늘어놓은 x 좌표들 */
+function spreadAround(centerX: number, count: number, step: number): number[] {
+  const firstX = centerX - ((count - 1) * step) / 2;
+  return Array.from({ length: count }, (_, i) => firstX + i * step);
 }
 
 function customerColor(customerId: number): number {

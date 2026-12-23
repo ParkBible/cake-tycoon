@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../../config';
+import { heartsLeft } from '../../core/customer';
 import type { Day, DayEvent } from '../../core/day';
 import {
   CREAM_NAMES,
@@ -25,6 +26,7 @@ import {
   OVEN_STATUS_GAP,
   QUIT,
   RESTART,
+  RUSH_TEXT_BOTTOM,
   SHEET_COLUMN_X,
   SIDE_BUTTON_HIT_PADDING,
   STATION_LABEL_Y,
@@ -51,6 +53,8 @@ import {
 } from './placeholderArt';
 
 const FLOATING_TEXT_MS = 700;
+/** 케이크를 만들다가도 눈에 들어오게 다른 글자보다 크고 오래 띄운다 */
+const RUSH_TEXT = { scale: 3, durationMs: 1800 } as const;
 /** 타기 직전 오븐이 켜졌다 꺼지는 간격 */
 const BURN_WARNING_BLINK_MS = 250;
 
@@ -149,7 +153,7 @@ export class KitchenView {
 
     this.day.seats.forEach((customer, seat) => {
       if (!customer) return;
-      const hearts = this.day.heartsLeft(customer);
+      const hearts = heartsLeft(customer);
       drawCustomer(g, customer, seatCenterX(seat, seatCount), hearts, patienceHearts);
     });
 
@@ -182,12 +186,14 @@ export class KitchenView {
     const [goal] = this.day.config.goals;
     this.moneyText.setText(`돈 ${this.day.money} / 목표 ${goal}`);
     const { comboStreak, comboMultiplier } = this.day;
+    // 왼쪽 자리 단체 손님의 말풍선에 닿지 않게 짧게 쓴다
     this.comboText.setText(
-      comboStreak > 0 ? `콤보 ${comboStreak} · 팁 ×${comboMultiplier.toFixed(1)}` : '',
+      comboStreak > 0 ? `콤보 ${comboStreak} 팁×${comboMultiplier.toFixed(1)}` : '',
     );
+    const rushLabel = this.day.isRushHour ? '러시아워! ' : '';
     const clock =
       this.day.phase === 'open'
-        ? `남은 시간 ${formatClock(this.day.remainingMs)}`
+        ? `${rushLabel}남은 시간 ${formatClock(this.day.remainingMs)}`
         : '마감! 남은 손님만 받아요';
     this.timerText.setText(`${this.options.title} · ${clock}`);
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
@@ -286,9 +292,21 @@ export class KitchenView {
         this.showFloatingText(rectCenterX(rect), rect.top, '탔다!', TEXT_COLORS.angry);
         return;
       }
+      case 'rush-started':
+        this.timerText.setColor(TEXT_COLORS.angry);
+        this.showFloatingText(
+          GAME_WIDTH / 2,
+          RUSH_TEXT_BOTTOM,
+          '러시아워!',
+          TEXT_COLORS.angry,
+          RUSH_TEXT,
+        );
+        return;
+      case 'closing':
+        this.timerText.setColor(TEXT_COLORS.normal);
+        return;
       case 'baked':
       case 'customer-arrived':
-      case 'closing':
       case 'closed':
         return;
     }
@@ -307,12 +325,13 @@ export class KitchenView {
     bottom: number,
     text: string,
     color: string,
+    { scale, durationMs } = { scale: 1, durationMs: FLOATING_TEXT_MS },
   ): PixelText {
-    const label = this.addText(centerX, bottom, text, color).setOrigin(0.5, 1);
+    const label = this.addText(centerX, bottom, text, color).setOrigin(0.5, 1).setScale(scale);
     this.scene.tweens.add({
       targets: label,
       y: bottom - FLOATING_TEXT.rise,
-      duration: FLOATING_TEXT_MS,
+      duration: durationMs,
       ease: 'Quad.easeOut',
       onComplete: () => label.destroy(),
     });
