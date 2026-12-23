@@ -1,16 +1,13 @@
+import type { DayConfig } from '../core/day';
 import type { StarGoals } from '../core/scoring';
 import type { Menu } from './recipes';
 
 /** 날짜마다 달라지는 설정. 오븐·접시처럼 가게에 달린 것은 kitchen.ts와 upgrades.ts에 있다 */
-export interface DayPlan {
+export interface DayPlan extends Pick<
+  DayConfig,
+  'menu' | 'durationMs' | 'burnMs' | 'firstArrivalMs' | 'arrivalIntervalMs' | 'goals'
+> {
   readonly day: number;
-  readonly menu: Menu;
-  readonly durationMs: number;
-  /** 다 구운 시트를 이만큼 더 두면 탄다. null이면 타지 않는다 */
-  readonly burnMs: number | null;
-  readonly firstArrivalMs: number;
-  readonly arrivalIntervalMs: readonly [number, number];
-  readonly goals: StarGoals;
 }
 
 const FIRST_ARRIVAL_MS = 1500;
@@ -56,27 +53,28 @@ interface DayRow {
 
 /**
  * 1일차부터 차례로. 목표 금액은 자동 플레이어로 돌려 본 결과에 맞췄다 (tests/data/balance.test.ts).
+ * 1~2일차는 배우는 날이라 짧고 목표도 낮다. 3일차부터는 빠르거나 업그레이드를 사야 별 3개가 나온다.
  * 급한 손님·단체·VIP와 15일차 러시아워는 M4에서 더하고, 그때 목표도 다시 맞춘다
  */
 const DAY_ROWS: readonly DayRow[] = [
   // 1주차
   { menu: FIRST_MENU, durationSec: 90, arrivalSec: [9, 13], oneStar: 150 },
-  { menu: TWO_SHEETS_MENU, durationSec: 100, arrivalSec: [9, 12], oneStar: 170 },
-  { menu: TOPPING_MENU, durationSec: 120, arrivalSec: [9, 12], oneStar: 260 },
-  { menu: TWO_TOPPINGS_MENU, durationSec: 130, arrivalSec: [8, 12], oneStar: 290 },
-  { menu: TWO_TOPPINGS_MENU, durationSec: 140, arrivalSec: [8, 11], oneStar: 340 },
+  { menu: TWO_SHEETS_MENU, durationSec: 100, arrivalSec: [9, 12], oneStar: 180 },
+  { menu: TOPPING_MENU, durationSec: 120, arrivalSec: [9, 12], oneStar: 310 },
+  { menu: TWO_TOPPINGS_MENU, durationSec: 130, arrivalSec: [8, 12], oneStar: 340 },
+  { menu: TWO_TOPPINGS_MENU, durationSec: 140, arrivalSec: [8, 11], oneStar: 400 },
   // 2주차
-  { menu: MATCHA_MENU, durationSec: 150, arrivalSec: [8, 11], oneStar: 370 },
-  { menu: STRAWBERRY_CREAM_MENU, durationSec: 150, arrivalSec: [7, 11], oneStar: 390 },
-  { menu: STRAWBERRY_CREAM_MENU, durationSec: 150, arrivalSec: [7, 10], oneStar: 420 },
-  { menu: STRAWBERRY_CREAM_MENU, durationSec: 150, arrivalSec: [6, 10], oneStar: 460 },
-  { menu: STRAWBERRY_CREAM_MENU, durationSec: 150, arrivalSec: [6, 9], oneStar: 480 },
+  { menu: MATCHA_MENU, durationSec: 150, arrivalSec: [8, 11], oneStar: 430 },
+  { menu: STRAWBERRY_CREAM_MENU, durationSec: 150, arrivalSec: [7, 11], oneStar: 450 },
+  { menu: STRAWBERRY_CREAM_MENU, durationSec: 150, arrivalSec: [7, 10], oneStar: 460 },
+  { menu: STRAWBERRY_CREAM_MENU, durationSec: 150, arrivalSec: [6, 10], oneStar: 480 },
+  { menu: STRAWBERRY_CREAM_MENU, durationSec: 150, arrivalSec: [6, 9], oneStar: 490 },
   // 3주차
-  { menu: FULL_MENU, durationSec: 150, arrivalSec: [6, 9], oneStar: 490 },
-  { menu: FULL_MENU, durationSec: 150, arrivalSec: [5, 9], oneStar: 520 },
-  { menu: FULL_MENU, durationSec: 150, arrivalSec: [5, 8], oneStar: 570 },
-  { menu: FULL_MENU, durationSec: 150, arrivalSec: [5, 7], oneStar: 610 },
-  { menu: FULL_MENU, durationSec: 160, arrivalSec: [4, 7], oneStar: 660 },
+  { menu: FULL_MENU, durationSec: 150, arrivalSec: [6, 9], oneStar: 500 },
+  { menu: FULL_MENU, durationSec: 150, arrivalSec: [5, 9], oneStar: 510 },
+  { menu: FULL_MENU, durationSec: 150, arrivalSec: [5, 8], oneStar: 530 },
+  { menu: FULL_MENU, durationSec: 150, arrivalSec: [5, 7], oneStar: 550 },
+  { menu: FULL_MENU, durationSec: 160, arrivalSec: [4, 7], oneStar: 580 },
 ];
 
 const secToMs = (sec: number): number => Math.round(sec * 1000);
