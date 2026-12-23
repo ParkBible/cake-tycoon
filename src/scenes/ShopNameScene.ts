@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
-import type { ScreenShape } from '../config';
 import { clipShopName, fillShopName, finishShopName, nameShop } from '../core/shopName';
 import { LEMON_CAKE } from '../data/music/lemonCake';
 import { MENU } from '../data/music/menu';
@@ -11,7 +10,7 @@ import { touchQuery } from '../display/touchDevice';
 import { saveStore } from '../storage/saveStore';
 import { DialogBox } from '../ui/DialogBox';
 import { TextInput } from '../ui/TextInput';
-import { addButtonRow, type RowButton, type TextButton } from '../ui/TextButton';
+import { addButtonColumn, addButtonRow, type RowButton, type TextButton } from '../ui/TextButton';
 import { MENU_BUTTON } from '../ui/menuButtons';
 import { screenShapeOf } from '../ui/screen';
 import { SPRITE_KEYS } from '../ui/sprites';
@@ -28,7 +27,9 @@ import { SIGN_BOARD } from './story/stageLayout';
 import type { StageCut } from './story/stageView';
 
 /** 인물의 발끝과 대화창 사이. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다 */
-const BUTTONS_TOP: Readonly<Record<ScreenShape, number>> = { wide: 226, tall: 456 };
+const WIDE_BUTTONS_TOP = 226;
+/** 세로 화면은 대화창 위 왼쪽에 새미가 크게 서 있어서, 그 오른쪽에 위아래로 쌓는다 */
+const TALL_BUTTONS = { centerX: 266, top: 440, width: 140, height: 36, gap: 12 } as const;
 const FIRST_DAY = 1;
 
 /** 인트로의 마지막 장면과 같은 가게 앞 */
@@ -140,7 +141,9 @@ export class ShopNameScene extends Phaser.Scene implements ResumableScene {
 
   private replaceButtons(buttons: readonly RowButton[]): void {
     for (const button of this.buttons) button.destroy();
-    const top = BUTTONS_TOP[screenShapeOf(this)];
-    this.buttons = addButtonRow(this, { ...MENU_BUTTON, top }, buttons);
+    this.buttons =
+      screenShapeOf(this) === 'wide'
+        ? addButtonRow(this, { ...MENU_BUTTON, top: WIDE_BUTTONS_TOP }, buttons)
+        : addButtonColumn(this, TALL_BUTTONS, buttons);
   }
 }

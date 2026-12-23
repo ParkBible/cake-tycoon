@@ -156,6 +156,15 @@ export interface ButtonRow {
 /** 줄에 놓는 버튼 하나. 자리와 크기는 줄이 정한다 */
 export type RowButton = Pick<TextButtonOptions, 'label' | 'onPress' | 'isPrimary' | 'isSilent'>;
 
+/** 위아래로 쌓은 버튼들 */
+export interface ButtonColumn {
+  readonly centerX: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly gap: number;
+}
+
 const ROW_HIT_PADDING = 4;
 
 /** 줄은 화면 가운데에 맞춘다. 누르는 범위는 이웃 버튼과 겹치지 않는 만큼만 넓힌다 */
@@ -176,6 +185,27 @@ export function addButtonRow(
       top: row.top,
       width: row.width,
       height: row.height,
+    };
+    return scene.add.existing(new TextButton(scene, { ...button, rect, hitPadding }));
+  });
+}
+
+/** 옆으로 늘어놓을 자리가 없을 때 위에서부터 쌓는다 */
+export function addButtonColumn(
+  scene: Phaser.Scene,
+  { centerX, top, width, height, gap }: ButtonColumn,
+  buttons: readonly RowButton[],
+): TextButton[] {
+  const hitPadding: Padding = {
+    horizontal: ROW_HIT_PADDING,
+    vertical: Math.min(ROW_HIT_PADDING, Math.floor(gap / 2)),
+  };
+  return buttons.map((button, index) => {
+    const rect: Rect = {
+      left: centerX - width / 2,
+      top: top + index * (height + gap),
+      width,
+      height,
     };
     return scene.add.existing(new TextButton(scene, { ...button, rect, hitPadding }));
   });

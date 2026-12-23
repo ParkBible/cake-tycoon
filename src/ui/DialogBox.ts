@@ -8,7 +8,7 @@ import { PANEL_CORNER, drawPanel, drawRoundFrame } from './shapes';
 import { centeredTextY } from './textLayout';
 import { TEXT_COLORS, paletteColor } from './theme';
 
-/** 화면 양 끝에 비워 두는 폭. 세로 화면은 좁아서 대사가 세 줄을 넘지 않게 더 바깥까지 쓴다 */
+/** 화면 양 끝에 비워 두는 폭. 세로 화면은 좁아서 대사가 두 줄을 넘지 않게 더 바깥까지 쓴다 */
 const MARGIN_X: Readonly<Record<ScreenShape, number>> = { wide: 24, tall: 12 };
 /** 대사 두 줄이 들어가는 높이 */
 const BOX_HEIGHT = 64;
