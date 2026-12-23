@@ -4,8 +4,13 @@ import type { Drum, Wave } from './notation';
 // 실시간(AudioContext)과 미리 그려 보기(OfflineAudioContext) 둘 다에서 돌도록 BaseAudioContext만 쓴다.
 // Web Audio는 시간을 초로 다루므로 이 폴더의 시간 값은 모두 초(…Sec)다.
 
-/** 펄스파를 만들 때 쓰는 배음 수. 많을수록 각진 소리, 너무 많으면 고음이 따갑다 */
+/** 펄스파를 만들 때 쓰는 배음 수. 많을수록 각진 소리가 난다 */
 const PULSE_HARMONICS = 32;
+/**
+ * 음의 높은 배음을 깎는 필터. 사람 귀는 2~6kHz에 가장 예민한데, 멜로디가 높아서 펄스파의 배음이 거기에 몰리면 귀를 찌른다.
+ * frequencyHz를 낮출수록 둥글고 먹먹해진다. resonanceDb가 0보다 크면 그 언저리가 도리어 튀어나와서 낮게 둔다
+ */
+const TONE_LOWPASS = { frequencyHz: 2000, resonanceDb: -6 } as const;
 const ATTACK_SEC = 0.004;
 const RELEASE_SEC = 0.03;
 /** 음이 울리는 동안 처음 크기의 이만큼으로 줄어든다. 통통 튀는 느낌을 준다 */
@@ -24,8 +29,8 @@ const PULSE_DUTIES: Readonly<Record<Exclude<Wave, 'triangle'>, number>> = {
 /** 드럼 소리 설정. 노이즈를 어떤 필터로 거르고 얼마나 짧게 끊을지 */
 const NOISE_DRUMS = {
   S: { filter: 'bandpass', frequencyHz: 1800, durationSec: 0.12, gain: 0.8 },
-  h: { filter: 'highpass', frequencyHz: 7000, durationSec: 0.04, gain: 0.5 },
-  H: { filter: 'highpass', frequencyHz: 6000, durationSec: 0.18, gain: 0.45 },
+  h: { filter: 'highpass', frequencyHz: 7000, durationSec: 0.04, gain: 0.3 },
+  H: { filter: 'highpass', frequencyHz: 6000, durationSec: 0.18, gain: 0.3 },
 } as const satisfies Record<Exclude<Drum, 'K'>, object>;
 /** 킥은 노이즈 대신 삼각파 음높이를 떨어뜨려 낸다. 옛날 게임기에서 흔히 쓰던 방법 */
 const KICK = { startHz: 160, endHz: 40, durationSec: 0.14 } as const;
@@ -36,6 +41,8 @@ export type NotePlayer = Pick<ChipSynth, 'playTone' | 'playDrum'>;
 export class ChipSynth {
   private readonly pulseWaves = new Map<number, PeriodicWave>();
   private readonly noise: AudioBuffer;
+  /** 음이 지나는 길. 드럼은 저마다 필터가 있어서 거치지 않는다 */
+  private readonly toneOutput: BiquadFilterNode;
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -45,6 +52,12 @@ export class ChipSynth {
     this.noise = context.createBuffer(1, sampleRate * NOISE_BUFFER_SEC, sampleRate);
     const samples = this.noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+
+    this.toneOutput = context.createBiquadFilter();
+    this.toneOutput.type = 'lowpass';
+    this.toneOutput.frequency.value = TONE_LOWPASS.frequencyHz;
+    this.toneOutput.Q.value = TONE_LOWPASS.resonanceDb;
+    this.toneOutput.connect(output);
   }
 
   /** startSec에 frequencyHz 음을 durationSec 동안 낸다 */
@@ -64,7 +77,7 @@ export class ChipSynth {
     oscillator.frequency.setValueAtTime(frequencyHz, startSec);
 
     const gain = this.envelope(startSec, durationSec, volume);
-    oscillator.connect(gain).connect(this.output);
+    oscillator.connect(gain).connect(this.toneOutput);
     oscillator.start(startSec);
     oscillator.stop(startSec + durationSec + RELEASE_SEC);
   }

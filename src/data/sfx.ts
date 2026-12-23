@@ -22,8 +22,8 @@ export const SFX = {
     label: '손님 옴',
     stepSec: 0.045,
     tracks: [
-      { kind: 'tone', wave: 'triangle', volume: 0.22, steps: 'E7 . C7 . E7 - - - -' },
-      { kind: 'tone', wave: 'pulse12', volume: 0.04, steps: 'E6 . C6 . E6 - - - -' },
+      { kind: 'tone', wave: 'triangle', volume: 0.36, steps: 'E7 . C7 . E7 - - - -' },
+      { kind: 'tone', wave: 'pulse12', volume: 0.06, steps: 'E6 . C6 . E6 - - - -' },
     ],
   },
   baked: {
@@ -60,7 +60,7 @@ export const SFX = {
   coin: {
     label: '돈',
     stepSec: 0.035,
-    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.1, steps: 'G6 B6 D7 - - - -' }],
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.14, steps: 'G6 B6 D7 - - - -' }],
   },
   angry: {
     label: '손님 화남',
