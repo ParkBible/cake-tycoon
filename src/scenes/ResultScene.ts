@@ -23,6 +23,8 @@ import { goToDaySelect, goToGame, goToShop, goToStory, goToTitle, readDay } from
 import { addSoundButton } from './soundButton';
 
 interface Layout {
+  /** 제목에서 가게 이름과 'N일차 영업 끝!' 사이. 세로 화면에서는 이름이 길면 한 줄에 다 안 들어간다 */
+  readonly titleSeparator: ' ' | '\n';
   /** 결과를 적는 영수증 한 장 */
   readonly receipt: Rect;
   /** 왼쪽의 민구와 오른쪽의 새미. 화면 양 끝에서 같은 거리에 선다. bottom은 발끝 높이 */
@@ -32,11 +34,13 @@ interface Layout {
 const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
   // 영수증 양옆에 선다
   wide: {
+    titleSeparator: ' ',
     receipt: { left: 130, top: 58, width: 380, height: 188 },
     people: { marginX: 65, bottom: 284 },
   },
   // 영수증 아래에 나란히 선다. 버튼이 두 줄일 때도 발이 가려지지 않는 높이다
   tall: {
+    titleSeparator: '\n',
     receipt: { left: 12, top: 148, width: 336, height: 188 },
     people: { marginX: 110, bottom: 492 },
   },
@@ -81,16 +85,14 @@ export class ResultScene extends Phaser.Scene {
       return;
     }
     const { day, result } = this.finished;
-    const shape = screenShapeOf(this);
-    this.layout = LAYOUTS[shape];
+    this.layout = LAYOUTS[screenShapeOf(this)];
     // 이번 결과는 GameScene이 문을 닫을 때 이미 저장했다
     const save = saveStore.data;
     gameAudio.playMusic(MENU);
 
     const cleared = isCleared(result.stars);
-    // 세로 화면에서는 가게 이름이 길면 한 줄에 다 안 들어간다
-    const lineBreak = shape === 'wide' ? ' ' : '\n';
-    addMenuBackdrop(this, `${signName(save.shopName)}${lineBreak}${day}일차 영업 끝!`);
+    const title = [signName(save.shopName), `${day}일차 영업 끝!`];
+    addMenuBackdrop(this, title.join(this.layout.titleSeparator));
     addSoundButton(this);
     this.addPeople(cleared);
     const g = this.add.graphics();

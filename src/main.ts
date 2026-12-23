@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { gameAudio } from './audio/gameAudio';
 import { FONT_FAMILY, SCREEN_SIZES, type ScreenShape } from './config';
 import { isTallAllowed, readStartScene } from './debug/urlOptions';
-import { screenShapeFor } from './display/screenShape';
+import { pickScreenShape } from './display/screenShape';
 import { touchQuery } from './display/touchDevice';
 import { computeZoom } from './display/zoom';
 import { DaySelectScene } from './scenes/DaySelectScene';
@@ -58,7 +58,7 @@ const firstScene = firstSceneKey(readStartScene());
 
 function currentShape(): ScreenShape {
   if (!isTallAllowed() || firstScene in DEV_SCENES) return 'wide';
-  return screenShapeFor(window.innerWidth, window.innerHeight);
+  return pickScreenShape(window.innerWidth, window.innerHeight);
 }
 
 const game = new Phaser.Game({
@@ -104,8 +104,8 @@ function fitToWindow(): void {
   if (isTurned) rebuildScenes(game);
 }
 
-/** 안내가 게임을 덮고 있는 동안 손님이 기다리다 떠나지 않게, 세로로 들면 멈추고 가로로 돌리면 이어 간다 */
-function pauseWhilePortrait(): void {
+/** 안내가 게임을 덮고 있는 동안 손님이 기다리다 떠나지 않게 멈추고, 안내가 사라지면 이어 간다 */
+function pauseWhileHintShown(): void {
   if (isHintShown()) game.pause();
   else game.resume();
 }
@@ -117,10 +117,10 @@ function muteWhileUnseen(): void {
 
 game.events.once(Phaser.Core.Events.READY, () => {
   fitToWindow();
-  pauseWhilePortrait();
+  pauseWhileHintShown();
 });
 window.addEventListener('resize', fitToWindow);
-portraitTouchQuery.addEventListener('change', pauseWhilePortrait);
+portraitTouchQuery.addEventListener('change', pauseWhileHintShown);
 
 gameAudio.setVolumes(settingsStore.sound);
 muteWhileUnseen();

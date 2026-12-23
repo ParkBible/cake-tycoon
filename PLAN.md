@@ -289,7 +289,7 @@ src/
 │   ├── levels.ts          # 소리 크기를 잰 결과의 모양 (점검 스크립트와 같이 쓴다)
 │   └── measure.ts         # 곡과 효과음을 미리 그려 보고 소리 크기 재기 (npm run check:music)
 ├── data/music/            # 곡 악보. 곡마다 파일 하나, 재생 목록은 playlist.ts
-└── debug/                 # 개발용: 주소 옵션(?seed·?debug·?scene), 배속·마감 버튼, 상점 돈 넣기
+└── debug/                 # 개발용: 주소 옵션(?seed·?debug·?scene·?tall), 배속·마감 버튼, 상점 돈 넣기
 art/                       # 픽셀 아트 원본 (글자 격자 + 팔레트). Node가 바로 읽는다
 ├── README.md              # 그림 스타일 가이드: 색, 외곽선, 크기
 ├── palette.ts             # 32색. 그림에 맞닿는 색(오븐 진행 막대)은 화면 코드도 여기서 가져다 쓴다

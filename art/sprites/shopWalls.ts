@@ -59,8 +59,8 @@ export function drawWallpaper(
     .rect(0, wainscotTop + 3, width, 1, 'c');
   const panelHeight = bottom - wainscotTop - 10;
   // 나무판이 딱 떨어지지 않는 너비에서는 남는 자리를 양 끝에 똑같이 나눈다
-  const panelsLeft = (width % PANEL) / 2;
-  for (let x = panelsLeft; x + PANEL <= width; x += PANEL) {
+  const firstPanelX = (width % PANEL) / 2;
+  for (let x = firstPanelX; x + PANEL <= width; x += PANEL) {
     canvas
       .rect(x + 4, wainscotTop + 7, PANEL - 8, panelHeight, 'c')
       .rect(x + 5, wainscotTop + 8, PANEL - 10, panelHeight - 2, 'C');

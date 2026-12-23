@@ -19,7 +19,14 @@ import { screenShapeOf } from '../ui/screen';
 import { drawHighlight, drawPanel } from '../ui/shapes';
 import { TEXT_COLORS } from '../ui/theme';
 import { withClick } from '../ui/withClick';
-import { goToDaySelect, goToGame, readDay } from './navigation';
+import {
+  goToDaySelect,
+  goToGame,
+  readDay,
+  readUpgrade,
+  type ResumableScene,
+  type ShopRequest,
+} from './navigation';
 import { addSoundButton } from './soundButton';
 
 interface Layout {
@@ -50,6 +57,7 @@ const BUY_HIT_PADDING = { horizontal: 8, vertical: 8 } as const;
 
 interface UpgradeRow {
   readonly id: UpgradeId;
+  readonly rect: Rect;
   readonly name: PixelText;
   readonly description: PixelText;
   readonly level: PixelText;
@@ -62,12 +70,11 @@ interface RowHandlers {
   onBuy(): void;
 }
 
-export class ShopScene extends Phaser.Scene {
+export class ShopScene extends Phaser.Scene implements ResumableScene {
   /** 상점에서 나와 바로 시작할 날 */
   private startDay = 1;
   /** 새미가 설명하고 있는 업그레이드. 아직 아무것도 안 눌렀으면 null */
   private selected: UpgradeId | null = null;
-
   private layout: Layout = LAYOUTS.wide;
 
   constructor() {
@@ -76,7 +83,11 @@ export class ShopScene extends Phaser.Scene {
 
   init(data: unknown): void {
     this.startDay = readDay(data) ?? saveStore.data.unlockedDay;
-    this.selected = null;
+    this.selected = readUpgrade(data);
+  }
+
+  resumeData(): ShopRequest {
+    return { day: this.startDay, upgrade: this.selected };
   }
 
   create(): void {
@@ -87,16 +98,17 @@ export class ShopScene extends Phaser.Scene {
 
     const refresh = () => {
       header.setCoins(saveStore.data.coins);
-      for (const row of rows) refreshRow(row);
+      selection.clear();
+      for (const row of rows) {
+        refreshRow(row);
+        if (row.id === this.selected) drawHighlight(selection, row.rect);
+      }
       bubble.say(shopLine(saveStore.data, this.selected));
     };
     const g = this.add.graphics();
     const rows = UPGRADE_IDS.map((id, index) => {
       const select = () => {
         this.selected = id;
-        // 새미가 설명하고 있는 줄에 테두리를 두른다
-        selection.clear();
-        drawHighlight(selection, this.rowRect(index));
         refresh();
       };
       return this.addRow(g, id, index, {
@@ -153,6 +165,7 @@ export class ShopScene extends Phaser.Scene {
     const nameY = (rect.height - ROW_TEXT.blockHeight) / 2;
     return {
       id,
+      rect,
       name: addText(ROW_TEXT.x, nameY, TEXT_COLORS.accent),
       description: addText(ROW_TEXT.x, nameY + ROW_TEXT.lineStep, TEXT_COLORS.normal),
       level: addText(rect.width - ROW_LEVEL_RIGHT, nameY, TEXT_COLORS.normal),

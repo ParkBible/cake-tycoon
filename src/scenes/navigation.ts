@@ -3,6 +3,7 @@ import type { DayResult } from '../core/day';
 import { isDay } from '../core/save';
 import { isRecord } from '../core/validate';
 import { STORY_IDS, type StoryId } from '../data/story';
+import { UPGRADE_IDS, type UpgradeId } from '../data/upgrades';
 
 // 화면을 옮길 때는 여기 함수만 쓴다. Phaser는 화면에 넘기는 값의 타입을 지켜 주지 않아서,
 // 무엇을 넘겨야 하는지는 여기서 정하고 받는 쪽은 확인하고 쓴다.
@@ -12,6 +13,19 @@ export interface StoryRequest {
   readonly story: StoryId;
   /** 새 게임을 시작하면서 보는 인트로인지 */
   readonly isNewGame: boolean;
+}
+
+/** 상점 화면에 넘기는 값 */
+export interface ShopRequest {
+  /** 상점에서 나와 바로 시작할 날. 다음 날이 안 열렸으면 방금 한 날이다 */
+  readonly day: number;
+  /** 처음부터 골라 둘 업그레이드 */
+  readonly upgrade: UpgradeId | null;
+}
+
+/** 돌려서 새로 만들어도 하던 데서 이어지는 화면. 넘긴 값은 처음 열 때처럼 init이 받는다 */
+export interface ResumableScene {
+  resumeData(): object;
 }
 
 export function goToTitle({ scene }: Phaser.Scene): void {
@@ -57,9 +71,9 @@ export function goToStoryList({ scene }: Phaser.Scene): void {
   scene.start('StoryList');
 }
 
-/** startDay는 상점에서 나와 바로 시작할 날. 다음 날이 안 열렸으면 방금 한 날이다 */
 export function goToShop({ scene }: Phaser.Scene, startDay: number): void {
-  scene.start('Shop', { day: startDay });
+  const request: ShopRequest = { day: startDay, upgrade: null };
+  scene.start('Shop', request);
 }
 
 /** 하던 화면을 멈춰 둔 채 그 위에 소리 크기 화면을 띄운다. 장사 중이면 가게 시간도 멈춘다 */
@@ -78,16 +92,22 @@ export function closeSoundSettings({ scene }: Phaser.Scene, opener: string): voi
 }
 
 /**
- * 떠 있는 화면을 지금 화면 모양에 맞춰 새로 만든다. 처음 열 때 넘겨받은 값은 Phaser가 기억했다가 다시 넘겨준다.
+ * 떠 있는 화면을 지금 화면 모양에 맞춰 새로 만든다. 이어 갈 것이 없는 화면은 처음 열 때 넘겨받은 값을
+ * Phaser가 기억했다가 다시 넘겨준다.
  * 소리 크기 화면에 덮여 멈춰 있던 화면은 새로 만든 뒤 다시 멈춘다
  */
 export function rebuildScenes({ scene: scenes }: Phaser.Game): void {
-  for (const { scene } of scenes.getScenes(false)) {
+  for (const target of scenes.getScenes(false)) {
+    const { scene } = target;
     const wasPaused = scene.isPaused();
     if (!wasPaused && !scene.isActive()) continue;
-    scenes.start(scene.key);
+    scenes.start(scene.key, isResumable(target) ? target.resumeData() : undefined);
     if (wasPaused) scenes.pause(scene.key);
   }
+}
+
+function isResumable(scene: Phaser.Scene): scene is Phaser.Scene & ResumableScene {
+  return 'resumeData' in scene;
 }
 
 /** 넘어온 값에서 소리 크기 화면을 연 화면의 이름을 꺼낸다 */
@@ -98,6 +118,11 @@ export function readOpener(data: unknown): string | null {
 /** 넘어온 값에서 날짜를 꺼낸다. 주소의 ?scene= 으로 바로 열면 넘어온 값이 없어서 null이다 */
 export function readDay(data: unknown): number | null {
   return isRecord(data) && isDay(data.day) ? data.day : null;
+}
+
+/** 넘어온 값에서 골라 둔 업그레이드를 꺼낸다. 아무것도 안 골랐으면 null */
+export function readUpgrade(data: unknown): UpgradeId | null {
+  return (isRecord(data) && UPGRADE_IDS.find((id) => id === data.upgrade)) || null;
 }
 
 /** 하던 날을 다시 시작한 것인지. 넘어온 값이 없으면 새로 들어온 것으로 본다 */

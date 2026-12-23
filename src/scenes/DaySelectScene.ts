@@ -12,7 +12,7 @@ import { addPixelText } from '../ui/PixelText';
 import { TextButton } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
 import { addMenuButtons } from '../ui/menuButtons';
-import { addMenuHeader } from '../ui/menuHeader';
+import { addMenuHeader, headerButtonRect } from '../ui/menuHeader';
 import { centeredRowLeft, rectCenterX, type Rect } from '../ui/rect';
 import { screenShapeOf, screenSizeOf } from '../ui/screen';
 import { drawHighlight, drawPanel } from '../ui/shapes';
@@ -41,8 +41,6 @@ interface Layout {
   };
   /** 주차 이름. 줄의 왼쪽 위 귀퉁이에서 얼마나 떨어지는지 */
   readonly weekLabel: { readonly x: number; readonly y: number; readonly align: 'left' | 'right' };
-  /** 천장 띠에서 모은 돈과 같은 줄에 놓는다 */
-  readonly renameTop: number;
 }
 
 const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
@@ -59,7 +57,6 @@ const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
       lockedY: 32,
     },
     weekLabel: { x: -10, y: 12, align: 'right' },
-    renameTop: 6,
   },
   // 카드가 폭을 다 써서 주차 이름은 줄 위에 둔다
   tall: {
@@ -74,10 +71,9 @@ const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
       lockedY: 46,
     },
     weekLabel: { x: 2, y: -20, align: 'left' },
-    renameTop: 40,
   },
 };
-const RENAME_BUTTON = { left: 8, width: 112, height: 24 } as const;
+const RENAME_BUTTON_WIDTH = 112;
 /** 천장 띠 높이까지 넓게 눌리게 한다. 아래 날짜 카드와는 겹치지 않는다 */
 const RENAME_HIT_PADDING = { horizontal: 8, vertical: 10 } as const;
 
@@ -109,7 +105,7 @@ export class DaySelectScene extends Phaser.Scene {
     ]);
     this.add.existing(
       new TextButton(this, {
-        rect: { ...RENAME_BUTTON, top: this.layout.renameTop },
+        rect: headerButtonRect(this, RENAME_BUTTON_WIDTH),
         label: '가게 이름 바꾸기',
         onPress: () => goToShopName(this, { isNewGame: false }),
         hitPadding: RENAME_HIT_PADDING,

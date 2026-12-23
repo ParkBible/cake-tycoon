@@ -28,6 +28,7 @@ npm run check:music # 곡과 효과음이 깨지거나 안 들리는지 소리 �
 - `?debug=1`: 하루 장사 화면에서 1·2·4 배속, E로 마감까지 건너뛰기. 상점에서 돈 +500
 - 둘 다 쓰려면 `?seed=1&debug=1`
 - `?scene=dayselect`, `?scene=shop`, `?scene=storylist`, `?scene=shopname`: 날짜 고르기, 상점, 이야기 목록, 가게 이름 짓기(이미 지었으면 바꾸기)를 바로 열기
+- `?tall=1`: 창이 세로로 길면 세로 배치로 보기. 아직 메뉴 화면만 된다. 다 만들면 옵션 없이도 켜진다
 - `?scene=gallery`: 그림 모아보기 (누르면 다음 장)
 - `?scene=jukebox`: 음악과 효과음 듣기 (콤보와 말소리는 누를 때마다 높이가 바뀐다)
 

@@ -6,7 +6,7 @@ import { SCREEN_SIZES, type ScreenShape, type ScreenSize } from '../config';
 
 /** 이 화면을 어느 배치로 그릴지 */
 export function screenShapeOf(scene: Phaser.Scene): ScreenShape {
-  return scene.scale.width > scene.scale.height ? 'wide' : 'tall';
+  return scene.scale.width === SCREEN_SIZES.wide.width ? 'wide' : 'tall';
 }
 
 export function screenSizeOf(scene: Phaser.Scene): ScreenSize {

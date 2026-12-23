@@ -19,14 +19,14 @@ import { goToDaySelect, goToStory } from './navigation';
 import { addSoundButton } from './soundButton';
 
 /** 이야기를 한 줄에 하나씩 가운데에 쌓는다 */
-interface RowLayout {
+interface Layout {
   readonly firstTop: number;
   readonly width: number;
   readonly height: number;
   readonly gap: number;
 }
 
-const ROWS: Readonly<Record<ScreenShape, RowLayout>> = {
+const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
   wide: { firstTop: 68, width: 280, height: 36, gap: 12 },
   tall: { firstTop: 112, width: 300, height: 48, gap: 16 },
 };
@@ -43,7 +43,7 @@ export class StoryListScene extends Phaser.Scene {
     addMenuHeader(this, '이야기', save.coins);
     addSoundButton(this);
 
-    const { firstTop, width, height, gap } = ROWS[screenShapeOf(this)];
+    const { firstTop, width, height, gap } = LAYOUTS[screenShapeOf(this)];
     const left = (screenSizeOf(this).width - width) / 2;
     const hitPadding = { horizontal: ROW_HIT_PADDING_X, vertical: gap / 2 };
     STORY_IDS.forEach((id, index) => {
