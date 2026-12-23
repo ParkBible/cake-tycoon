@@ -52,6 +52,14 @@ const TALKING_FACE = mirrored(17, [
   '..............OO',
   '...............q',
 ]);
+/** 눈을 감고 활짝 웃는다 */
+const LAUGHING_FACE = mirrored(18, [
+  '...........dd...',
+  '..........d..d..',
+  '................',
+  '..........bb..qq',
+  '..............OO',
+]);
 
 const BODY = mirrored(25, [
   '........MMMMMMCC',
@@ -107,10 +115,20 @@ const POINTING_ARM: Part = {
     '.MMMmm......',
   ],
 };
+/** 가슴 앞에서 두 손을 모은다 */
+const CLASPED_ARMS = mirrored(28, [
+  '......MMM.......',
+  '......MMMm......',
+  '......MMMMm...SS',
+  '......mMMMMMMSSS',
+  '.......mMMMMMSSS',
+  '.........mmmm.ss',
+]);
 
 const POSES: Readonly<Record<SaemiPose, readonly Part[]>> = {
   stand: [BODY, LEFT_ARM, flipped(LEFT_ARM), HEAD, HAIRPIN, GENTLE_FACE],
   explain: [BODY, LEFT_ARM, POINTING_ARM, HEAD, HAIRPIN, TALKING_FACE],
+  laugh: [BODY, CLASPED_ARMS, HEAD, HAIRPIN, LAUGHING_FACE],
 };
 
 export const SAEMI: readonly SpriteSource[] = SAEMI_POSES.map((pose) =>
