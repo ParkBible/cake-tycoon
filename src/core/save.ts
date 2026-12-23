@@ -40,12 +40,20 @@ export function recordDay(save: SaveData, day: number, result: DayResult): SaveD
   };
 }
 
+/** 이 날 다음에 바로 할 수 있는 날. 아직 안 열렸거나 마지막 날이면 null */
+export function nextOpenDay(save: SaveData, day: number): number | null {
+  const next = day + 1;
+  return isDay(next) && next <= save.unlockedDay ? next : null;
+}
+
+/** 저장 파일이나 화면 사이에 넘어온 값이 1~15일차 중 하나인지 */
+export function isDay(value: unknown): value is number {
+  return isCount(value) && value >= 1 && value <= LAST_DAY;
+}
+
 export function serializeSave(save: SaveData): string {
   return JSON.stringify(save);
 }
-
-const isDay = (value: unknown): value is number =>
-  isCount(value) && value >= 1 && value <= LAST_DAY;
 
 function parseStars(value: unknown): Record<number, Stars> | null {
   if (!isRecord(value)) return null;
