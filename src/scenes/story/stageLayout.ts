@@ -2,8 +2,9 @@ import type { BackdropId, SpotId } from '../../data/story';
 import type { Decoration } from '../../data/upgrades';
 import type { Rect } from '../../ui/rect';
 
-// 이야기 장면 배치. 배경 그림(art/sprites/stage)과 같은 320×180 좌표로 적으면 StoryStage가 STORY_STAGE_SCALE배로 키운다.
-// 벽은 84에서 끝나고, 132 아래는 대화창에 가린다. 말하는 사람 이름표는 122부터 덮는다.
+// 이야기 장면 배치. 배경 그림(art/sprites/stage)과 같은 좌표로 적으면 StoryStage가 STORY_STAGE_SCALE배로 키운다.
+// 벽은 84에서 끝난다. 가로 화면에는 320×180이 보이고, 132 아래는 대화창에, 122부터는 말하는 사람 이름표에 가린다.
+// 세로 화면에는 위아래로 더 보이고, 옆으로는 stageView.ts가 정한 만큼만 보인다
 
 /** 그림의 아래쪽 가운데를 놓는 자리 */
 export interface Place {
@@ -74,8 +75,8 @@ export const DECOR_PLACES: Readonly<Record<Decoration, Place>> = {
 };
 
 /**
- * 가게 이름을 적는 간판. 배경 그림(art/sprites/stage/shopFront.ts)의 빈 간판과 겹치는 640×360 좌표다.
+ * 가게 이름을 적는 간판. 배경 그림(art/sprites/stage/shopFront.ts)의 빈 간판과 겹친다.
  * 24px 글자로 한글 8자나 영문 16자가 들어간다. W만 이어 쓴 것처럼 넓은 글자뿐인 이름은 끝이 잘린다.
  * 휴대폰 키보드가 화면 아래 절반을 가려도 보이게 위쪽에 둔다
  */
-export const SIGN_BOARD: Rect = { left: 176, top: 34, width: 288, height: 30 };
+export const SIGN_BOARD: Rect = { left: 88, top: 17, width: 144, height: 15 };

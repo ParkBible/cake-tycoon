@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { SCREEN_SIZES } from '../config';
 import { COMBO_WORD_IDS, PLAIN_WORD_IDS, type PlainWordId } from '../data/bigWords';
 import {
   CUSTOMER_LOOKS,
@@ -41,6 +41,8 @@ import { SPRITE_KEYS } from '../ui/sprites';
 import { TEXT_COLORS, UI_COLORS } from '../ui/theme';
 
 // 그림 모아보기: 주소에 ?scene=gallery 를 붙이면 열린다. 화면을 누르면 다음 장으로 넘어간다.
+// 개발용 화면이라 늘 가로 배치로만 뜬다 (main.ts).
+const SCREEN = SCREEN_SIZES.wide;
 const TITLE_Y = 8;
 const HELP_BOTTOM_MARGIN = 20;
 /** 그림 아래와 이름 사이 간격 */
@@ -171,8 +173,15 @@ const COMBO_WORDS_PER_ROW = 3;
 const COMBO_ROWS = { firstBottom: 120, step: 60 } as const;
 
 const RAIN_ITEMS = RAIN_FRAMES.map((frame) => single(`${frame}`, SPRITE_KEYS.stageRain(frame)));
-const RAIN_PER_ROW = 2;
-const RAIN_ROWS = { firstBottom: 104, step: 96 } as const;
+/** 폭이 화면의 절반이라 한 쪽에 두 장씩 들어간다 */
+const RAIN_PER_PAGE = 2;
+
+const LOGO_ITEMS = [
+  single('가로 로고', SPRITE_KEYS.titleLogo('wide')),
+  single('세로 로고', SPRITE_KEYS.titleLogo('tall')),
+];
+/** 세로 화면까지 채우는 배경이라 제목과 맨 아래 안내 사이를 다 쓴다. 이름표를 달 자리가 없어서 이름은 제목에 적는다 */
+const BACKDROP_BOTTOM = 341;
 
 const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = {
   calm: '평소',
@@ -337,7 +346,7 @@ const PAGES: readonly GalleryPage[] = [
     title: '세로 가게 주방',
     rows: [
       {
-        bottom: GAME_HEIGHT,
+        bottom: SCREEN.height,
         scale: 1,
         items: [{ ...single('', SPRITE_KEYS.shopKitchen('tall')), isTurned: true }],
       },
@@ -418,7 +427,7 @@ const PAGES: readonly GalleryPage[] = [
   {
     title: '로고·큰 글자',
     rows: [
-      { bottom: 140, scale: 2, items: [single('로고', SPRITE_KEYS.titleLogo)] },
+      { bottom: 124, scale: 1, items: LOGO_ITEMS },
       {
         bottom: 220,
         scale: 2,
@@ -437,38 +446,38 @@ const PAGES: readonly GalleryPage[] = [
   },
   {
     title: '타이틀 배경',
-    rows: [{ bottom: 260, scale: 1, items: [single('', SPRITE_KEYS.titleBackdrop)] }],
+    rows: [{ bottom: BACKDROP_BOTTOM, scale: 1, items: [single('', SPRITE_KEYS.titleBackdrop)] }],
   },
   {
     title: '메뉴 배경',
     rows: [
-      { bottom: GAME_HEIGHT, scale: 1, items: [single('', SPRITE_KEYS.menuBackdrop('wide'))] },
+      { bottom: SCREEN.height, scale: 1, items: [single('', SPRITE_KEYS.menuBackdrop('wide'))] },
     ],
   },
   {
     title: '세로 메뉴 배경',
     rows: [
       {
-        bottom: GAME_HEIGHT,
+        bottom: SCREEN.height,
         scale: 1,
         items: [{ ...single('', SPRITE_KEYS.menuBackdrop('tall')), isTurned: true }],
       },
     ],
   },
   ...BACKDROP_IDS.map((id) => ({
-    title: '이야기 배경',
+    title: `이야기 배경: ${BACKDROP_LABELS[id]}`,
     rows: [
       {
-        bottom: 260,
+        bottom: BACKDROP_BOTTOM,
         scale: 1,
-        items: [single(BACKDROP_LABELS[id], SPRITE_KEYS.stageBackdrop(id))],
+        items: [single('', SPRITE_KEYS.stageBackdrop(id))],
       },
     ],
   })),
-  {
+  ...splitRows(RAIN_ITEMS, RAIN_PER_PAGE).map((items) => ({
     title: '창밖의 비',
-    rows: stackRows(splitRows(RAIN_ITEMS, RAIN_PER_ROW), RAIN_ROWS),
-  },
+    rows: [{ bottom: 220, scale: 1, items }],
+  })),
 ];
 
 export class GalleryScene extends Phaser.Scene {
@@ -492,15 +501,15 @@ export class GalleryScene extends Phaser.Scene {
     const { title, rows } = PAGES[index] ?? { title: '', rows: [] };
     // 화면을 다 덮는 배경 위에서도 보이게 글자를 나중에 얹는다
     for (const row of rows) page.add(this.addRow(row));
-    page.add(this.addLabel(GAME_WIDTH / 2, TITLE_Y, `${title} (${index + 1}/${PAGES.length})`));
-    page.add(this.addLabel(GAME_WIDTH / 2, GAME_HEIGHT - HELP_BOTTOM_MARGIN, '누르면 다음 장'));
+    page.add(this.addLabel(SCREEN.width / 2, TITLE_Y, `${title} (${index + 1}/${PAGES.length})`));
+    page.add(this.addLabel(SCREEN.width / 2, SCREEN.height - HELP_BOTTOM_MARGIN, '누르면 다음 장'));
     return page;
   }
 
   private addRow({ bottom, scale, items }: GalleryRow): Phaser.GameObjects.GameObject[] {
     const widths = items.map((item) => this.itemWidth(item) * scale);
     const rowWidth = widths.reduce((sum, width) => sum + width, 0) + ITEM_GAP * (items.length - 1);
-    let left = Math.round(GAME_WIDTH / 2 - rowWidth / 2);
+    let left = Math.round(SCREEN.width / 2 - rowWidth / 2);
 
     return items.flatMap((item, index) => {
       const width = widths[index] ?? 0;

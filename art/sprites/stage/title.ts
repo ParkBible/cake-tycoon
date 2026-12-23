@@ -2,7 +2,7 @@ import { PixelCanvas } from '../../canvas.ts';
 import { HEART_MOTIF, SMALL_CLOUD } from '../../motifs.ts';
 import { drawOutline, flipRows, type SpriteSource } from '../../sprite.ts';
 import { drawConeRoof } from './roof.ts';
-import { STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
+import { STAGE_BOTTOM, STAGE_WIDTH, createStageCanvas } from './size.ts';
 
 // 타이틀 배경. 다온이 꿈꾸던 공주님 성이 커다란 케이크로 서 있다. 사람과 로고는 화면에서 얹는다
 
@@ -110,8 +110,13 @@ const FLOWERS = [
 ] as const;
 
 function drawTitleBackdrop(): SpriteSource {
-  const canvas = new PixelCanvas(STAGE_WIDTH, STAGE_HEIGHT, 'B');
+  const canvas = createStageCanvas('B');
   canvas
+    .stamp(CLOUD, 74, -12)
+    .stamp(flipRows(CLOUD), 214, -30)
+    .stamp(SMALL_CLOUD, 196, -5)
+    .stamp(SMALL_CLOUD, 90, -84)
+    .stamp(SMALL_CLOUD, 226, -72)
     .stamp(CLOUD, 14, 62)
     .stamp(flipRows(CLOUD), 280, 56)
     .stamp(SMALL_CLOUD, 62, 74)
@@ -120,7 +125,7 @@ function drawTitleBackdrop(): SpriteSource {
   canvas
     .ellipse(0, 90, 150, 60, 'M')
     .ellipse(170, 86, 150, 60, 'M')
-    .rect(0, HORIZON, STAGE_WIDTH, STAGE_HEIGHT - HORIZON, 'M');
+    .rect(0, HORIZON, STAGE_WIDTH, STAGE_BOTTOM - HORIZON, 'M');
   for (const [x, bottom] of [
     [16, 112],
     [44, 108],
@@ -130,8 +135,8 @@ function drawTitleBackdrop(): SpriteSource {
     drawTree(canvas, x, bottom);
   }
   // 정문에서 앞으로 넓어지는 길
-  for (let y = CASTLE.bottom; y < STAGE_HEIGHT; y++) {
-    const half = 11 + (y - CASTLE.bottom) * 2;
+  for (let y = CASTLE.bottom; y < STAGE_BOTTOM; y++) {
+    const half = Math.min(11 + (y - CASTLE.bottom) * 2, CENTER_X - 2);
     canvas
       .rect(CENTER_X - half - 2, y, half * 2 + 4, 1, 'm')
       .rect(CENTER_X - half, y, half * 2, 1, 'C');

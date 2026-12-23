@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
+import type { ScreenShape } from '../config';
 import { clipShopName, fillShopName, finishShopName, nameShop } from '../core/shopName';
 import { LEMON_CAKE } from '../data/music/lemonCake';
 import { MENU } from '../data/music/menu';
@@ -12,21 +13,43 @@ import { DialogBox } from '../ui/DialogBox';
 import { TextInput } from '../ui/TextInput';
 import { addButtonRow, type RowButton, type TextButton } from '../ui/TextButton';
 import { MENU_BUTTON } from '../ui/menuButtons';
+import { screenShapeOf } from '../ui/screen';
 import { SPRITE_KEYS } from '../ui/sprites';
-import { goToDaySelect, goToGame, readIsNewGame } from './navigation';
+import {
+  goToDaySelect,
+  goToGame,
+  readShopNameRequest,
+  type ResumableScene,
+  type ShopNameDraft,
+  type ShopNameRequest,
+} from './navigation';
 import { StoryStage } from './story/StoryStage';
 import { SIGN_BOARD } from './story/stageLayout';
+import type { StageCut } from './story/stageView';
 
 /** 인물의 발끝과 대화창 사이. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다 */
-const BUTTONS = { ...MENU_BUTTON, top: 226 } as const;
+const BUTTONS_TOP: Readonly<Record<ScreenShape, number>> = { wide: 226, tall: 456 };
 const FIRST_DAY = 1;
+
+/** 인트로의 마지막 장면과 같은 가게 앞 */
+const NAMING_CUT: StageCut = {
+  backdrop: 'shop-front',
+  actors: [
+    { person: 'mingu', pose: 'stand', spot: 'left' },
+    { person: 'saemi', pose: 'explain', spot: 'right' },
+  ],
+  cake: null,
+};
 
 /**
  * 새미가 가게 이름을 물어보는 화면. 처음 지을 때도, 날짜 고르기에서 이름을 바꿀 때도 쓴다.
  * 휴대폰 키보드의 완료를 잘못 눌러도 고칠 수 있게 간판을 달기 전에 한 번 더 묻는다
  */
-export class ShopNameScene extends Phaser.Scene {
-  private isNewGame = false;
+export class ShopNameScene extends Phaser.Scene implements ResumableScene {
+  private request: ShopNameRequest = { isNewGame: false, draft: null };
+  private sign: TextInput | null = null;
+  /** 정하기를 누르고 새미가 되묻는 중인지 */
+  private isConfirming = false;
   private buttons: TextButton[] = [];
 
   constructor() {
@@ -34,23 +57,20 @@ export class ShopNameScene extends Phaser.Scene {
   }
 
   init(data: unknown): void {
-    this.isNewGame = readIsNewGame(data);
+    this.request = readShopNameRequest(data);
+    this.sign = null;
+    this.isConfirming = false;
     this.buttons = [];
   }
 
   create(): void {
     const { shopName } = saveStore.data;
+    const { draft } = this.request;
     const isRenaming = shopName !== null;
     // 처음 지을 때는 인트로 마지막 장면과 같은 가게 앞이라 같은 곡을, 바꿀 때는 메뉴에서 듣던 곡을 이어서 튼다
     gameAudio.playMusic(isRenaming ? MENU : LEMON_CAKE);
-    this.add.existing(new StoryStage(this, saveStore.data.upgrades.decor)).show({
-      backdrop: 'shop-front',
-      actors: [
-        { person: 'mingu', pose: 'stand', spot: 'left' },
-        { person: 'saemi', pose: 'explain', spot: 'right' },
-      ],
-      cake: null,
-    });
+    const stage = this.add.existing(new StoryStage(this, saveStore.data.upgrades.decor));
+    stage.show(NAMING_CUT, 'saemi');
     const box = this.add.existing(new DialogBox(this));
     const say = (text: string, mood: SaemiMood) => {
       const face = SPRITE_KEYS.saemiFace(mood);
@@ -63,6 +83,7 @@ export class ShopNameScene extends Phaser.Scene {
     };
 
     const askName = () => {
+      this.isConfirming = false;
       say(isRenaming ? NAMING_LINES.askAgain : NAMING_LINES.ask, 'calm');
       // 처음 지을 때는 이름 없이 장사를 시작할 수 없으니 취소가 없다
       const cancel = { label: '취소', onPress: () => goToDaySelect(this) };
@@ -75,6 +96,7 @@ export class ShopNameScene extends Phaser.Scene {
       if (!touchQuery.matches) sign.focus();
     };
     const confirmName = () => {
+      this.isConfirming = true;
       const name = finishShopName(sign.value);
       sign.lock(name);
       say(fillShopName(NAMING_LINES.confirm, name), 'laugh');
@@ -84,26 +106,42 @@ export class ShopNameScene extends Phaser.Scene {
       ]);
     };
     const sign = new TextInput(this, {
-      rect: SIGN_BOARD,
+      rect: stage.screenRectOf(SIGN_BOARD),
       label: '가게 이름',
       placeholder: DEFAULT_SHOP_NAME.sign,
-      value: shopName ?? '',
+      value: draft?.name ?? shopName ?? '',
       clip: clipShopName,
       onSubmit: confirmName,
     });
+    this.sign = sign;
+    if (draft?.isConfirming) {
+      confirmName();
+      return;
+    }
     askName();
-    // 바꾸러 왔으면 새 이름을 바로 칠 수 있게 한다. '다시 짓기'로 돌아왔을 때는 오타만 고칠 수 있게 골라 두지 않는다
-    if (!touchQuery.matches) sign.selectAll();
+    // 바꾸러 왔으면 새 이름을 바로 칠 수 있게 한다. '다시 짓기'로 돌아왔거나 치던 중이면 오타만 고칠 수 있게 골라 두지 않는다
+    if (!touchQuery.matches && !draft) sign.selectAll();
+  }
+
+  /** 화면을 돌려도 치던 이름이 남는다 */
+  resumeData(): object {
+    const draft: ShopNameDraft | null = this.sign && {
+      name: this.sign.value,
+      isConfirming: this.isConfirming,
+    };
+    const request: ShopNameRequest = { ...this.request, draft };
+    return request;
   }
 
   private hangSign(name: string): void {
     saveStore.save(nameShop(saveStore.data, name));
-    if (this.isNewGame) goToGame(this, FIRST_DAY);
+    if (this.request.isNewGame) goToGame(this, FIRST_DAY);
     else goToDaySelect(this);
   }
 
   private replaceButtons(buttons: readonly RowButton[]): void {
     for (const button of this.buttons) button.destroy();
-    this.buttons = addButtonRow(this, BUTTONS, buttons);
+    const top = BUTTONS_TOP[screenShapeOf(this)];
+    this.buttons = addButtonRow(this, { ...MENU_BUTTON, top }, buttons);
   }
 }

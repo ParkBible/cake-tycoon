@@ -8,11 +8,33 @@ import { UPGRADE_IDS, type UpgradeId } from '../data/upgrades';
 // 화면을 옮길 때는 여기 함수만 쓴다. Phaser는 화면에 넘기는 값의 타입을 지켜 주지 않아서,
 // 무엇을 넘겨야 하는지는 여기서 정하고 받는 쪽은 확인하고 쓴다.
 
+/** 타이틀 화면에 넘기는 값 */
+export interface TitleRequest {
+  /** '처음부터 할까요?'라고 묻는 중이었는지. 화면을 돌려서 새로 만들 때만 켜진다 */
+  readonly isConfirmingErase: boolean;
+}
+
 /** 이야기 화면에 넘기는 값 */
 export interface StoryRequest {
   readonly story: StoryId;
   /** 새 게임을 시작하면서 보는 인트로인지 */
   readonly isNewGame: boolean;
+  /** 보던 대사. 0부터 센다. 대사 수와 같으면 다 본 것이다. 화면을 돌려서 새로 만들 때만 있다 */
+  readonly resumeIndex: number | null;
+}
+
+/** 이름 짓기 화면에 넘기는 값 */
+export interface ShopNameRequest {
+  /** 새 게임을 시작하면서 처음 짓는지 */
+  readonly isNewGame: boolean;
+  /** 치던 이름. 화면을 돌려서 새로 만들 때만 있다 */
+  readonly draft: ShopNameDraft | null;
+}
+
+export interface ShopNameDraft {
+  readonly name: string;
+  /** 정하기를 누르고 새미가 되묻는 중이었는지 */
+  readonly isConfirming: boolean;
 }
 
 /** 상점 화면에 넘기는 값 */
@@ -51,7 +73,9 @@ export interface ResumableScene {
 }
 
 export function goToTitle({ scene }: Phaser.Scene): void {
-  scene.start('Title');
+  // 안 넘기면 Phaser가 지난번 값을 다시 넘겨서, 돌렸던 확인 창이 또 뜬다
+  const request: TitleRequest = { isConfirmingErase: false };
+  scene.start('Title', request);
 }
 
 export function goToDaySelect({ scene }: Phaser.Scene): void {
@@ -73,20 +97,23 @@ export function goToResult({ scene }: Phaser.Scene, day: number, result: DayResu
 
 /** 처음부터 시작한다. 인트로를 보고 가게 이름을 지으면 바로 첫날 장사로 이어진다 */
 export function startNewGame({ scene }: Phaser.Scene): void {
-  scene.start('Story', { story: 'intro', isNewGame: true });
+  const request: StoryRequest = { story: 'intro', isNewGame: true, resumeIndex: null };
+  scene.start('Story', request);
 }
 
 /** 이름을 짓고 나면 새 게임은 첫날 장사로, 하던 게임은 날짜 고르기로 간다 */
 export function goToShopName(
   { scene }: Phaser.Scene,
-  request: Pick<StoryRequest, 'isNewGame'>,
+  { isNewGame }: Pick<ShopNameRequest, 'isNewGame'>,
 ): void {
+  const request: ShopNameRequest = { isNewGame, draft: null };
   scene.start('ShopName', request);
 }
 
 /** 다 보고 나면 날짜 고르기로 간다 */
 export function goToStory({ scene }: Phaser.Scene, story: StoryId): void {
-  scene.start('Story', { story });
+  const request: StoryRequest = { story, isNewGame: false, resumeIndex: null };
+  scene.start('Story', request);
 }
 
 export function goToStoryList({ scene }: Phaser.Scene): void {
@@ -137,6 +164,11 @@ export function readOpener(data: unknown): string | null {
   return isRecord(data) && typeof data.opener === 'string' ? data.opener : null;
 }
 
+/** 타이틀에서 기록을 지울지 묻는 중이었는지. 넘어온 값이 없으면 처음 연 것으로 본다 */
+export function readIsConfirmingErase(data: unknown): boolean {
+  return isRecord(data) && data.isConfirmingErase === true;
+}
+
 /** 넘어온 값에서 날짜를 꺼낸다. 주소의 ?scene= 으로 바로 열면 넘어온 값이 없어서 null이다 */
 export function readDay(data: unknown): number | null {
   return isRecord(data) && isDay(data.day) ? data.day : null;
@@ -157,14 +189,22 @@ export function readProgress(data: unknown): GameProgress | null {
   return isRecord(data) && data.progress instanceof GameProgress ? data.progress : null;
 }
 
-/** 새 게임을 시작하는 중인지. 넘어온 값이 없으면 하던 게임으로 본다 */
-export function readIsNewGame(data: unknown): boolean {
-  return isRecord(data) && data.isNewGame === true;
+/** 넘어온 값이 없으면 하던 게임의 이름을 바꾸러 온 것으로 본다 */
+export function readShopNameRequest(data: unknown): ShopNameRequest {
+  if (!isRecord(data)) return { isNewGame: false, draft: null };
+  return { isNewGame: data.isNewGame === true, draft: readShopNameDraft(data.draft) };
+}
+
+function readShopNameDraft(draft: unknown): ShopNameDraft | null {
+  if (!isRecord(draft) || typeof draft.name !== 'string') return null;
+  return { name: draft.name, isConfirming: draft.isConfirming === true };
 }
 
 /** 넘어온 값에서 보여 줄 이야기를 꺼낸다 */
 export function readStory(data: unknown): StoryRequest | null {
   if (!isRecord(data)) return null;
   const story = STORY_IDS.find((id) => id === data.story);
-  return story ? { story, isNewGame: readIsNewGame(data) } : null;
+  if (!story) return null;
+  const resumeIndex = typeof data.resumeIndex === 'number' ? data.resumeIndex : null;
+  return { story, isNewGame: data.isNewGame === true, resumeIndex };
 }

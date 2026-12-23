@@ -12,11 +12,13 @@ export const SCREEN_SIZES: Readonly<Record<ScreenShape, ScreenSize>> = {
   wide: { width: 640, height: 360 },
   tall: { width: 360, height: 640 },
 };
-/** 아직 가로 배치만 있는 화면이 쓴다. 모든 화면에 세로 배치가 생기면 없앤다 */
-export const GAME_WIDTH = SCREEN_SIZES.wide.width;
-export const GAME_HEIGHT = SCREEN_SIZES.wide.height;
 /** 이야기 장면과 타이틀은 가까이 다가가서 보는 것처럼 배경과 사람을 이만큼 키운다. 배경 그림은 그만큼 작게 그린다 */
 export const STORY_STAGE_SCALE = 2;
+/**
+ * 세로 화면에서 무대 위쪽으로 더 보이는 높이 (키우기 전 크기). 늘리면 사람이 화면에서 더 아래에 선다.
+ * 배경 그림이 여기서 시작하니 바꾸면 npm run art를 다시 돌린다
+ */
+export const STORY_STAGE_HEADROOM = 100;
 
 export const FONT_FAMILY = 'Galmuri11';
 /** Galmuri11은 12px로 그려야 픽셀이 또렷하다. 크게 쓸 때는 글자 크기 대신 PixelText의 scale을 쓴다 */

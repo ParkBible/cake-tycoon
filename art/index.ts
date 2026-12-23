@@ -6,7 +6,7 @@ import { CUSTOMERS } from './sprites/customers.ts';
 import { DAON } from './sprites/daon.ts';
 import { CREAM_ICONS, SHEET_ICONS, TOPPING_ICONS } from './sprites/ingredients.ts';
 import { CAKE_STAND, OVEN_SPRITES, TRASH } from './sprites/kitchen.ts';
-import { LOGO_SPRITE } from './sprites/logo.ts';
+import { LOGO_SPRITES } from './sprites/logo.ts';
 import { MINGU } from './sprites/mingu.ts';
 import { ORDER_SPRITES } from './sprites/order.ts';
 import { DAON_PORTRAITS } from './sprites/portraits/daon.ts';
@@ -54,6 +54,6 @@ export const SPRITES: readonly SpriteSource[] = [
   ...STAGE_PROPS,
   ...UI_SPRITES,
   TITLE_BACKDROP,
-  LOGO_SPRITE,
+  ...LOGO_SPRITES,
   ...BIG_WORD_SPRITES,
 ];

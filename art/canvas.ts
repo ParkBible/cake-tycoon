@@ -6,10 +6,13 @@ import { TRANSPARENT } from './sprite.ts';
  */
 export class PixelCanvas {
   readonly width: number;
+  /** 맨 윗줄의 y. 0보다 작으면 이미 그려 둔 그림의 좌표를 그대로 두고 그 위로 더 그릴 수 있다 */
+  private readonly top: number;
   private readonly cells: string[][];
 
-  constructor(width: number, height: number, background: string = TRANSPARENT) {
+  constructor(width: number, height: number, background: string = TRANSPARENT, top = 0) {
     this.width = width;
+    this.top = top;
     this.cells = Array.from({ length: height }, () => Array<string>(width).fill(background));
   }
 
@@ -73,7 +76,7 @@ export class PixelCanvas {
   }
 
   private set(x: number, y: number, pixel: string): void {
-    const row = this.cells[y];
+    const row = this.cells[y - this.top];
     if (row === undefined || !(x in row)) {
       throw new Error(`도화지에 없는 칸에 그렸다: (${x}, ${y}) '${pixel}'`);
     }
