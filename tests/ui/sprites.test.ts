@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { SPRITES } from '../../art/index.ts';
+import { CREAM_IDS, SHEET_IDS, TOPPING_IDS } from '../../src/data/recipes';
+import { SPRITE_KEYS } from '../../src/ui/sprites';
+
+/** SPRITE_KEYS가 만들어 낼 수 있는 이름 전부 */
+const USED_NAMES = Object.entries({
+  ...SPRITE_KEYS,
+  cakeSheet: SHEET_IDS.map(SPRITE_KEYS.cakeSheet),
+  cakeCream: CREAM_IDS.map(SPRITE_KEYS.cakeCream),
+  cakeTopping: TOPPING_IDS.map(SPRITE_KEYS.cakeTopping),
+  sheetIcon: SHEET_IDS.map(SPRITE_KEYS.sheetIcon),
+  creamIcon: CREAM_IDS.map(SPRITE_KEYS.creamIcon),
+  toppingIcon: TOPPING_IDS.map(SPRITE_KEYS.toppingIcon),
+}).flatMap(([, names]) => names);
+
+describe('SPRITE_KEYS', () => {
+  it('화면이 쓰는 이름과 만드는 그림이 하나도 빠짐없이 짝이 맞는다', () => {
+    const made = SPRITES.map(({ name }) => name);
+    expect([...USED_NAMES].sort()).toEqual(made.sort());
+  });
+});

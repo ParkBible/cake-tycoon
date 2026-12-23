@@ -1,0 +1,59 @@
+import { TRANSPARENT } from './sprite.ts';
+
+/**
+ * 네모와 무늬로 그리는 도화지. 오븐이나 가게 벽처럼 커서 한 줄씩 글자로 적기 어려운 그림에 쓴다.
+ * 결과는 손으로 적은 그림과 똑같은 글자 격자라, 둘을 섞어 써도 된다.
+ */
+export class PixelCanvas {
+  private readonly cells: string[][];
+
+  constructor(width: number, height: number, background: string = TRANSPARENT) {
+    this.cells = Array.from({ length: height }, () => Array<string>(width).fill(background));
+  }
+
+  rect(x: number, y: number, width: number, height: number, pixel: string): this {
+    for (let row = y; row < y + height; row++) {
+      for (let column = x; column < x + width; column++) this.set(column, row, pixel);
+    }
+    return this;
+  }
+
+  /** 네 귀퉁이에서 corner만큼 계단처럼 깎은 네모. 원본 픽셀을 남기므로 겹쳐 그려도 뒤가 보인다 */
+  roundRect(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    pixel: string,
+    corner: number,
+  ): this {
+    for (let row = 0; row < height; row++) {
+      const fromEdge = Math.min(row, height - 1 - row);
+      const inset = Math.max(0, corner - fromEdge);
+      this.rect(x + inset, y + row, width - inset * 2, 1, pixel);
+    }
+    return this;
+  }
+
+  /** 글자 격자 그림을 얹는다. 투명한 칸은 뒤 그림을 그대로 둔다 */
+  stamp(rows: readonly string[], x: number, y: number): this {
+    rows.forEach((row, dy) => {
+      [...row].forEach((pixel, dx) => {
+        if (pixel !== TRANSPARENT) this.set(x + dx, y + dy, pixel);
+      });
+    });
+    return this;
+  }
+
+  toRows(): string[] {
+    return this.cells.map((row) => row.join(''));
+  }
+
+  private set(x: number, y: number, pixel: string): void {
+    const row = this.cells[y];
+    if (row === undefined || x < 0 || x >= row.length) {
+      throw new Error(`도화지 밖에 그렸다: (${x}, ${y}) '${pixel}'`);
+    }
+    row[x] = pixel;
+  }
+}

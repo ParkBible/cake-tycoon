@@ -1,0 +1,26 @@
+import type { CreamId, SheetId, ToppingId } from '../data/recipes';
+
+/**
+ * 화면이 쓰는 그림 이름. 원본은 art/에 있고 PreloadScene이 이 이름으로 불러온다.
+ * 이름마다 그림이 있는지는 tests/ui/sprites.test.ts가 확인한다
+ */
+export const SPRITE_KEYS = {
+  cakeSheet: (id: SheetId) => `cake-sheet-${id}`,
+  cakeCream: (id: CreamId) => `cake-cream-${id}`,
+  cakeTopping: (id: ToppingId) => `cake-topping-${id}`,
+  burntSheet: 'cake-sheet-burnt',
+
+  sheetIcon: (id: SheetId) => `icon-sheet-${id}`,
+  creamIcon: (id: CreamId) => `icon-cream-${id}`,
+  toppingIcon: (id: ToppingId) => `icon-topping-${id}`,
+
+  ovenOff: 'oven-off',
+  ovenOn: 'oven-on',
+  ovenWarning: 'oven-warning',
+  cakeStand: 'cake-stand',
+  trash: 'trash',
+
+  mingu: 'mingu',
+  saemi: 'saemi',
+  cake: 'cake',
+} as const;

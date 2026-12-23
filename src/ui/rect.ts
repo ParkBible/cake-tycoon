@@ -26,6 +26,12 @@ export function expandRect(rect: Rect, padding: Padding): Rect {
   };
 }
 
+/** 가운데를 기준으로 똑같은 간격으로 늘어놓은 x 좌표들 */
+export function spreadAround(centerX: number, count: number, step: number): number[] {
+  const firstX = centerX - ((count - 1) * step) / 2;
+  return Array.from({ length: count }, (_, i) => firstX + i * step);
+}
+
 /** 너비가 같은 것 count개를 centerX에 가운데 정렬할 때 첫 번째의 왼쪽 위치 */
 export function centeredRowLeft(
   centerX: number,

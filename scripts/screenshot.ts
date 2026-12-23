@@ -43,9 +43,9 @@ async function shoot(page: Page, canvas: Locator, path: string): Promise<void> {
   console.log(path);
 }
 
-/** 캔버스는 폰트를 다 받은 뒤에 만들어지므로, 캔버스가 생기고 두 프레임이 지나면 첫 장면이 그려져 있다 */
-async function waitForFirstScene(page: Page, canvas: Locator): Promise<void> {
-  await canvas.waitFor();
+/** PreloadScene이 그림을 다 불러오면 캔버스에 표시를 남긴다. 그 뒤로 두 프레임이 지나면 첫 장면이 그려져 있다 */
+async function waitForFirstScene(page: Page): Promise<void> {
+  await page.locator('canvas[data-ready]').waitFor();
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
@@ -76,7 +76,7 @@ async function runStep(page: Page, canvas: Locator, step: string): Promise<void>
       return;
     case 'reload':
       await page.reload();
-      await waitForFirstScene(page, canvas);
+      await waitForFirstScene(page);
       return;
     case 'shot':
       await shoot(page, canvas, arg);
@@ -122,7 +122,7 @@ try {
 
   await page.goto(values.query ? `${url}?${values.query}` : url);
   const canvas = page.locator('canvas');
-  await waitForFirstScene(page, canvas);
+  await waitForFirstScene(page);
 
   for (const step of values.steps.split(/\s+/).filter(Boolean)) {
     await runStep(page, canvas, step);

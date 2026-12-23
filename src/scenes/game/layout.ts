@@ -1,7 +1,7 @@
-import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
+import { GAME_WIDTH } from '../../config';
 import type { Padding, Rect } from '../../ui/rect';
 
-// 하루 장사 화면 배치 (640×360 기준). 진짜 그림이 들어오는 M5에서 다시 맞춘다.
+// 하루 장사 화면 배치 (640×360 기준).
 // 오븐은 상점에서 하나 더 살 수 있으니 처음부터 두 개 들어갈 자리를 비워 둔다.
 
 export const HUD_Y = 4;
@@ -33,24 +33,26 @@ export const RUSH_TEXT_BOTTOM = 196;
 export const COUNTER = { top: 130, height: 12 } as const;
 /** 카운터 앞에 거는 가게 이름표. 손님 하트와 접시 사이라 어느 것도 가리지 않는다 */
 export const SHOP_SIGN = { centerX: GAME_WIDTH / 2, top: 127, height: 18, paddingX: 8 } as const;
-export const WORKTABLE = { top: 142, height: 80 } as const;
+export const WORKTABLE = { top: 142, height: 70 } as const;
 
 // ── 접시와 쓰레기통 ──
-export const PLATE = { top: 200, width: 48, height: 6 } as const;
+export const PLATE_TOP = 192;
 const PLATE_ROW = { firstCenterX: 168, gap: 96 } as const;
-const PLATE_HIT = { top: 152, width: 64, height: 60 } as const;
-export const CAKE_WIDTH = 32;
-export const TRASH: Rect = { left: 552, top: 166, width: 32, height: 34 };
-export const TRASH_LABEL_GAP = 4;
+const PLATE_HIT = { top: 146, width: 64, height: 60 } as const;
+export const TRASH: Rect = { left: 552, top: 156, width: 32, height: 33 };
+/** 작아서 누르는 범위를 아래 글자까지 넓힌다. 근처에 다른 버튼이 없어서 잘못 누를 일은 적다 */
+export const TRASH_HIT: Rect = { left: 544, top: 150, width: 48, height: 60 };
+export const TRASH_LABEL_Y = TRASH.top + TRASH.height;
 
 // ── 재료 스테이션 ──
-export const STATION_LABEL_Y = 230;
-const OVEN_ROW = { left: 12, top: 246, gap: 8 } as const;
-const OVEN_SIZE = { width: 88, height: 64 } as const;
-export const OVEN_STATUS_GAP = 2;
-const BUTTON = { width: 100, height: 28, gap: 4, top: 246 } as const;
-/** 버튼 안에서 재료 이름이 시작하는 자리 (색 칸 오른쪽) */
-export const BUTTON_LABEL = { x: 28, y: 8 } as const;
+export const STATION_LABEL_Y = 211;
+/** 오븐과 재료 버튼이 나란히 시작하는 높이 */
+const STATION_TOP = 228;
+/** 크기는 오븐 그림(art/sprites/kitchen.ts)과 같다 */
+const OVEN = { left: 12, width: 88, height: 84, gap: 8 } as const;
+/** 오븐 바로 아래 상태 글자 한 줄 */
+const OVEN_STATUS_HEIGHT = 16;
+const BUTTON = { width: 100, height: 40, gap: 4 } as const;
 export const SHEET_COLUMN_X = 212;
 export const CREAM_COLUMN_X = 320;
 export const TOPPING_COLUMN_X = 428;
@@ -62,20 +64,23 @@ const COLUMN_GAP = CREAM_COLUMN_X - SHEET_COLUMN_X - BUTTON.width;
  */
 export const BUTTON_HIT_PADDING: Padding = { horizontal: COLUMN_GAP / 2, vertical: BUTTON.gap / 2 };
 
-// ── 그만하기·다시 시작 (오른쪽 아래, 위아래로) ──
-const SIDE_BUTTON = { width: 72, height: 20, gap: 8, bottomMargin: 8 } as const;
+// ── 그만하기·다시 시작 (오른쪽 아래, 나란히) ──
+/** 재료 버튼 맨 아랫줄과 높이를 맞춘다. 폭이 좁아서 글자를 두 줄로 쓴다 */
+const SIDE_BUTTON = { width: 42, gap: 4 } as const;
 export const RESTART: Rect = {
   left: GAME_WIDTH - HUD_MARGIN_X - SIDE_BUTTON.width,
-  top: GAME_HEIGHT - SIDE_BUTTON.bottomMargin - SIDE_BUTTON.height,
+  top: stationRowTop(2),
   width: SIDE_BUTTON.width,
-  height: SIDE_BUTTON.height,
+  height: BUTTON.height,
 };
 export const QUIT: Rect = {
   ...RESTART,
-  top: RESTART.top - SIDE_BUTTON.gap - SIDE_BUTTON.height,
+  left: RESTART.left - SIDE_BUTTON.gap - SIDE_BUTTON.width,
 };
-/** 그림이 작아서 누르는 범위를 사방으로 넓힌다. 아래쪽 여백(8px)과 두 버튼 사이 틈의 절반 안에 들어간다 */
-export const SIDE_BUTTON_HIT_PADDING: Padding = { horizontal: 4, vertical: SIDE_BUTTON.gap / 2 };
+export const SIDE_BUTTON_HIT_PADDING: Padding = {
+  horizontal: SIDE_BUTTON.gap / 2,
+  vertical: BUTTON.gap / 2,
+};
 
 /**
  * 문 열기 전에 새미가 말하는 대화창의 위쪽 끝. 아직 손님이 없는 자리에 띄워서,
@@ -83,10 +88,13 @@ export const SIDE_BUTTON_HIT_PADDING: Padding = { horizontal: 4, vertical: SIDE_
  */
 export const OPENING_TALK_TOP = 42;
 
-/** 튜토리얼 말풍선. 1~2일차에는 토핑이 없어서 비는 자리에 둔다. 아래로는 그만하기 버튼과 닿지 않는다 */
+/**
+ * 튜토리얼 말풍선. 1~2일차에는 토핑이 없어서 비는 자리에 둔다.
+ * 위로는 새미 얼굴이 40px 올라오고, 아래로는 그만하기 버튼과 닿지 않는다
+ */
 export const TUTORIAL_BUBBLE: Rect = {
   left: TOPPING_COLUMN_X,
-  top: 226,
+  top: 246,
   width: GAME_WIDTH - HUD_MARGIN_X - TOPPING_COLUMN_X,
   height: 66,
 };
@@ -114,18 +122,26 @@ export function plateHitRect(index: number): Rect {
 }
 
 export function ovenRect(index: number): Rect {
-  return {
-    left: OVEN_ROW.left + index * (OVEN_SIZE.width + OVEN_ROW.gap),
-    top: OVEN_ROW.top,
-    ...OVEN_SIZE,
-  };
+  const { left, width, height, gap } = OVEN;
+  return { left: left + index * (width + gap), top: STATION_TOP, width, height };
+}
+
+/** 오븐을 누르는 영역. 아래 상태 글자('눌러서 버리기')를 눌러도 되게 한 줄 넓힌다 */
+export function ovenHitRect(index: number): Rect {
+  const oven = ovenRect(index);
+  return { ...oven, height: oven.height + OVEN_STATUS_HEIGHT };
 }
 
 export function stationButtonRect(columnLeft: number, row: number): Rect {
   return {
     left: columnLeft,
-    top: BUTTON.top + row * (BUTTON.height + BUTTON.gap),
+    top: stationRowTop(row),
     width: BUTTON.width,
     height: BUTTON.height,
   };
+}
+
+/** 재료 버튼 row번째 줄의 위쪽 끝. 0부터 센다 */
+function stationRowTop(row: number): number {
+  return STATION_TOP + row * (BUTTON.height + BUTTON.gap);
 }

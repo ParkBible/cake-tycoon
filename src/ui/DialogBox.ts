@@ -4,6 +4,7 @@ import { PixelText } from './PixelText';
 import { isBlinkOn } from './blink';
 import { rectCenterX, type Rect } from './rect';
 import { drawPanel } from './shapes';
+import { centeredTextY } from './textLayout';
 import { TEXT_COLORS } from './theme';
 
 // 대화창 배치 (640×360). 임시 그림이라 M5에서 얼굴 그림 자리와 함께 다시 맞춘다
@@ -58,7 +59,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     drawPanel(namePanel, nameRect, true);
     this.nameLabel = new PixelText(scene, {
       x: rectCenterX(nameRect),
-      y: nameRect.top + (nameRect.height - FONT_SIZE) / 2,
+      y: centeredTextY(nameRect.top, nameRect.height),
       text: '',
       color: TEXT_COLORS.accent,
       align: 'center',

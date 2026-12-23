@@ -1,3 +1,10 @@
+import { PALETTE } from '../../art/palette.ts';
+
+/** 픽셀 아트 팔레트의 색. 그림과 나란히 놓이는 것(진행 막대 등)을 코드로 칠할 때 쓴다 */
+export function paletteColor(pixel: keyof typeof PALETTE): number {
+  return Number.parseInt(PALETTE[pixel].slice(1), 16);
+}
+
 // 여러 화면이 같이 쓰는 색. 임시 색이고 M5에서 픽셀 아트 팔레트로 바꾼다
 
 export const UI_COLORS = {

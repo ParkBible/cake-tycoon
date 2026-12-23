@@ -14,7 +14,7 @@ export interface PixelTextOptions {
   color: string;
   /** 정수 배율. 글자 크기 자체를 키우면 다시 흐려지므로 크게 쓸 때는 이걸 쓴다 */
   scale?: number;
-  /** x가 글자의 왼쪽·가운데·오른쪽 중 어디인지. y는 늘 글자 위쪽이다 */
+  /** x가 글자의 왼쪽·가운데·오른쪽 중 어디인지. 여러 줄이면 줄끼리도 그쪽에 맞춘다. y는 늘 글자 위쪽이다 */
   align?: keyof typeof ORIGIN_X;
 }
 
@@ -29,7 +29,12 @@ export class PixelText extends Phaser.GameObjects.Text {
     scene: Phaser.Scene,
     { x, y, text, color, scale = 1, align = 'left' }: PixelTextOptions,
   ) {
-    super(scene, x, y, text, { fontFamily: FONT_FAMILY, fontSize: `${FONT_SIZE}px`, color });
+    super(scene, x, y, text, {
+      fontFamily: FONT_FAMILY,
+      fontSize: `${FONT_SIZE}px`,
+      color,
+      align,
+    });
     this.setScale(scale);
     this.setOrigin(ORIGIN_X[align], 0);
   }

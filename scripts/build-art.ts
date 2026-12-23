@@ -1,16 +1,16 @@
 // art/의 글자 격자 그림을 PNG로 만든다.
-//   public/assets/generated/<이름>.png      게임이 쓰는 원래 크기
+//   src/assets/generated/<이름>.png         게임이 쓰는 원래 크기
 //   screenshots/art/<이름>@4x.png           확인용 4배 확대 (체크무늬 바탕)
 //
 //   npm run art
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SPRITES } from '../art/index.ts';
 import { OUTLINE, PALETTE } from '../art/palette.ts';
 import { rasterize, type Raster } from '../art/sprite.ts';
 import { encodePng } from './png.ts';
 
-const GAME_DIR = 'public/assets/generated';
+const GAME_DIR = 'src/assets/generated';
 const PREVIEW_DIR = 'screenshots/art';
 const PREVIEW_SCALE = 4;
 const CHECKER = { size: 4, light: [255, 255, 255], dark: [230, 222, 230] } as const;
@@ -35,8 +35,11 @@ function preview(raster: Raster, scale: number): Raster {
   return { width, height, rgba };
 }
 
-await mkdir(GAME_DIR, { recursive: true });
-await mkdir(PREVIEW_DIR, { recursive: true });
+// 게임은 폴더에 있는 그림을 전부 불러오므로, 지운 그림이 남아 있지 않게 비우고 다시 만든다
+for (const dir of [GAME_DIR, PREVIEW_DIR]) {
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+}
 
 for (const sprite of SPRITES) {
   const raster = rasterize(sprite, PALETTE, OUTLINE);

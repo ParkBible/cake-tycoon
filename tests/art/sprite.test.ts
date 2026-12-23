@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mirrorRows, patchRows, rasterize, validateSprite } from '../../art/sprite.ts';
+import { mirrorRows, patchRows, rasterize, recolor, validateSprite } from '../../art/sprite.ts';
 
 const palette = { A: '#ff0000', B: '#00ff00' };
 const OUTLINE = '#000000';
@@ -52,5 +52,15 @@ describe('mirrorRows / patchRows', () => {
   it('펼친 그림의 일부만 바꾸고, 그림 밖이면 에러를 낸다', () => {
     expect(patchRows(['....'], [{ x: 1, y: 0, pixels: 'AB' }])).toEqual(['.AB.']);
     expect(() => patchRows(['..'], [{ x: 1, y: 0, pixels: 'AB' }])).toThrow();
+  });
+});
+
+describe('recolor', () => {
+  it('정한 글자만 바꾸고 나머지와 투명 칸은 그대로 둔다', () => {
+    expect(recolor(['A.B', 'BAA'], { A: 'C' })).toEqual(['C.B', 'BCC']);
+  });
+
+  it('바꾼 글자를 또 바꾸지 않아서 두 색을 맞바꿀 수 있다', () => {
+    expect(recolor(['AB'], { A: 'B', B: 'A' })).toEqual(['BA']);
   });
 });

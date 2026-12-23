@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { centeredRowLeft, type Rect } from './rect';
+import { centeredRowLeft, expandRect, type Rect } from './rect';
 import { DISABLED_ALPHA, UI_COLORS } from './theme';
 
 // 네모와 픽셀 무늬로 그리는 공용 그림 조각
@@ -44,6 +44,13 @@ export function frameRect(g: Graphics, rect: Rect, color: number, alpha = 1): vo
   g.fillRect(left, top + height - 1, width, 1);
   g.fillRect(left, top + 1, 1, height - 2);
   g.fillRect(left + width - 1, top + 1, 1, height - 2);
+}
+
+/** 네모 안쪽으로 thickness만큼 두꺼운 테두리를 그린다 */
+export function drawThickFrame(g: Graphics, rect: Rect, thickness: number, color: number): void {
+  for (let i = 0; i < thickness; i++) {
+    frameRect(g, expandRect(rect, { horizontal: -i, vertical: -i }), color);
+  }
 }
 
 /** 'X'로 적은 픽셀 그림을 scale 배로 그린다 */

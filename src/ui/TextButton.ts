@@ -1,20 +1,26 @@
 import Phaser from 'phaser';
-import { FONT_SIZE, GAME_WIDTH } from '../config';
+import { GAME_WIDTH } from '../config';
 import { PixelText } from './PixelText';
 import { addHitZone } from './hitZone';
 import { centeredRowLeft, expandRect, type Padding, type Rect } from './rect';
 import { drawPanel } from './shapes';
+import { centeredTextY } from './textLayout';
 import { DISABLED_ALPHA, TEXT_COLORS } from './theme';
 
 export interface TextButtonOptions {
   readonly rect: Rect;
+  /** 줄을 나누려면 \n을 넣는다 */
   readonly label: string;
+  /** 글자 왼쪽에 붙는 그림 이름. 있으면 글자를 가운데가 아니라 그림 옆에 맞춘다 */
+  readonly icon?: string;
   readonly onPress: () => void;
   /** 손가락으로 누르기 쉽게 그림보다 넓게 눌리게 하는 폭. 이웃 버튼과 겹치지 않게 틈의 절반까지만 준다 */
   readonly hitPadding?: Padding;
 }
 
 const NO_PADDING: Padding = { horizontal: 0, vertical: 0 };
+/** 24px 그림을 넣는 버튼에서 그림과 글자가 시작하는 자리 */
+const ICON = { left: 8, labelLeft: 38 } as const;
 
 /** 네모 안에 글자가 든 버튼. scene.add.existing으로 화면에 올린다 */
 export class TextButton extends Phaser.GameObjects.Container {
@@ -22,7 +28,7 @@ export class TextButton extends Phaser.GameObjects.Container {
 
   constructor(
     scene: Phaser.Scene,
-    { rect, label, onPress, hitPadding = NO_PADDING }: TextButtonOptions,
+    { rect, label, icon, onPress, hitPadding = NO_PADDING }: TextButtonOptions,
   ) {
     super(scene, rect.left, rect.top);
     const { width, height } = rect;
@@ -31,13 +37,18 @@ export class TextButton extends Phaser.GameObjects.Container {
     const panel = new Phaser.GameObjects.Graphics(scene);
     drawPanel(panel, face, true);
     this.label = new PixelText(scene, {
-      x: Math.round(width / 2),
-      y: Math.round((height - FONT_SIZE) / 2),
+      x: icon ? ICON.labelLeft : Math.round(width / 2),
+      y: centeredTextY(0, height, label.split('\n').length),
       text: label,
       color: TEXT_COLORS.normal,
-      align: 'center',
+      align: icon ? 'left' : 'center',
     });
-    this.add([panel, this.label, addHitZone(scene, expandRect(face, hitPadding), onPress)]);
+    this.add([panel, this.label]);
+    if (icon) {
+      const image = new Phaser.GameObjects.Image(scene, ICON.left, 0, icon).setOrigin(0);
+      this.add(image.setY(Math.round((height - image.height) / 2)));
+    }
+    this.add(addHitZone(scene, expandRect(face, hitPadding), onPress));
   }
 
   setLabel(label: string): this {
