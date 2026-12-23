@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import type { DayResult } from '../../src/core/day';
+import { NEW_SAVE, parseSave, recordDay, serializeSave, type SaveData } from '../../src/core/save';
+import type { Stars } from '../../src/core/scoring';
+import { LAST_DAY } from '../../src/data/days';
+
+function dayResult(stars: Stars, money = 200): DayResult {
+  return { money, servedCount: 5, lostCount: 0, goals: [100, 200, 300], stars };
+}
+
+describe('recordDay', () => {
+  it('별을 하나라도 따면 다음 날이 열리고 번 돈이 쌓인다', () => {
+    const save = recordDay(NEW_SAVE, 1, dayResult(1, 150));
+    expect(save.unlockedDay).toBe(2);
+    expect(save.coins).toBe(150);
+    expect(save.stars).toEqual({ 1: 1 });
+  });
+
+  it('목표를 못 채우면 다음 날은 안 열리지만 번 돈은 가져간다', () => {
+    const save = recordDay(NEW_SAVE, 1, dayResult(0, 80));
+    expect(save.unlockedDay).toBe(1);
+    expect(save.coins).toBe(80);
+    expect(save.stars).toEqual({ 1: 0 });
+  });
+
+  it('다시 해서 더 못해도 가장 좋은 별을 남긴다', () => {
+    const best = recordDay(NEW_SAVE, 1, dayResult(3));
+    expect(recordDay(best, 1, dayResult(1)).stars[1]).toBe(3);
+  });
+
+  it('지난 날을 다시 해도 이미 열린 날짜가 닫히지 않는다', () => {
+    const save: SaveData = { ...NEW_SAVE, unlockedDay: 7 };
+    expect(recordDay(save, 2, dayResult(2)).unlockedDay).toBe(7);
+  });
+
+  it('마지막 날을 깨도 없는 날짜는 열리지 않는다', () => {
+    const save: SaveData = { ...NEW_SAVE, unlockedDay: LAST_DAY };
+    expect(recordDay(save, LAST_DAY, dayResult(3)).unlockedDay).toBe(LAST_DAY);
+  });
+});
+
+describe('parseSave', () => {
+  const played: SaveData = {
+    ...recordDay(recordDay(NEW_SAVE, 1, dayResult(2)), 2, dayResult(0)),
+    upgrades: { ...NEW_SAVE.upgrades, 'oven-speed': 2, decor: 1 },
+  };
+
+  it('저장한 것을 그대로 다시 읽는다', () => {
+    expect(parseSave(serializeSave(played))).toEqual(played);
+  });
+
+  it('저장이 없으면 null', () => {
+    expect(parseSave(null)).toBeNull();
+  });
+
+  it.each([
+    ['글자가 깨짐', '{"version":1,'],
+    ['객체가 아님', '[]'],
+    ['null', 'null'],
+    ['모르는 버전', JSON.stringify({ ...played, version: 99 })],
+    ['음수 돈', JSON.stringify({ ...played, coins: -1 })],
+    ['없는 날짜가 열림', JSON.stringify({ ...played, unlockedDay: LAST_DAY + 1 })],
+    ['0일차', JSON.stringify({ ...played, unlockedDay: 0 })],
+    ['없는 날짜의 별', JSON.stringify({ ...played, stars: { 99: 1 } })],
+    ['별 4개', JSON.stringify({ ...played, stars: { 1: 4 } })],
+    ['업그레이드 빠짐', JSON.stringify({ ...played, upgrades: {} })],
+    [
+      '없는 업그레이드 단계',
+      JSON.stringify({ ...played, upgrades: { ...played.upgrades, decor: 9 } }),
+    ],
+  ])('%s: 오류를 던지지 않고 null', (_, text) => {
+    expect(parseSave(text)).toBeNull();
+  });
+});
