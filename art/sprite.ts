@@ -90,6 +90,14 @@ export function mirrorRows(leftHalves: readonly string[]): string[] {
   return leftHalves.map((half) => half + [...half].reverse().join(''));
 }
 
+/** 색만 바꾼 그림을 만든다. swaps에 없는 글자는 그대로 둔다 */
+export function recolor(
+  rows: readonly string[],
+  swaps: Readonly<Record<string, string>>,
+): string[] {
+  return rows.map((row) => [...row].map((pixel) => swaps[pixel] ?? pixel).join(''));
+}
+
 /** 펼친 그림의 일부 칸만 바꾼다. 좌우가 다른 부분(머리핀, 흉터)을 덧그릴 때 쓴다 */
 export function patchRows(
   rows: readonly string[],

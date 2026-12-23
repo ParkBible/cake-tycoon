@@ -26,7 +26,7 @@ const LEFT_HALF = [
   '.vVVVVVVVVVVVVVV',
   '.vvVVVVVVVVVVVVV',
   '..vvvvvvvvvvvvvv',
-  '.WWWWWWWWWWWWWWW',
+  '.CCCCCCCCCCCCCCC',
   '..cccccccccccccc',
   '................',
   '................',
