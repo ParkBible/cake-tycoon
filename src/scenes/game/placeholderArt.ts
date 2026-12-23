@@ -5,17 +5,8 @@ import type { Cake } from '../../core/order';
 import { bakeProgress, type Oven } from '../../core/oven';
 import type { Plate } from '../../core/plate';
 import type { CreamId, SheetId, ToppingId } from '../../data/recipes';
-import {
-  BODY,
-  BUBBLE,
-  CAKE_WIDTH,
-  COUNTER,
-  HEAD,
-  HEARTS,
-  PLATE,
-  WORKTABLE,
-  type Rect,
-} from './layout';
+import type { Rect } from '../../ui/rect';
+import { BODY, BUBBLE, CAKE_WIDTH, COUNTER, HEAD, HEARTS, PLATE, WORKTABLE } from './layout';
 
 // 임시 그림. 네모와 색만으로 그리고, M5에서 픽셀 아트로 바꾼다.
 // 화면 어디에 놓을지는 layout.ts가, 그 안을 어떻게 그릴지는 이 파일이 정한다.

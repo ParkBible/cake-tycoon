@@ -1,7 +1,5 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
-import type { Rect } from '../../ui/rect';
-
-export { rectCenterX, type Rect } from '../../ui/rect';
+import type { Padding, Rect } from '../../ui/rect';
 
 // 하루 장사 화면 배치 (640×360 기준). 진짜 그림이 들어오는 M5에서 다시 맞춘다.
 // 오븐은 상점에서 하나 더 살 수 있으니 처음부터 두 개 들어갈 자리를 비워 둔다.
@@ -38,16 +36,18 @@ const OVEN_ROW = { left: 12, top: 246, gap: 8 } as const;
 const OVEN_SIZE = { width: 88, height: 64 } as const;
 export const OVEN_STATUS_GAP = 2;
 const BUTTON = { width: 100, height: 28, gap: 4, top: 246 } as const;
-/**
- * 재료 버튼을 누르는 범위는 그림보다 넓게 잡아 버튼 사이 틈까지 덮는다.
- * 휴대폰에서 손가락이 조금 빗나가도 눌리게 하려는 것. 이웃 버튼과 겹치지는 않는다
- */
-export const BUTTON_HIT_PADDING = { x: 4, y: BUTTON.gap / 2 } as const;
 /** 버튼 안에서 재료 이름이 시작하는 자리 (색 칸 오른쪽) */
 export const BUTTON_LABEL = { x: 28, y: 8 } as const;
 export const SHEET_COLUMN_X = 212;
 export const CREAM_COLUMN_X = 320;
 export const TOPPING_COLUMN_X = 428;
+/** 재료 버튼 열 사이 틈 */
+const COLUMN_GAP = CREAM_COLUMN_X - SHEET_COLUMN_X - BUTTON.width;
+/**
+ * 재료 버튼을 누르는 범위는 그림보다 넓게 잡아 버튼 사이 틈까지 덮는다.
+ * 휴대폰에서 손가락이 조금 빗나가도 눌리게 하려는 것. 틈의 절반씩만 넓혀서 이웃 버튼과 겹치지 않는다
+ */
+export const BUTTON_HIT_PADDING: Padding = { horizontal: COLUMN_GAP / 2, vertical: BUTTON.gap / 2 };
 
 // ── 다시 시작 ──
 const RESTART_SIZE = { width: 72, height: 20, bottomMargin: 8 } as const;
@@ -58,6 +58,8 @@ export const RESTART: Rect = {
   height: RESTART_SIZE.height,
 };
 export const RESTART_LABEL_Y = 4;
+/** 다시 시작 버튼은 그림이 작아서 누르는 범위를 사방으로 넓힌다. 아래쪽 여백(8px) 안에 들어간다 */
+export const RESTART_HIT_PADDING: Padding = { horizontal: 4, vertical: 4 };
 
 /** 손님 자리는 화면 가로를 똑같이 나눠서 놓는다 */
 export function seatCenterX(index: number, count: number): number {

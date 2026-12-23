@@ -4,7 +4,7 @@ import { parseDayResult, type DayResult } from '../core/day';
 import { MAX_STARS, type Stars } from '../core/scoring';
 import { PixelText } from '../ui/PixelText';
 import { addHitZone } from '../ui/hitZone';
-import { rectCenterX, type Rect } from '../ui/rect';
+import { expandRect, rectCenterX, type Padding, type Rect } from '../ui/rect';
 import { COLORS, STAR_SIZE, TEXT_COLORS, drawButton, drawStar } from './game/placeholderArt';
 
 // 정산 화면 배치 (640×360). 임시 그림이라 M5에서 다시 맞춘다
@@ -15,6 +15,8 @@ const MONEY_Y = 140;
 const GOALS_Y = 180;
 const CUSTOMERS_Y = 198;
 const BUTTON = { top: 252, width: 96, height: 24, gap: 16, labelY: 6 } as const;
+/** 버튼 그림보다 넓게 눌리게 한다. 두 버튼 사이 틈(16px)의 절반보다 작게 넓혀서 겹치지 않는다 */
+const BUTTON_HIT_PADDING: Padding = { horizontal: 4, vertical: 4 };
 
 const MESSAGES: Record<Stars, string> = {
   0: '목표를 못 채웠어요',
@@ -105,6 +107,6 @@ export class ResultScene extends Phaser.Scene {
         }),
       )
       .setOrigin(0.5, 0);
-    addHitZone(this, rect, onPress);
+    addHitZone(this, expandRect(rect, BUTTON_HIT_PADDING), onPress);
   }
 }
