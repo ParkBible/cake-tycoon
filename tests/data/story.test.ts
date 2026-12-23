@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { STORIES, STORY_IDS } from '../../src/data/story';
+import { BACKDROP_OUTFITS, STORIES, STORY_IDS, type Actor } from '../../src/data/story';
 
 const CUTS = STORY_IDS.flatMap((id) => STORIES[id].cuts.map((cut) => ({ id, ...cut })));
+
+/** 서 있는 그림이 입은 옷 */
+function outfitOf(actor: Exclude<Actor, { person: 'saemi' }>): string {
+  if (actor.person === 'daon') return actor.pose;
+  return actor.pose === 'fighter' || actor.pose === 'patient' ? actor.pose : 'apron';
+}
 
 describe('이야기 대본', () => {
   it('모든 이야기에 장면이 있고 모든 장면에 대사가 있다', () => {
@@ -19,12 +25,35 @@ describe('이야기 대본', () => {
     );
   });
 
-  it('말하는 사람은 그 장면에 서 있다', () => {
-    const absent = CUTS.flatMap(({ id, cast, lines }) =>
+  it('말하는 사람은 그 장면에 나와 있다', () => {
+    const absent = CUTS.flatMap(({ id, actors, lines }) =>
       lines
-        .filter(({ speaker }) => speaker && speaker !== 'stranger' && !cast.includes(speaker))
+        .filter(({ speaker }) => speaker && speaker !== 'stranger')
+        .filter(({ speaker }) => !actors.some(({ person }) => person === speaker))
         .map(({ text }) => `${id}: ${text}`),
     );
     expect(absent).toEqual([]);
+  });
+
+  it('정체를 숨긴 사람이 말할 때는 화면에도 아직 나오지 않는다', () => {
+    const hidden = CUTS.filter(({ lines }) => lines.some(({ speaker }) => speaker === 'stranger'));
+    expect(hidden.length).toBeGreaterThan(0);
+    expect(hidden.flatMap(({ actors }) => actors.map(({ person }) => person))).toEqual(['mingu']);
+  });
+
+  it('한 장면에 같은 사람이 둘이거나 한 자리에 두 사람이 겹치지 않는다', () => {
+    for (const { actors } of CUTS) {
+      expect(new Set(actors.map(({ person }) => person)).size).toBe(actors.length);
+      expect(new Set(actors.map(({ spot }) => spot)).size).toBe(actors.length);
+    }
+  });
+
+  it('서 있는 그림과 대화창 얼굴의 옷이 같다', () => {
+    for (const { backdrop, actors } of CUTS) {
+      for (const actor of actors) {
+        if (actor.person === 'saemi') continue;
+        expect(outfitOf(actor)).toBe(BACKDROP_OUTFITS[backdrop][actor.person]);
+      }
+    }
   });
 });

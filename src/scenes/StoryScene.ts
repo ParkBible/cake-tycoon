@@ -9,7 +9,7 @@ import { TextButton } from '../ui/TextButton';
 import { faceOf } from '../ui/faces';
 import type { Rect } from '../ui/rect';
 import { goToDaySelect, goToShopName, goToTitle, readStory, type StoryRequest } from './navigation';
-import { drawStage } from './story/placeholderStage';
+import { StoryStage } from './story/StoryStage';
 
 const SKIP: Rect = { left: GAME_WIDTH - 92, top: 12, width: 80, height: 24 };
 const SKIP_HIT_PADDING = { horizontal: 12, vertical: 10 } as const;
@@ -19,14 +19,14 @@ interface Show {
   readonly talk: Talk;
   /** 대사마다 그때의 장면 */
   readonly cuts: readonly StoryCut[];
-  readonly stage: Phaser.GameObjects.Graphics;
+  readonly stage: StoryStage;
 }
 
 export class StoryScene extends Phaser.Scene {
   private request: StoryRequest | null = null;
   private show: Show | null = null;
-  /** 지금 그려 둔 장면. 장면이 바뀔 때만 다시 그린다 */
-  private drawnCut: StoryCut | null = null;
+  /** 지금 보여 주는 장면. 장면이 바뀔 때만 다시 놓는다 */
+  private shownCut: StoryCut | null = null;
   private isLeaving = false;
 
   constructor() {
@@ -36,7 +36,7 @@ export class StoryScene extends Phaser.Scene {
   init(data: unknown): void {
     this.request = readStory(data);
     this.show = null;
-    this.drawnCut = null;
+    this.shownCut = null;
     this.isLeaving = false;
   }
 
@@ -46,7 +46,7 @@ export class StoryScene extends Phaser.Scene {
       goToTitle(this);
       return;
     }
-    const stage = this.add.graphics();
+    const stage = this.add.existing(new StoryStage(this, saveStore.data.upgrades.decor));
     const pages = STORIES[this.request.story].cuts.flatMap((cut) =>
       cut.lines.map((line) => ({ cut, line })),
     );
@@ -80,9 +80,9 @@ export class StoryScene extends Phaser.Scene {
       this.leave();
       return;
     }
-    if (cut !== this.drawnCut) {
-      drawStage(stage, cut);
-      this.drawnCut = cut;
+    if (cut !== this.shownCut) {
+      stage.show(cut);
+      this.shownCut = cut;
     }
   }
 

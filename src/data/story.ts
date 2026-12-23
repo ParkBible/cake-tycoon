@@ -1,5 +1,14 @@
 import { LAST_DAY } from './days';
-import type { DaonMood, DaonOutfit, MinguMood, MinguOutfit, SaemiMood } from './people';
+import type {
+  DaonMood,
+  DaonOutfit,
+  DaonPose,
+  MinguMood,
+  MinguOutfit,
+  MinguPose,
+  SaemiMood,
+  SaemiPose,
+} from './people';
 
 // 이야기 대본. 엔딩 반전 때문에 대사를 고칠 때 지킬 것 (PLAN.md 1장 엔딩 연출):
 // 5·10일차와 엔딩 앞부분은 다온이 잘못된 것처럼 들려도 되지만, 거짓말이면 안 된다.
@@ -20,7 +29,16 @@ export const SPEAKER_NAMES: Readonly<Record<SpeakerId, string>> = {
   stranger: '???',
 };
 
-export type BackdropId = 'arena' | 'ward' | 'shop-front' | 'shop' | 'rainy-night' | 'warm-night';
+/** 이름마다 배경 그림이 하나씩 있다 (art/sprites/stage). 뒤의 셋은 같은 가게 안의 낮과 밤이다 */
+export const BACKDROP_IDS = [
+  'arena',
+  'ward',
+  'shop-front',
+  'shop',
+  'rainy-night',
+  'warm-night',
+] as const;
+export type BackdropId = (typeof BACKDROP_IDS)[number];
 
 export interface Outfits {
   readonly mingu: MinguOutfit;
@@ -49,12 +67,35 @@ export type StoryLine = Voice & {
   readonly text: string;
 };
 
-/** 같은 배경에 같은 사람들이 서 있는 한 장면 */
+/** 사람이 있을 자리. 어디인지는 scenes/story/stageLayout.ts가 정한다 */
+export type SpotId =
+  | 'center'
+  | 'left'
+  | 'right'
+  | 'left-bed'
+  | 'right-bed'
+  | 'bedside'
+  | 'window-seat'
+  | 'opposite-seat'
+  | 'beside-table'
+  | 'door';
+
+/** 누가 어떤 자세로 어디에 있는지 */
+export type Actor =
+  | { readonly person: 'mingu'; readonly pose: MinguPose; readonly spot: SpotId }
+  | { readonly person: 'saemi'; readonly pose: SaemiPose; readonly spot: SpotId }
+  | { readonly person: 'daon'; readonly pose: DaonPose; readonly spot: SpotId };
+
+/** 레몬 파운드 케이크. loaf는 통째로, slice는 접시에 담은 한 조각 */
+export const LEMON_CAKES = ['loaf', 'slice'] as const;
+export type LemonCake = (typeof LEMON_CAKES)[number];
+
+/** 배경과 사람이 그대로인 한 장면. 자세나 자리가 바뀌면 장면을 나눈다 */
 export interface StoryCut {
   readonly backdrop: BackdropId;
-  readonly cast: readonly PersonId[];
-  /** 레몬 파운드 케이크가 놓여 있는지 */
-  readonly hasCake: boolean;
+  readonly actors: readonly Actor[];
+  /** 탁자에 놓인 케이크. 없으면 null */
+  readonly cake: LemonCake | null;
   readonly lines: readonly StoryLine[];
 }
 
@@ -83,14 +124,28 @@ const daon = (text: string, mood: DaonMood = 'calm'): StoryLine => ({
   text,
 });
 
+const WARD_FRIENDS: readonly Actor[] = [
+  { person: 'mingu', pose: 'patient', spot: 'left-bed' },
+  { person: 'daon', pose: 'patient', spot: 'right-bed' },
+];
+const WARD_VISIT: readonly Actor[] = [
+  { person: 'saemi', pose: 'stand', spot: 'bedside' },
+  ...WARD_FRIENDS,
+];
+const MINGU_ALONE: readonly Actor[] = [{ person: 'mingu', pose: 'sad', spot: 'opposite-seat' }];
+const EATING: readonly Actor[] = [
+  { person: 'daon', pose: 'dress', spot: 'window-seat' },
+  { person: 'mingu', pose: 'stand', spot: 'beside-table' },
+];
+
 const INTRO: Story = {
   title: '레몬 파운드 케이크',
   afterDay: null,
   cuts: [
     {
       backdrop: 'arena',
-      cast: ['mingu'],
-      hasCake: false,
+      actors: [{ person: 'mingu', pose: 'fighter', spot: 'center' }],
+      cake: null,
       lines: [
         narrate('챔피언 결정전, 마지막 라운드.'),
         narrate('관중석이 민구의 이름으로 들썩였다.'),
@@ -100,8 +155,8 @@ const INTRO: Story = {
     },
     {
       backdrop: 'ward',
-      cast: ['mingu', 'daon'],
-      hasCake: false,
+      actors: WARD_FRIENDS,
+      cake: null,
       lines: [
         narrate('의사는 민구가 다시는 링에 오를 수 없다고 했다.'),
         narrate('민구는 며칠째 천장만 보고 누워 있었다.'),
@@ -112,8 +167,8 @@ const INTRO: Story = {
     },
     {
       backdrop: 'ward',
-      cast: ['saemi', 'mingu', 'daon'],
-      hasCake: true,
+      actors: WARD_VISIT,
+      cake: 'loaf',
       lines: [
         narrate('그날 오후, 소꿉친구 새미가 병문안을 왔다.'),
         saemi('민구야, 나 왔어! …얼굴이 그게 뭐야.', 'worried'),
@@ -126,8 +181,8 @@ const INTRO: Story = {
     },
     {
       backdrop: 'ward',
-      cast: ['saemi', 'mingu', 'daon'],
-      hasCake: true,
+      actors: WARD_VISIT,
+      cake: 'loaf',
       lines: [
         narrate('새콤하고, 달고, 폭신했다.'),
         mingu('…….', 'sad'),
@@ -140,8 +195,8 @@ const INTRO: Story = {
     },
     {
       backdrop: 'ward',
-      cast: ['saemi', 'mingu', 'daon'],
-      hasCake: false,
+      actors: WARD_VISIT,
+      cake: null,
       lines: [
         narrate('다음 날, 민구는 오랜만에 천장이 아닌 곳을 보고 있었다.'),
         mingu('새미야. 나 케이크 가게 할 거다.'),
@@ -152,8 +207,11 @@ const INTRO: Story = {
     },
     {
       backdrop: 'shop-front',
-      cast: ['mingu', 'saemi'],
-      hasCake: false,
+      actors: [
+        { person: 'mingu', pose: 'stand', spot: 'left' },
+        { person: 'saemi', pose: 'laugh', spot: 'right' },
+      ],
+      cake: null,
       lines: [
         narrate('그리고 몇 달 뒤, 먼저 퇴원한 민구가 가게 문을 열었다.'),
         saemi('분홍 벽에, 프릴에, 왕관까지…. 너랑 진짜 안 어울린다.', 'laugh'),
@@ -172,8 +230,11 @@ const AFTER_DAY_5: Story = {
   cuts: [
     {
       backdrop: 'shop',
-      cast: ['mingu', 'saemi'],
-      hasCake: false,
+      actors: [
+        { person: 'mingu', pose: 'stand', spot: 'left' },
+        { person: 'saemi', pose: 'laugh', spot: 'right' },
+      ],
+      cake: null,
       lines: [
         saemi('{shop} 연 지도 벌써 닷새째네. 이제 앞치마가 좀 어울린다?', 'laugh'),
         mingu('놀리지 마라. …그보다 병원에는 다녀왔냐. 다온이는 어때.'),
@@ -191,8 +252,11 @@ const AFTER_DAY_10: Story = {
   cuts: [
     {
       backdrop: 'shop',
-      cast: ['mingu', 'saemi'],
-      hasCake: true,
+      actors: [
+        { person: 'mingu', pose: 'stand', spot: 'left' },
+        { person: 'saemi', pose: 'stand', spot: 'right' },
+      ],
+      cake: 'loaf',
       lines: [
         mingu('내일은 일찍 닫고 병원에 가 보려고. 다온이 줄 케이크도 구웠다.'),
         saemi('…안 가도 돼, 민구야.', 'worried'),
@@ -210,8 +274,8 @@ const ENDING: Story = {
   cuts: [
     {
       backdrop: 'rainy-night',
-      cast: ['mingu'],
-      hasCake: true,
+      actors: MINGU_ALONE,
+      cake: 'slice',
       lines: [
         narrate('영업이 끝난 밤. 창밖에는 비가 내렸다.'),
         narrate('민구는 창가 빈자리에 레몬 파운드 케이크 한 조각을 내려놓았다.'),
@@ -222,18 +286,31 @@ const ENDING: Story = {
     },
     {
       backdrop: 'rainy-night',
-      cast: ['mingu'],
-      hasCake: true,
+      actors: MINGU_ALONE,
+      cake: 'slice',
       lines: [narrate('딸랑.'), stranger('아저씨, 그거 내 케이크야?')],
     },
     {
       backdrop: 'warm-night',
-      cast: ['mingu', 'daon'],
-      hasCake: true,
+      actors: [
+        { person: 'daon', pose: 'dress', spot: 'door' },
+        { person: 'mingu', pose: 'surprised', spot: 'opposite-seat' },
+      ],
+      cake: 'slice',
       lines: [
         narrate('환자복이 아니었다. 노란 원피스를 입은 다온이 문 앞에 서 있었다.'),
         mingu('다, 다온…? 너, 병실에 없다고….', 'surprised'),
         daon('응! 다 나아서 퇴원했어!', 'laugh'),
+      ],
+    },
+    {
+      backdrop: 'warm-night',
+      actors: [
+        { person: 'daon', pose: 'dress', spot: 'beside-table' },
+        { person: 'mingu', pose: 'fallen', spot: 'opposite-seat' },
+      ],
+      cake: 'slice',
+      lines: [
         narrate('쿵. 민구가 의자째로 넘어갔다.'),
         daon('아저씨 울어? 레몬이 셔서 그래?'),
         mingu('…그래. 아주 셔서 그렇다.', 'sad'),
@@ -241,8 +318,8 @@ const ENDING: Story = {
     },
     {
       backdrop: 'warm-night',
-      cast: ['daon', 'mingu'],
-      hasCake: true,
+      actors: EATING,
+      cake: 'slice',
       lines: [
         narrate('다온은 창가 자리에 앉아 두 손으로 접시를 끌어당겼다.'),
         daon('{shop}…. 이름도 진짜 예쁘다. 공주님이 된 것 같아!', 'laugh'),
@@ -254,8 +331,8 @@ const ENDING: Story = {
     },
     {
       backdrop: 'warm-night',
-      cast: ['daon', 'mingu', 'saemi'],
-      hasCake: true,
+      actors: [...EATING, { person: 'saemi', pose: 'laugh', spot: 'door' }],
+      cake: 'slice',
       lines: [
         saemi('민구야, 놀랐지?', 'laugh'),
         mingu('새미 너…. 알고 있었냐.', 'surprised'),
