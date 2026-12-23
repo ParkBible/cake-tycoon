@@ -45,6 +45,11 @@ class GameAudio {
   private isHeld = false;
   private readonly lastSfxSec = new Map<SfxId, number>();
 
+  /** 사람이 한 번이라도 눌러서 소리를 낼 수 있는지 */
+  get isUnlocked(): boolean {
+    return this.output !== null;
+  }
+
   /** 사람이 화면이나 키를 누른 순간마다 부른다 */
   unlock(): void {
     if (this.isHeld) return;

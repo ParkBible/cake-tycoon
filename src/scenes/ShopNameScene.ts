@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { clipShopName, fillShopName, finishShopName, nameShop } from '../core/shopName';
+import { LEMON_CAKE } from '../data/music/lemonCake';
 import type { SaemiMood } from '../data/people';
 import { DEFAULT_SHOP_NAME, NAMING_LINES } from '../data/shopName';
 import { SPEAKER_NAMES } from '../data/story';
@@ -32,6 +34,8 @@ export class ShopNameScene extends Phaser.Scene {
   }
 
   create(): void {
+    // 인트로 마지막 장면과 같은 가게 앞이라 같은 곡을 튼다
+    gameAudio.playMusic(LEMON_CAKE);
     this.add.existing(new StoryStage(this, saveStore.data.upgrades.decor)).show({
       backdrop: 'shop-front',
       actors: [

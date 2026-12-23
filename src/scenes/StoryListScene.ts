@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH } from '../config';
 import type { SaveData } from '../core/save';
 import { isStoryNew, isStoryOpen } from '../core/story';
+import { MENU } from '../data/music/menu';
 import { STORIES, STORY_IDS, type StoryId } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
@@ -26,6 +28,7 @@ export class StoryListScene extends Phaser.Scene {
 
   create(): void {
     const save = saveStore.data;
+    gameAudio.playMusic(MENU);
     addMenuHeader(this, '이야기', save.coins);
     addSoundButton(this);
 

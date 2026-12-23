@@ -8,6 +8,7 @@ import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
 import { DAYS } from '../data/days';
+import { MENU } from '../data/music/menu';
 import { SHOP_DAY, SHOP_DAY_CLOSING_BPM } from '../data/music/shopDay';
 import { TALK_SFX } from '../data/sfx';
 import { SPEAKER_NAMES } from '../data/story';
@@ -29,8 +30,10 @@ const READY_MS = 900;
 const OPEN_MS = 800;
 /** 문을 닫고 정산 화면으로 넘어가기 전에 마지막 연출을 보여 주는 시간 */
 const RESULT_DELAY_MS = 1200;
+/** 문을 열기 전에 앞 화면의 음악이 잦아드는 시간. READY가 사라지기 전에 조용해져야 장사 곡이 힘차게 시작한다 */
+const OPENING_FADE_SEC = 0.4;
 /** 문을 닫을 때 음악이 잦아드는 시간. 정산 화면으로 넘어가기 전에 끝난다 */
-const MUSIC_FADE_SEC = 1;
+const CLOSING_FADE_SEC = 1;
 
 interface Session {
   readonly day: Day;
@@ -91,11 +94,11 @@ export class GameScene extends Phaser.Scene {
     }));
     const talk = talkLines.length > 0 ? new Talk(this, talkLines, OPENING_TALK_TOP) : null;
     this.session = { day, view, tutorial, talk, isRunning: false };
-    if (!talk) this.announceOpening(this.session);
+    if (talk) gameAudio.playMusic(MENU);
+    else this.announceOpening(this.session);
     addSoundButton(this);
 
     this.input.keyboard?.on('keydown-R', restart);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => gameAudio.stopMusic());
     if (isDebugMode()) {
       attachGameDebug(this, {
         setSpeed: (speed) => (this.speed = speed),
@@ -126,6 +129,7 @@ export class GameScene extends Phaser.Scene {
 
   private announceOpening(session: Session): void {
     const bottom = OPENING_WORD_BOTTOM;
+    gameAudio.stopMusic(OPENING_FADE_SEC);
     showBigWord(this, 'ready', { bottom, durationMs: READY_MS });
     this.time.delayedCall(READY_MS, () => {
       session.isRunning = true;
@@ -154,6 +158,6 @@ export class GameScene extends Phaser.Scene {
 
 /** 문을 연 순간 음악을 틀고, 마감이 다가오면 빨라진다. 매 프레임 불러도 곡이 처음으로 돌아가지 않는다 */
 function updateMusic(day: Day): void {
-  if (day.phase === 'closed') gameAudio.stopMusic(MUSIC_FADE_SEC);
+  if (day.phase === 'closed') gameAudio.stopMusic(CLOSING_FADE_SEC);
   else gameAudio.playMusic(SHOP_DAY, day.isClosingSoon ? SHOP_DAY_CLOSING_BPM : SHOP_DAY.bpm);
 }

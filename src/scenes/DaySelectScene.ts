@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH } from '../config';
 import { isDayOpen, type SaveData } from '../core/save';
 import { MAX_STARS } from '../core/scoring';
 import { isStoryNew } from '../core/story';
 import { DAYS } from '../data/days';
+import { MENU } from '../data/music/menu';
 import { STORY_IDS } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
@@ -37,6 +39,7 @@ export class DaySelectScene extends Phaser.Scene {
 
   create(): void {
     const save = saveStore.data;
+    gameAudio.playMusic(MENU);
     addMenuHeader(this, '날짜 고르기', save.coins);
     addSoundButton(this);
 

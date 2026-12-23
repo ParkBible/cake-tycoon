@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH } from '../config';
 import { parseDayResult, type DayResult } from '../core/day';
 import { nextOpenDay } from '../core/save';
@@ -7,6 +8,7 @@ import { signName } from '../core/shopName';
 import { newStoryAfter } from '../core/story';
 import { isRecord } from '../core/validate';
 import { LAST_DAY } from '../data/days';
+import { MENU } from '../data/music/menu';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
@@ -63,6 +65,7 @@ export class ResultScene extends Phaser.Scene {
     const { day, result } = this.finished;
     // 이번 결과는 GameScene이 문을 닫을 때 이미 저장했다
     const save = saveStore.data;
+    gameAudio.playMusic(MENU);
 
     const cleared = isCleared(result.stars);
     addMenuBackdrop(this, `${signName(save.shopName)} ${day}일차 영업 끝!`);

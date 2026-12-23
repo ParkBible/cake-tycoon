@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH, STORY_STAGE_SCALE } from '../config';
+import { TITLE } from '../data/music/title';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
@@ -24,7 +26,7 @@ const BUTTONS = { ...MENU_BUTTON, top: 284 } as const;
 const BLINK_MS = 500;
 
 export class TitleScene extends Phaser.Scene {
-  /** 이어하기 메뉴와 '정말 지울까요?' 중 지금 떠 있는 것 */
+  /** 메뉴와 '정말 지울까요?' 중 지금 떠 있는 것 */
   private menu: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
@@ -35,7 +37,9 @@ export class TitleScene extends Phaser.Scene {
     this.menu = [];
     this.addStage();
     addStorageNotice(this);
-    if (saveStore.hasSave) this.showMenu();
+    // 한 번 누르기 전에는 소리가 안 나서 곡이 기다린다. 그래서 메뉴보다 먼저 아무 데나 누르게 한다
+    gameAudio.playMusic(TITLE);
+    if (gameAudio.isUnlocked) this.showMenu();
     else this.showPressToStart();
     addSoundButton(this);
   }
@@ -62,19 +66,29 @@ export class TitleScene extends Phaser.Scene {
       align: 'center',
     });
     // 옛날 게임처럼 부드럽게 사라지지 않고 딱딱 깜빡인다
-    this.time.addEvent({
+    const blink = this.time.addEvent({
       delay: BLINK_MS,
       loop: true,
       callback: () => hint.setVisible(!hint.visible),
     });
 
-    addPressAnywhere(
+    const stopWaiting = addPressAnywhere(
       this,
-      withClick(() => startNewGame(this)),
+      withClick(() => {
+        stopWaiting();
+        blink.remove();
+        hint.destroy();
+        this.showMenu();
+      }),
     );
   }
 
   private showMenu(): void {
+    if (!saveStore.hasSave) {
+      const start = { label: '시작하기', onPress: () => startNewGame(this), isPrimary: true };
+      this.replaceMenu(addButtonRow(this, BUTTONS, [start]));
+      return;
+    }
     const { unlockedDay, coins } = saveStore.data;
     this.replaceMenu([
       ...this.addMessage(`${unlockedDay}일차 · 모은 돈 ${coins}`, TEXT_COLORS.normal),

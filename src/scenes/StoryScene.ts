@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH } from '../config';
 import { fillShopName } from '../core/shopName';
 import { markStorySeen } from '../core/story';
@@ -92,6 +93,8 @@ export class StoryScene extends Phaser.Scene {
     if (cut !== this.shownCut) {
       stage.show(cut);
       colorDrain.setActive(cut.backdrop === 'rainy-night');
+      if (cut.music) gameAudio.playMusic(cut.music);
+      else gameAudio.stopMusic();
       this.shownCut = cut;
     }
   }
@@ -104,6 +107,7 @@ export class StoryScene extends Phaser.Scene {
     this.input.enabled = false;
     saveStore.save(markStorySeen(saveStore.data, story));
 
+    gameAudio.stopMusic(LEAVE_FADE_MS / 1000);
     this.cameras.main.fadeOut(LEAVE_FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       if (isNewGame) goToShopName(this, { isNewGame: true });
