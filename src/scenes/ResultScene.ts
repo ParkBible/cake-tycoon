@@ -61,7 +61,7 @@ export class ResultScene extends Phaser.Scene {
     const message = MESSAGES[result.stars];
     this.addCenteredText(
       MESSAGE_Y,
-      cleared && day === LAST_DAY ? LAST_DAY_MESSAGE : message,
+      cleared && day === LAST_DAY ? `${message} ${LAST_DAY_MESSAGE}` : message,
       cleared ? TEXT_COLORS.normal : TEXT_COLORS.angry,
     );
     this.addCenteredText(MONEY_Y, `번 돈 ${result.money}`, TEXT_COLORS.earned, 2);

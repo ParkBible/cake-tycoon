@@ -5,6 +5,7 @@ import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
 import { TEXT_COLORS } from '../ui/theme';
 import { goToDaySelect, goToGame } from './navigation';
+import { addStorageNotice } from './storageNotice';
 
 // 임시 색. M5에서 타이틀 그림을 만들 때 바꾼다
 const BG_COLOR = '#ffd9e8';
@@ -38,6 +39,7 @@ export class TitleScene extends Phaser.Scene {
       align: 'center',
     });
 
+    addStorageNotice(this);
     if (saveStore.hasSave) {
       this.showMenu();
       this.onStartKey(() => goToDaySelect(this));
