@@ -23,9 +23,11 @@ describe('buyUpgrade', () => {
   });
 
   it('값이 딱 맞으면 살 수 있고 1원이라도 모자라면 못 산다', () => {
-    expect(canBuyUpgrade('oven-speed', NO_UPGRADES, firstCost)).toBe(true);
-    expect(canBuyUpgrade('oven-speed', NO_UPGRADES, firstCost - 1)).toBe(false);
-    expect(buyUpgrade({ coins: firstCost - 1, upgrades: NO_UPGRADES }, 'oven-speed')).toBeNull();
+    const enough: Wallet = { coins: firstCost, upgrades: NO_UPGRADES };
+    const short: Wallet = { coins: firstCost - 1, upgrades: NO_UPGRADES };
+    expect(canBuyUpgrade(enough, 'oven-speed')).toBe(true);
+    expect(canBuyUpgrade(short, 'oven-speed')).toBe(false);
+    expect(buyUpgrade(short, 'oven-speed')).toBeNull();
   });
 
   it('다음 단계는 그 단계 값을 내고, 다 사면 더 살 수 없다', () => {
@@ -33,10 +35,10 @@ describe('buyUpgrade', () => {
     const twice = buyUpgrade(once, 'oven-speed');
     expect(twice).toEqual({ coins: 0, upgrades: { ...NO_UPGRADES, 'oven-speed': 2 } });
 
-    const maxed = { ...NO_UPGRADES, 'oven-speed': 2 };
-    expect(nextUpgradeStep('oven-speed', maxed)).toBeNull();
-    expect(canBuyUpgrade('oven-speed', maxed, 999_999)).toBe(false);
-    expect(buyUpgrade({ coins: 999_999, upgrades: maxed }, 'oven-speed')).toBeNull();
+    const maxed: Wallet = { coins: 999_999, upgrades: { ...NO_UPGRADES, 'oven-speed': 2 } };
+    expect(nextUpgradeStep('oven-speed', maxed.upgrades)).toBeNull();
+    expect(canBuyUpgrade(maxed, 'oven-speed')).toBe(false);
+    expect(buyUpgrade(maxed, 'oven-speed')).toBeNull();
   });
 
   it('지갑 말고 다른 저장 내용은 그대로 둔다', () => {

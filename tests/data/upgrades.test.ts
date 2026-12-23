@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { BASE_KITCHEN } from '../../src/data/kitchen';
+import { UPGRADES } from '../../src/data/upgrades';
+
+describe('UPGRADES', () => {
+  it('오븐 속도 설명에 적힌 시간이 실제 굽는 시간과 같다', () => {
+    let bakeMs = BASE_KITCHEN.bakeMs;
+    for (const { description, effect } of UPGRADES['oven-speed']) {
+      const faster = effect.bakeMs ?? bakeMs;
+      expect(description).toBe(`굽는 시간 ${bakeMs / 1000}초 → ${faster / 1000}초`);
+      bakeMs = faster;
+    }
+  });
+
+  it('뒤 단계일수록 비싸다', () => {
+    for (const steps of Object.values(UPGRADES)) {
+      const costs = steps.map((step) => step.cost);
+      expect(costs).toEqual([...costs].sort((a, b) => a - b));
+    }
+  });
+});

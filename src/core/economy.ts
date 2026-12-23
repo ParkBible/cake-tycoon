@@ -14,15 +14,14 @@ export function nextUpgradeStep(id: UpgradeId, levels: UpgradeLevels): UpgradeSt
   return UPGRADES[id][levels[id]] ?? null;
 }
 
-export function canBuyUpgrade(id: UpgradeId, levels: UpgradeLevels, coins: number): boolean {
-  const step = nextUpgradeStep(id, levels);
-  return step !== null && coins >= step.cost;
-}
-
 /** 지갑과 산 업그레이드. 저장 데이터가 이 모양을 포함한다 */
 export interface Wallet {
   readonly coins: number;
   readonly upgrades: UpgradeLevels;
+}
+
+export function canBuyUpgrade(wallet: Wallet, id: UpgradeId): boolean {
+  return buyUpgrade(wallet, id) !== null;
 }
 
 /** 다음 단계를 사고 남은 돈과 단계를 돌려준다. 돈이 모자라거나 더 살 게 없으면 null */
@@ -46,15 +45,5 @@ export function upgradedKitchen(levels: UpgradeLevels): Kitchen {
 
 /** 그날 설정과 가게 업그레이드를 합쳐서 하루 장사 설정을 만든다 */
 export function dayConfigFor(plan: DayPlan, levels: UpgradeLevels): DayConfig {
-  const { menu, durationMs, burnMs, firstArrivalMs, arrivalIntervalMs, goals } = plan;
-  return {
-    ...upgradedKitchen(levels),
-    ...SCORING,
-    menu,
-    durationMs,
-    burnMs,
-    firstArrivalMs,
-    arrivalIntervalMs,
-    goals,
-  };
+  return { ...upgradedKitchen(levels), ...SCORING, ...plan };
 }

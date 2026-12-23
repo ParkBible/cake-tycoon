@@ -49,6 +49,11 @@ describe('parseSave', () => {
     expect(parseSave(serializeSave(played))).toEqual(played);
   });
 
+  it('지금 있는 단계보다 많이 산 저장은 마지막 단계까지 산 것으로 읽는다', () => {
+    const text = JSON.stringify({ ...played, upgrades: { ...played.upgrades, decor: 9 } });
+    expect(parseSave(text)?.upgrades).toEqual({ ...played.upgrades, decor: 2 });
+  });
+
   it('저장이 없으면 null', () => {
     expect(parseSave(null)).toBeNull();
   });
@@ -64,10 +69,6 @@ describe('parseSave', () => {
     ['없는 날짜의 별', JSON.stringify({ ...played, stars: { 99: 1 } })],
     ['별 4개', JSON.stringify({ ...played, stars: { 1: 4 } })],
     ['업그레이드 빠짐', JSON.stringify({ ...played, upgrades: {} })],
-    [
-      '없는 업그레이드 단계',
-      JSON.stringify({ ...played, upgrades: { ...played.upgrades, decor: 9 } }),
-    ],
   ])('%s: 오류를 던지지 않고 null', (_, text) => {
     expect(parseSave(text)).toBeNull();
   });

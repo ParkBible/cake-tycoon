@@ -3,6 +3,7 @@ import { NO_UPGRADES, UPGRADES, UPGRADE_IDS, type UpgradeLevels } from '../data/
 import type { DayResult } from './day';
 import type { Wallet } from './economy';
 import { isStars, type Stars } from './scoring';
+import { isCount, isRecord } from './validate';
 
 const SAVE_VERSION = 1;
 
@@ -43,18 +44,15 @@ export function serializeSave(save: SaveData): string {
   return JSON.stringify(save);
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isCount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const isDay = (value: unknown): value is number =>
+  isCount(value) && value >= 1 && value <= LAST_DAY;
 
 function parseStars(value: unknown): Record<number, Stars> | null {
   if (!isRecord(value)) return null;
   const stars: Record<number, Stars> = {};
   for (const [key, count] of Object.entries(value)) {
     const day = Number(key);
-    if (!Number.isInteger(day) || day < 1 || day > LAST_DAY || !isStars(count)) return null;
+    if (!isDay(day) || !isStars(count)) return null;
     stars[day] = count;
   }
   return stars;
@@ -65,8 +63,9 @@ function parseUpgrades(value: unknown): UpgradeLevels | null {
   const levels = { ...NO_UPGRADES };
   for (const id of UPGRADE_IDS) {
     const level = value[id];
-    if (!isCount(level) || level > UPGRADES[id].length) return null;
-    levels[id] = level;
+    if (!isCount(level)) return null;
+    // 밸런스를 고치면서 단계가 줄었을 때 저장을 통째로 잃지 않게, 남은 단계까지만 산 것으로 읽는다
+    levels[id] = Math.min(level, UPGRADES[id].length);
   }
   return levels;
 }
@@ -85,7 +84,6 @@ export function parseSave(text: string | null): SaveData | null {
   const { coins, unlockedDay } = data;
   const stars = parseStars(data.stars);
   const upgrades = parseUpgrades(data.upgrades);
-  if (!isCount(coins) || !isCount(unlockedDay) || !stars || !upgrades) return null;
-  if (unlockedDay < 1 || unlockedDay > LAST_DAY) return null;
+  if (!isCount(coins) || !isDay(unlockedDay) || !stars || !upgrades) return null;
   return { version: SAVE_VERSION, coins, unlockedDay, stars, upgrades };
 }

@@ -4,6 +4,7 @@ import { EMPTY_OVEN, isAboutToBurn, startBaking, tickOven, type Oven } from './o
 import { countSteps, createOrder, isSameCake, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
 import type { Rng } from './rng';
+import { isCount, isRecord } from './validate';
 import {
   comboMultiplier,
   earningFor,
@@ -51,15 +52,9 @@ export interface DayResult {
   readonly stars: Stars;
 }
 
-const isCount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0;
-
 /** 화면 사이에 넘어온 값이 정산 결과 모양인지 확인한다. 아니면 null */
 export function parseDayResult(data: unknown): DayResult | null {
-  if (typeof data !== 'object' || data === null) return null;
-  if (!('money' in data && 'servedCount' in data && 'lostCount' in data)) return null;
-  if (!('goals' in data && 'stars' in data)) return null;
-
+  if (!isRecord(data)) return null;
   const { money, servedCount, lostCount, goals, stars } = data;
   if (!isCount(money) || !isCount(servedCount) || !isCount(lostCount)) return null;
   if (!isStarGoals(goals) || !isStars(stars)) return null;
