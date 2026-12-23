@@ -37,10 +37,10 @@ export const SPOTS: Readonly<Record<SpotId, Spot>> = {
   'left-bed': standing(148),
   'right-bed': standing(256),
   bedside: standing(104),
-  'window-seat': seated(78, 88),
-  'opposite-seat': seated(134, 103),
-  'beside-table': standing(182),
-  door: standing(262),
+  'window-seat': seated(118, 88),
+  'opposite-seat': seated(174, 103),
+  'beside-table': standing(222),
+  door: standing(266),
 };
 
 /** 배경마다 가구가 다르다 */
@@ -55,8 +55,8 @@ export interface Furniture {
 
 const OUTDOORS: Furniture = { table: null, cakePlace: null, isDecorated: false };
 const SHOP: Furniture = {
-  table: { centerX: 106, bottom: 116 },
-  cakePlace: { centerX: 92, bottom: 87 },
+  table: { centerX: 146, bottom: 116 },
+  cakePlace: { centerX: 132, bottom: 87 },
   isDecorated: true,
 };
 
@@ -72,7 +72,7 @@ export const FURNITURE: Readonly<Record<BackdropId, Furniture>> = {
 /** 샹들리에는 천장 띠(위쪽 12) 바로 아래에 매달린다 */
 export const DECOR_PLACES: Readonly<Record<Decoration, Place>> = {
   'heart-pot': { centerX: 20, bottom: 92 },
-  chandelier: { centerX: 227, bottom: 40 },
+  chandelier: { centerX: 239, bottom: 40 },
 };
 
 /**

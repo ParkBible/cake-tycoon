@@ -20,11 +20,11 @@ const HOME_VIEW_LEFT: Readonly<Record<BackdropId, number>> = {
   // 병문안 온 새미부터 민구의 침대까지. 옆 침대의 다온은 말할 때 보인다
   ward: 72,
   'shop-front': 70,
-  // 서서 이야기하는 두 사람부터 문까지
-  shop: 110,
+  // 창가 탁자부터 문까지
+  shop: 120,
   // 창문과 창가 자리
-  'rainy-night': 34,
-  'warm-night': 34,
+  'rainy-night': 74,
+  'warm-night': 74,
 };
 
 interface Span {

@@ -125,7 +125,8 @@ function drawUpstairs(p: Painter, sky: string): void {
 
 // ── 창 ──
 
-const WINDOW: Rect = { left: 38, top: 24, width: 80, height: 48 };
+/** 왼쪽은 말하는 사람의 큰 그림이 서는 자리라, 창가 자리를 그 오른쪽에 둔다 */
+const WINDOW: Rect = { left: 78, top: 24, width: 80, height: 48 };
 const WINDOW_GLASS = arch(WINDOW.left, WINDOW.top, WINDOW.width, WINDOW.height);
 
 /** 금색 테를 두른 크림색 아치 창틀과 창밖 하늘 */
@@ -283,7 +284,7 @@ function drawDoor(p: Painter, glass: string): void {
   );
 }
 
-const FRAME: Rect = { left: 172, top: 30, width: 28, height: 18 };
+const FRAME: Rect = { left: 184, top: 30, width: 28, height: 18 };
 
 /** 다온의 그림을 넣은 금빛 액자 */
 function drawFrame(p: Painter): void {
@@ -296,9 +297,9 @@ function drawFrame(p: Painter): void {
     .stamp(SMALL_CROWN, left + 6, top - 8, SCENE_COLORS);
 }
 
-/** 문 옆과 창 옆의 벽등이 놓이는 가운데 */
+/** 창 옆과 문 옆의 벽등이 놓이는 가운데 */
 const LAMPS = [
-  [148, 32],
+  [44, 32],
   [310, 32],
 ] as const;
 const LAMP = [
@@ -312,10 +313,11 @@ const LAMP = [
   '...G...',
 ];
 
-/** 등불 둘레의 벽과 그 아래 바닥 */
+/** 등불 둘레의 벽과 창가 자리, 그 아래 바닥 */
 const LAMP_LIGHT = union(
   ...LAMPS.map(([x, y]) => ellipse(x, y + 4, 46, 27)),
-  ellipse(CENTER_X + 40, 120, 150, 28),
+  ellipse(150, 52, 112, 60),
+  ellipse(CENTER_X, 120, 150, 28),
 );
 
 /**
@@ -367,7 +369,7 @@ function drawInside(scene: Scene): Painter {
   drawFrame(p);
   drawDoor(p, scene.sky);
   for (const [x, y] of LAMPS) p.stamp(LAMP, x - 3, y - 4, SCENE_COLORS);
-  p.stamp(CHAIR_BACK, 62, 66, SCENE_COLORS);
+  p.stamp(CHAIR_BACK, 102, 66, SCENE_COLORS);
   if (scene.lights) dimRoom(p, scene.lights);
   return p;
 }
