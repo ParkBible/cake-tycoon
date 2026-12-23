@@ -1,8 +1,7 @@
 import { SCREEN_SHAPES, type ScreenShape } from '../../src/config.ts';
 import { PixelCanvas } from '../canvas.ts';
 import { PINK_FROSTING, STROKE, StrokeCanvas, frost } from '../frosting.ts';
-import { GOLD_CROWN } from '../motifs.ts';
-import { TRANSPARENT, outlined, type SpriteSource } from '../sprite.ts';
+import { TRANSPARENT, mirrorRows, outlined, type SpriteSource } from '../sprite.ts';
 
 // 타이틀에 거는 '케이크타이쿤'. 글자마다 한 칸씩 놓고, 획은 모서리를 살짝 깎은 막대로 그린다
 
@@ -73,6 +72,17 @@ const drawKun: DrawLetter = (canvas, left, top) => {
 };
 
 const LETTERS: readonly DrawLetter[] = [drawKe, drawI, drawKeu, drawTa, drawI, drawKun];
+
+/** 첫 '이' 위에 얹는 금관 */
+const GOLD_CROWN = mirrorRows([
+  '........V',
+  'V......VV',
+  'VV....VVV',
+  'VVV..VVVV',
+  'VVVVVVVVp',
+  'VVVVVVVVp',
+  'vvvvvvvvv',
+]);
 
 const STRAWBERRY = [
   '...F.F...',

@@ -39,6 +39,17 @@ export const box = (
   },
 });
 
+/** 위쪽이 반원으로 둥근 네모. 성에 있는 창과 문 모양이다 */
+export const arch = (left: number, top: number, width: number, height: number): Mask => {
+  const radius = width / 2;
+  const curve = ellipse(left + radius, top + radius, radius);
+  return {
+    bounds: { left, top, right: left + width, bottom: top + height },
+    has: (x, y) =>
+      y < top + height && (y >= top + radius ? x >= left && x < left + width : curve.has(x, y)),
+  };
+};
+
 /** 꼭짓점을 곧은 선으로 이은 모양 */
 export function polygon(...points: readonly Point[]): Mask {
   const xs = points.map(([x]) => x);

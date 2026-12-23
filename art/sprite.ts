@@ -97,13 +97,6 @@ function isBorder(rows: readonly string[], x: number, y: number): boolean {
   );
 }
 
-/** 테두리를 글자 격자에 미리 그려 넣는다. 배경까지 칠해진 그림처럼 자동 테두리를 쓸 수 없을 때 쓴다 */
-export function drawOutline(rows: readonly string[], pixel: string): string[] {
-  return rows.map((row, y) =>
-    [...row].map((cell, x) => (isBorder(rows, x, y) ? pixel : cell)).join(''),
-  );
-}
-
 /** 그림의 왼쪽과 오른쪽을 뒤집는다 */
 export function flipRows(rows: readonly string[]): string[] {
   return rows.map((row) => [...row].reverse().join(''));

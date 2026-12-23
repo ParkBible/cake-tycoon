@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  drawOutline,
   flipRows,
   mirrorRows,
   patchRows,
@@ -49,16 +48,6 @@ describe('rasterize', () => {
     expect(pixelAt(raster, 1, 0)).toEqual([0, 0, 0, 255]);
     expect(pixelAt(raster, 0, 1)).toEqual([0, 0, 0, 255]);
     expect(pixelAt(raster, 0, 0)[3]).toBe(0);
-  });
-});
-
-describe('drawOutline', () => {
-  it('자동 테두리와 같은 자리에 테두리 글자를 적는다', () => {
-    expect(drawOutline(['...', '.A.', '...'], 'B')).toEqual(['.B.', 'BAB', '.B.']);
-  });
-
-  it('그림이 끝에 닿아 있으면 그쪽에는 테두리를 두르지 않는다', () => {
-    expect(drawOutline(['...', 'AA.'], 'B')).toEqual(['BB.', 'AAB']);
   });
 });
 

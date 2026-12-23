@@ -1,5 +1,5 @@
 import { SCREEN_SIZES, type ScreenShape } from '../../src/config.ts';
-import { PixelCanvas } from '../canvas.ts';
+import { Painter } from '../painter.ts';
 import { mirrorRows, outlined, patchRows, recolor, type SpriteSource } from '../sprite.ts';
 import { drawTiles, drawWallpaper, type WallLayout } from './shopWalls.ts';
 
@@ -196,10 +196,10 @@ const MENU_WALLS: Readonly<Record<ScreenShape, WallLayout>> = {
 function menuBackdrop(shape: ScreenShape): SpriteSource {
   const { width, height } = SCREEN_SIZES[shape];
   const wall = MENU_WALLS[shape];
-  const canvas = new PixelCanvas(width, height, 'I');
-  drawWallpaper(canvas, wall);
-  drawTiles(canvas, wall.bottom, height);
-  return { name: `menu-backdrop-${shape}`, outline: false, rows: canvas.toRows() };
+  const p = new Painter(width, height);
+  drawWallpaper(p, wall);
+  drawTiles(p, wall.bottom, height);
+  return p.toSprite(`menu-backdrop-${shape}`);
 }
 
 export const UI_SPRITES: readonly SpriteSource[] = [

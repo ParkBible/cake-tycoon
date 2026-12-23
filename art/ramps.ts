@@ -31,10 +31,6 @@ export type Material = keyof typeof RAMP_COLORS;
 /** 0은 이웃한 물건과 나누는 선, 1은 짙은 그늘, 2는 그늘, 3은 바탕, 4는 빛 */
 export type Tone = 0 | 1 | 2 | 3 | 4;
 
-/** 사람과 물건의 바깥선. 새까만 색 대신 채도가 낮은 짙은 자주갈색 */
-export const LINE = 'ⓛ';
-/** 빛을 받는 왼쪽과 위쪽 바깥선 */
-export const SOFT_LINE = 'ⓢ';
 /** 발밑 그림자. 어떤 바닥에 놓아도 어울리게 이것만 반투명이다 */
 export const GROUND_SHADOW = 'ⓖ';
 
@@ -60,8 +56,6 @@ export function stepped(pixel: string, steps: number): string {
 }
 
 export const RAMP_PALETTE: Palette = {
-  [LINE]: '#513a47',
-  [SOFT_LINE]: '#7d5a62',
   [GROUND_SHADOW]: '#4b334c55',
   ...Object.fromEntries(
     Object.values(RAMP_COLORS).flatMap((colors, rampIndex) =>

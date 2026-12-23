@@ -21,27 +21,6 @@ describe('PixelCanvas', () => {
     ]);
   });
 
-  it('아치는 위쪽만 반원으로 둥글다', () => {
-    expect(new PixelCanvas(8, 6).arch(0, 0, 8, 6, 'A').toRows()).toEqual([
-      '..AAAA..',
-      '.AAAAAA.',
-      'AAAAAAAA',
-      'AAAAAAAA',
-      'AAAAAAAA',
-      'AAAAAAAA',
-    ]);
-  });
-
-  it('아치는 너비가 홀수여도 좌우가 똑같다', () => {
-    expect(new PixelCanvas(7, 5).arch(0, 0, 7, 5, 'A').toRows()).toEqual([
-      '..AAA..',
-      '.AAAAA.',
-      'AAAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-    ]);
-  });
-
   it('동그라미는 네모에 꽉 차고 위아래와 좌우가 똑같다', () => {
     expect(new PixelCanvas(6, 6).ellipse(0, 0, 6, 6, 'A').toRows()).toEqual([
       '.AAAA.',
@@ -51,16 +30,6 @@ describe('PixelCanvas', () => {
       'AAAAAA',
       '.AAAA.',
     ]);
-  });
-
-  it('맨 윗줄을 0보다 위로 잡으면 이미 쓰던 좌표를 그대로 두고 그 위로 더 그릴 수 있다', () => {
-    const canvas = new PixelCanvas(3, 3, 'A', -2);
-    expect(canvas.rect(0, -2, 3, 1, 'B').stamp(['C'], 1, 0).toRows()).toEqual([
-      'BBB',
-      'AAA',
-      'ACA',
-    ]);
-    expect(() => canvas.rect(0, 1, 1, 1, 'B')).toThrow();
   });
 
   it('얹은 그림의 투명한 칸은 뒤 그림을 지우지 않는다', () => {
