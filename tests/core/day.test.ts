@@ -3,6 +3,7 @@ import { Day, parseDayResult, type DayConfig } from '../../src/core/day';
 import { heartsLeft } from '../../src/core/customer';
 import { createRng } from '../../src/core/rng';
 import type { CustomerTraits } from '../../src/data/customers';
+import { CLOSING_SOON_MS } from '../../src/data/days';
 import type { Menu } from '../../src/data/recipes';
 
 const PLAIN: CustomerTraits = { patienceScale: 1, cakeCount: 1, tipMultiplier: 1 };
@@ -192,6 +193,27 @@ describe('Day', () => {
       // 굽는 1초 동안 하트 1개가 줄어 2개 남음 → 팁 4
       expect(earned({ normal: 1 })).toBe(34);
       expect(earned({ vip: 1 })).toBe(42);
+    });
+  });
+
+  describe('마감 임박', () => {
+    it('남은 시간이 정해진 만큼 줄면 시작해서, 남은 손님까지 받고 문을 닫으면 끝난다', () => {
+      const day = openDay({ durationMs: CLOSING_SOON_MS + 1000, patienceHearts: 1000 });
+      day.update(999);
+      expect(day.isClosingSoon).toBe(false);
+
+      day.update(1);
+      expect(day.isClosingSoon).toBe(true);
+
+      day.fastForwardToClosing();
+      day.update(1);
+      expect(day.phase).toBe('closing');
+      expect(day.isClosingSoon).toBe(true);
+
+      serveFirstCustomer(day);
+      day.update(1);
+      expect(day.phase).toBe('closed');
+      expect(day.isClosingSoon).toBe(false);
     });
   });
 

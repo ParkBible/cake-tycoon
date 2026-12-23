@@ -1,4 +1,5 @@
 import type { CustomerKind, CustomerMix, CustomerTraits } from '../data/customers';
+import { CLOSING_SOON_MS } from '../data/days';
 import type { CreamId, Menu, SheetId, ToppingId } from '../data/recipes';
 import {
   createCustomer,
@@ -172,6 +173,11 @@ export class Day {
   get isRushHour(): boolean {
     const { rushHour } = this.config;
     return this.currentPhase === 'open' && rushHour !== null && this.remainingMs <= rushHour.lastMs;
+  }
+
+  /** 문 닫기 직전. 마감 뒤에 남은 손님을 받는 동안에도 이어진다 */
+  get isClosingSoon(): boolean {
+    return this.currentPhase !== 'closed' && this.remainingMs <= CLOSING_SOON_MS;
   }
 
   get comboStreak(): number {

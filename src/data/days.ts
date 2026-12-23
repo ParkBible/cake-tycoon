@@ -18,6 +18,9 @@ export interface DayPlan extends Pick<
   readonly day: number;
 }
 
+/** 남은 시간이 이만큼 줄면 마감 임박. 장사 음악이 빨라진다 */
+export const CLOSING_SOON_MS = 30_000;
+
 const FIRST_ARRIVAL_MS = 1500;
 const BURN_MS = 6000;
 
