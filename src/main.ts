@@ -13,7 +13,8 @@ import { TitleScene } from './scenes/TitleScene';
 const font = new FontFace(FONT_FAMILY, `url(${galmuri11Url})`);
 document.fonts.add(await font.load());
 
-const SCENES: Record<string, new () => Phaser.Scene> = {
+/** 장면 이름 → 장면. 개발용 화면을 늘릴 때는 여기에만 더하면 ?scene=이름 으로 열 수 있다 */
+const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   Title: TitleScene,
   Game: GameScene,
   Result: ResultScene,
@@ -21,13 +22,14 @@ const SCENES: Record<string, new () => Phaser.Scene> = {
   Jukebox: JukeboxScene,
 };
 
-/** Phaser는 목록의 첫 장면부터 연다. 개발용 화면을 바로 열고 싶으면 그 장면을 맨 앞으로 옮긴다 */
-function orderScenes(startKey: string | null): (new () => Phaser.Scene)[] {
+/**
+ * Phaser는 목록의 첫 장면부터 연다. 주소로 고른 장면이 있으면 맨 앞으로 옮긴다.
+ * 주소에는 소문자로 쓰기 쉽게 대소문자를 가리지 않는다 (?scene=gallery → Gallery)
+ */
+function orderScenes(requested: string | null): (new () => Phaser.Scene)[] {
   const keys = Object.keys(SCENES);
-  const ordered =
-    startKey && keys.includes(startKey)
-      ? [startKey, ...keys.filter((key) => key !== startKey)]
-      : keys;
+  const start = keys.find((key) => key.toLowerCase() === requested?.toLowerCase());
+  const ordered = start ? [start, ...keys.filter((key) => key !== start)] : keys;
   return ordered.flatMap((key) => SCENES[key] ?? []);
 }
 
