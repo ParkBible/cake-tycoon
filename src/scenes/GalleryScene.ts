@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { CUSTOMER_LOOKS, type CustomerLook } from '../data/customers';
 import {
   CREAM_IDS,
   CREAM_NAMES,
@@ -52,6 +53,15 @@ const FULL_CAKES: readonly GalleryItem[] = SHEET_IDS.map((sheet, i) => {
     ],
   };
 });
+
+const LOOK_LABELS: Readonly<Record<CustomerLook, string>> = {
+  bob: '단발',
+  short: '짧은 머리',
+  student: '학생',
+  granny: '할머니',
+  hurried: '급한 손님',
+  noble: 'VIP',
+};
 
 const PEOPLE_AND_CAKE: readonly GalleryItem[] = [
   single('민구', SPRITE_KEYS.mingu),
@@ -118,6 +128,35 @@ const PAGES: readonly GalleryPage[] = [
         bottom: 308,
         scale: 2,
         items: [single('접시', SPRITE_KEYS.cakeStand), single('쓰레기통', SPRITE_KEYS.trash)],
+      },
+    ],
+  },
+  {
+    title: '손님과 주문',
+    rows: [
+      {
+        bottom: 100,
+        scale: 2,
+        items: CUSTOMER_LOOKS.map((look) =>
+          single(LOOK_LABELS[look], SPRITE_KEYS.customer(look, 'calm')),
+        ),
+      },
+      {
+        bottom: 200,
+        scale: 2,
+        items: CUSTOMER_LOOKS.map((look) =>
+          single('화난 얼굴', SPRITE_KEYS.customer(look, 'upset')),
+        ),
+      },
+      {
+        bottom: 312,
+        scale: 2,
+        items: [
+          single('말풍선', SPRITE_KEYS.orderBubble),
+          single('단체 말풍선', SPRITE_KEYS.orderBubbleWide),
+          single('하트', SPRITE_KEYS.heartFull),
+          single('빈 하트', SPRITE_KEYS.heartEmpty),
+        ],
       },
     ],
   },

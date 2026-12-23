@@ -57,7 +57,7 @@ export const PALETTE = {
   F: '#7ccf6a',
   f: '#4f9a58',
 
-  // 파랑·보라: 하늘(B), VIP 옷(U), 블루베리(u)
+  // 파랑·보라: 하늘·땀방울(B), 블루베리 윤기(U), 블루베리·VIP 옷(u)
   B: '#a8d8f4',
   U: '#b9a0ec',
   u: '#5b57b8',

@@ -1,3 +1,4 @@
+import type { CustomerLook, CustomerMood } from '../data/customers';
 import type { CreamId, SheetId, ToppingId } from '../data/recipes';
 
 /**
@@ -19,6 +20,12 @@ export const SPRITE_KEYS = {
   ovenWarning: 'oven-warning',
   cakeStand: 'cake-stand',
   trash: 'trash',
+
+  customer: (look: CustomerLook, mood: CustomerMood) => `customer-${look}-${mood}`,
+  orderBubble: 'order-bubble',
+  orderBubbleWide: 'order-bubble-wide',
+  heartFull: 'heart-full',
+  heartEmpty: 'heart-empty',
 
   mingu: 'mingu',
   saemi: 'saemi',
