@@ -7,11 +7,11 @@ import type { Drum, Wave } from './notation';
 /** 펄스파를 만들 때 쓰는 배음 수. 많을수록 각진 소리가 난다 */
 const PULSE_HARMONICS = 32;
 /**
- * 음을 높은 쪽으로 갈수록 깎는 필터. 사람 귀는 2~6kHz에 가장 예민한데, 멜로디가 높아서 펄스파의 배음이 거기에 몰리면 귀를 찌른다.
+ * 음을 높은 쪽으로 갈수록 깎는 필터. 사람 귀는 2~6kHz에 가장 예민한데, 펄스파는 배음이 많아서 그대로 내면 거기에 소리가 몰려 귀를 찌른다.
  * frequencyHz를 낮출수록 둥글어지지만 멜로디의 높은 음까지 작아져서 먹먹해진다.
  * resonanceDb는 frequencyHz에서의 크기다. 0보다 크면 그 언저리가 도리어 튀어나온다
  */
-const TONE_LOWPASS = { frequencyHz: 2200, resonanceDb: -6 } as const;
+const TONE_LOWPASS = { frequencyHz: 1800, resonanceDb: -6 } as const;
 const ATTACK_SEC = 0.004;
 const RELEASE_SEC = 0.03;
 /** 음이 울리는 동안 처음 크기의 이만큼으로 줄어든다. 통통 튀는 느낌을 준다 */
@@ -29,7 +29,7 @@ const PULSE_DUTIES: Readonly<Record<Exclude<Wave, 'triangle'>, number>> = {
 
 /** 드럼 소리 설정. 노이즈를 어떤 필터로 거르고 얼마나 짧게 끊을지 */
 const NOISE_DRUMS = {
-  S: { filter: 'bandpass', frequencyHz: 1800, durationSec: 0.12, gain: 0.8 },
+  S: { filter: 'bandpass', frequencyHz: 1500, durationSec: 0.12, gain: 0.6 },
   h: { filter: 'highpass', frequencyHz: 7000, durationSec: 0.04, gain: 0.3 },
   H: { filter: 'highpass', frequencyHz: 6000, durationSec: 0.18, gain: 0.3 },
 } as const satisfies Record<Exclude<Drum, 'K'>, object>;

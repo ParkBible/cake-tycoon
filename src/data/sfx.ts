@@ -13,7 +13,7 @@ export const SFX = {
   click: {
     label: '누르기',
     stepSec: 0.03,
-    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.12, steps: 'G5 C6' }],
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.12, steps: 'D5 G5' }],
   },
   /**
    * 엔딩에서 다온이 들어오는 순간에도 이 소리를 쓴다. 매일 듣던 종소리라야 문이 열린 것을 바로 안다
@@ -22,16 +22,16 @@ export const SFX = {
     label: '손님 옴',
     stepSec: 0.045,
     tracks: [
-      { kind: 'tone', wave: 'triangle', volume: 0.3, steps: 'E7 . C7 . E7 - - - -' },
-      { kind: 'tone', wave: 'pulse12', volume: 0.05, steps: 'E6 . C6 . E6 - - - -' },
+      { kind: 'tone', wave: 'triangle', volume: 0.2, steps: 'E6 . C6 . E6 - - - -' },
+      { kind: 'tone', wave: 'pulse12', volume: 0.04, steps: 'E5 . C5 . E5 - - - -' },
     ],
   },
   baked: {
     label: '굽기 완료',
     stepSec: 0.05,
     tracks: [
-      { kind: 'tone', wave: 'triangle', volume: 0.3, steps: 'G6 . G6 - - - - -' },
-      { kind: 'tone', wave: 'pulse25', volume: 0.08, steps: 'C6 . C6 - - - - -' },
+      { kind: 'tone', wave: 'triangle', volume: 0.24, steps: 'G5 . G5 - - - - -' },
+      { kind: 'tone', wave: 'pulse25', volume: 0.08, steps: 'C5 . C5 - - - - -' },
     ],
   },
   burnt: {
@@ -45,7 +45,7 @@ export const SFX = {
   serve: {
     label: '내주기',
     stepSec: 0.04,
-    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.16, steps: 'G5 C6 E6 -' }],
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.16, steps: 'C5 E5 G5 -' }],
   },
   /** 연달아 내줄 때는 serve 대신 이 소리가 나고, 이어질수록 높아진다 */
   combo: {
@@ -53,14 +53,14 @@ export const SFX = {
     stepSec: 0.04,
     semitones: COMBO_SEMITONES,
     tracks: [
-      { kind: 'tone', wave: 'pulse25', volume: 0.16, steps: 'G5 C6 E6 G6 - -' },
+      { kind: 'tone', wave: 'pulse25', volume: 0.16, steps: 'C5 E5 G5 C6 - -' },
       { kind: 'tone', wave: 'triangle', volume: 0.2, steps: '. . G4 C5 - -' },
     ],
   },
   coin: {
     label: '돈',
     stepSec: 0.035,
-    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.13, steps: 'G6 B6 D7 - - - -' }],
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.13, steps: 'G5 B5 D6 - - - -' }],
   },
   angry: {
     label: '손님 화남',

@@ -15,29 +15,29 @@ export const THEME_CHORDS = [
 export type ThemeChord = (typeof THEME_CHORDS)[number];
 
 const THEME_OPENING = [
-  'B5 - - D6 - B5 G5 - - D5 - -', // G
-  'A5 - - B5 - A5 F#5 - - D5 - -', // D
-  'G5 - - A5 - G5 E5 - - B4 - -', // Em
-  'F#5 - - G5 - F#5 D5 - - . . .', // Bm
-  'E5 - G5 C6 - B5 C6 - - G5 - -', // C
-  'D5 - G5 B5 - A5 B5 - - G5 - -', // G
+  'B4 - - D5 - B4 G4 - - D4 - -', // G
+  'A4 - - B4 - A4 F#4 - - D4 - -', // D
+  'G4 - - A4 - G4 E4 - - B3 - -', // Em
+  'F#4 - - G4 - F#4 D4 - - . . .', // Bm
+  'E4 - G4 C5 - B4 C5 - - G4 - -', // C
+  'D4 - G4 B4 - A4 B4 - - G4 - -', // G
 ] as const;
 
 export const THEME_MELODY: readonly string[] = [
   ...THEME_OPENING,
-  'C6 - B5 A5 - G5 A5 - B5 C6 - -', // Am
-  'B5 - A5 F#5 - E5 D5 - - . . .', // D
+  'C5 - B4 A4 - G4 A4 - B4 C5 - -', // Am
+  'B4 - A4 F#4 - E4 D4 - - . . .', // D
   ...THEME_OPENING,
-  'C6 - B5 A5 - G5 F#5 - G5 A5 - -', // C–D
-  'G5 - - B5 - D6 G6 - - - - -', // G
-  'E6 - D6 C6 - B5 C6 - - G5 - -', // C
-  'D6 - C6 A5 - F#5 A5 - - D6 - -', // D
-  'D6 - - B5 - A5 F#5 - - B5 - -', // Bm
-  'G5 - A5 B5 - - E5 - F#5 G5 - -', // Em
-  'E5 - G5 C6 - - C6 - D6 E6 - -', // C
-  'D6 - C6 A5 - - A5 - B5 C6 - -', // D
-  'B5 - - G5 - A5 B5 - D6 G6 - -', // G
-  'E6 - D6 C6 - A5 D6 - - - - -', // Am–D
+  'C5 - B4 A4 - G4 F#4 - G4 A4 - -', // C–D
+  'G4 - - B4 - D5 G5 - - - - -', // G
+  'E5 - D5 C5 - B4 C5 - - G4 - -', // C
+  'D5 - C5 A4 - F#4 A4 - - D5 - -', // D
+  'D5 - - B4 - A4 F#4 - - B4 - -', // Bm
+  'G4 - A4 B4 - - E4 - F#4 G4 - -', // Em
+  'E4 - G4 C5 - - C5 - D5 E5 - -', // C
+  'D5 - C5 A4 - - A4 - B4 C5 - -', // D
+  'B4 - - G4 - A4 B4 - D5 G5 - -', // G
+  'E5 - D5 C5 - A4 D5 - - - - -', // Am–D
 ];
 
 const CHORD_BARS: Readonly<Record<ThemeChord, string>> = {
@@ -82,7 +82,7 @@ export const TITLE: Song = {
       kind: 'tone',
       label: '화음',
       wave: 'pulse12',
-      volume: 0.09,
+      volume: 0.07,
       bars: THEME_CHORDS.map((chord) => CHORD_BARS[chord]),
     },
     bass: {
