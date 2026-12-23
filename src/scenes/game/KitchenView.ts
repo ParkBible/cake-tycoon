@@ -11,7 +11,9 @@ import {
 } from '../../data/recipes';
 import { PixelText } from '../../ui/PixelText';
 import { addHitZone } from '../../ui/hitZone';
+import { expandRect, rectCenterX, type Rect } from '../../ui/rect';
 import {
+  BUTTON_HIT_PADDING,
   BUTTON_LABEL,
   CREAM_COLUMN_X,
   FLOATING_TEXT,
@@ -20,6 +22,7 @@ import {
   HUD_Y,
   OVEN_STATUS_GAP,
   RESTART,
+  RESTART_HIT_PADDING,
   RESTART_LABEL_Y,
   SHEET_COLUMN_X,
   STATION_LABEL_Y,
@@ -29,11 +32,9 @@ import {
   ovenRect,
   plateCenterX,
   plateHitRect,
-  rectCenterX,
   seatCenterX,
   seatHitRect,
   stationButtonRect,
-  type Rect,
 } from './layout';
 import {
   COLORS,
@@ -194,9 +195,11 @@ export class KitchenView {
     });
     this.addZone(TRASH, () => this.onTrash());
     for (const button of this.buttons) {
-      this.addZone(button.rect, () => this.onStation(button.station));
+      this.addZone(expandRect(button.rect, BUTTON_HIT_PADDING), () =>
+        this.onStation(button.station),
+      );
     }
-    this.addZone(RESTART, this.onRestart);
+    this.addZone(expandRect(RESTART, RESTART_HIT_PADDING), this.onRestart);
   }
 
   private onSeat(seat: number): void {

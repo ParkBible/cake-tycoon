@@ -16,6 +16,7 @@ npm test           # 게임 규칙 테스트
 npm run lint       # 코드 검사
 npm run build      # dist/에 배포용 파일 만들기
 npm run screenshot # 헤드리스 Chromium으로 게임 화면 찍기 (screenshots/)
+npm run screenshot -- --device "iPhone 15 Pro landscape"  # 휴대폰 화면·터치 흉내
 npm run art        # art/ 그림을 PNG로 (dev·build 전에 자동으로도 돈다)
 npm run check:music # 곡이 깨지거나 안 들리는지 소리 크기 점검
 ```

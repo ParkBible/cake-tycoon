@@ -42,12 +42,17 @@ const game = new Phaser.Game({
   pixelArt: true,
   roundPixels: true,
   scale: {
-    // 배율은 Phaser에 맡기지 않고 fitToWindow에서 정수로 직접 정한다
+    // 배율은 Phaser에 맡기지 않고 fitToWindow에서 직접 정한다 (display/zoom.ts)
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   scene: orderScenes(readStartScene()),
 });
+
+/** 손가락으로 쓰는 기기인지. 휴대폰·태블릿만 정수 배율 대신 화면을 꽉 채울 수 있다 */
+const touchQuery = window.matchMedia('(pointer: coarse)');
+/** index.html이 '가로로 돌려 주세요' 안내를 띄우는 조건과 같다 */
+const portraitTouchQuery = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
 
 function fitToWindow(): void {
   game.scale.setZoom(
@@ -57,9 +62,20 @@ function fitToWindow(): void {
       devicePixelRatio: window.devicePixelRatio,
       gameWidth: GAME_WIDTH,
       gameHeight: GAME_HEIGHT,
+      isTouchDevice: touchQuery.matches,
     }),
   );
 }
 
-game.events.once(Phaser.Core.Events.READY, fitToWindow);
+/** 안내가 게임을 덮고 있는 동안 손님이 기다리다 떠나지 않게, 세로로 들면 멈추고 가로로 돌리면 이어 간다 */
+function pauseWhilePortrait(): void {
+  if (portraitTouchQuery.matches) game.pause();
+  else game.resume();
+}
+
+game.events.once(Phaser.Core.Events.READY, () => {
+  fitToWindow();
+  pauseWhilePortrait();
+});
 window.addEventListener('resize', fitToWindow);
+portraitTouchQuery.addEventListener('change', pauseWhilePortrait);

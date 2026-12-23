@@ -5,13 +5,14 @@
 //   npm run screenshot -- --out screenshots/phone.png --width 844 --height 390 --dpr 3
 //   npm run screenshot -- --canvas      (검은 여백 없이 게임 화면만)
 //   npm run screenshot -- --query seed=1 (손님과 주문을 고정)
+//   npm run screenshot -- --device "iPhone 15 Pro landscape"  (휴대폰 화면 크기·터치 흉내)
 //
 // --steps로 누르고 기다리고 찍는 순서를 줄 수 있다. 좌표는 640×360 게임 좌표.
 //   npm run screenshot -- --steps "click:320,180 wait:2000 shot:screenshots/game.png key:R"
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium, type Locator, type Page } from 'playwright';
+import { chromium, devices, type Locator, type Page } from 'playwright';
 import { createServer } from 'vite';
 import { GAME_WIDTH } from '../src/config.ts';
 
@@ -25,8 +26,12 @@ const { values } = parseArgs({
     canvas: { type: 'boolean', default: false },
     steps: { type: 'string', default: '' },
     query: { type: 'string', default: '' },
+    device: { type: 'string', default: '' },
   },
 });
+
+const device = values.device ? devices[values.device] : undefined;
+if (values.device && !device) throw new Error(`모르는 기기: ${values.device}`);
 
 async function shoot(page: Page, canvas: Locator, path: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
@@ -42,7 +47,10 @@ async function runStep(page: Page, canvas: Locator, step: string): Promise<void>
       const box = await canvas.boundingBox();
       if (!box || Number.isNaN(x) || Number.isNaN(y)) throw new Error(`누를 수 없다: ${step}`);
       const scale = box.width / GAME_WIDTH;
-      await page.mouse.click(box.x + (x + 0.5) * scale, box.y + (y + 0.5) * scale);
+      const point = [box.x + (x + 0.5) * scale, box.y + (y + 0.5) * scale] as const;
+      // 휴대폰에서는 마우스가 아니라 터치 이벤트로 눌러야 실제 기기와 같은 입력 경로를 확인할 수 있다
+      if (device?.hasTouch) await page.touchscreen.tap(...point);
+      else await page.mouse.click(...point);
       return;
     }
     case 'wait':
@@ -71,10 +79,13 @@ const errors: string[] = [];
 try {
   if (!url) throw new Error('개발 서버 주소를 찾지 못했다');
 
-  const page = await browser.newPage({
-    viewport: { width: Number(values.width), height: Number(values.height) },
-    deviceScaleFactor: Number(values.dpr),
-  });
+  // 휴대폰 흉내는 Chromium으로 한다. 아이폰도 화면 크기·터치만 흉내 내고 Safari 엔진은 아니다
+  const page = await browser.newPage(
+    device ?? {
+      viewport: { width: Number(values.width), height: Number(values.height) },
+      deviceScaleFactor: Number(values.dpr),
+    },
+  );
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());

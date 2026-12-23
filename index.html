@@ -14,6 +14,13 @@
         height: 100%;
         overflow: hidden;
         background: #1c1220;
+        /* 빠르게 연타해도 화면이 확대되거나, 길게 눌러 메뉴가 뜨거나, 당겨서 새로고침되지 않게 */
+        touch-action: none;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
       }
       #game {
         width: 100%;
@@ -22,10 +29,43 @@
       canvas {
         image-rendering: pixelated;
       }
+      /*
+        가로 화면 게임이라, 터치 기기를 세로로 들면 돌려 달라고 안내한다. 이때 게임은 멈춘다 (main.ts).
+        색은 타이틀과 같은 임시 색이라 M5에서 팔레트를 확정할 때 TitleScene.ts와 함께 바꾼다.
+        글자는 Galmuri11 원래 크기(12px)의 정수 배로만 쓴다.
+      */
+      #rotate-hint {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: #ffd9e8;
+        color: #c2456e;
+        font-family: Galmuri11, sans-serif;
+        font-size: 24px;
+        text-align: center;
+      }
+      #rotate-hint small {
+        color: #8a5a6e;
+        font-size: 12px;
+      }
+      @media (orientation: portrait) and (pointer: coarse) {
+        #rotate-hint {
+          display: flex;
+        }
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="rotate-hint">
+      <div>휴대폰을 가로로<br />돌려 주세요</div>
+      <small>케이크타이쿤은 가로 화면에서 해요</small>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
