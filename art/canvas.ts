@@ -1,8 +1,8 @@
 import { TRANSPARENT } from './sprite.ts';
 
 /**
- * 네모와 무늬로 그리는 도화지. 로고, 말풍선, 아이콘처럼 32색(art/palette.ts)으로 그리는 것에 쓴다.
- * 명암이 여러 단계인 사람과 배경은 Painter(art/painter.ts)로 그린다.
+ * 네모와 무늬로 그리는 도화지. 로고, 말풍선, 재료 버튼의 과일처럼 단순한 것에 쓴다.
+ * 모양에 맞춰 명암을 넣는 사람과 배경은 Painter(art/painter.ts)로 그린다.
  * 결과는 손으로 적은 그림과 똑같은 글자 격자라, 둘을 섞어 써도 된다.
  */
 export class PixelCanvas {

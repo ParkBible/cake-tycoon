@@ -1,7 +1,15 @@
 import type { CreamId, SheetId, ToppingId } from '../../src/data/recipes.ts';
 import { PixelCanvas } from '../canvas.ts';
-import { mirrorRows, outlined, patchRows, recolor, type SpriteSource } from '../sprite.ts';
-import { CREAM_COLORS, SHEET_COLORS } from './flavors.ts';
+import { tone } from '../ramps.ts';
+import {
+  mirrorRows,
+  outlined,
+  patchRows,
+  recolor,
+  type ColorSwap,
+  type SpriteSource,
+} from '../sprite.ts';
+import { CREAM_COLORS, SHEET_COLORS, TOPPING_COLORS } from './flavors.ts';
 
 // 재료 버튼에 붙는 그림. 24×24
 
@@ -12,23 +20,23 @@ const SPONGE_ROWS = mirrorRows([
   '............',
   '............',
   '............',
-  '......VVVVVV',
-  '...VVVVVVVVV',
-  '..VVVVVVVVVV',
+  '......WWWWWW',
+  '...WWWVVVVVV',
+  '..WWVVVVVVVV',
+  '.WVVVVVVVVVV',
+  '.WVVVVVVvVVV',
   '.VVVVVVVVVVV',
-  '.VVVVVVVVVVV',
-  '.VVVVVVVVVVV',
-  '.vVVVVVVVVVV',
+  '.vVVVvVVVVVV',
   '.vvvVVVVVVVV',
   '.vvvvvvVVVVV',
   '.vvvvvvvvvvv',
   '.vvVvvvvvvvv',
-  '.vvvvvvVvvvv',
-  '.vvvvvvvvvVv',
-  '.vvvvVvvvvvv',
-  '..vvvvvvvvvv',
-  '....vvvvvvvv',
-  '.......vvvvv',
+  '.vvvvvvVvvxv',
+  '.vvvxvvvvvVv',
+  '.xvvvVvvvvvv',
+  '..xxvvvvxvvv',
+  '....xxxvvvvv',
+  '.......xxxxx',
   '............',
   '............',
   '............',
@@ -41,24 +49,24 @@ const CREAM_BOWL_ROWS = patchRows(
     '............',
     '............',
     '............',
-    '..........CC',
-    '........CCCC',
-    '.......CCCCC',
-    '......CCCCCC',
-    '....CCCCCCCC',
-    '...CCCCCCCCC',
-    '..CCCCCCCCCC',
+    '..........EE',
+    '........EECC',
+    '.......ECCCC',
+    '......ECCCCC',
+    '....EECCCCCC',
+    '...ECCCCCCCC',
+    '..ECCCCCCCCC',
     '..cCCCCCCCCC',
+    '.BMMMMMMMMMM',
     '.MMMMMMMMMMM',
-    '.MMMMMMMMMMM',
-    '..mmmmmmmmmm',
-    '..MMMMMMMMMM',
+    '..gggggggggg',
+    '..BMMMMMMMMM',
     '..mMMMMMMMMM',
     '...mMMMMMMMM',
     '...mmMMMMMMM',
     '....mmMMMMMM',
-    '.....mmmmmmm',
-    '........mmmm',
+    '.....kmmmmmm',
+    '........kkkk',
     '............',
     '............',
     '............',
@@ -71,8 +79,21 @@ const CREAM_BOWL_ROWS = patchRows(
     { x: 8, y: 10, pixels: 'cccccc' },
     { x: 14, y: 9, pixels: 'ccc' },
     { x: 17, y: 8, pixels: 'c' },
+    // 그릇 오른쪽의 그늘
+    { x: 20, y: 14, pixels: 'mm' },
+    { x: 19, y: 15, pixels: 'mmm' },
+    { x: 18, y: 16, pixels: 'mmm' },
+    { x: 17, y: 17, pixels: 'mmkk' },
+    { x: 16, y: 18, pixels: 'mmkk' },
   ],
 );
+const BOWL_COLORS = {
+  B: tone('sage', 4),
+  M: tone('sage', 3),
+  m: tone('sage', 2),
+  k: tone('sage', 1),
+  g: tone('gold', 2),
+} as const satisfies ColorSwap;
 
 const STRAWBERRY_ROWS = patchRows(
   mirrorRows([
@@ -81,22 +102,22 @@ const STRAWBERRY_ROWS = patchRows(
     '...........f',
     '......F...FF',
     '......FFFFFF',
-    '.....QFFFFfF',
-    '....QQQFfQFF',
-    '...QQQQQQQQf',
-    '...QQQQQQQQQ',
-    '...QQVQQQVQQ',
-    '...QQQQQQQQQ',
-    '...QQQQVQQQV',
-    '...qQQQQQQQQ',
-    '....QQVQQVQQ',
-    '....qQQQQQQQ',
-    '.....QQQVQQV',
-    '.....qQQQQQQ',
-    '......qQQQQQ',
-    '.......qQQVQ',
-    '........qQQQ',
-    '.........qqq',
+    '.....RFFFFfF',
+    '....RRRFfRFF',
+    '...RRRRRRRRf',
+    '...RRRRRRRRR',
+    '...RRSRRRSRR',
+    '...RRRRRRRRR',
+    '...RRRRSRRRS',
+    '...rRRRRRRRR',
+    '....RRSRRSRR',
+    '....rRRRRRRR',
+    '.....RRRSRRS',
+    '.....rRRRRRR',
+    '......rRRRRR',
+    '.......rRRSR',
+    '........rRRR',
+    '.........rrr',
     '............',
     '............',
     '............',
@@ -104,6 +125,13 @@ const STRAWBERRY_ROWS = patchRows(
   [
     { x: 5, y: 7, pixels: 'PP' },
     { x: 4, y: 8, pixels: 'P' },
+    // 오른쪽의 그늘
+    { x: 19, y: 8, pixels: 'rr' },
+    { x: 20, y: 10, pixels: 'r' },
+    { x: 19, y: 12, pixels: 'rr' },
+    { x: 18, y: 14, pixels: 'rr' },
+    { x: 17, y: 16, pixels: 'rr' },
+    { x: 15, y: 18, pixels: 'rr' },
   ],
 );
 
@@ -112,11 +140,12 @@ const CHERRY_BALL = [
   '.qqqqqq.',
   'qqPPqqqq',
   'qqPqqqqq',
-  'qqqqqqqH',
-  'qqqqqqqH',
-  '.qqqqqH.',
-  '..HHHH..',
+  'qqqqqqqx',
+  'qqqqqqqx',
+  '.qqqqxx.',
+  '..xxxx..',
 ];
+/** 줄기 y, 잎 F와 f */
 const CHERRY_STEMS = [
   '.........yy..FF.',
   '.........yyFFFFF',
@@ -141,34 +170,42 @@ const BLUEBERRY_BALL = [
   '..nnnnn..',
 ];
 
+const icon = (name: string, rows: readonly string[], colors: ColorSwap): SpriteSource =>
+  outlined(`icon-${name}`, recolor(rows, colors));
+
 export const SHEET_ICONS: Readonly<Record<SheetId, SpriteSource>> = {
-  vanilla: outlined('icon-sheet-vanilla', SPONGE_ROWS),
-  choco: outlined('icon-sheet-choco', recolor(SPONGE_ROWS, SHEET_COLORS.choco)),
-  matcha: outlined('icon-sheet-matcha', recolor(SPONGE_ROWS, SHEET_COLORS.matcha)),
+  vanilla: icon('sheet-vanilla', SPONGE_ROWS, SHEET_COLORS.vanilla),
+  choco: icon('sheet-choco', SPONGE_ROWS, SHEET_COLORS.choco),
+  matcha: icon('sheet-matcha', SPONGE_ROWS, SHEET_COLORS.matcha),
 };
 
 export const CREAM_ICONS: Readonly<Record<CreamId, SpriteSource>> = {
-  fresh: outlined('icon-cream-fresh', CREAM_BOWL_ROWS),
-  choco: outlined('icon-cream-choco', recolor(CREAM_BOWL_ROWS, CREAM_COLORS.choco)),
-  strawberry: outlined('icon-cream-strawberry', recolor(CREAM_BOWL_ROWS, CREAM_COLORS.strawberry)),
+  fresh: icon('cream-fresh', CREAM_BOWL_ROWS, { ...BOWL_COLORS, ...CREAM_COLORS.fresh }),
+  choco: icon('cream-choco', CREAM_BOWL_ROWS, { ...BOWL_COLORS, ...CREAM_COLORS.choco }),
+  strawberry: icon('cream-strawberry', CREAM_BOWL_ROWS, {
+    ...BOWL_COLORS,
+    ...CREAM_COLORS.strawberry,
+  }),
 };
 
 export const TOPPING_ICONS: Readonly<Record<ToppingId, SpriteSource>> = {
-  strawberry: outlined('icon-topping-strawberry', STRAWBERRY_ROWS),
-  cherry: outlined(
-    'icon-topping-cherry',
+  strawberry: icon('topping-strawberry', STRAWBERRY_ROWS, TOPPING_COLORS.strawberry),
+  cherry: icon(
+    'topping-cherry',
     new PixelCanvas(ICON_SIZE, ICON_SIZE)
       .stamp(CHERRY_STEMS, 3, 2)
       .stamp(CHERRY_BALL, 2, 11)
       .stamp(CHERRY_BALL, 13, 11)
       .toRows(),
+    { ...TOPPING_COLORS.cherry, F: tone('leaf', 2), y: tone('choco', 2) },
   ),
-  blueberry: outlined(
-    'icon-topping-blueberry',
+  blueberry: icon(
+    'topping-blueberry',
     new PixelCanvas(ICON_SIZE, ICON_SIZE)
       .stamp(BLUEBERRY_BALL, 7, 2)
       .stamp(BLUEBERRY_BALL, 2, 12)
       .stamp(BLUEBERRY_BALL, 12, 12)
       .toRows(),
+    TOPPING_COLORS.blueberry,
   ),
 };

@@ -309,8 +309,8 @@ src/
 └── debug/                 # 개발용: 주소 옵션(?seed·?debug·?scene), 배속·마감 버튼, 상점 돈 넣기
 art/                       # 픽셀 아트 원본 (글자 격자 + 팔레트). Node가 바로 읽는다
 ├── README.md              # 그림 스타일 가이드: 색, 외곽선, 크기
-├── palette.ts             # 케이크·재료·로고·버튼·글자가 쓰는 32색. 화면 코드도 여기서 가져다 쓴다
-├── ramps.ts               # 사람과 배경이 쓰는 소재별 다섯 단계 색
+├── palette.ts             # 로고·알림·버튼·글자가 쓰는 색. 화면 코드도 여기서 가져다 쓴다
+├── ramps.ts               # 사람·케이크·배경이 쓰는 소재별 다섯 단계 색
 ├── sprite.ts              # 글자 격자 → 픽셀, 테두리 자동, 좌우 대칭 펼치기, 색 바꾸기
 ├── canvas.ts              # 로고와 말풍선을 네모와 무늬로 그리는 도화지
 ├── painter.ts, mask.ts    # 모양과 소재로 명암을 넣어 칠하는 도화지. 사람과 배경에 쓴다
@@ -516,19 +516,17 @@ interface SaveData {
 - 이미지 편집기로 손으로 그리는 게 아니라, 픽셀 하나하나를 글자 격자로 적는다
 
 ```ts
-// art/sprites/cakeLayers.ts — 글자 하나 = 팔레트의 색 하나, '.' = 투명
-// 앞을 보고 선 그림은 왼쪽 반만 적고 좌우로 펼친다. 바깥 테두리는 자동으로 두른다
-const SHEET_LEFT_HALF = [
-  '................',
-  '...VVVVVVVVVVVVV',
-  '...vVVVVVVVVVVVV',
+// art/sprites/cakeLayers.ts — 글자 하나 = 픽셀 하나, '.' = 투명. 바깥 테두리는 자동으로 두른다
+// W는 빛, V는 바탕, v와 x는 그늘. 맛마다 다른 색을 끼워 넣어 같은 모양으로 여러 맛을 만든다
+const SHEET_ROWS = [
+  // ...
+  '...VVVVVVVVVVVVVVVVVVVVVVVVVV...',
+  '...WWVVVVVVVVVVVVVVVVVVVVVVvv...',
   // ...
 ];
-const SHEET_ROWS = mirrorRows(SHEET_LEFT_HALF);
 export const SHEET_LAYERS = {
-  vanilla: { name: 'cake-sheet-vanilla', outline: true, rows: SHEET_ROWS },
-  // 색만 바꿔서 다른 맛을 만든다
-  choco: { name: 'cake-sheet-choco', outline: true, rows: recolor(SHEET_ROWS, { V: 'D', v: 'd' }) },
+  vanilla: layer('sheet-vanilla', SHEET_ROWS, SHEET_COLORS.vanilla),
+  choco: layer('sheet-choco', SHEET_ROWS, SHEET_COLORS.choco),
   // ...
 };
 ```
@@ -543,7 +541,7 @@ export const SHEET_LAYERS = {
 
 **스타일 기준** (자세한 규칙은 `art/README.md`)
 - **크기** (640×360 기준): 캐릭터 32×48px 안팎, 대화할 때 뜨는 큰 그림 80×92, 재료 아이콘 24×24, 케이크 층 32×19
-- **색**: 크림색, 로즈핑크, 세이지, 캐러멜색 중심의 파스텔. 케이크와 버튼은 32색으로 고정하고, 사람과 배경은 소재마다 다섯 단계로 명암을 넣는다. 민구는 머리와 옷을 어두운 색으로 두어 가게와 대비가 확 나게
+- **색**: 크림색, 로즈핑크, 세이지, 캐러멜색 중심의 파스텔. 버튼과 로고는 정해 둔 20색으로 그리고, 사람과 케이크와 배경은 소재마다 다섯 단계로 명암을 넣는다. 민구는 머리와 옷을 어두운 색으로 두어 가게와 대비가 확 나게
 - **민구** (제안): 큰 덩치, 흉터, 테이핑한 손에 프릴 앞치마. 안 어울릴수록 좋다
 - **새미**: 밝은 갈색 머리(시험판에서 확정. 금발은 갸루 느낌이 나서 뺐다). 선한 눈매는 동그란 눈, 살짝 처진 눈꼬리, 눈동자의 밝은 점으로 표현한다
 - **다온**: 환자복, 작은 체구. 엔딩에서는 평상복으로 바뀐다

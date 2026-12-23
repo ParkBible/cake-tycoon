@@ -1,106 +1,106 @@
 import type { CreamId, SheetId, ToppingId } from '../../src/data/recipes.ts';
-import { mirrorRows, outlined, patchRows, recolor, type SpriteSource } from '../sprite.ts';
-import { CREAM_COLORS, SHEET_COLORS } from './flavors.ts';
+import {
+  mirrorRows,
+  outlined,
+  patchRows,
+  recolor,
+  type ColorSwap,
+  type SpriteSource,
+} from '../sprite.ts';
+import { CREAM_COLORS, SHEET_COLORS, TOPPING_COLORS } from './flavors.ts';
 
 // 게임 안 케이크는 층별 그림을 같은 자리에 겹쳐서 만든다 (PLAN.md 6-1).
 // 세 층 모두 32×19 같은 크기에 자기 줄만 칠해 두고, 시트 → 크림 → 토핑 순서로 겹친다.
 // 크림이 시트 위를 덮고, 크림 아래 테두리가 시트 위에 그어져서 층이 나뉘어 보인다.
 
-const SHEET_ROWS = mirrorRows([
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '...VVVVVVVVVVVVV',
-  '...vVVVVVVVVVVVV',
-  '...vVVVvVVVVVVVV',
-  '...vVVVVVVVVvVVV',
-  '...vVVVVVvVVVVVV',
-  '...vvVVVVVVVVVvV',
-  '....vvvvvvvvvvvv',
-  '................',
-]);
+const SHEET_ROWS = [
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '...VVVVVVVVVVVVVVVVVVVVVVVVVV...',
+  '...WWVVVVVVVVVVVVVVVVVVVVVVvv...',
+  '...WVVVvVVVVVVVVVVVVvVVVVVVvv...',
+  '...WVVVVVVVVVvVVVVVWVVVVvVVvv...',
+  '...WVVVVWvVVVVVVVvVVVVVVVVVvv...',
+  '...vVVVVVVVVVVvVVVVVVvVVVVvvx...',
+  '....vvvvvvvvvvvvvvvvvvvvvvxx....',
+  '................................',
+];
 
-const CREAM_ROWS = mirrorRows([
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '....cCCCCCCCCCCC',
-  '...cCCCCCCCCCCCC',
-  '...CCCCCCCCCCCCC',
-  '...CcCCCCcCCCCcC',
-  '...C..C...C....C',
-  '......C.........',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-]);
+const CREAM_ROWS = [
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '....EEEEEEEEEEEEEEEEEEEEEECC....',
+  '...EECEEECCCCCCCCCCCCCCCCCCCc...',
+  '...ECCCCCCCCCCCCCCCCCCCCCCCcc...',
+  '...CcCCCCcCCCCcCCcCCCCcCCCCcc...',
+  '...c..C...c....CC....c...C..c...',
+  '......c..................c......',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+];
 
-const STRAWBERRY_ROWS = mirrorRows([
-  '................',
-  '..............FF',
-  '.......FF....QQQ',
-  '......QQQQ...QQQ',
-  '......QQQq...qQQ',
-  '......qQQq...qQQ',
-  '.......qq....qQQ',
-  '..............qq',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-]);
+const STRAWBERRY_ROWS = [
+  '................................',
+  '..............FFFF..............',
+  '.......FF....RRFFRr....FF.......',
+  '......RRRr...RPRRRr...RRRr......',
+  '......RPRr...RPRSRr...RPRr......',
+  '......RRRr...RRRRRr...RRRr......',
+  '.......Rr....RSRRrr....Rr.......',
+  '..............rrrr..............',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+];
 
 // 딸기와 헷갈리지 않게 동그랗고 어두운 빨강에 긴 꼭지를 달았다
-const CHERRY_ROWS = patchRows(
-  mirrorRows([
-    '................',
-    '...............f',
-    '.........f.....f',
-    '........f.....qq',
-    '.......qq....qqq',
-    '......qqqq...qqq',
-    '......qqqH...Hqq',
-    '.......HH.....HH',
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-  ]),
-  [
-    { x: 7, y: 5, pixels: 'P' },
-    { x: 14, y: 4, pixels: 'P' },
-    { x: 23, y: 5, pixels: 'P' },
-  ],
-);
+const CHERRY_ROWS = [
+  '................................',
+  '...............ff...............',
+  '.........f.....ff.....f.........',
+  '........f.....qqqq.....f........',
+  '.......qq....qPqqqq....qq.......',
+  '......qPqq...qqqqqx...qPqq......',
+  '......qqqx...qqqqxx...qqqx......',
+  '.......xx.....xxxx.....xx.......',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+];
 
 // 알이 작아서 다섯 알을 깔고 그 위에 두 알을 더 얹었다
 const BLUEBERRY_ROWS = mirrorRows([
@@ -125,22 +125,25 @@ const BLUEBERRY_ROWS = mirrorRows([
   '................',
 ]);
 
+const layer = (name: string, rows: readonly string[], colors: ColorSwap): SpriteSource =>
+  outlined(`cake-${name}`, recolor(rows, colors));
+
 export const SHEET_LAYERS: Readonly<Record<SheetId, SpriteSource>> = {
-  vanilla: outlined('cake-sheet-vanilla', SHEET_ROWS),
-  choco: outlined('cake-sheet-choco', recolor(SHEET_ROWS, SHEET_COLORS.choco)),
-  matcha: outlined('cake-sheet-matcha', recolor(SHEET_ROWS, SHEET_COLORS.matcha)),
+  vanilla: layer('sheet-vanilla', SHEET_ROWS, SHEET_COLORS.vanilla),
+  choco: layer('sheet-choco', SHEET_ROWS, SHEET_COLORS.choco),
+  matcha: layer('sheet-matcha', SHEET_ROWS, SHEET_COLORS.matcha),
 };
 
 export const CREAM_LAYERS: Readonly<Record<CreamId, SpriteSource>> = {
-  fresh: outlined('cake-cream-fresh', CREAM_ROWS),
-  choco: outlined('cake-cream-choco', recolor(CREAM_ROWS, CREAM_COLORS.choco)),
-  strawberry: outlined('cake-cream-strawberry', recolor(CREAM_ROWS, CREAM_COLORS.strawberry)),
+  fresh: layer('cream-fresh', CREAM_ROWS, CREAM_COLORS.fresh),
+  choco: layer('cream-choco', CREAM_ROWS, CREAM_COLORS.choco),
+  strawberry: layer('cream-strawberry', CREAM_ROWS, CREAM_COLORS.strawberry),
 };
 
 export const TOPPING_LAYERS: Readonly<Record<ToppingId, SpriteSource>> = {
-  strawberry: outlined('cake-topping-strawberry', STRAWBERRY_ROWS),
-  cherry: outlined('cake-topping-cherry', CHERRY_ROWS),
-  blueberry: outlined('cake-topping-blueberry', BLUEBERRY_ROWS),
+  strawberry: layer('topping-strawberry', STRAWBERRY_ROWS, TOPPING_COLORS.strawberry),
+  cherry: layer('topping-cherry', CHERRY_ROWS, TOPPING_COLORS.cherry),
+  blueberry: layer('topping-blueberry', BLUEBERRY_ROWS, TOPPING_COLORS.blueberry),
 };
 
 // 말풍선에서 무엇이든 좋다고 한 층. 손님이 정한 재료만 눈에 띄게 회색으로 흐릿하게 그린다. 흰색이나 베이지색은 생크림과 헷갈린다
@@ -213,5 +216,5 @@ export const ANY_LAYERS: readonly SpriteSource[] = [
   { name: 'cake-topping-any', outline: false, rows: ANY_TOPPING_ROWS },
 ];
 
-/** 오븐에서 타 버린 시트. 어떤 시트였는지 알 수 없게 새까맣다 */
-export const BURNT_SHEET = outlined('cake-sheet-burnt', recolor(SHEET_ROWS, { V: 'G', v: 'H' }));
+/** 오븐에서 타 버린 시트 */
+export const BURNT_SHEET = layer('sheet-burnt', SHEET_ROWS, SHEET_COLORS.burnt);

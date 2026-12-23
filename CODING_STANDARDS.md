@@ -41,7 +41,7 @@
 - 글자 크기는 12px 고정이다. 크게 쓸 때는 글자 크기를 바꾸지 않고 `scale`을 정수로 준다
 - 캔버스 밖 HTML로 띄우는 글자(가게 이름 입력칸 등)는 `font-size`를 12px의 정수 배(24px …)로만 쓴다
 - 그림은 `art/`의 원본을 고쳐서 `npm run art`로 다시 만든다. `src/assets/generated/`의 PNG는 만들어지는 결과물이라 git에 올리지 않고 직접 고치지도 않는다
-- 그림은 `art/README.md`의 스타일 가이드를 따른다. 색은 `art/ramps.ts`(사람과 배경)와 `art/palette.ts`(케이크, 재료, 로고, 버튼, 글자)에 있는 것만 쓴다
+- 그림은 `art/README.md`의 스타일 가이드를 따른다. 색은 `art/ramps.ts`(사람, 케이크, 배경)와 `art/palette.ts`(로고, 알림, 버튼, 글자)에 있는 것만 쓴다
 - `art/`와 `scripts/`는 Node가 TypeScript를 바로 읽는다. 그래서 타입만 지우면 돌아가는 문법만 쓰고(enum·생성자 매개변수 속성 금지), import 경로에 `.ts`를 붙인다
 
 ---
