@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
+import type { ScreenShape } from '../config';
 import { clipShopName, fillShopName, finishShopName, nameShop } from '../core/shopName';
 import { LEMON_CAKE } from '../data/music/lemonCake';
 import { MENU } from '../data/music/menu';
@@ -26,10 +27,21 @@ import { StoryStage } from './story/StoryStage';
 import { SIGN_BOARD } from './story/stageLayout';
 import type { StageCut } from './story/stageView';
 
-/** 인물의 발끝과 대화창 사이. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다 */
-const WIDE_BUTTONS_TOP = 226;
-/** 세로 화면은 대화창 위 왼쪽에 새미가 크게 서 있어서, 그 오른쪽에 위아래로 쌓는다 */
-const TALL_BUTTONS = { centerX: 266, top: 440, width: 140, height: 36, gap: 12 } as const;
+interface Layout {
+  readonly addButtons: (scene: Phaser.Scene, buttons: readonly RowButton[]) => TextButton[];
+}
+
+const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
+  // 인물의 발끝과 대화창 사이. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다
+  wide: {
+    addButtons: (scene, buttons) => addButtonRow(scene, { ...MENU_BUTTON, top: 226 }, buttons),
+  },
+  // 대화창 위 왼쪽에 새미가 크게 서 있어서, 그 오른쪽에 위아래로 쌓는다
+  tall: {
+    addButtons: (scene, buttons) =>
+      addButtonColumn(scene, { centerX: 266, top: 440, width: 140, height: 36, gap: 12 }, buttons),
+  },
+};
 const FIRST_DAY = 1;
 
 /** 인트로의 마지막 장면과 같은 가게 앞 */
@@ -141,9 +153,6 @@ export class ShopNameScene extends Phaser.Scene implements ResumableScene {
 
   private replaceButtons(buttons: readonly RowButton[]): void {
     for (const button of this.buttons) button.destroy();
-    this.buttons =
-      screenShapeOf(this) === 'wide'
-        ? addButtonRow(this, { ...MENU_BUTTON, top: WIDE_BUTTONS_TOP }, buttons)
-        : addButtonColumn(this, TALL_BUTTONS, buttons);
+    this.buttons = LAYOUTS[screenShapeOf(this)].addButtons(this, buttons);
   }
 }

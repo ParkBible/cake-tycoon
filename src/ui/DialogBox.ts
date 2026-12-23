@@ -1,15 +1,14 @@
 import Phaser from 'phaser';
-import { FONT_SIZE, type ScreenShape } from '../config';
+import { FONT_SIZE } from '../config';
 import { PixelText } from './PixelText';
 import { isBlinkOn } from './blink';
+import { DIALOG_MARGIN_X, DIALOG_PADDING, dialogLineWidth } from './dialogLayout';
 import { expandRect, rectCenterX, type Rect } from './rect';
 import { screenShapeOf, screenSizeOf } from './screen';
 import { PANEL_CORNER, drawPanel, drawRoundFrame } from './shapes';
 import { centeredTextY } from './textLayout';
 import { TEXT_COLORS, paletteColor } from './theme';
 
-/** 화면 양 끝에 비워 두는 폭. 세로 화면은 좁아서 대사가 두 줄을 넘지 않게 더 바깥까지 쓴다 */
-const MARGIN_X: Readonly<Record<ScreenShape, number>> = { wide: 24, tall: 12 };
 /** 대사 두 줄이 들어가는 높이 */
 const BOX_HEIGHT = 64;
 /** 따로 정하지 않으면 화면 아래쪽에 이만큼 띄워 둔다 */
@@ -23,7 +22,6 @@ const INNER_LINE = {
   thickness: 1,
   color: paletteColor('P'),
 } as const;
-const PADDING = { x: 16, y: 14 } as const;
 /**
  * 말하는 사람의 큰 그림. 대화창 뒤에 서서 허리 위만 보인다.
  * overlap은 그림 아래쪽이 대화창에 가리는 만큼, minTop은 머리가 화면 위로 잘리지 않게 지키는 높이다.
@@ -61,7 +59,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, top?: number) {
     super(scene, 0, 0);
     const screen = screenSizeOf(scene);
-    const left = MARGIN_X[screenShapeOf(scene)];
+    const left = DIALOG_MARGIN_X[screenShapeOf(scene)];
     const box: Rect = {
       left,
       top: top ?? screen.height - BOTTOM_GAP - BOX_HEIGHT,
@@ -85,8 +83,8 @@ export class DialogBox extends Phaser.GameObjects.Container {
       .setScale(STANDING.scale);
 
     this.lineText = new PixelText(scene, {
-      x: box.left + PADDING.x,
-      y: box.top + PADDING.y,
+      x: box.left + DIALOG_PADDING.x,
+      y: box.top + DIALOG_PADDING.y,
       text: '',
       color: TEXT_COLORS.normal,
     });
@@ -117,7 +115,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
    * 글자를 하나씩 내보내면서 나누면, 줄 끝에서 쓰던 낱말이 중간에 다음 줄로 튀어 내려간다
    */
   wrap(text: string): string {
-    this.lineText.setWordWrapWidth(this.box.width - PADDING.x * 2);
+    this.lineText.setWordWrapWidth(dialogLineWidth(screenShapeOf(this.scene)));
     const lines = this.lineText.getWrappedText(text);
     // 풀어 두지 않으면 이미 나눈 줄을 한 번 더 나눈다
     this.lineText.setWordWrapWidth(null);
