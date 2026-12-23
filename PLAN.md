@@ -84,9 +84,9 @@
 ## 2. 핵심 루프
 
 ```
-[하루 장사] ──→ [결과 화면: 별 0~3개, 번 돈] ──→ [상점: 업그레이드·신메뉴] ──→ [다음 날]
-     ↑                                                                   │
-     └───────────────────────────────────────────────────────────────────┘
+[하루 장사] ──→ [결과 화면: 별 0~3개, 번 돈] ──→ [상점: 업그레이드] ──→ [다음 날]
+     ↑                                                                      │
+     └──────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 2-1. 하루 장사 (게임 화면)
@@ -132,13 +132,14 @@
 
 | 업그레이드 | 효과 | 단계 |
 |---|---|---|
-| 오븐 속도 | 굽는 시간 4초 → 3초 → 2.5초 | 3 |
+| 오븐 속도 | 굽는 시간 4초 → 3초 → 2.5초 | 2 |
 | 오븐 추가 | 오븐 1개 → 2개 | 1 |
 | 접시 추가 | 접시 2개 → 3개 | 1 |
 | 타이머 경고 | 타기 직전에 오븐이 깜빡임 | 1 |
 | 공주풍 꾸미기 (하트 화분 → 샹들리에) | 손님 인내심이 천천히 줄어듦. 사면 가게 모습도 바뀜 | 2 |
-| 신메뉴 | 말차 시트, 딸기 크림, 블루베리 토핑 해금 (일부는 날짜가 되면 자동으로 열림) | — |
 
+> 신메뉴(말차 시트, 딸기 크림, 블루베리 토핑)는 상점에서 팔지 않고 날짜가 되면 자동으로 열린다. 안 사면 그날 주문을 못 받아 막히기 때문이다.
+> 번 돈은 별을 못 따도 가져간다. 업그레이드를 사서 다시 도전할 수 있게 하려는 것이다.
 > 모든 수치는 **초기값**이고 플레이해 보면서 조정한다. 수치는 코드가 아니라 데이터 파일(`src/data/`)에 둔다.
 
 ### 2-3. 15일 진행
@@ -218,9 +219,10 @@ src/
 │   ├── save.ts            # 저장/불러오기, 저장 형식 버전 관리
 │   └── rng.ts             # 시드 넣는 랜덤
 ├── data/                  # 밸런스 수치 (여기만 고쳐서 조정)
+│   ├── kitchen.ts         # 처음 가게(오븐·접시·인내심), 점수 규칙
 │   ├── recipes.ts         # 시트, 크림, 토핑 목록과 가격
 │   ├── days.ts            # 1~15일 설정
-│   ├── customers.ts       # 손님 종류별 인내심, 팁 배수
+│   ├── customers.ts       # 손님 종류별 인내심, 팁 배수 (M4)
 │   ├── upgrades.ts        # 업그레이드 가격과 효과
 │   └── story.ts           # 스토리 장면과 대사
 ├── scenes/                # 화면
@@ -253,7 +255,7 @@ scripts/
 ├── png.ts                 # 외부 라이브러리 없이 PNG 쓰기
 ├── check-music.ts         # 곡 소리 크기 점검
 └── screenshot.ts          # 헤드리스 Chromium으로 게임 화면 찍기
-tests/                     # core/·audio/·art/·scripts/ 테스트
+tests/                     # core/·data/·audio/·art/·scripts/ 테스트. support/에 자동 플레이어(밸런스 확인용)
 public/assets/generated/   # npm run art가 만드는 PNG (git에 안 올림, dev·build 전에 자동 생성)
 ```
 
@@ -262,16 +264,18 @@ public/assets/generated/   # npm run art가 만드는 PNG (git에 안 올림, de
 // src/data/days.ts
 {
   day: 7,
-  durationSec: 150,
-  spawnIntervalSec: [7, 11],          // 손님이 오는 간격 (최소~최대)
+  durationMs: 150_000,
+  burnMs: 6000,                       // 1~4일차는 null (안 탐)
+  firstArrivalMs: 1500,
+  arrivalIntervalMs: [7000, 11_000],  // 손님이 오는 간격 (최소~최대)
   menu: {
     sheets: ['vanilla', 'choco', 'matcha'],
     creams: ['fresh', 'choco', 'strawberry'],
     toppings: ['strawberry', 'cherry'],
     steps: 3,                         // 2 = 시트+크림, 3 = 토핑까지
   },
-  customerMix: { normal: 0.75, hasty: 0.25 },
-  goals: [320, 420, 540],             // 별 1/2/3개 기준 금액
+  customerMix: { normal: 0.75, hasty: 0.25 }, // M4에서 추가
+  goals: [390, 510, 660],             // 별 1/2/3개 기준 금액
 }
 ```
 
@@ -279,13 +283,14 @@ public/assets/generated/   # npm run art가 만드는 PNG (git에 안 올림, de
 ```ts
 interface SaveData {
   version: 1;                         // 형식이 바뀌면 올리고, 예전 저장을 변환하는 코드 추가
-  shopName: string;                   // 플레이어가 지은 가게 이름
   coins: number;
   unlockedDay: number;
   stars: Record<number, 0 | 1 | 2 | 3>;
   upgrades: Record<UpgradeId, number>;
-  seenStories: StoryId[];             // 본 장면 (다시 보기, 건너뛰기 판단용)
-  settings: { sfx: number; bgm: number };
+  // 아래는 쓰는 화면이 생길 때 version을 올리며 더한다
+  shopName: string;                   // M4: 플레이어가 지은 가게 이름
+  seenStories: StoryId[];             // M4: 본 장면 (다시 보기, 건너뛰기 판단용)
+  settings: { sfx: number; bgm: number }; // M6
 }
 ```
 
@@ -344,19 +349,20 @@ interface SaveData {
   - [x] 그림 사용자 확인 → 새미 머리를 밝은 갈색으로 바꿈. M5에서 이 기준으로 나머지를 만든다
   - [ ] 음악 사용자 확인 → 피드백 반영 후 M6에서 이 기준으로 나머지를 만든다
 
-**M3 — 진행과 경제**
-- [ ] `data/days.ts` 15일치 작성 (1~4일차는 시트가 타지 않게 `burnMs: null`, 5일차부터 탐)
+**M3 — 진행과 경제** (PR 두 개로 나눔: 규칙·수치 → 화면)
+- [x] `data/days.ts` 15일치 작성 (1~4일차는 시트가 타지 않게 `burnMs: null`, 5일차부터 탐)
+- [x] `core/economy.ts`: 업그레이드 사기, 산 것을 하루 설정에 반영 / `core/save.ts`: 저장 형식, 하루 결과 반영, 깨진 저장 거르기
+- [x] 시뮬레이션 테스트: 업그레이드 없이 실수 없이 하면 각 날 별 1개, 다 사고 손에 익으면 별 3개 (`tests/data/balance.test.ts`)
 - [ ] DaySelectScene: 열린 날짜, 날짜별 별
 - [ ] 정산 화면 "타이틀로" → "다음 날" 버튼
 - [ ] 디버그 "돈 넣기" (`?debug=1`)
-- [ ] ShopScene + `core/economy.ts`: 업그레이드 사기, 효과가 게임에 반영됨
-- [ ] `core/save.ts`: 자동 저장(정산할 때, 살 때), 이어하기, 처음부터 하기
-- [ ] 시뮬레이션 테스트: "업그레이드 없이 실수 없이 하면 각 날 별 1개는 딸 수 있는가"
+- [ ] ShopScene: 업그레이드 사기, 타기 직전 오븐 깜빡임
+- [ ] 자동 저장(정산할 때, 살 때), 이어하기, 처음부터 하기
 
 **M4 — 콘텐츠·스토리**
-- [ ] 재료 9종 전체 + 해금 시점
+- [x] 재료 9종 전체 + 해금 시점 (M3의 `data/days.ts`에서 미리 정함)
 - [ ] 급한 손님, 단체 손님(케이크 2개), VIP
-- [ ] 15일차 러시아워
+- [ ] 15일차 러시아워. 특수 손님까지 넣은 뒤 목표 금액을 다시 맞춘다
 - [ ] 대화창(`ui/`)과 StoryScene: 글자 하나씩 나오기, 누르면 다음, 건너뛰기
 - [ ] 대본 쓰기: 인트로, 5·10일차 대화(복선), 엔딩 반전 (`data/story.ts`)
 - [ ] 반전 점검: 엔딩을 보고 나서 5·10일차 대사를 다시 읽어도 거짓말이 없는지
