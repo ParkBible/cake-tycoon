@@ -281,7 +281,9 @@ describe('Day', () => {
       expect(day.servedCount).toBe(1);
       expect(day.seats[seat]).toBeNull();
       expect(day.plates[plate]).toBeNull();
-      expect(day.drainEvents()).toEqual([{ type: 'served', seat, earned: 30, streak: 1 }]);
+      const cake = { sheet: 'vanilla', cream: 'fresh', topping: 'cherry' };
+      const served = { type: 'served', seat, plate, cake, earned: 30, streak: 1 };
+      expect(day.drainEvents()).toEqual([served]);
     });
 
     it('빈 오븐이 없으면 시트를 더 넣지 못한다', () => {

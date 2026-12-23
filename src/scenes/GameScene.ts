@@ -18,9 +18,10 @@ import { saveStore } from '../storage/saveStore';
 import { Talk } from '../ui/Talk';
 import { showBigWord } from '../ui/bigWord';
 import { SPRITE_KEYS } from '../ui/sprites';
+import { UI_COLORS } from '../ui/theme';
 import { KitchenView } from './game/KitchenView';
 import { TutorialView } from './game/TutorialView';
-import { OPENING_TALK_TOP, OPENING_WORD_BOTTOM } from './game/layout';
+import { OPENING_TALK_TOP, OPENING_WORD } from './game/layout';
 import { goToDaySelect, goToResult, readDay, readIsRestart, restartGame } from './navigation';
 import { addSoundButton } from './soundButton';
 
@@ -69,6 +70,8 @@ export class GameScene extends Phaser.Scene {
       goToDaySelect(this);
       return;
     }
+    // 화면이 흔들릴 때 가장자리에 드러나는 색. 정하지 않으면 어두운 줄이 번쩍인다
+    this.cameras.main.setBackgroundColor(UI_COLORS.background);
     const day = new Day(dayConfigFor(plan, saveStore.data.upgrades), createRng(readSeed()));
     // 문을 닫으면 그날 돈이 이미 저장돼 있다. 정산을 못 보고 나가지 않게 그 뒤로는 막는다
     const beforeClosed = (leave: () => void) => () => {
@@ -128,12 +131,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private announceOpening(session: Session): void {
-    const bottom = OPENING_WORD_BOTTOM;
     gameAudio.stopMusic(OPENING_FADE_SEC);
-    showBigWord(this, 'ready', { bottom, durationMs: READY_MS });
+    showBigWord(this, 'ready', { ...OPENING_WORD, durationMs: READY_MS });
     this.time.delayedCall(READY_MS, () => {
       session.isRunning = true;
-      showBigWord(this, 'open', { bottom, durationMs: OPEN_MS });
+      showBigWord(this, 'open', { ...OPENING_WORD, durationMs: OPEN_MS });
     });
   }
 

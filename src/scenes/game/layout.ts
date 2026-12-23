@@ -6,6 +6,8 @@ import type { Padding, Rect } from '../../ui/rect';
 
 export const HUD_Y = 4;
 export const HUD_MARGIN_X = 12;
+/** 동전이 날아가 들어가는 자리. 돈 줄의 첫 글자 가운데 */
+export const HUD_MONEY_CENTER = { x: HUD_MARGIN_X + 6, y: HUD_Y + 7 } as const;
 /** 돈 줄 아래 콤보 줄 */
 export const HUD_SECOND_LINE_Y = HUD_Y + 14;
 
@@ -34,6 +36,8 @@ export const VALANCE_BOTTOM = 32;
 // ── 손님 (위에서부터 말풍선, 손님, 카운터) ──
 /** 손님은 카운터 뒤에 서서 허리 위만 보인다 */
 export const PERSON_BOTTOM = COUNTER_TOP;
+/** 내준 케이크가 날아가 닿는 높이. 손님 가슴 앞, 카운터 바로 위 */
+export const SERVED_CAKE_BOTTOM = COUNTER_TOP;
 /** 단체 손님 두 사람의 가운데 사이 거리 */
 export const GROUP_STEP = 36;
 /** 말풍선 크기는 그림(art/sprites/order.ts)이 정한다. 위에 케이크, 그 아래에 하트가 들어간다 */
@@ -59,15 +63,23 @@ const SEAT_MARK = {
  * 프릴과 금색 줄을 지나 무늬 없는 천장 띠 안에서 멈춰야 읽힌다. 더 올리면 맨 윗줄 글자와 겹친다
  */
 export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 20 } as const;
-/** 문을 열 때 뜨는 큰 말의 아래쪽. 아직 비어 있는 손님 자리에서 샹들리에와 화분 사이에 딱 들어간다 */
-export const OPENING_WORD_BOTTOM = 102;
-/** 러시아워를 알리는 큰 말의 아래쪽. 가장 바쁠 때 뜨니 손님 얼굴과 접시 위 케이크를 가리지 않게 그 사이에 띄운다 */
-export const RUSH_WORD_BOTTOM = 168;
+/** 문을 열 때 뜨는 큰 말. 아직 비어 있는 손님 자리에서 샹들리에와 화분 사이에 딱 들어간다 */
+export const OPENING_WORD = { centerX: GAME_WIDTH / 2, bottom: 102 } as const;
 
 // ── 접시와 쓰레기통, 그 사이에 선 민구 ──
 /** 접시는 주방 그림의 작업대(art/sprites/shop.ts의 TABLE) 위에 놓인다 */
 export const PLATE_TOP = 192;
+/** 케이크 바닥 테두리가 접시 윗면에 2px 걸친다 */
+export const PLATE_CAKE_BOTTOM = PLATE_TOP + 2;
 const PLATE_ROW = { firstCenterX: 168, gap: 96 } as const;
+/**
+ * 장사 중에 뜨는 큰 말(러시아워, 콤보). 바쁠 때 뜨니 손님 얼굴과 접시 위 케이크를 가리지 않게 그 사이에 띄운다.
+ * 화면 가운데에 두면 긴 콤보 글자가 민구 얼굴을 덮어서 작업대 가운데에 맞춘다
+ */
+export const BUSY_WORD = {
+  centerX: PLATE_ROW.firstCenterX + PLATE_ROW.gap,
+  bottom: 168,
+} as const;
 const PLATE_HIT = { top: 146, width: 64, height: 60 } as const;
 /** 작업대 오른쪽 바닥. bottom은 발끝 높이이고, 아래 '토핑' 글자와 닿지 않는다 */
 export const MINGU = { centerX: 480, bottom: 208 } as const;

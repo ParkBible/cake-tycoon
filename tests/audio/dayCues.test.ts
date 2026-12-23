@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cuesFor } from '../../src/audio/dayCues';
+import { CAKE_FLIGHT_MS } from '../../src/data/effects';
 import { COMBO_SEMITONES } from '../../src/data/sfx';
 
-const served = (streak: number) => ({ type: 'served', seat: 0, earned: 30, streak }) as const;
+const cake = { sheet: 'vanilla', cream: 'fresh', topping: null } as const;
+const served = (streak: number) =>
+  ({ type: 'served', seat: 0, plate: 0, cake, earned: 20, streak }) as const;
 
 describe('장사 중에 나는 소리', () => {
   it('처음 내줄 때는 내주기 소리, 이어서 내주면 콤보 소리가 난다', () => {
@@ -19,9 +22,9 @@ describe('장사 중에 나는 소리', () => {
     expect(cuesFor(served(lastStep + 10))[0]?.semitones).toBe(highest);
   });
 
-  it('돈 소리는 내주기 소리보다 늦게 난다', () => {
+  it('돈 소리는 날아간 케이크가 손님에게 닿을 때 난다', () => {
     const coin = cuesFor(served(1)).find(({ id }) => id === 'coin');
-    expect(coin?.delaySec).toBeGreaterThan(0);
+    expect(coin?.delaySec).toBe(CAKE_FLIGHT_MS / 1000);
   });
 
   it('문을 닫을 때처럼 화면 연출만 있는 일에는 소리가 없다', () => {

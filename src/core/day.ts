@@ -96,6 +96,9 @@ export type DayEvent =
   | {
       readonly type: 'served';
       readonly seat: number;
+      /** 케이크가 놓여 있던 접시 */
+      readonly plate: number;
+      readonly cake: Cake;
       readonly earned: number;
       /** 이번까지 실수 없이 연속으로 내준 케이크 수 */
       readonly streak: number;
@@ -320,6 +323,8 @@ export class Day {
     this.pendingEvents.push({
       type: 'served',
       seat: seatIndex,
+      plate: index,
+      cake: plate,
       earned: earning.total,
       streak: this.streak,
     });
