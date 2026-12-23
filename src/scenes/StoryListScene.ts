@@ -5,14 +5,13 @@ import { isStoryNew, isStoryOpen } from '../core/story';
 import { STORIES, STORY_IDS, type StoryId } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { MENU_BUTTON, TextButton, addButtonRow } from '../ui/TextButton';
-import { addMenuHeader } from '../ui/menuHeader';
-import { UI_COLORS } from '../ui/theme';
+import { addMenuBackdrop, addMenuHeader } from '../ui/menuHeader';
 import { goToDaySelect, goToStory } from './navigation';
 
-// 이야기 다시 보기 화면 배치 (640×360). 임시 그림이라 M5에서 다시 맞춘다
+// 이야기 다시 보기 화면 배치 (640×360)
 const ROW = { top: 68, width: 280, height: 36, gap: 12 } as const;
 const ROW_HIT_PADDING = { horizontal: 8, vertical: ROW.gap / 2 } as const;
-const BUTTONS = { ...MENU_BUTTON, top: 288 } as const;
+const BUTTONS = { ...MENU_BUTTON, top: 284 } as const;
 
 export class StoryListScene extends Phaser.Scene {
   constructor() {
@@ -21,7 +20,7 @@ export class StoryListScene extends Phaser.Scene {
 
   create(): void {
     const save = saveStore.data;
-    this.cameras.main.setBackgroundColor(UI_COLORS.background);
+    addMenuBackdrop(this);
     addMenuHeader(this, '이야기', save.coins);
 
     STORY_IDS.forEach((id, index) => {
@@ -43,7 +42,7 @@ export class StoryListScene extends Phaser.Scene {
     });
 
     const back = () => goToDaySelect(this);
-    addButtonRow(this, BUTTONS, [{ label: '날짜 고르기', onPress: back }]);
+    addButtonRow(this, BUTTONS, [{ label: '날짜 고르기', onPress: back, isPrimary: true }]);
     this.input.keyboard?.once('keydown-ENTER', back);
   }
 }

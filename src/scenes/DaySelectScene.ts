@@ -9,25 +9,24 @@ import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
-import { centeredRowLeft, expandRect, rectCenterX, type Rect } from '../ui/rect';
-import { drawPanel, drawStarRow, frameRect } from '../ui/shapes';
-import { DISABLED_ALPHA, TEXT_COLORS, UI_COLORS } from '../ui/theme';
-import { addMenuHeader } from '../ui/menuHeader';
+import { addMenuBackdrop, addMenuHeader } from '../ui/menuHeader';
+import { centeredRowLeft, rectCenterX, type Rect } from '../ui/rect';
+import { drawHighlight, drawPanel } from '../ui/shapes';
+import { addStarRow } from '../ui/starRow';
+import { DISABLED_ALPHA, TEXT_COLORS } from '../ui/theme';
 import { goToGame, goToShop, goToStoryList, goToTitle } from './navigation';
 import { addStorageNotice } from './storageNotice';
 
-// 날짜 고르기 화면 배치 (640×360). 한 줄이 한 주. 임시 그림이라 M5에서 다시 맞춘다
+// 날짜 고르기 화면 배치 (640×360). 한 줄이 한 주
 const DAYS_PER_WEEK = 5;
-const CARD = { top: 52, width: 96, height: 60, gap: 12 } as const;
+const CARD = { top: 58, width: 96, height: 60, gap: 12 } as const;
 /** 카드 안에서 날짜와 별(또는 '잠김')의 높이 */
 const CARD_DAY_Y = 12;
-const CARD_STARS = { y: 34, gap: 4, scale: 1 } as const;
+const CARD_STARS_Y = 34;
 const CARD_LOCKED_Y = 32;
-/** 다음에 할 날의 테두리는 한 겹 바깥에 더 그린다 */
-const HIGHLIGHT_PADDING = { horizontal: 1, vertical: 1 } as const;
 /** 주차 이름은 카드 줄 왼쪽에 둔다 */
 const WEEK_LABEL_GAP = 10;
-const BUTTONS = { ...MENU_BUTTON, top: 288 } as const;
+const BUTTONS = { ...MENU_BUTTON, top: 284 } as const;
 
 export class DaySelectScene extends Phaser.Scene {
   constructor() {
@@ -36,7 +35,7 @@ export class DaySelectScene extends Phaser.Scene {
 
   create(): void {
     const save = saveStore.data;
-    this.cameras.main.setBackgroundColor(UI_COLORS.background);
+    addMenuBackdrop(this);
     addMenuHeader(this, '날짜 고르기', save.coins);
 
     const g = this.add.graphics();
@@ -49,7 +48,7 @@ export class DaySelectScene extends Phaser.Scene {
       { label: '타이틀로', onPress: () => goToTitle(this) },
       { label: hasNewStory ? '이야기 NEW' : '이야기', onPress: () => goToStoryList(this) },
       { label: '상점', onPress: () => goToShop(this, latest) },
-      { label: `${latest}일차 시작`, onPress: () => goToGame(this, latest) },
+      { label: `${latest}일차 시작`, onPress: () => goToGame(this, latest), isPrimary: true },
     ]);
     this.input.keyboard?.once('keydown-ENTER', () => goToGame(this, latest));
     addStorageNotice(this);
@@ -60,12 +59,9 @@ export class DaySelectScene extends Phaser.Scene {
     const centerX = rectCenterX(rect);
     const isOpen = isDayOpen(save, day);
 
-    drawPanel(g, rect, isOpen);
+    drawPanel(g, rect, isOpen ? 'button' : 'disabledCard');
     // 다음에 할 날을 한눈에 찾게 테두리를 두껍게 그린다
-    if (day === save.unlockedDay) {
-      frameRect(g, rect, UI_COLORS.accent);
-      frameRect(g, expandRect(rect, HIGHLIGHT_PADDING), UI_COLORS.accent);
-    }
+    if (day === save.unlockedDay) drawHighlight(g, rect);
     addPixelText(this, {
       x: centerX,
       y: rect.top + CARD_DAY_Y,
@@ -84,8 +80,8 @@ export class DaySelectScene extends Phaser.Scene {
       }).setAlpha(DISABLED_ALPHA);
       return;
     }
-    const starRow = { ...CARD_STARS, centerX, top: rect.top + CARD_STARS.y };
-    drawStarRow(g, starRow, save.stars[day] ?? 0, MAX_STARS);
+    const starRow = { centerX, top: rect.top + CARD_STARS_Y, size: 'small' } as const;
+    addStarRow(this, starRow, save.stars[day] ?? 0, MAX_STARS);
     addHitZone(this, rect, () => goToGame(this, day));
   }
 

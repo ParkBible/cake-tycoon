@@ -2,21 +2,28 @@ import Phaser from 'phaser';
 import { FONT_SIZE, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { PixelText } from './PixelText';
 import { isBlinkOn } from './blink';
-import { rectCenterX, type Rect } from './rect';
-import { drawPanel } from './shapes';
+import { expandRect, rectCenterX, type Rect } from './rect';
+import { PANEL_CORNER, drawPanel, drawRoundFrame } from './shapes';
 import { centeredTextY } from './textLayout';
-import { TEXT_COLORS } from './theme';
+import { TEXT_COLORS, paletteColor } from './theme';
 
-// 대화창 배치 (640×360). 창과 이름표는 임시 네모라 M5의 UI 그림에서 바꾼다
+// 대화창 배치 (640×360)
 const BOX = { left: 24, width: GAME_WIDTH - 48, height: 84 } as const;
 /** 따로 정하지 않으면 화면 아래쪽에 둔다 */
 const DEFAULT_TOP = GAME_HEIGHT - 96;
 /** 말하는 사람 이름표. 대화창 위쪽 테두리와 한 줄 겹쳐서 붙어 보인다 */
 const NAME = { left: BOX.left + 12, aboveBox: 21, width: 64, height: 22 } as const;
+/** 대화창 테두리 안쪽을 한 번 더 두르는 옅은 줄. inset은 대화창 끝에서 떨어진 거리 */
+const INNER_LINE = {
+  inset: 3,
+  corner: PANEL_CORNER,
+  thickness: 1,
+  color: paletteColor('P'),
+} as const;
 const PADDING = { x: 16, y: 14 } as const;
 const FACE_SIZE = 64;
 /** 얼굴 그림을 끼우는 액자. inset은 대화창 끝에서 떨어진 거리, textGap은 액자와 대사 사이 */
-const FACE_FRAME = { inset: 9, border: 1, textGap: 12 } as const;
+const FACE_FRAME = { inset: 9, border: 1, textGap: 12, color: paletteColor('p') } as const;
 const FACE_FRAME_SIZE = FACE_SIZE + FACE_FRAME.border * 2;
 /** 얼굴이 있을 때 대사가 시작하는 자리 (대화창 왼쪽 끝 기준) */
 const TEXT_LEFT_BESIDE_FACE = FACE_FRAME.inset + FACE_FRAME_SIZE + FACE_FRAME.textGap;
@@ -53,7 +60,9 @@ export class DialogBox extends Phaser.GameObjects.Container {
     const box: Rect = { ...BOX, top };
     const nameRect: Rect = { ...NAME, top: top - NAME.aboveBox };
     const boxPanel = new Phaser.GameObjects.Graphics(scene);
-    drawPanel(boxPanel, box, true);
+    drawPanel(boxPanel, box, 'card');
+    const { inset } = INNER_LINE;
+    drawRoundFrame(boxPanel, expandRect(box, { horizontal: -inset, vertical: -inset }), INNER_LINE);
     const frameRect: Rect = {
       left: box.left + FACE_FRAME.inset,
       top: box.top + FACE_FRAME.inset,
@@ -61,7 +70,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
       height: FACE_FRAME_SIZE,
     };
     const framePanel = new Phaser.GameObjects.Graphics(scene);
-    drawPanel(framePanel, frameRect, true);
+    drawRoundFrame(framePanel, frameRect, {
+      corner: 1,
+      thickness: FACE_FRAME.border,
+      color: FACE_FRAME.color,
+    });
     // 말하는 사람은 대사마다 바뀌므로 빈 그림으로 만들어 둔다
     this.faceImage = new Phaser.GameObjects.Image(
       scene,
@@ -87,12 +100,12 @@ export class DialogBox extends Phaser.GameObjects.Container {
     });
 
     const namePanel = new Phaser.GameObjects.Graphics(scene);
-    drawPanel(namePanel, nameRect, true);
+    drawPanel(namePanel, nameRect, 'tag');
     this.nameLabel = new PixelText(scene, {
       x: rectCenterX(nameRect),
       y: centeredTextY(nameRect.top, nameRect.height),
       text: '',
-      color: TEXT_COLORS.accent,
+      color: TEXT_COLORS.normal,
       align: 'center',
     });
     this.nameTag = new Phaser.GameObjects.Container(scene, 0, 0, [namePanel, this.nameLabel]);

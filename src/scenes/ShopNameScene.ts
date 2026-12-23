@@ -13,8 +13,8 @@ import { goToDaySelect, goToGame, readIsNewGame } from './navigation';
 import { StoryStage } from './story/StoryStage';
 import { SIGN_BOARD } from './story/stageLayout';
 
-/** 대화창 바로 위. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다 */
-const BUTTONS = { ...MENU_BUTTON, top: 224 } as const;
+/** 인물의 발끝과 대화창 사이. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다 */
+const BUTTONS = { ...MENU_BUTTON, top: 226 } as const;
 const FIRST_DAY = 1;
 
 /** 새미가 빈 간판을 보고 가게 이름을 물어보는 화면. 이름은 나중에 못 바꾸니 간판을 달기 전에 한 번 더 묻는다 */
@@ -57,7 +57,7 @@ export class ShopNameScene extends Phaser.Scene {
     const askName = () => {
       this.chosenName = null;
       say(NAMING_LINES.ask, 'calm');
-      this.replaceButtons([{ label: '정하기', onPress: confirmName }]);
+      this.replaceButtons([{ label: '정하기', onPress: confirmName, isPrimary: true }]);
       sign.unlock();
       // 휴대폰에서는 키보드가 갑자기 올라와 새미의 말을 가리지 않게, 간판을 누를 때까지 기다린다
       if (!touchQuery.matches) sign.focus();
@@ -69,7 +69,7 @@ export class ShopNameScene extends Phaser.Scene {
       say(fillShopName(NAMING_LINES.confirm, name), 'laugh');
       this.replaceButtons([
         { label: '다시 짓기', onPress: askName },
-        { label: '간판 달기', onPress: () => this.hangSign(name) },
+        { label: '간판 달기', onPress: () => this.hangSign(name), isPrimary: true },
       ]);
     };
     const sign = new TextInput(this, {

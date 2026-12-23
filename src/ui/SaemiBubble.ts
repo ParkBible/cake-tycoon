@@ -24,7 +24,7 @@ export class SaemiBubble extends Phaser.GameObjects.Container {
       SPRITE_KEYS.saemi('explain'),
     ).setOrigin(1, 0);
     const panel = new Phaser.GameObjects.Graphics(scene);
-    drawPanel(panel, rect, true);
+    drawPanel(panel, rect, 'card');
     this.lineText = new PixelText(scene, {
       x: rect.left + PADDING.x,
       y: rect.top + PADDING.y,
