@@ -72,7 +72,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.session) return;
     const { day, view, tutorial } = this.session;
     const step = tutorial && tutorialStep(day, view.selectedPlate);
-    if (!isTimeStopped(step)) day.update(deltaMs * this.speed);
+    if (!isTimeStopped(day, step)) day.update(deltaMs * this.speed);
 
     const events = day.drainEvents();
     view.render(events);

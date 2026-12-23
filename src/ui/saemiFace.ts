@@ -1,9 +1,9 @@
 import type Phaser from 'phaser';
 import { fillRect } from './shapes';
+import { SKIN_COLOR } from './theme';
 
 // 새미 얼굴 임시 그림. M5에서 표정이 있는 얼굴 그림으로 바꾼다
 
-export const SKIN_COLOR = 0xf5d0b0;
 export const SAEMI_HAIR_COLOR = 0xc08a58;
 const EYE_COLOR = 0x5a3a2c;
 const CHEEK_COLOR = 0xf4a8a0;

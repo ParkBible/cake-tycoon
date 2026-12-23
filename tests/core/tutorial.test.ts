@@ -15,9 +15,6 @@ import type { CreamId, SheetId } from '../../src/data/recipes';
 import { TUTORIALS, type TutorialLines } from '../../src/data/tutorial';
 import { NO_UPGRADES } from '../../src/data/upgrades';
 
-const FIRST_ARRIVAL_MS = 1500;
-const BAKE_MS = 4000;
-
 interface OpenOptions {
   readonly dayNumber?: number;
   readonly sheet?: SheetId;
@@ -37,7 +34,7 @@ function openWithCustomer({
   const menu = { ...plan.menu, sheets: [sheet], creams: [cream] };
   const config = { ...dayConfigFor({ ...plan, menu }, NO_UPGRADES), ovenCount };
   const day = new Day(config, createRng(1));
-  day.update(FIRST_ARRIVAL_MS);
+  day.update(config.firstArrivalMs);
   return day;
 }
 
@@ -79,7 +76,7 @@ describe('tutorialStep', () => {
     day.bake('vanilla');
     expect(tutorialStep(day, null)).toMatchObject({ id: 'wait', target: null });
 
-    day.update(BAKE_MS);
+    day.update(day.config.bakeMs);
     expect(tutorialStep(day, null)).toMatchObject({
       id: 'take',
       target: { kind: 'oven', index: 0 },
@@ -115,7 +112,7 @@ describe('tutorialStep', () => {
   it('다른 재료를 눌러 버린 뒤에도 짚어 준 곳만 누르면 첫 손님에게 내줄 수 있다', () => {
     const day = openWithCustomer({ dayNumber: 2, sheet: 'choco' });
     day.bake('vanilla');
-    day.update(BAKE_MS);
+    day.update(day.config.bakeMs);
     day.addCream('choco', day.takeFromOven(0));
     followSteps(day);
     expect(day.servedCount).toBe(1);
@@ -124,7 +121,7 @@ describe('tutorialStep', () => {
   it('손님보다 먼저 시트를 구워 뒀으면 굽기를 건너뛰고 이어서 알려 준다', () => {
     const day = openWithCustomer();
     day.bake('vanilla');
-    day.update(BAKE_MS);
+    day.update(day.config.bakeMs);
     day.takeFromOven(0);
     expect(tutorialStep(day, 0)?.id).toBe('cream');
   });
@@ -132,7 +129,7 @@ describe('tutorialStep', () => {
   it('크림 바를 접시가 안 골라져 있으면 접시부터 고르게 한다', () => {
     const day = openWithCustomer();
     day.bake('vanilla');
-    day.update(BAKE_MS);
+    day.update(day.config.bakeMs);
     day.takeFromOven(0);
     expect(tutorialStep(day, null)).toMatchObject({
       id: 'select',
@@ -144,7 +141,7 @@ describe('tutorialStep', () => {
     const day = openWithCustomer();
     for (let i = 0; i < 2; i++) {
       day.bake('vanilla');
-      day.update(BAKE_MS);
+      day.update(day.config.bakeMs);
       day.takeFromOven(0);
     }
     day.addCream('fresh', 0);
@@ -158,7 +155,7 @@ describe('tutorialStep', () => {
   it('크림을 잘못 바르면 접시를 골라 버리게 한 뒤 다시 굽게 한다', () => {
     const day = openWithCustomer();
     day.bake('vanilla');
-    day.update(BAKE_MS);
+    day.update(day.config.bakeMs);
     day.addCream('choco', day.takeFromOven(0));
     expect(tutorialStep(day, null)).toMatchObject({
       id: 'select-wrong',
@@ -175,7 +172,7 @@ describe('tutorialStep', () => {
     day.bake('vanilla');
     expect(tutorialStep(day, null)?.id).toBe('wait');
 
-    day.update(BAKE_MS);
+    day.update(day.config.bakeMs);
     expect(tutorialStep(day, null)?.id).toBe('take');
 
     const plate = day.takeFromOven(0);
@@ -185,16 +182,31 @@ describe('tutorialStep', () => {
     });
   });
 
+  it('주문과 다른 시트가 접시를 다 채웠으면 하나를 버려서 자리를 만들게 한다', () => {
+    const day = openWithCustomer({ dayNumber: 2, sheet: 'choco' });
+    while (day.plates.includes(null)) {
+      day.bake('vanilla');
+      day.update(day.config.bakeMs);
+      day.takeFromOven(0);
+    }
+    expect(tutorialStep(day, null)).toMatchObject({
+      id: 'select-wrong',
+      target: { kind: 'plate', index: 0 },
+    });
+    followSteps(day);
+    expect(day.servedCount).toBe(1);
+  });
+
   it('오븐이 두 개면 다 구워진 쪽을 짚는다', () => {
     const day = openWithCustomer({ ovenCount: 2 });
     day.bake('vanilla');
-    day.update(BAKE_MS / 2);
+    day.update(day.config.bakeMs / 2);
     day.bake('vanilla');
-    day.update(BAKE_MS / 2);
+    day.update(day.config.bakeMs / 2);
     day.takeFromOven(0);
     day.trash(0);
     day.bake('vanilla');
-    day.update(BAKE_MS / 2);
+    day.update(day.config.bakeMs / 2);
     expect(day.ovens.map(({ status }) => status)).toEqual(['baking', 'done']);
     expect(tutorialStep(day, null)?.target).toEqual({ kind: 'oven', index: 1 });
   });
@@ -222,10 +234,23 @@ describe('tutorialStep', () => {
 describe('isTimeStopped', () => {
   it('누를 것을 알려 줄 때만 가게 시간이 멈춘다', () => {
     const day = openWithCustomer();
-    expect(isTimeStopped(tutorialStep(day, null))).toBe(true);
+    expect(isTimeStopped(day, tutorialStep(day, null))).toBe(true);
     day.bake('vanilla');
-    expect(isTimeStopped(tutorialStep(day, null))).toBe(false);
-    expect(isTimeStopped(null)).toBe(false);
+    expect(isTimeStopped(day, tutorialStep(day, null))).toBe(false);
+    expect(isTimeStopped(day, null)).toBe(false);
+  });
+
+  it('누를 것을 알려 주는 중이라도 굽는 오븐이 있으면 다 구워질 때까지 시간이 흐른다', () => {
+    const day = openWithCustomer();
+    day.bake('vanilla');
+    day.update(day.config.bakeMs);
+    day.addCream('choco', day.takeFromOven(0));
+    day.bake('vanilla');
+    expect(tutorialStep(day, 0)?.id).toBe('discard');
+    expect(isTimeStopped(day, tutorialStep(day, 0))).toBe(false);
+
+    day.update(day.config.bakeMs);
+    expect(isTimeStopped(day, tutorialStep(day, 0))).toBe(true);
   });
 });
 

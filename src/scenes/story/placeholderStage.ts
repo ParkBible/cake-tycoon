@@ -2,8 +2,9 @@ import type Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import type { BackdropId, PersonId, StoryCut } from '../../data/story';
 import { centeredRowLeft, type Rect } from '../../ui/rect';
-import { SAEMI_HAIR_COLOR, SKIN_COLOR } from '../../ui/saemiFace';
+import { SAEMI_HAIR_COLOR } from '../../ui/saemiFace';
 import { CROWN_PIXELS, HEART_PIXELS, drawPanel, drawPixelPattern, fillRect } from '../../ui/shapes';
+import { SKIN_COLOR } from '../../ui/theme';
 
 // 이야기 장면 임시 그림. 네모와 색만으로 어디이고 누가 있는지만 알 수 있게 그린다.
 // M5에서 배경 그림과 캐릭터 그림으로 바꾼다.

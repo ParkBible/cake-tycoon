@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { tutorialText, type TutorialStep } from '../../core/tutorial';
 import type { TutorialLines } from '../../data/tutorial';
 import { SaemiBubble } from '../../ui/SaemiBubble';
+import { isBlinkOn } from '../../ui/blink';
 import type { KitchenView } from './KitchenView';
 import { TUTORIAL_BUBBLE } from './layout';
 import { drawPointingHand, drawSpotlight } from './placeholderArt';
@@ -31,8 +32,8 @@ export class TutorialView {
     this.bubble.say(tutorialText(this.lines, step));
     const rect = step.target && this.kitchen.targetRect(step.target);
     if (!rect) return;
-    const isPokeOn = Math.floor(this.scene.time.now / POKE.intervalMs) % 2 === 0;
     drawSpotlight(this.marker, rect);
-    drawPointingHand(this.marker, rect, isPokeOn ? 0 : POKE.distance);
+    const isPoking = isBlinkOn(this.scene.time.now, POKE.intervalMs);
+    drawPointingHand(this.marker, rect, isPoking ? 0 : POKE.distance);
   }
 }

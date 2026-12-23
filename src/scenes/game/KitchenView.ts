@@ -13,6 +13,7 @@ import {
 } from '../../data/recipes';
 import { addPixelText, type PixelText, type PixelTextOptions } from '../../ui/PixelText';
 import { TextButton } from '../../ui/TextButton';
+import { isBlinkOn } from '../../ui/blink';
 import { addHitZone } from '../../ui/hitZone';
 import { expandRect, rectCenterX, type Rect } from '../../ui/rect';
 import { drawPanel } from '../../ui/shapes';
@@ -170,10 +171,10 @@ export class KitchenView {
 
     drawTrash(g, TRASH, this.selectedPlateIndex !== null);
 
-    const isBlinkOn = Math.floor(this.scene.time.now / BURN_WARNING_BLINK_MS) % 2 === 0;
+    const isWarningOn = isBlinkOn(this.scene.time.now, BURN_WARNING_BLINK_MS);
     this.day.ovens.forEach((oven, index) => {
       const isAboutToBurn = this.day.isAboutToBurn(index);
-      drawOven(g, ovenRect(index), oven, isAboutToBurn && isBlinkOn);
+      drawOven(g, ovenRect(index), oven, isAboutToBurn && isWarningOn);
       const status = {
         empty: '',
         baking: '굽는 중',

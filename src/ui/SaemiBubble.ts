@@ -11,7 +11,7 @@ const LINE_SPACING = 3;
 /** 얼굴은 말풍선 왼쪽 위에 얹는다 */
 const FACE_LEFT = 8;
 
-/** 새미가 게임을 멈추지 않고 곁에서 짧게 말하는 말풍선. 글자는 한 번에 다 나온다 */
+/** 게임 화면을 가리지 않는 작은 말풍선. 대화창과 달리 글자가 한 번에 다 나오고, 눌러서 넘기지 않는다 */
 export class SaemiBubble extends Phaser.GameObjects.Container {
   private readonly lineText: PixelText;
 

@@ -28,7 +28,7 @@ export function tutorialFor(save: SaveData, day: number): TutorialLines | null {
 }
 
 /**
- * 첫 손님에게 케이크를 내줄 때까지 지금 해야 할 일 하나. 알려 줄 게 없으면 null.
+ * 처음으로 케이크를 내줄 때까지 지금 해야 할 일 하나. 알려 줄 게 없으면 null.
  * 순서를 외워 두지 않고 매번 가게 상태를 보고 정한다. 그래서 시킨 것과 다르게 눌러도 이어서 알려 줄 수 있다.
  * 토핑과 타는 시트가 없는 1~2일차에만 쓴다.
  */
@@ -78,9 +78,13 @@ export function tutorialStep(day: Day, selectedPlate: number | null): TutorialSt
   return inTheWay === -1 ? step('wait', null) : step('take', { kind: 'oven', index: inTheWay });
 }
 
-/** 누를 것을 알려 주는 동안은 가게 시간이 멈춘다. 설명을 읽느라 첫 손님을 놓치지 않게 하려는 것 */
-export function isTimeStopped(step: TutorialStep | null): boolean {
-  return step !== null && step.target !== null;
+/**
+ * 누를 것을 알려 주는 동안은 가게 시간이 멈춘다. 설명을 읽느라 첫 손님을 놓치지 않게 하려는 것.
+ * 굽는 중인 오븐이 있으면 다 구워질 때까지는 흐른다. 방금 누른 오븐이 멈춰 있으면 고장 난 것처럼 보인다
+ */
+export function isTimeStopped(day: Day, step: TutorialStep | null): boolean {
+  const isBaking = day.ovens.some(({ status }) => status === 'baking');
+  return step !== null && step.target !== null && !isBaking;
 }
 
 /** 대사 속 {sheet}와 {cream} 자리에 주문한 재료 이름을 넣는다 */

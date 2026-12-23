@@ -6,7 +6,7 @@ import { bakeProgress, type Oven } from '../../core/oven';
 import type { Plate } from '../../core/plate';
 import type { CustomerKind } from '../../data/customers';
 import type { CreamId, SheetId, ToppingId } from '../../data/recipes';
-import type { Rect } from '../../ui/rect';
+import { expandRect, type Rect } from '../../ui/rect';
 import {
   CROWN_PIXELS,
   HEART_PIXELS,
@@ -15,7 +15,7 @@ import {
   fillRect,
   frameRect,
 } from '../../ui/shapes';
-import { DISABLED_ALPHA, UI_COLORS } from '../../ui/theme';
+import { DISABLED_ALPHA, SKIN_COLOR, UI_COLORS } from '../../ui/theme';
 import {
   BODY,
   BUBBLE,
@@ -38,7 +38,6 @@ export const COLORS = {
   counterEdge: 0x8a5a3a,
   worktable: 0xf6e7d8,
   bubble: 0xfbe8f0,
-  head: 0xf5d0b0,
   heartFull: 0xe8344e,
   heartEmpty: 0xe6c3cc,
   plate: 0xffffff,
@@ -229,7 +228,7 @@ function drawBodies(g: Graphics, { id, kind }: Customer, centerX: number): void 
 }
 
 function drawPerson(g: Graphics, centerX: number, color: number): void {
-  g.fillStyle(COLORS.head);
+  g.fillStyle(SKIN_COLOR);
   g.fillRect(centerX - HEAD.size / 2, HEAD.top, HEAD.size, HEAD.size);
   g.fillStyle(color);
   g.fillRect(centerX - BODY.width / 2, BODY.top, BODY.width, BODY.height);
@@ -243,9 +242,7 @@ export function drawPlate(
   selection: Rect | null,
 ): void {
   if (selection) {
-    for (let i = 0; i < SELECTION_THICKNESS; i++) {
-      frameRect(g, insetRect(selection, i), COLORS.selection);
-    }
+    drawThickFrame(g, selection, SELECTION_THICKNESS, COLORS.selection);
   }
 
   const left = centerX - PLATE.width / 2;
@@ -336,9 +333,11 @@ export function drawStationButton(
 
 /** 튜토리얼이 짚는 곳을 두르는 테두리. 원래 테두리를 가리지 않게 바깥에 그린다 */
 export function drawSpotlight(g: Graphics, rect: Rect): void {
-  for (let i = 1; i <= SPOTLIGHT_THICKNESS; i++) {
-    frameRect(g, insetRect(rect, -i), COLORS.spotlight);
-  }
+  const outer = expandRect(rect, {
+    horizontal: SPOTLIGHT_THICKNESS,
+    vertical: SPOTLIGHT_THICKNESS,
+  });
+  drawThickFrame(g, outer, SPOTLIGHT_THICKNESS, COLORS.spotlight);
 }
 
 /** 짚는 손. 글자와 케이크를 가리지 않게 오른쪽 아래 모서리 안쪽을 짚는다. offsetY만큼 내려 그린다 */
@@ -346,7 +345,7 @@ export function drawPointingHand(g: Graphics, target: Rect, offsetY: number): vo
   const { tipX, inset, pixelSize } = HAND;
   const left = target.left + target.width - inset - tipX * pixelSize;
   const top = target.top + target.height - inset + offsetY;
-  drawPixelPattern(g, HAND_PIXELS.skin, left, top, COLORS.head, pixelSize);
+  drawPixelPattern(g, HAND_PIXELS.skin, left, top, SKIN_COLOR, pixelSize);
   drawPixelPattern(g, HAND_PIXELS.outline, left, top, COLORS.handOutline, pixelSize);
 }
 
@@ -386,6 +385,11 @@ function spreadAround(centerX: number, count: number, step: number): number[] {
 
 function customerColor(customerId: number): number {
   return CUSTOMER_COLORS[customerId % CUSTOMER_COLORS.length] ?? CUSTOMER_COLORS[0];
+}
+
+/** 네모 안쪽으로 thickness만큼 두꺼운 테두리를 그린다 */
+function drawThickFrame(g: Graphics, rect: Rect, thickness: number, color: number): void {
+  for (let i = 0; i < thickness; i++) frameRect(g, insetRect(rect, i), color);
 }
 
 function insetRect(rect: Rect, by: number): Rect {
