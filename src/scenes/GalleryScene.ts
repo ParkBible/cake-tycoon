@@ -25,6 +25,7 @@ import {
   type SaemiMood,
   type SaemiPose,
 } from '../data/people';
+import { RAIN_FRAMES } from '../data/rain';
 import {
   CREAM_IDS,
   CREAM_NAMES,
@@ -427,6 +428,15 @@ const PAGES: readonly GalleryPage[] = [
       },
     ],
   })),
+  {
+    title: '창밖의 비',
+    rows: stackRows(
+      [RAIN_FRAMES.slice(0, 2), RAIN_FRAMES.slice(2, 4), RAIN_FRAMES.slice(4)].map((row) =>
+        row.map((frame) => single(`${frame}`, SPRITE_KEYS.stageRain(frame))),
+      ),
+      { firstBottom: 104, step: 96 },
+    ),
+  },
 ];
 
 export class GalleryScene extends Phaser.Scene {

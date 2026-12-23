@@ -1,9 +1,13 @@
 import Phaser from 'phaser';
 import { STORY_STAGE_SCALE } from '../../config';
+import { RAIN_FRAMES } from '../../data/rain';
 import type { Actor, StoryCut } from '../../data/story';
 import { decorationsAt } from '../../data/upgrades';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { DECOR_PLACES, FURNITURE, SPOTS, type Place } from './stageLayout';
+
+/** 1초에 넘기는 비 그림 수 */
+const RAIN_FRAME_RATE = 15;
 
 function spriteOf(actor: Actor): string {
   switch (actor.person) {
@@ -39,6 +43,7 @@ export class StoryStage extends Phaser.GameObjects.Container {
         0,
       ),
     );
+    if (backdrop === 'rainy-night') this.addRain();
 
     // 뒤에 있는 것부터 놓는다
     if (isDecorated) {
@@ -50,6 +55,15 @@ export class StoryStage extends Phaser.GameObjects.Container {
     if (table) this.put(SPRITE_KEYS.stageTable, table);
     if (cake && cakePlace) this.put(SPRITE_KEYS.lemonCake(cake), cakePlace);
     for (const { key, spot } of standing) this.put(key, spot);
+  }
+
+  /** 배경 창밖에 내리는 비. 창 앞에 있는 것에 가리게 배경 바로 위에 얹는다 */
+  private addRain(): void {
+    const frames = RAIN_FRAMES.map((frame) => ({ key: SPRITE_KEYS.stageRain(frame) }));
+    const rain = new Phaser.GameObjects.Sprite(this.scene, 0, 0, SPRITE_KEYS.stageRain(1));
+    this.add(rain.setOrigin(0));
+    rain.anims.create({ key: 'fall', frames, frameRate: RAIN_FRAME_RATE, repeat: -1 });
+    rain.play('fall');
   }
 
   private put(key: string, { centerX, bottom }: Place): void {

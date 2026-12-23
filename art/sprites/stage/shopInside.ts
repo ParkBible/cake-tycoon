@@ -1,6 +1,7 @@
 import { PixelCanvas } from '../../canvas.ts';
 import { CASTLE_DRAWING, GOLD_CROWN, SMALL_CLOUD } from '../../motifs.ts';
 import { flipRows, mirrorRows, recolor, type SpriteSource } from '../../sprite.ts';
+import { drawRain } from './rain.ts';
 import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
 
 // 가게 안쪽 창가 자리와 문. 낮, 비 오는 밤, 따뜻한 밤은 창밖과 불빛만 다르다
@@ -55,17 +56,6 @@ const drawDaySky: DrawSky = (canvas) => {
     .rect(left, top + height - 6, width, 6, 'f');
 };
 
-/** 창에 맺힌 빗줄기. 움직이는 비는 M6 연출에서 넣는다 */
-const drawRain: DrawSky = (canvas) => {
-  const { left, top, width, height } = WINDOW;
-  const drops = 26;
-  for (let i = 0; i < drops; i++) {
-    const x = left + 14 + ((i * 23) % (width - 28));
-    const y = top + 14 + ((i * 17) % (height - 22));
-    canvas.rect(x, y, 1, 5, i % 3 === 0 ? 'A' : 'a');
-  }
-};
-
 const MOON = ['..VVV.', '.VVV..', 'VVV...', 'VVV...', '.VVV..', '..VVV.'];
 const drawStars: DrawSky = (canvas) => {
   const { left, top } = WINDOW;
@@ -85,6 +75,9 @@ const drawStars: DrawSky = (canvas) => {
     canvas.rect(left + x, top + 42, 12, 8, 'H').rect(left + x + 3, top + 45, 2, 2, 'V');
   }
 };
+
+/** 비는 움직이는 그림으로 따로 얹으니(rain.ts) 어두운 하늘만 남긴다 */
+const drawRainySky: DrawSky = () => {};
 
 /** 가운데를 금색 끈으로 묶은 긴 커튼. 창 바깥쪽에 걸린다 */
 const CURTAIN = [
@@ -219,9 +212,15 @@ const insideSprite = (name: string, rows: readonly string[]): SpriteSource => ({
   rows,
 });
 
+const NIGHT_SKY = 'n';
+const RAINY_NIGHT = drawInside(NIGHT_SKY, drawRainySky);
+
 export const SHOP_INSIDES: readonly SpriteSource[] = [
   insideSprite('shop', drawInside('B', drawDaySky)),
-  // 색은 화면 전체에서 한꺼번에 뺀다 (src/scenes/story/colorDrain.ts)
-  insideSprite('rainy-night', drawInside('n', drawRain)),
-  insideSprite('warm-night', recolor(drawInside('n', drawStars), LAMP_LIT)),
+  // 색은 화면 전체에서 한꺼번에 뺀다 (src/scenes/story/ColorDrain.ts)
+  insideSprite('rainy-night', RAINY_NIGHT),
+  insideSprite('warm-night', recolor(drawInside(NIGHT_SKY, drawStars), LAMP_LIT)),
 ];
+
+/** 비 오는 밤 배경 위에 겹쳐서 차례로 보여 주는 비 */
+export const RAIN = drawRain(RAINY_NIGHT, NIGHT_SKY);
