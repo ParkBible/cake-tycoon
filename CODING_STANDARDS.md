@@ -60,7 +60,7 @@
 | `ui/`·`scenes/`의 클래스 파일 | 클래스 이름 그대로 PascalCase | `PixelText.ts` → `class PixelText`, `KitchenView.ts` |
 | 그 밖의 함수·상수 모음 | camelCase | `zoom.ts`, `layout.ts` |
 | Scene 파일과 클래스 | PascalCase + `Scene` | `GameScene.ts` → `class GameScene` |
-| 상수 | UPPER_SNAKE_CASE | `GAME_WIDTH`, `BLINK_MS` |
+| 상수 (그림·곡 데이터 포함) | UPPER_SNAKE_CASE | `GAME_WIDTH`, `BLINK_MS`, `SAEMI`, `SHOP_DAY` |
 | 데이터 ID | 소문자 kebab 또는 한 단어 | `'vanilla'`, `'hasty'`, `'shop-day'` |
 | 테스트 | 대상 경로를 `tests/` 아래에 그대로 | `src/core/oven.ts` → `tests/core/oven.test.ts` |
 
