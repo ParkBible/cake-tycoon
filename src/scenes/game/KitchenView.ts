@@ -75,6 +75,8 @@ export class KitchenView {
   private readonly statsText: PixelText;
   private readonly ovenStatusTexts: PixelText[];
   private readonly buttons: StationButton[];
+  /** 손님 자리마다 지금 떠 있는 글자 */
+  private readonly seatFloats = new Map<number, PixelText>();
   private selectedPlate: number | null = null;
 
   constructor(
@@ -280,12 +282,20 @@ export class KitchenView {
     }
   }
 
+  /** 잘못 냈다가 바로 맞게 내면 두 글자가 겹쳐 읽을 수 없다. 자리마다 마지막 것만 남긴다 */
   private floatOverSeat(seat: number, seatCount: number, text: string, color: string): void {
-    this.showFloatingText(seatCenterX(seat, seatCount), FLOATING_TEXT.bottom, text, color);
+    this.seatFloats.get(seat)?.setVisible(false);
+    const centerX = seatCenterX(seat, seatCount);
+    this.seatFloats.set(seat, this.showFloatingText(centerX, FLOATING_TEXT.bottom, text, color));
   }
 
   /** 글자가 잠깐 떠올랐다가 사라진다. bottom은 글자 아래쪽이 시작하는 높이 */
-  private showFloatingText(centerX: number, bottom: number, text: string, color: string): void {
+  private showFloatingText(
+    centerX: number,
+    bottom: number,
+    text: string,
+    color: string,
+  ): PixelText {
     const label = this.addText(centerX, bottom, text, color).setOrigin(0.5, 1);
     this.scene.tweens.add({
       targets: label,
@@ -294,6 +304,7 @@ export class KitchenView {
       ease: 'Quad.easeOut',
       onComplete: () => label.destroy(),
     });
+    return label;
   }
 
   // ── 만들기 도우미 ────────────────────────────────────
