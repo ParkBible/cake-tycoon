@@ -32,6 +32,17 @@ describe('PixelCanvas', () => {
     ]);
   });
 
+  it('동그라미는 네모에 꽉 차고 위아래와 좌우가 똑같다', () => {
+    expect(new PixelCanvas(6, 6).ellipse(0, 0, 6, 6, 'A').toRows()).toEqual([
+      '.AAAA.',
+      'AAAAAA',
+      'AAAAAA',
+      'AAAAAA',
+      'AAAAAA',
+      '.AAAA.',
+    ]);
+  });
+
   it('얹은 그림의 투명한 칸은 뒤 그림을 지우지 않는다', () => {
     const canvas = new PixelCanvas(3, 2, 'A').stamp(['B.', '.B'], 1, 0);
     expect(canvas.toRows()).toEqual(['ABA', 'AAB']);

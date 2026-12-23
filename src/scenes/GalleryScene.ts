@@ -354,6 +354,32 @@ const PAGES: readonly GalleryPage[] = [
     ],
   },
   {
+    title: '로고·큰 글자',
+    rows: [
+      { bottom: 140, scale: 2, items: [single('로고', SPRITE_KEYS.titleLogo)] },
+      {
+        bottom: 220,
+        scale: 2,
+        items: [
+          single('하루 시작 전', SPRITE_KEYS.bigWord('ready')),
+          single('문 열 때', SPRITE_KEYS.bigWord('open')),
+        ],
+      },
+      {
+        bottom: 300,
+        scale: 2,
+        items: [
+          single('러시아워', SPRITE_KEYS.bigWord('rush-hour')),
+          single('별 셋', SPRITE_KEYS.bigWord('perfect')),
+        ],
+      },
+    ],
+  },
+  {
+    title: '타이틀 배경',
+    rows: [{ bottom: 260, scale: 1, items: [single('', SPRITE_KEYS.titleBackdrop)] }],
+  },
+  {
     title: '메뉴 배경',
     rows: [{ bottom: GAME_HEIGHT, scale: 1, items: [single('', SPRITE_KEYS.menuBackdrop)] }],
   },

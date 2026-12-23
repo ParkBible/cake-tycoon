@@ -1,3 +1,4 @@
+import type { BigWordId } from '../data/bigWords';
 import type { CustomerLook, CustomerMood } from '../data/customers';
 import type {
   DaonMood,
@@ -64,4 +65,8 @@ export const SPRITE_KEYS = {
   coin: 'coin',
   hand: 'hand',
   menuBackdrop: 'menu-backdrop',
+
+  titleBackdrop: 'title-backdrop',
+  titleLogo: 'title-logo',
+  bigWord: (id: BigWordId) => `word-${id}`,
 } as const;

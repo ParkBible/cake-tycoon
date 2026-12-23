@@ -46,6 +46,16 @@ export class PixelCanvas {
     return this;
   }
 
+  /** 네모에 꽉 차는 동그라미. 가로세로가 다르면 달걀 모양이 된다 */
+  ellipse(x: number, y: number, width: number, height: number, pixel: string): this {
+    for (let row = 0; row < height; row++) {
+      const fromCenter = ((row + 0.5) / height) * 2 - 1;
+      const inset = Math.round((width / 2) * (1 - Math.sqrt(1 - fromCenter ** 2)));
+      this.rect(x + inset, y + row, width - inset * 2, 1, pixel);
+    }
+    return this;
+  }
+
   /** 글자 격자 그림을 얹는다. 투명한 칸은 뒤 그림을 그대로 둔다 */
   stamp(rows: readonly string[], x: number, y: number): this {
     rows.forEach((row, dy) => {

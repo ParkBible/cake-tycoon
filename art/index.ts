@@ -1,10 +1,12 @@
 import type { SpriteSource } from './sprite.ts';
+import { BIG_WORD_SPRITES } from './sprites/bigWords.ts';
 import { CAKE } from './sprites/cake.ts';
 import { BURNT_SHEET, CREAM_LAYERS, SHEET_LAYERS, TOPPING_LAYERS } from './sprites/cakeLayers.ts';
 import { CUSTOMERS } from './sprites/customers.ts';
 import { DAON } from './sprites/daon.ts';
 import { CREAM_ICONS, SHEET_ICONS, TOPPING_ICONS } from './sprites/ingredients.ts';
 import { CAKE_STAND, OVEN_SPRITES, TRASH } from './sprites/kitchen.ts';
+import { LOGO_SPRITE } from './sprites/logo.ts';
 import { MINGU } from './sprites/mingu.ts';
 import { ORDER_SPRITES } from './sprites/order.ts';
 import { DAON_PORTRAITS } from './sprites/portraits/daon.ts';
@@ -16,6 +18,7 @@ import { drawArena } from './sprites/stage/arena.ts';
 import { STAGE_PROPS } from './sprites/stage/props.ts';
 import { drawShopFront } from './sprites/stage/shopFront.ts';
 import { SHOP_INSIDES } from './sprites/stage/shopInside.ts';
+import { TITLE_BACKDROP } from './sprites/stage/title.ts';
 import { drawWard } from './sprites/stage/ward.ts';
 import { UI_SPRITES } from './sprites/ui.ts';
 
@@ -50,4 +53,7 @@ export const SPRITES: readonly SpriteSource[] = [
   ...SHOP_INSIDES,
   ...STAGE_PROPS,
   ...UI_SPRITES,
+  TITLE_BACKDROP,
+  LOGO_SPRITE,
+  ...BIG_WORD_SPRITES,
 ];
