@@ -10,6 +10,7 @@ import type {
   SaemiMood,
   SaemiPose,
 } from '../data/people';
+import type { RainFrame } from '../data/rain';
 import type { CreamId, SheetId, ToppingId } from '../data/recipes';
 import type { BackdropId, LemonCake } from '../data/story';
 import type { Decoration } from '../data/upgrades';
@@ -55,6 +56,7 @@ export const SPRITE_KEYS = {
   daonFace: (outfit: DaonOutfit, mood: DaonMood) => `face-daon-${outfit}-${mood}`,
 
   stageBackdrop: (id: BackdropId) => `stage-${id}`,
+  stageRain: (frame: RainFrame) => `stage-rain-${frame}`,
   stageTable: 'stage-table',
   lemonCake: (form: LemonCake) => `lemon-cake-${form}`,
   cake: 'cake',

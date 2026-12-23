@@ -11,8 +11,8 @@ const CHAR_MS = 35;
 const VOICE_GAP_MS = 65;
 
 export interface TalkLine extends Speech {
-  /** 글자가 나오는 동안 짧게 되풀이하는 목소리 */
-  readonly voice: SfxId;
+  /** 글자가 나오는 동안 짧게 되풀이하는 목소리. null이면 조용히 나온다 */
+  readonly voice: SfxId | null;
 }
 
 /** 대화창에 대사를 차례로 띄우고, 화면 아무 데나 누르면 다음으로 넘긴다 */
@@ -69,12 +69,12 @@ class TalkVoice {
   private spokenText = '';
   private sinceLastMs = VOICE_GAP_MS;
 
-  update(deltaMs: number, voice: SfxId, visibleText: string): void {
+  update(deltaMs: number, voice: SfxId | null, visibleText: string): void {
     this.sinceLastMs += deltaMs;
     if (visibleText === this.spokenText) return;
     this.spokenText = visibleText;
     const char = visibleText.at(-1) ?? ' ';
-    if (this.sinceLastMs < VOICE_GAP_MS || char.trim() === '') return;
+    if (!voice || this.sinceLastMs < VOICE_GAP_MS || char.trim() === '') return;
     this.sinceLastMs = 0;
     const semitones = TALK_SEMITONES[char.charCodeAt(0) % TALK_SEMITONES.length];
     gameAudio.playSfx(voice, { semitones });

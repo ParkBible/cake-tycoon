@@ -17,7 +17,7 @@ import { DECOR_SPRITES, SHOP_KITCHEN, SHOP_WALL, SIGN_SPRITES } from './sprites/
 import { drawArena } from './sprites/stage/arena.ts';
 import { STAGE_PROPS } from './sprites/stage/props.ts';
 import { drawShopFront } from './sprites/stage/shopFront.ts';
-import { SHOP_INSIDES } from './sprites/stage/shopInside.ts';
+import { RAIN, SHOP_INSIDES } from './sprites/stage/shopInside.ts';
 import { TITLE_BACKDROP } from './sprites/stage/title.ts';
 import { drawWard } from './sprites/stage/ward.ts';
 import { UI_SPRITES } from './sprites/ui.ts';
@@ -51,6 +51,7 @@ export const SPRITES: readonly SpriteSource[] = [
   drawWard(),
   drawShopFront(),
   ...SHOP_INSIDES,
+  ...RAIN,
   ...STAGE_PROPS,
   ...UI_SPRITES,
   TITLE_BACKDROP,

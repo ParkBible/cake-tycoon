@@ -12,6 +12,7 @@ import {
   SAEMI_MOODS,
   SAEMI_POSES,
 } from '../../src/data/people';
+import { RAIN_FRAMES } from '../../src/data/rain';
 import { CREAM_IDS, SHEET_IDS, TOPPING_IDS } from '../../src/data/recipes';
 import { BACKDROP_IDS, LEMON_CAKES } from '../../src/data/story';
 import { DECORATIONS } from '../../src/data/upgrades';
@@ -42,6 +43,7 @@ const USED_NAMES = Object.entries({
     DAON_MOODS.map((mood) => SPRITE_KEYS.daonFace(outfit, mood)),
   ),
   stageBackdrop: BACKDROP_IDS.map(SPRITE_KEYS.stageBackdrop),
+  stageRain: RAIN_FRAMES.map(SPRITE_KEYS.stageRain),
   lemonCake: LEMON_CAKES.map(SPRITE_KEYS.lemonCake),
   bigWord: BIG_WORD_IDS.map(SPRITE_KEYS.bigWord),
 }).flatMap(([, names]) => names);
