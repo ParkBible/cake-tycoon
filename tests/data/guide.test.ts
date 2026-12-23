@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { favorLabel } from '../../src/core/favor';
 import { DAYS, type DayPlan } from '../../src/data/days';
 import { BRIEFINGS } from '../../src/data/guide';
 import {
@@ -71,6 +72,19 @@ describe('BRIEFINGS', () => {
     for (const plan of DAYS) {
       const briefing = (BRIEFINGS[plan.day] ?? []).join(' ');
       for (const name of popularOf(plan)) expect(briefing).toContain(name);
+    }
+  });
+
+  it('부탁이 있는 날에는 마지막에 부탁을 하고, 이름과 수를 맞게 말한다', () => {
+    for (const { day, favor } of DAYS) {
+      if (!favor) continue;
+      const lastLine = BRIEFINGS[day]?.at(-1);
+      expect(lastLine, `${day}일차`).toContain('부탁');
+      const { goal } = favor;
+      if ('count' in goal) expect(lastLine).toContain(`${goal.count}`);
+      if (goal.kind === 'sell' || goal.kind === 'guest') {
+        expect(lastLine).toContain(favorLabel(goal)[0]);
+      }
     }
   });
 

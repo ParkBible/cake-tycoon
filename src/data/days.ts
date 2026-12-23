@@ -1,4 +1,5 @@
 import type { DayConfig } from '../core/day';
+import type { Favor } from '../core/favor';
 import type { StarGoals } from '../core/scoring';
 import type { CustomerMix } from './customers';
 import type { Menu, PopularIngredients } from './recipes';
@@ -14,6 +15,7 @@ export interface DayPlan extends Pick<
   | 'arrivalIntervalMs'
   | 'rushHours'
   | 'goals'
+  | 'favor'
 > {
   readonly day: number;
 }
@@ -84,6 +86,11 @@ interface DayRow {
   readonly rushes?: readonly RushRow[];
   readonly popular?: PopularIngredients;
   readonly goals: StarGoals;
+  /**
+   * 이웃한 날끼리는 종류까지 다르게 한다.
+   * 부탁 돈을 받아야만 닿는 별은 없어야 하고, 부탁 돈 덕에 별 3개가 너무 쉬워져도 안 된다
+   */
+  readonly favor?: Favor;
 }
 
 /**
@@ -99,7 +106,14 @@ const DAY_ROWS: readonly DayRow[] = [
   // 1주차
   { menu: FIRST_MENU, mix: NORMAL_ONLY, openSec: 90, everySec: [9, 13], goals: [150, 200, 260] },
   { menu: TWO_SHEETS, mix: NORMAL_ONLY, openSec: 100, everySec: [9, 12], goals: [180, 230, 310] },
-  { menu: TOPPING_MENU, mix: NORMAL_ONLY, openSec: 120, everySec: [9, 12], goals: [290, 400, 530] },
+  {
+    menu: TOPPING_MENU,
+    mix: NORMAL_ONLY,
+    openSec: 120,
+    everySec: [9, 12],
+    goals: [290, 400, 530],
+    favor: { goal: { kind: 'combo', count: 5 }, reward: 20 },
+  },
   {
     menu: TWO_TOPPINGS,
     mix: NORMAL_ONLY,
@@ -107,6 +121,7 @@ const DAY_ROWS: readonly DayRow[] = [
     everySec: [9, 12],
     rushes: [{ startSec: 60, lengthSec: 20 }],
     goals: [310, 500, 720],
+    favor: { goal: { kind: 'rush', count: 3 }, reward: 50 },
   },
   {
     menu: TWO_TOPPINGS,
@@ -115,6 +130,7 @@ const DAY_ROWS: readonly DayRow[] = [
     everySec: [9, 12],
     rushes: [{ startSec: 65, lengthSec: 25 }],
     goals: [330, 540, 760],
+    favor: { goal: { kind: 'no-burn' }, reward: 50 },
   },
   // 2주차
   {
@@ -124,6 +140,7 @@ const DAY_ROWS: readonly DayRow[] = [
     everySec: [9, 12],
     rushes: [{ startSec: 65, lengthSec: 25 }],
     goals: [340, 560, 790],
+    favor: { goal: { kind: 'guest', guest: 'easygoing', count: 3 }, reward: 60 },
   },
   {
     menu: MATCHA_MENU,
@@ -133,6 +150,10 @@ const DAY_ROWS: readonly DayRow[] = [
     rushes: [{ startSec: 65, lengthSec: 25 }],
     popular: { sheet: 'matcha' },
     goals: [350, 580, 810],
+    favor: {
+      goal: { kind: 'sell', ingredient: { kind: 'sheet', id: 'matcha' }, count: 9 },
+      reward: 60,
+    },
   },
   {
     menu: THREE_CREAMS,
@@ -145,6 +166,7 @@ const DAY_ROWS: readonly DayRow[] = [
     ],
     popular: { cream: 'strawberry' },
     goals: [370, 600, 900],
+    favor: { goal: { kind: 'combo', count: 12 }, reward: 70 },
   },
   {
     menu: THREE_CREAMS,
@@ -153,6 +175,7 @@ const DAY_ROWS: readonly DayRow[] = [
     everySec: [8, 11],
     rushes: [{ startSec: 75, lengthSec: 25 }],
     goals: [380, 610, 920],
+    favor: { goal: { kind: 'guest', guest: 'hasty', count: 4 }, reward: 70 },
   },
   {
     menu: THREE_CREAMS,
@@ -165,6 +188,10 @@ const DAY_ROWS: readonly DayRow[] = [
     ],
     popular: { cream: 'strawberry', topping: 'strawberry' },
     goals: [395, 650, 1000],
+    favor: {
+      goal: { kind: 'sell', ingredient: { kind: 'cream', id: 'strawberry' }, count: 12 },
+      reward: 80,
+    },
   },
   // 3주차
   {
@@ -178,6 +205,7 @@ const DAY_ROWS: readonly DayRow[] = [
     ],
     popular: { topping: 'blueberry' },
     goals: [400, 670, 1040],
+    favor: { goal: { kind: 'rush', count: 5 }, reward: 80 },
   },
   {
     menu: FULL_MENU,
@@ -186,6 +214,7 @@ const DAY_ROWS: readonly DayRow[] = [
     everySec: [7, 10],
     rushes: [{ startSec: 75, lengthSec: 30, mix: GROUP_RUSH }],
     goals: [405, 700, 1080],
+    favor: { goal: { kind: 'combo', count: 15 }, reward: 90 },
   },
   {
     menu: FULL_MENU,
@@ -197,6 +226,7 @@ const DAY_ROWS: readonly DayRow[] = [
       { startSec: 83, lengthSec: 25, mix: VIP_RUSH },
     ],
     goals: [410, 720, 1160],
+    favor: { goal: { kind: 'guest', guest: 'vip', count: 4 }, reward: 90 },
   },
   {
     menu: FULL_MENU,
@@ -209,6 +239,10 @@ const DAY_ROWS: readonly DayRow[] = [
     ],
     popular: { sheet: 'matcha', topping: 'blueberry' },
     goals: [415, 740, 1220],
+    favor: {
+      goal: { kind: 'sell', ingredient: { kind: 'topping', id: 'blueberry' }, count: 12 },
+      reward: 100,
+    },
   },
   {
     menu: FULL_MENU,
@@ -220,6 +254,7 @@ const DAY_ROWS: readonly DayRow[] = [
       { startSec: 100, lengthSec: 60, mix: FINAL_RUSH },
     ],
     goals: [420, 770, 1250],
+    favor: { goal: { kind: 'no-loss' }, reward: 120 },
   },
 ];
 
@@ -244,6 +279,7 @@ export const DAYS: readonly DayPlan[] = DAY_ROWS.map((row, index) => {
       restMs: RUSH_REST_MS,
     })),
     goals: row.goals,
+    favor: row.favor ?? null,
   };
 });
 

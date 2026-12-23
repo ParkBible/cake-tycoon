@@ -3,14 +3,7 @@ import { cuesFor } from '../../audio/dayCues';
 import { gameAudio } from '../../audio/gameAudio';
 import type { Day, DayEvent } from '../../core/day';
 import type { TutorialTarget } from '../../core/tutorial';
-import {
-  CREAM_NAMES,
-  SHEET_NAMES,
-  TOPPING_NAMES,
-  type CreamId,
-  type SheetId,
-  type ToppingId,
-} from '../../data/recipes';
+import { CREAM_NAMES, SHEET_NAMES, TOPPING_NAMES, type Ingredient } from '../../data/recipes';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
 import { TextButton, type TextButtonOptions } from '../../ui/TextButton';
 import { isBlinkOn } from '../../ui/blink';
@@ -19,6 +12,7 @@ import { rectCenterX, type Rect } from '../../ui/rect';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../../ui/theme';
 import { EventEffects } from './EventEffects';
+import { FavorView } from './FavorView';
 import { MinguView } from './MinguView';
 import { OvenView } from './OvenView';
 import { PlateView } from './PlateView';
@@ -44,13 +38,8 @@ import { addShopBackdrop, addShopSign } from './shopBackdrop';
 /** 타기 직전 오븐이 켜졌다 꺼지는 간격 */
 const BURN_WARNING_BLINK_MS = 250;
 
-type Station =
-  | { readonly kind: 'sheet'; readonly id: SheetId }
-  | { readonly kind: 'cream'; readonly id: CreamId }
-  | { readonly kind: 'topping'; readonly id: ToppingId };
-
 interface StationButton {
-  readonly station: Station;
+  readonly station: Ingredient;
   readonly rect: Rect;
   readonly view: TextButton;
 }
@@ -83,6 +72,8 @@ export class KitchenView {
   private readonly comboText: PixelText;
   private readonly timerText: PixelText;
   private readonly statsText: PixelText;
+  /** 부탁이 없는 날은 null */
+  private readonly favor: FavorView | null;
   private readonly buttons: readonly StationButton[];
   private readonly effects: EventEffects;
   private selectedPlateIndex: number | null;
@@ -98,7 +89,7 @@ export class KitchenView {
     addShopBackdrop(scene, layout, options.decorLevel);
     addShopSign(scene, layout, options.shopName);
 
-    const { patienceHearts, menu } = day.config;
+    const { patienceHearts, menu, favor } = day.config;
     const { popular } = menu;
     this.seats = day.seats.map((_, seat) => {
       const centerX = seatCenterX(layout, seat);
@@ -118,6 +109,8 @@ export class KitchenView {
     this.comboText = this.addText(layout.comboText, '', TEXT_COLORS.earned);
     this.timerText = this.addText(layout.timerText, '', timerColor(day));
     this.statsText = this.addText(layout.statsText, '');
+
+    this.favor = favor && scene.add.existing(new FavorView(scene, layout, favor));
 
     this.addText({ x: ovenRect(layout, 0).left, y: ovenLabelY }, '오븐');
     const labelColumn = (column: IngredientColumn, label: string) =>
@@ -200,6 +193,7 @@ export class KitchenView {
         ? `${rushLabel}남은 시간 ${formatClock(this.day.remainingMs)}`
         : '마감! 남은 손님만 받아요';
     this.timerText.setText(`${this.options.title} · ${clock}`);
+    this.favor?.show(this.day.favorProgress);
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
   }
 
@@ -286,7 +280,7 @@ export class KitchenView {
     this.selectedPlateIndex = null;
   }
 
-  private onStation(station: Station): void {
+  private onStation(station: Ingredient): void {
     switch (station.kind) {
       case 'sheet':
         this.day.bake(station.id);
@@ -302,7 +296,7 @@ export class KitchenView {
     }
   }
 
-  private isStationEnabled(station: Station): boolean {
+  private isStationEnabled(station: Ingredient): boolean {
     switch (station.kind) {
       case 'sheet':
         return this.day.canBake();
@@ -320,7 +314,7 @@ export class KitchenView {
   }
 
   private addButton(
-    station: Station,
+    station: Ingredient,
     row: number,
     look: Pick<TextButtonOptions, 'label' | 'icon' | 'badge'>,
   ): StationButton {

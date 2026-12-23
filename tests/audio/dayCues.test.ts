@@ -27,6 +27,11 @@ describe('장사 중에 나는 소리', () => {
     expect(coin?.delaySec).toBe(CAKE_FLIGHT_MS / 1000);
   });
 
+  it('부탁을 해냈을 때만 부탁 소리가 난다', () => {
+    expect(cuesFor({ type: 'favor-done', reward: 50 })).toEqual([{ id: 'favor' }]);
+    expect(cuesFor({ type: 'favor-failed' })).toEqual([]);
+  });
+
   it('문을 닫을 때처럼 화면 연출만 있는 일에는 소리가 없다', () => {
     expect(cuesFor({ type: 'closed' })).toEqual([]);
   });

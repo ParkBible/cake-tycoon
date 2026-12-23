@@ -95,6 +95,25 @@ describe('DAYS', () => {
     expect(DAYS.filter(closesInRush).map(({ day }) => day)).toEqual([LAST_DAY]);
   });
 
+  it('부탁은 배우는 날이 지난 3일차부터 날마다 하나씩 있고, 어제와 다른 종류다', () => {
+    for (const { day, favor } of DAYS) expect(favor !== null).toBe(day >= 3);
+    DAYS.slice(1).forEach(({ favor }, index) => {
+      if (favor) expect(favor.goal.kind).not.toBe(DAYS[index]?.favor?.goal.kind);
+    });
+  });
+
+  it('부탁은 그날 있는 재료와 그날 오는 손님, 그날 생기는 일로만 한다', () => {
+    for (const { menu, customerMix, rushHours, burnMs, favor } of DAYS) {
+      if (!favor) continue;
+      const { goal } = favor;
+      const ingredients: readonly string[] = [...menu.sheets, ...menu.creams, ...menu.toppings];
+      if (goal.kind === 'sell') expect(ingredients).toContain(goal.ingredient.id);
+      if (goal.kind === 'guest') expect(customerMix[goal.guest]).toBeGreaterThan(0);
+      if (goal.kind === 'rush') expect(rushHours).not.toHaveLength(0);
+      if (goal.kind === 'no-burn') expect(burnMs).not.toBeNull();
+    }
+  });
+
   it('인기 재료는 그날 메뉴에 있고, 다른 재료도 같이 있어서 고를 것이 남는다', () => {
     for (const { menu } of DAYS) {
       const { sheet, cream, topping } = menu.popular ?? {};

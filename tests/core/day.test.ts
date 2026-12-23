@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Day, parseDayResult, type DayConfig } from '../../src/core/day';
 import { heartsLeft } from '../../src/core/customer';
+import type { FavorGoal } from '../../src/core/favor';
 import { createRng, type Rng } from '../../src/core/rng';
 import type { CustomerTraits } from '../../src/data/customers';
 import { CLOSING_SOON_MS } from '../../src/data/days';
@@ -43,6 +44,7 @@ const config: DayConfig = {
   comboStep: 0,
   maxComboMultiplier: 1,
   goals: [30, 60, 90],
+  favor: null,
 };
 
 /** 언제나 첫 번째 것을 고른다. 누가 무엇을 시키는지까지 정해 놓고 볼 때 쓴다 */
@@ -630,6 +632,7 @@ describe('Day', () => {
       expect(parseDayResult(null)).toBeNull();
       expect(parseDayResult({ ...day.result(), stars: 5 })).toBeNull();
       expect(parseDayResult({ ...day.result(), goals: [1, 2] })).toBeNull();
+      expect(parseDayResult({ ...day.result(), favor: { isDone: true } })).toBeNull();
     });
 
     it('목표 금액에 따라 별을 매긴다', () => {
@@ -644,7 +647,93 @@ describe('Day', () => {
         lostCount: 0,
         goals: [30, 60, 90],
         stars: 1,
+        favor: null,
       });
+    });
+  });
+
+  describe('오늘의 부탁', () => {
+    it('해내는 순간 번 돈에 보상이 더해지고, 한 번만 받는다', () => {
+      const favor = { goal: { kind: 'combo', count: 1 }, reward: 50 } as const;
+      const day = openDay({ favor, patienceHearts: 100 });
+      day.update(500);
+      serveFirstCustomer(day);
+      expect(day.money).toBe(30 + 50);
+      expect(day.drainEvents()).toContainEqual({ type: 'favor-done', reward: 50 });
+
+      day.update(config.arrivalIntervalMs[1]);
+      serveFirstCustomer(day);
+      expect(day.money).toBe(60 + 50);
+      expect(day.drainEvents()).not.toContainEqual({ type: 'favor-done', reward: 50 });
+      expect(day.result().favor).toEqual({ isDone: true, reward: 50 });
+    });
+
+    it('끝까지 지키는 부탁은 문을 닫을 때 받고, 정산하기 전에 더해진다', () => {
+      const favor = { goal: { kind: 'no-loss' }, reward: 50 } as const;
+      const day = openDay({ favor, durationMs: 400 });
+      day.update(400);
+      expect(day.drainEvents().slice(-2)).toEqual([
+        { type: 'favor-done', reward: 50 },
+        { type: 'closed' },
+      ]);
+      expect(day.result()).toMatchObject({ money: 50, stars: 1 });
+    });
+
+    it('손님을 놓치면 그 자리에서 실패를 알리고 돈은 그대로다', () => {
+      const favor = { goal: { kind: 'no-loss' }, reward: 50 } as const;
+      const day = openDay({ favor });
+      day.update(500);
+      day.update(3000);
+      expect(day.lostCount).toBe(1);
+      expect(day.favorProgress.status).toBe('failed');
+      expect(day.drainEvents()).toContainEqual({ type: 'favor-failed' });
+      expect(day.result()).toMatchObject({ money: 0, favor: { isDone: false, reward: 50 } });
+    });
+
+    it('시트를 태우면 태우지 말라는 부탁은 바로 실패한다', () => {
+      const day = openDay({ favor: { goal: { kind: 'no-burn' }, reward: 50 }, burnMs: 500 });
+      day.bake('vanilla');
+      day.update(config.bakeMs + 500);
+      expect(day.favorProgress.status).toBe('failed');
+    });
+
+    it('거절당하거나 손님을 놓치면 콤보 부탁도 바로 0으로 돌아간다', () => {
+      const favor = { goal: { kind: 'combo', count: 9 }, reward: 50 } as const;
+      const openWithCombo = () => {
+        const day = openDay({ favor, seatCount: 1 });
+        day.update(500);
+        serveFirstCustomer(day);
+        day.update(config.arrivalIntervalMs[1]);
+        expect(day.favorProgress.count).toBe(1);
+        return day;
+      };
+
+      const rejected = openWithCombo();
+      expect(rejected.serve(0, bakeOntoPlate(rejected))).toBe('rejected');
+      expect(rejected.favorProgress.count).toBe(0);
+
+      const lost = openWithCombo();
+      lost.update(3000);
+      expect(lost.lostCount).toBe(1);
+      expect(lost.favorProgress.count).toBe(0);
+    });
+
+    it('러시아워에 내준 것과 주문을 다 받은 손님을 가려서 알린다', () => {
+      const rush = {
+        startMs: 0,
+        durationMs: 99_999,
+        arrivalIntervalMs: [2000, 2000],
+        customerMix: { group: 1 },
+        restMs: 0,
+      } as const;
+      const served = (goal: FavorGoal) => {
+        const day = openDay({ favor: { goal, reward: 0 }, rushHours: [rush], patienceHearts: 100 });
+        day.update(500);
+        serveFirstCustomer(day);
+        return day.favorProgress.count;
+      };
+      expect(served({ kind: 'rush', count: 9 })).toBe(1);
+      expect(served({ kind: 'guest', guest: 'group', count: 9 })).toBe(0);
     });
   });
 

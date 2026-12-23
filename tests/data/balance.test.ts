@@ -45,20 +45,27 @@ describe('밸런스', () => {
     },
   );
 
-  it.each(DAYS)('$day일차: 업그레이드를 다 사고 손에 익으면 보통 별 3개를 딴다', (plan) => {
-    const money = median(earnings(plan, ALL_UPGRADES, ACTION_MS.skilled));
-    expect(money).toBeGreaterThanOrEqual(plan.goals[2]);
-  });
+  it.each(DAYS)(
+    '$day일차: 업그레이드를 다 사고 손에 익으면 부탁을 못 들어줘도 보통 별 3개를 딴다',
+    (plan) => {
+      const money = median(earnings({ ...plan, favor: null }, ALL_UPGRADES, ACTION_MS.skilled));
+      expect(money).toBeGreaterThanOrEqual(plan.goals[2]);
+    },
+  );
 
   it.each(DAYS)('$day일차: 조금 느려도 업그레이드를 다 사면 별 1개를 딴다', (plan) => {
     const money = worst(earnings(plan, ALL_UPGRADES, ACTION_MS.slow));
     expect(money).toBeGreaterThanOrEqual(plan.goals[0]);
   });
 
-  it.each(DAYS)('$day일차: 많이 느려도 업그레이드를 다 사면 거의 별 1개를 딴다', (plan) => {
-    const money = nineInTen(earnings(plan, ALL_UPGRADES, ACTION_MS.verySlow, MANY_SEEDS));
-    expect(money).toBeGreaterThanOrEqual(plan.goals[0]);
-  });
+  it.each(DAYS)(
+    '$day일차: 많이 느린 데다 부탁까지 못 들어줘도 업그레이드를 다 사면 거의 별 1개를 딴다',
+    (plan) => {
+      const withoutFavor = { ...plan, favor: null };
+      const money = nineInTen(earnings(withoutFavor, ALL_UPGRADES, ACTION_MS.verySlow, MANY_SEEDS));
+      expect(money).toBeGreaterThanOrEqual(plan.goals[0]);
+    },
+  );
 
   it('조금 느린 사람은 8일차부터 업그레이드 덕을 30% 넘게 본다', () => {
     for (const plan of DAYS.slice(7)) {

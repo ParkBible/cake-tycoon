@@ -24,6 +24,12 @@ export const TOPPING_NAMES: Record<ToppingId, string> = {
   blueberry: '블루베리',
 };
 
+/** 케이크에 올리는 재료 하나. 이름이 같은 재료(초코 시트와 초코크림)가 있어서 종류까지 적는다 */
+export type Ingredient =
+  | { readonly kind: 'sheet'; readonly id: SheetId }
+  | { readonly kind: 'cream'; readonly id: CreamId }
+  | { readonly kind: 'topping'; readonly id: ToppingId };
+
 /** 손님이 무엇이든 좋다고 한 재료 자리에 적는다 */
 export const ANYTHING = 'any' as const;
 export type Anything = typeof ANYTHING;

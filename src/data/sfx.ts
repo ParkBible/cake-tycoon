@@ -62,6 +62,15 @@ export const SFX = {
     stepSec: 0.035,
     tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.13, steps: 'G5 B5 D6 - - - -' }],
   },
+  /** 오늘의 부탁을 해냈을 때 */
+  favor: {
+    label: '부탁 성공',
+    stepSec: 0.06,
+    tracks: [
+      { kind: 'tone', wave: 'pulse25', volume: 0.13, steps: 'G4 C5 E5 G5 . C6 - - -' },
+      { kind: 'tone', wave: 'triangle', volume: 0.18, steps: 'C4 . . E4 . G4 - - -' },
+    ],
+  },
   angry: {
     label: '손님 화남',
     stepSec: 0.055,
