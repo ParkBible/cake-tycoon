@@ -1,5 +1,5 @@
 // 재생 목록의 곡을 헤드리스 Chromium 안에서 한 바퀴 조금 넘게 미리 그려 보고 소리 크기를 잰다.
-// 깨지는지, 거의 안 들리는지, 끝에서 처음으로 넘어가는 이음새에서 끊기는지만 본다.
+// 깨지는지, 거의 안 들리는지, 귀를 찌르는지, 끝에서 처음으로 넘어가는 이음새에서 끊기는지만 본다.
 // 효과음은 너무 작지 않은지, 가장 큰 곡의 가장 큰 순간에 겹쳐도 깨지지 않는지 본다.
 // 듣기 좋은지는 사람이 듣고 판단한다.
 //
@@ -14,6 +14,8 @@ const LIMITS = {
   minRms: 0.02,
   /** 이음새 크기가 평소 크기의 이 비율보다 작으면 끊긴다고 본다 */
   minSeamRatio: 0.5,
+  /** "귀를 찌른다"는 말을 들은 처음 곡들은 0.019~0.031이었다 */
+  maxShrillRms: 0.017,
   minSfxPeak: 0.03,
 } as const;
 
@@ -25,15 +27,20 @@ function isSfxLevels(value: unknown): value is SfxLevels {
 
 function isSongLevels(value: unknown): value is SongLevels {
   if (!isSfxLevels(value)) return false;
-  if (!('loopSec' in value && 'rms' in value && 'seamRms' in value)) return false;
-  return [value.loopSec, value.rms, value.seamRms].every((number) => typeof number === 'number');
+  if (!('loopSec' in value && 'rms' in value && 'seamRms' in value && 'shrillRms' in value)) {
+    return false;
+  }
+  return [value.loopSec, value.rms, value.seamRms, value.shrillRms].every(
+    (number) => typeof number === 'number',
+  );
 }
 
-function problemsOf({ peak, rms, seamRms }: SongLevels): string[] {
+function problemsOf({ peak, rms, seamRms, shrillRms }: SongLevels): string[] {
   const problems = [];
   if (peak >= LIMITS.maxPeak) problems.push('깨짐');
   if (peak <= LIMITS.minPeak || rms <= LIMITS.minRms) problems.push('너무 작음');
   if (seamRms < rms * LIMITS.minSeamRatio) problems.push('이음새 끊김');
+  if (shrillRms > LIMITS.maxShrillRms) problems.push('귀를 찌름');
   return problems;
 }
 
@@ -77,6 +84,7 @@ try {
       `최대 ${song.peak.toFixed(3)}`,
       `평균 ${song.rms.toFixed(3)}`,
       `이음새 ${song.seamRms.toFixed(3)}`,
+      `높은 소리 ${song.shrillRms.toFixed(4)}`,
     ].join(', ');
     if (report(song.label, numbers, problemsOf(song))) failed = true;
   }
