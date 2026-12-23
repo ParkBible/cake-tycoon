@@ -13,3 +13,5 @@ export const FONT_SIZE = 12;
  * 바꾸면 예전 기록을 못 찾으니 바꾸지 않는다. 저장 형식이 바뀔 때는 이름 말고 core/save.ts의 version을 올린다
  */
 export const SAVE_KEY = 'cake-tycoon/save';
+/** 소리 크기 설정을 저장하는 이름. SAVE_KEY와 같은 까닭으로 바꾸지 않는다 */
+export const SETTINGS_KEY = 'cake-tycoon/settings';

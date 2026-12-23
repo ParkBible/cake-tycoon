@@ -14,7 +14,9 @@ import { centeredRowLeft, rectCenterX, type Rect } from '../ui/rect';
 import { drawHighlight, drawPanel } from '../ui/shapes';
 import { addStarRow } from '../ui/starRow';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../ui/theme';
+import { withClick } from '../ui/withClick';
 import { goToGame, goToShop, goToStoryList, goToTitle } from './navigation';
+import { addSoundButton } from './soundButton';
 import { addStorageNotice } from './storageNotice';
 
 // 날짜 고르기 화면 배치 (640×360). 한 줄이 한 주
@@ -36,6 +38,7 @@ export class DaySelectScene extends Phaser.Scene {
   create(): void {
     const save = saveStore.data;
     addMenuHeader(this, '날짜 고르기', save.coins);
+    addSoundButton(this);
 
     const g = this.add.graphics();
     for (const { day } of DAYS) this.addDayCard(g, save, day);
@@ -80,7 +83,11 @@ export class DaySelectScene extends Phaser.Scene {
     }
     const starRow = { centerX, top: rect.top + CARD_STARS_Y, size: 'small' } as const;
     addStarRow(this, starRow, save.stars[day] ?? 0, MAX_STARS);
-    addHitZone(this, rect, () => goToGame(this, day));
+    addHitZone(
+      this,
+      rect,
+      withClick(() => goToGame(this, day)),
+    );
   }
 
   private addWeekLabels(): void {

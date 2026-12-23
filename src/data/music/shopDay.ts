@@ -80,8 +80,10 @@ export const SHOP_DAY: Song = {
   },
 };
 
-/** 평소에는 기본 템포, 마감 임박 때는 같은 곡을 빠르게 친다 */
+/** 마감 임박 때는 같은 곡을 이 템포로 빠르게 친다 */
+export const SHOP_DAY_CLOSING_BPM = 180;
+
 export const SHOP_DAY_TEMPOS = [
   { label: '기본', bpm: SHOP_DAY.bpm },
-  { label: '마감 임박', bpm: 180 },
+  { label: '마감 임박', bpm: SHOP_DAY_CLOSING_BPM },
 ] as const;

@@ -67,19 +67,29 @@ function isDrum(value: string): value is Drum {
   return DRUMS.includes(value);
 }
 
-/** 'A4' → 440. 평균율, 반음마다 2의 12제곱근 배 */
+/** 'A4' → 440 */
 export function noteToFrequency(name: string): number {
   const match = /^([A-G]#?)(\d)$/.exec(name);
   const offset = match?.[1] === undefined ? undefined : NOTE_OFFSETS[match[1]];
   if (!match || offset === undefined) throw new Error(`모르는 음 이름: '${name}'`);
   const octave = Number(match[2]);
   const semitonesFromA4 = offset + (octave - 4) * 12;
-  return A4_HZ * 2 ** (semitonesFromA4 / 12);
+  return A4_HZ * semitoneRatio(semitonesFromA4);
 }
 
-function splitSteps(bars: readonly string[], stepsPerBar: number): string[] {
+/** 반음 semitones개만큼 높일 때 주파수에 곱하는 값. 평균율이라 반음마다 2의 12제곱근 배다 */
+export function semitoneRatio(semitones: number): number {
+  return 2 ** (semitones / 12);
+}
+
+/** 악보 한 줄을 칸으로 나눈다 */
+export function splitSteps(line: string): string[] {
+  return line.trim().split(/\s+/);
+}
+
+function splitBars(bars: readonly string[], stepsPerBar: number): string[] {
   return bars.flatMap((bar, index) => {
-    const steps = bar.trim().split(/\s+/);
+    const steps = splitSteps(bar);
     if (steps.length !== stepsPerBar) {
       throw new Error(`${index}번째 마디 칸 수 ${steps.length} ≠ ${stepsPerBar}`);
     }
@@ -87,10 +97,10 @@ function splitSteps(bars: readonly string[], stepsPerBar: number): string[] {
   });
 }
 
-/** 음 채널 악보를 '어느 칸에서 몇 칸 동안 어떤 음' 목록으로 바꾼다 */
-export function parseToneBars(bars: readonly string[], stepsPerBar: number): ToneEvent[] {
+/** 음 채널의 칸들을 '어느 칸에서 몇 칸 동안 어떤 음' 목록으로 바꾼다 */
+export function parseToneSteps(steps: readonly string[]): ToneEvent[] {
   const events: { step: number; length: number; frequency: number }[] = [];
-  splitSteps(bars, stepsPerBar).forEach((token, step) => {
+  steps.forEach((token, step) => {
     if (token === REST) return;
     if (token === HOLD) {
       const last = events.at(-1);
@@ -103,13 +113,21 @@ export function parseToneBars(bars: readonly string[], stepsPerBar: number): Ton
   return events;
 }
 
-export function parseDrumBars(bars: readonly string[], stepsPerBar: number): DrumEvent[] {
-  return splitSteps(bars, stepsPerBar).flatMap((token, step) => {
+export function parseDrumSteps(steps: readonly string[]): DrumEvent[] {
+  return steps.flatMap((token, step) => {
     if (token === REST) return [];
     const drums = [...token];
     if (!drums.every(isDrum)) throw new Error(`${step}번째 칸의 모르는 드럼: '${token}'`);
     return [{ step, drums: drums.filter(isDrum) }];
   });
+}
+
+export function parseToneBars(bars: readonly string[], stepsPerBar: number): ToneEvent[] {
+  return parseToneSteps(splitBars(bars, stepsPerBar));
+}
+
+export function parseDrumBars(bars: readonly string[], stepsPerBar: number): DrumEvent[] {
+  return parseDrumSteps(splitBars(bars, stepsPerBar));
 }
 
 /** 곡 한 바퀴의 칸 수. 채널마다 마디 수가 다르면 에러를 낸다 */

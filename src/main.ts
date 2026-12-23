@@ -1,5 +1,6 @@
 import galmuri11Url from 'galmuri/dist/Galmuri11.woff2?url';
 import Phaser from 'phaser';
+import { gameAudio } from './audio/gameAudio';
 import { FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { readStartScene } from './debug/urlOptions';
 import { touchQuery } from './display/touchDevice';
@@ -12,9 +13,11 @@ import { PreloadScene } from './scenes/PreloadScene';
 import { ResultScene } from './scenes/ResultScene';
 import { ShopNameScene } from './scenes/ShopNameScene';
 import { ShopScene } from './scenes/ShopScene';
+import { SoundSettingsScene } from './scenes/SoundSettingsScene';
 import { StoryListScene } from './scenes/StoryListScene';
 import { StoryScene } from './scenes/StoryScene';
 import { TitleScene } from './scenes/TitleScene';
+import { settingsStore } from './storage/settingsStore';
 
 // Phaser는 글자를 캔버스에 한 번 그려 두고 쓰기 때문에, 폰트를 다 받은 뒤에 게임을 시작해야 한다
 const font = new FontFace(FONT_FAMILY, `url(${galmuri11Url})`);
@@ -32,6 +35,8 @@ const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   StoryList: StoryListScene,
   Gallery: GalleryScene,
   Jukebox: JukeboxScene,
+  // 다른 화면 위에 띄우니 마지막에 둔다. Phaser는 이 순서대로 겹쳐 그린다
+  SoundSettings: SoundSettingsScene,
 };
 
 /** 그림을 다 불러온 뒤 처음 열 화면. 주소에는 소문자로 쓰기 쉽게 대소문자를 가리지 않는다 (?scene=gallery → Gallery) */
@@ -55,6 +60,8 @@ const game = new Phaser.Game({
   },
   // 가게 이름 입력창(ui/TextInput.ts)을 캔버스 위에 올릴 자리
   dom: { createContainer: true },
+  // 소리는 Phaser를 거치지 않고 직접 낸다 (audio/gameAudio.ts)
+  audio: { noAudio: true },
   // Phaser는 목록의 첫 화면부터 연다
   scene: [new PreloadScene(firstSceneKey(readStartScene())), ...Object.values(SCENES)],
 });
@@ -81,9 +88,25 @@ function pauseWhilePortrait(): void {
   else game.resume();
 }
 
+/** 다른 탭으로 가거나 안내에 가려 게임이 안 보이는 동안에는 소리도 멈춘다 */
+function muteWhileUnseen(): void {
+  gameAudio.setHeld(document.hidden || portraitTouchQuery.matches);
+}
+
 game.events.once(Phaser.Core.Events.READY, () => {
   fitToWindow();
   pauseWhilePortrait();
 });
 window.addEventListener('resize', fitToWindow);
 portraitTouchQuery.addEventListener('change', pauseWhilePortrait);
+
+gameAudio.setVolumes(settingsStore.sound);
+muteWhileUnseen();
+portraitTouchQuery.addEventListener('change', muteWhileUnseen);
+document.addEventListener('visibilitychange', muteWhileUnseen);
+// 브라우저마다 소리를 켜 주는 순간이 달라서(누를 때, 뗄 때) 다 듣는다.
+// 켜진 뒤에도 전화 같은 일로 소리가 멎을 수 있으니 계속 듣는다.
+// Phaser가 버튼을 처리하기 전에 켜져 있어야 첫 버튼 소리부터 나므로 capture로 먼저 받는다
+for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+  window.addEventListener(type, () => gameAudio.unlock(), { capture: true });
+}

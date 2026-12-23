@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
 import { fillShopName } from '../core/shopName';
 import { markStorySeen } from '../core/story';
+import { NARRATOR_SFX, TALK_SFX } from '../data/sfx';
 import { SPEAKER_NAMES, STORIES, type StoryCut } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { Talk } from '../ui/Talk';
@@ -58,6 +59,7 @@ export class StoryScene extends Phaser.Scene {
         name: line.speaker && SPEAKER_NAMES[line.speaker],
         face: faceOf(line, cut.backdrop),
         text: fillShopName(line.text, saveStore.data.shopName),
+        voice: line.speaker === null ? NARRATOR_SFX : TALK_SFX[line.speaker],
       })),
     );
     this.show = {

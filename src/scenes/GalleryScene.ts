@@ -353,6 +353,8 @@ const PAGES: readonly GalleryPage[] = [
           single('별', SPRITE_KEYS.starFull),
           single('빈 별', SPRITE_KEYS.starEmpty),
           single('동전', SPRITE_KEYS.coin),
+          single('소리', SPRITE_KEYS.speaker),
+          single('소리 끔', SPRITE_KEYS.speakerMuted),
           single('짚는 손', SPRITE_KEYS.hand),
         ],
       },

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { addCoins, buyUpgrade, canBuyUpgrade, nextUpgradeStep } from '../core/economy';
 import { shopLine } from '../core/guide';
 import { UPGRADES, UPGRADE_IDS, type UpgradeId } from '../data/upgrades';
@@ -13,7 +14,9 @@ import { addMenuHeader } from '../ui/menuHeader';
 import type { Rect } from '../ui/rect';
 import { drawHighlight, drawPanel } from '../ui/shapes';
 import { TEXT_COLORS } from '../ui/theme';
+import { withClick } from '../ui/withClick';
 import { goToDaySelect, goToGame, readDay } from './navigation';
+import { addSoundButton } from './soundButton';
 
 // 상점 화면 배치 (640×360)
 const ROW = { left: 24, top: 56, width: 384, height: 42, gap: 4 } as const;
@@ -58,6 +61,7 @@ export class ShopScene extends Phaser.Scene {
 
   create(): void {
     const header = addMenuHeader(this, '상점', saveStore.data.coins);
+    addSoundButton(this);
 
     const refresh = () => {
       header.setCoins(saveStore.data.coins);
@@ -72,10 +76,12 @@ export class ShopScene extends Phaser.Scene {
         refresh();
       };
       return this.addRow(g, id, index, {
-        onSelect: select,
+        onSelect: withClick(select),
         onBuy: () => {
           const bought = buyUpgrade(saveStore.data, id);
           if (bought) saveStore.save(bought);
+          // 못 사도 새미가 까닭을 말해 주니 눌린 소리는 낸다
+          gameAudio.playSfx(bought ? 'coin' : 'click');
           select();
         },
       });
@@ -131,6 +137,7 @@ export class ShopScene extends Phaser.Scene {
           label: '',
           onPress: onBuy,
           hitPadding: BUY_HIT_PADDING,
+          isSilent: true,
         }),
       ),
     };

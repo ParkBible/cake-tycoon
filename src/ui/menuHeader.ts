@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
 import { addPixelText } from './PixelText';
+import { TOP_LINE_RIGHT } from './cornerButton';
 import { SPRITE_KEYS } from './sprites';
 import { centeredTextY } from './textLayout';
 import { TEXT_COLORS } from './theme';
@@ -8,7 +9,7 @@ import { TEXT_COLORS } from './theme';
 /** 메뉴 배경 그림(art/sprites/ui.ts)의 천장 띠 높이. 글자가 읽히게 무늬가 없는 자리다 */
 const HEADER_HEIGHT = 40;
 const TITLE = { y: 3, scale: 2 } as const;
-const COIN = { right: 12, top: 14, width: 12, textGap: 4 } as const;
+const COIN = { top: 14, width: 12, textGap: 4 } as const;
 
 export interface MenuHeader {
   setCoins(coins: number): void;
@@ -30,7 +31,7 @@ export function addMenuBackdrop(scene: Phaser.Scene, title: string): void {
 /** 메뉴 배경에 모은 돈까지 적는다. 배경이 들어 있어서 이것도 가장 먼저 그린다 */
 export function addMenuHeader(scene: Phaser.Scene, title: string, coins: number): MenuHeader {
   addMenuBackdrop(scene, title);
-  const coinLeft = GAME_WIDTH - COIN.right - COIN.width;
+  const coinLeft = TOP_LINE_RIGHT - COIN.width;
   scene.add.image(coinLeft, COIN.top, SPRITE_KEYS.coin).setOrigin(0);
   const coinsText = addPixelText(scene, {
     x: coinLeft - COIN.textGap,

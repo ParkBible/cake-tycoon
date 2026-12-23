@@ -1,0 +1,38 @@
+import type { DayEvent } from '../core/day';
+import { COMBO_SEMITONES, type SfxId } from '../data/sfx';
+import type { SfxOptions } from './gameAudio';
+
+/** 돈 소리를 내주기 소리 뒤로 미루는 시간. 같이 나면 뭉개져서 하나로 들린다 */
+const COIN_DELAY_SEC = 0.12;
+
+export interface SfxCue extends SfxOptions {
+  readonly id: SfxId;
+}
+
+/** 장사 중에 일어난 일마다 낼 효과음. 화면 연출만 있는 일이면 빈 목록 */
+export function cuesFor(event: DayEvent): readonly SfxCue[] {
+  switch (event.type) {
+    case 'customer-arrived':
+      return [{ id: 'doorbell' }];
+    case 'baked':
+      return [{ id: 'baked' }];
+    case 'burnt':
+      return [{ id: 'burnt' }];
+    case 'served':
+      return [servedCue(event.streak), { id: 'coin', delaySec: COIN_DELAY_SEC }];
+    case 'rejected':
+      return [{ id: 'rejected' }];
+    case 'customer-left':
+      return [{ id: 'angry' }];
+    case 'rush-started':
+    case 'closing':
+    case 'closed':
+      return [];
+  }
+}
+
+/** 두 번째부터 콤보 소리로 바뀌고, 이어질수록 높아지다가 맨 끝 음에서 머문다 */
+function servedCue(streak: number): SfxCue {
+  if (streak < 2) return { id: 'serve' };
+  return { id: 'combo', semitones: COMBO_SEMITONES[streak - 2] ?? COMBO_SEMITONES.at(-1) };
+}

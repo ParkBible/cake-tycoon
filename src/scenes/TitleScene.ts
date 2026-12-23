@@ -3,11 +3,14 @@ import { GAME_WIDTH, STORY_STAGE_SCALE } from '../config';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
+import { addPressAnywhere } from '../ui/pressAnywhere';
 import { drawPanel } from '../ui/shapes';
 import { SPRITE_KEYS } from '../ui/sprites';
 import { centeredTextY } from '../ui/textLayout';
 import { TEXT_COLORS } from '../ui/theme';
+import { withClick } from '../ui/withClick';
 import { goToDaySelect, goToShopName, startNewGame } from './navigation';
+import { addSoundButton } from './soundButton';
 import { addStorageNotice } from './storageNotice';
 
 // 타이틀 배치 (640×360). 배경·로고·사람은 이야기 장면처럼 STORY_STAGE_SCALE배로 키운다
@@ -34,6 +37,7 @@ export class TitleScene extends Phaser.Scene {
     addStorageNotice(this);
     if (saveStore.hasSave) this.showMenu();
     else this.showPressToStart();
+    addSoundButton(this);
   }
 
   private addStage(): void {
@@ -64,10 +68,10 @@ export class TitleScene extends Phaser.Scene {
       callback: () => hint.setVisible(!hint.visible),
     });
 
-    const start = () => startNewGame(this);
-    this.input.once(Phaser.Input.Events.POINTER_DOWN, start);
-    this.input.keyboard?.once('keydown-SPACE', start);
-    this.input.keyboard?.once('keydown-ENTER', start);
+    addPressAnywhere(
+      this,
+      withClick(() => startNewGame(this)),
+    );
   }
 
   private showMenu(): void {

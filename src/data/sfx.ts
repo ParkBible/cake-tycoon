@@ -1,0 +1,111 @@
+import type { Sfx } from '../audio/sfx';
+import type { SpeakerId } from './story';
+
+/** 콤보가 이어질수록 이만큼씩 높인다(반음). 다섯 음만 골라서 어떤 화음과 겹쳐도 튀지 않는다 */
+export const COMBO_SEMITONES = [0, 2, 4, 7, 9, 12] as const;
+/** 글자마다 음높이를 조금씩 바꿔서(반음) 진짜 말처럼 오르내리게 한다 */
+export const TALK_SEMITONES = [0, 2, 4] as const;
+
+// 효과음 악보. 적는 법은 곡과 같다 (audio/notation.ts).
+// 장사 음악이 C장조라, 겹쳐 울려도 거슬리지 않게 좋은 일은 C장조 음으로 올라가고
+// 나쁜 일은 낮은 음에서 반음씩 내려가거나 멈춘다.
+export const SFX = {
+  click: {
+    label: '누르기',
+    stepSec: 0.03,
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.12, steps: 'G5 C6' }],
+  },
+  /**
+   * M6에서 엔딩 효과를 넣을 때 다온이 들어오는 순간에도 이 소리를 쓴다.
+   * 매일 듣던 종소리라야 문이 열린 것을 바로 안다
+   */
+  doorbell: {
+    label: '손님 옴',
+    stepSec: 0.045,
+    tracks: [
+      { kind: 'tone', wave: 'triangle', volume: 0.22, steps: 'E7 . C7 . E7 - - - -' },
+      { kind: 'tone', wave: 'pulse12', volume: 0.04, steps: 'E6 . C6 . E6 - - - -' },
+    ],
+  },
+  baked: {
+    label: '굽기 완료',
+    stepSec: 0.05,
+    tracks: [
+      { kind: 'tone', wave: 'triangle', volume: 0.3, steps: 'G6 . G6 - - - - -' },
+      { kind: 'tone', wave: 'pulse25', volume: 0.08, steps: 'C6 . C6 - - - - -' },
+    ],
+  },
+  burnt: {
+    label: '탐',
+    stepSec: 0.07,
+    tracks: [
+      { kind: 'tone', wave: 'pulse50', volume: 0.16, steps: 'A#3 A3 G#3 G3 - - -' },
+      { kind: 'drum', volume: 0.25, steps: 'S . S . H . .' },
+    ],
+  },
+  serve: {
+    label: '내주기',
+    stepSec: 0.04,
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.16, steps: 'G5 C6 E6 -' }],
+  },
+  /** 연달아 내줄 때는 serve 대신 이 소리가 나고, 이어질수록 높아진다 */
+  combo: {
+    label: '콤보',
+    stepSec: 0.04,
+    semitones: COMBO_SEMITONES,
+    tracks: [
+      { kind: 'tone', wave: 'pulse25', volume: 0.16, steps: 'G5 C6 E6 G6 - -' },
+      { kind: 'tone', wave: 'triangle', volume: 0.2, steps: '. . G4 C5 - -' },
+    ],
+  },
+  coin: {
+    label: '돈',
+    stepSec: 0.035,
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.1, steps: 'G6 B6 D7 - - - -' }],
+  },
+  angry: {
+    label: '손님 화남',
+    stepSec: 0.055,
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.16, steps: 'F4 F4 . D4 C#4 - -' }],
+  },
+  rejected: {
+    label: '거절',
+    stepSec: 0.06,
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.16, steps: 'C#4 . C#4 - -' }],
+  },
+  'talk-mingu': {
+    label: '민구 말',
+    stepSec: 0.04,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.09, steps: 'G3' }],
+  },
+  'talk-saemi': {
+    label: '새미 말',
+    stepSec: 0.04,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.08, steps: 'C5' }],
+  },
+  'talk-daon': {
+    label: '다온 말',
+    stepSec: 0.035,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.07, steps: 'A5' }],
+  },
+  'talk-narrator': {
+    label: '해설',
+    stepSec: 0.03,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.14, steps: 'E4' }],
+  },
+} as const satisfies Record<string, Sfx>;
+
+export type SfxId = keyof typeof SFX;
+
+/** 말하는 사람마다 다른 목소리. 얼굴을 숨긴 ???는 목소리만으로 다온인 것을 알 수 있다 */
+export const TALK_SFX: Readonly<Record<SpeakerId, SfxId>> = {
+  mingu: 'talk-mingu',
+  saemi: 'talk-saemi',
+  daon: 'talk-daon',
+  stranger: 'talk-daon',
+};
+export const NARRATOR_SFX: SfxId = 'talk-narrator';

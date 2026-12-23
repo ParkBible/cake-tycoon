@@ -1,4 +1,5 @@
 import type { CustomerKind, CustomerMix, CustomerTraits } from '../data/customers';
+import { CLOSING_SOON_MS } from '../data/days';
 import type { CreamId, Menu, SheetId, ToppingId } from '../data/recipes';
 import {
   createCustomer,
@@ -92,7 +93,13 @@ export type DayEvent =
   | { readonly type: 'burnt'; readonly oven: number }
   | { readonly type: 'customer-arrived'; readonly seat: number }
   | { readonly type: 'customer-left'; readonly seat: number }
-  | { readonly type: 'served'; readonly seat: number; readonly earned: number }
+  | {
+      readonly type: 'served';
+      readonly seat: number;
+      readonly earned: number;
+      /** 이번까지 실수 없이 연속으로 내준 케이크 수 */
+      readonly streak: number;
+    }
   | { readonly type: 'rejected'; readonly seat: number }
   | { readonly type: 'rush-started' }
   | { readonly type: 'closing' }
@@ -172,6 +179,11 @@ export class Day {
   get isRushHour(): boolean {
     const { rushHour } = this.config;
     return this.currentPhase === 'open' && rushHour !== null && this.remainingMs <= rushHour.lastMs;
+  }
+
+  /** 문 닫기 직전. 마감 뒤에 남은 손님을 받는 동안에도 이어진다 */
+  get isClosingSoon(): boolean {
+    return this.currentPhase !== 'closed' && this.remainingMs <= CLOSING_SOON_MS;
   }
 
   get comboStreak(): number {
@@ -305,7 +317,12 @@ export class Day {
     const isDone = waiting.orders.length === 0;
     if (isDone) this.servedTotal += 1;
     this.seatSlots[seatIndex] = isDone ? null : waiting;
-    this.pendingEvents.push({ type: 'served', seat: seatIndex, earned: earning.total });
+    this.pendingEvents.push({
+      type: 'served',
+      seat: seatIndex,
+      earned: earning.total,
+      streak: this.streak,
+    });
     return 'served';
   }
 

@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { cuesFor } from '../../audio/dayCues';
+import { gameAudio } from '../../audio/gameAudio';
 import { GAME_WIDTH } from '../../config';
 import type { Day, DayEvent } from '../../core/day';
 import type { TutorialTarget } from '../../core/tutorial';
@@ -14,6 +16,7 @@ import { addPixelText, type PixelText, type PixelTextOptions } from '../../ui/Pi
 import { TextButton, type TextButtonOptions } from '../../ui/TextButton';
 import { showBigWord } from '../../ui/bigWord';
 import { isBlinkOn } from '../../ui/blink';
+import { TOP_LINE_RIGHT } from '../../ui/cornerButton';
 import { addHitZone } from '../../ui/hitZone';
 import { rectCenterX, type Rect } from '../../ui/rect';
 import { SPRITE_KEYS } from '../../ui/sprites';
@@ -117,8 +120,7 @@ export class KitchenView {
     this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.accent);
     this.comboText = this.addText(HUD_MARGIN_X, HUD_SECOND_LINE_Y, '', TEXT_COLORS.earned);
     this.timerText = this.addText(GAME_WIDTH / 2, HUD_Y, '', TEXT_COLORS.normal, 'center');
-    const statsRight = GAME_WIDTH - HUD_MARGIN_X;
-    this.statsText = this.addText(statsRight, HUD_Y, '', TEXT_COLORS.normal, 'right');
+    this.statsText = this.addText(TOP_LINE_RIGHT, HUD_Y, '', TEXT_COLORS.normal, 'right');
 
     this.addText(ovenRect(0).left, STATION_LABEL_Y, '오븐', TEXT_COLORS.normal);
     this.addText(SHEET_COLUMN_X, STATION_LABEL_Y, '시트', TEXT_COLORS.normal);
@@ -154,6 +156,7 @@ export class KitchenView {
   render(events: readonly DayEvent[]): void {
     for (const event of events) {
       this.playEvent(event);
+      for (const { id, ...options } of cuesFor(event)) gameAudio.playSfx(id, options);
       this.mingu.react(event);
     }
     this.mingu.show(this.day.ovens.some((oven) => oven.status === 'baking'));
@@ -235,22 +238,27 @@ export class KitchenView {
   }
 
   private onPlate(plate: number): void {
-    if (this.day.plates[plate] === null || this.selectedPlateIndex === plate) {
-      this.selectedPlateIndex = null;
-    } else {
-      this.selectedPlateIndex = plate;
-    }
+    const isEmpty = this.day.plates[plate] === null;
+    const next = isEmpty || this.selectedPlateIndex === plate ? null : plate;
+    if (next !== this.selectedPlateIndex) gameAudio.playSfx('click');
+    this.selectedPlateIndex = next;
   }
 
   private onOven(oven: number): void {
-    if (this.day.clearBurnt(oven)) return;
+    if (this.day.clearBurnt(oven)) {
+      gameAudio.playSfx('click');
+      return;
+    }
     const plate = this.day.takeFromOven(oven);
+    if (plate === null) return;
+    gameAudio.playSfx('click');
     // 방금 시트를 받은 접시를 골라 둬야 바로 크림·토핑을 이어서 올릴 수 있다
-    if (plate !== null) this.selectedPlateIndex = plate;
+    this.selectedPlateIndex = plate;
   }
 
   private onTrash(): void {
     if (this.selectedPlateIndex === null) return;
+    gameAudio.playSfx('click');
     this.day.trash(this.selectedPlateIndex);
     this.selectedPlateIndex = null;
   }

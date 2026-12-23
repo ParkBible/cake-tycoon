@@ -30,6 +30,9 @@ const NOISE_DRUMS = {
 /** 킥은 노이즈 대신 삼각파 음높이를 떨어뜨려 낸다. 옛날 게임기에서 흔히 쓰던 방법 */
 const KICK = { startHz: 160, endHz: 40, durationSec: 0.14 } as const;
 
+/** 악보를 읽어 소리를 예약하는 쪽에서 쓰는 만큼. 테스트에서는 언제 무엇을 울렸는지만 적는 가짜를 넣는다 */
+export type NotePlayer = Pick<ChipSynth, 'playTone' | 'playDrum'>;
+
 export class ChipSynth {
   private readonly pulseWaves = new Map<number, PeriodicWave>();
   private readonly noise: AudioBuffer;
@@ -78,7 +81,7 @@ export class ChipSynth {
     filter.type = sound.filter;
     filter.frequency.setValueAtTime(sound.frequencyHz, startSec);
 
-    const gain = this.context.createGain();
+    const gain = this.silentGain();
     gain.gain.setValueAtTime(volume * sound.gain, startSec);
     gain.gain.exponentialRampToValueAtTime(SILENT_GAIN, startSec + sound.durationSec);
     source.connect(filter).connect(gain).connect(this.output);
@@ -92,7 +95,7 @@ export class ChipSynth {
     oscillator.type = 'triangle';
     oscillator.frequency.setValueAtTime(KICK.startHz, startSec);
     oscillator.frequency.exponentialRampToValueAtTime(KICK.endHz, endSec);
-    const gain = this.context.createGain();
+    const gain = this.silentGain();
     gain.gain.setValueAtTime(volume, startSec);
     gain.gain.exponentialRampToValueAtTime(SILENT_GAIN, endSec);
     oscillator.connect(gain).connect(this.output);
@@ -102,13 +105,20 @@ export class ChipSynth {
 
   /** 짧게 올라갔다가 조금 줄어서 버티다가, 끝에서 딸깍 소리 없이 내려간다 */
   private envelope(startSec: number, durationSec: number, volume: number): GainNode {
-    const gain = this.context.createGain();
+    const gain = this.silentGain();
     const endSec = startSec + durationSec;
     gain.gain.setValueAtTime(0, startSec);
     gain.gain.linearRampToValueAtTime(volume, startSec + ATTACK_SEC);
     gain.gain.setTargetAtTime(volume * SUSTAIN_LEVEL, startSec + ATTACK_SEC, DECAY_SEC / 3);
     gain.gain.setValueAtTime(volume * SUSTAIN_LEVEL, endSec);
     gain.gain.linearRampToValueAtTime(0, endSec + RELEASE_SEC);
+    return gain;
+  }
+
+  /** 음량은 처음에 1이라서, 그대로 두면 예약한 음량으로 바뀌기 직전의 소리가 새어 "틱" 하고 튄다 */
+  private silentGain(): GainNode {
+    const gain = this.context.createGain();
+    gain.gain.value = 0;
     return gain;
   }
 

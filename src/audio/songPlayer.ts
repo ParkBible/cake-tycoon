@@ -9,7 +9,7 @@ import {
   type ToneChannel,
   type ToneEvent,
 } from './notation';
-import type { ChipSynth } from './synth';
+import type { NotePlayer } from './synth';
 
 /** 모든 채널을 합친 뒤의 전체 소리 크기 */
 const MASTER_VOLUME = 0.7;
@@ -72,7 +72,7 @@ export class SongScore {
 
   /** step번째 칸에서 시작하는 소리를 timeSec에 예약한다. 꺼 둔 채널은 건너뛴다 */
   scheduleStep(
-    synth: ChipSynth,
+    synth: NotePlayer,
     step: number,
     timeSec: number,
     bpm: number,
@@ -100,8 +100,8 @@ function byStep<T extends { readonly step: number }>(events: readonly T[]): Map<
   return new Map(events.map((event) => [event.step, event]));
 }
 
-/** 미리 예약해 두는 시간. 브라우저 타이머가 조금 늦어도 소리가 끊기지 않게 한다 */
-const LOOKAHEAD_SEC = 0.12;
+/** 미리 예약해 두는 시간. 휴대폰에서 화면이 잠깐 버벅여 타이머가 늦어도 소리가 끊기지 않게 한다 */
+const LOOKAHEAD_SEC = 0.2;
 const TIMER_MS = 25;
 
 /** 곡을 끊김 없이 반복 재생한다. 템포는 재생 중에도 바꿀 수 있다 */
@@ -109,12 +109,14 @@ export class SongPlayer {
   private timer: ReturnType<typeof setInterval> | null = null;
   private nextStep = 0;
   private nextTimeSec = 0;
+  /** 이때부터는 새 음을 울리지 않는다 */
+  private endSec = Infinity;
   private currentBpm: number;
   private readonly muted = new Set<string>();
 
   constructor(
-    private readonly context: AudioContext,
-    private readonly synth: ChipSynth,
+    private readonly clock: Pick<BaseAudioContext, 'currentTime'>,
+    private readonly synth: NotePlayer,
     private readonly score: SongScore,
   ) {
     this.currentBpm = score.song.bpm;
@@ -142,22 +144,34 @@ export class SongPlayer {
     else this.muted.add(channelId);
   }
 
+  /** 처음부터 튼다. 이미 울리고 있으면 그대로 둔다 */
   start(): void {
-    if (this.timer !== null) return;
+    if (this.playing && this.endSec === Infinity) return;
+    this.halt();
     this.nextStep = 0;
-    this.nextTimeSec = this.context.currentTime + LOOKAHEAD_SEC;
+    this.nextTimeSec = this.clock.currentTime + LOOKAHEAD_SEC;
+    this.endSec = Infinity;
     this.timer = setInterval(() => this.scheduleAhead(), TIMER_MS);
     this.scheduleAhead();
   }
 
-  stop(): void {
+  /** afterSec을 주면 그동안은 계속 울린다. 소리를 서서히 줄이는 동안 곡이 먼저 끊기지 않게 할 때 쓴다 */
+  stop(afterSec = 0): void {
+    if (afterSec > 0) this.endSec = this.clock.currentTime + afterSec;
+    else this.halt();
+  }
+
+  private halt(): void {
     if (this.timer === null) return;
     clearInterval(this.timer);
     this.timer = null;
   }
 
   private scheduleAhead(): void {
-    while (this.nextTimeSec < this.context.currentTime + LOOKAHEAD_SEC) {
+    const nowSec = this.clock.currentTime;
+    // 타이머가 오래 멈췄다 깨어나면, 밀린 음을 한꺼번에 쏟아 내지 않고 지금부터 이어서 친다
+    if (this.nextTimeSec < nowSec) this.nextTimeSec = nowSec;
+    while (this.nextTimeSec < Math.min(nowSec + LOOKAHEAD_SEC, this.endSec)) {
       this.score.scheduleStep(
         this.synth,
         this.nextStep,
@@ -168,5 +182,6 @@ export class SongPlayer {
       this.nextTimeSec += this.score.stepDurationSec(this.currentBpm);
       this.nextStep = (this.nextStep + 1) % this.score.lengthSteps;
     }
+    if (nowSec >= this.endSec) this.halt();
   }
 }

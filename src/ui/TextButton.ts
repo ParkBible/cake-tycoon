@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH } from '../config';
 import { PixelText } from './PixelText';
 import { addHitZone } from './hitZone';
@@ -18,6 +19,8 @@ export interface TextButtonOptions {
   readonly isPrimary?: boolean;
   /** 손가락으로 누르기 쉽게 그림보다 넓게 눌리게 하는 폭. 이웃 버튼과 겹치지 않게 틈의 절반까지만 준다 */
   readonly hitPadding?: Padding;
+  /** 누르는 소리를 내지 않는다. onPress가 다른 소리를 내는 버튼에 쓴다 */
+  readonly isSilent?: boolean;
 }
 
 const NO_PADDING: Padding = { horizontal: 0, vertical: 0 };
@@ -29,6 +32,8 @@ export class TextButton extends Phaser.GameObjects.Container {
   private readonly panel: Phaser.GameObjects.Graphics;
   private readonly face: Rect;
   private readonly isPrimary: boolean;
+  private readonly isSilent: boolean;
+  private readonly onPress: () => void;
   private readonly label: PixelText;
   /** 누를 수 없을 때 흐려지는 글자와 그림 */
   private readonly contents: (PixelText | Phaser.GameObjects.Image)[];
@@ -36,12 +41,22 @@ export class TextButton extends Phaser.GameObjects.Container {
 
   constructor(
     scene: Phaser.Scene,
-    { rect, label, icon, onPress, isPrimary = false, hitPadding = NO_PADDING }: TextButtonOptions,
+    {
+      rect,
+      label,
+      icon,
+      onPress,
+      isPrimary = false,
+      hitPadding = NO_PADDING,
+      isSilent = false,
+    }: TextButtonOptions,
   ) {
     super(scene, rect.left, rect.top);
     const { width, height } = rect;
     this.face = { left: 0, top: 0, width, height };
     this.isPrimary = isPrimary;
+    this.isSilent = isSilent;
+    this.onPress = onPress;
     // 글자와 그림은 아래쪽 그늘을 뺀 윗면의 가운데에 놓는다
     const raisedHeight = height - BUTTON_LIP;
 
@@ -60,8 +75,8 @@ export class TextButton extends Phaser.GameObjects.Container {
       this.contents.push(image.setY(Math.round((raisedHeight - image.height) / 2)));
     }
     this.add([this.panel, ...this.contents]);
-    this.add(addHitZone(scene, expandRect(this.face, hitPadding), onPress));
-    if (isPrimary) this.pressWithEnter(onPress);
+    this.add(addHitZone(scene, expandRect(this.face, hitPadding), () => this.press()));
+    if (isPrimary) this.pressWithEnter();
   }
 
   setLabel(label: string): this {
@@ -81,12 +96,21 @@ export class TextButton extends Phaser.GameObjects.Container {
     return this;
   }
 
-  private pressWithEnter(onPress: () => void): void {
+  /** 흐린 버튼은 눌러도 아무 일이 없을 때가 많아서 소리도 내지 않는다 */
+  private press(): void {
+    // 누르고 나서 흐려지는 버튼도 있으니 누르기 전 모습으로 정하고,
+    // 효과음 크기를 바꾼 버튼은 바뀐 크기로 들려주게 소리는 나중에 낸다
+    const isAudible = !this.isSilent && !this.isDimmed;
+    this.onPress();
+    if (isAudible) gameAudio.playSfx('click');
+  }
+
+  private pressWithEnter(): void {
     const { keyboard } = this.scene.input;
     const pressByKey = ({ repeat, target }: KeyboardEvent) => {
       // 앞 화면에서 누른 엔터를 떼지 않고 있어도 저절로 눌리지 않게, 꾹 눌러 반복되는 입력은 버린다.
       // 글자를 치는 중의 엔터는 입력창(TextInput)이 맡는다
-      if (!repeat && !isTypingInto(target)) onPress();
+      if (!repeat && !isTypingInto(target)) this.press();
     };
     keyboard?.on('keydown-ENTER', pressByKey);
     this.once(Phaser.GameObjects.Events.DESTROY, () => keyboard?.off('keydown-ENTER', pressByKey));
@@ -111,7 +135,7 @@ export interface ButtonRow {
 }
 
 /** 줄에 놓는 버튼 하나. 자리와 크기는 줄이 정한다 */
-export type RowButton = Pick<TextButtonOptions, 'label' | 'onPress' | 'isPrimary'>;
+export type RowButton = Pick<TextButtonOptions, 'label' | 'onPress' | 'isPrimary' | 'isSilent'>;
 
 /** 메뉴 화면 아래쪽 버튼 크기. 누르는 범위까지 더하면 높이가 손가락으로 누르기 좋은 44px이다 */
 export const MENU_BUTTON = { width: 112, height: 36, gap: 16 } as const;

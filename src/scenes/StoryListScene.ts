@@ -12,6 +12,7 @@ import { drawPanel } from '../ui/shapes';
 import { centeredTextY } from '../ui/textLayout';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../ui/theme';
 import { goToDaySelect, goToStory } from './navigation';
+import { addSoundButton } from './soundButton';
 
 // 이야기 다시 보기 화면 배치 (640×360)
 const ROW = { top: 68, width: 280, height: 36, gap: 12 } as const;
@@ -26,6 +27,7 @@ export class StoryListScene extends Phaser.Scene {
   create(): void {
     const save = saveStore.data;
     addMenuHeader(this, '이야기', save.coins);
+    addSoundButton(this);
 
     STORY_IDS.forEach((id, index) => {
       const rect: Rect = {

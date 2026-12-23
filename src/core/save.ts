@@ -5,7 +5,7 @@ import type { DayResult } from './day';
 import type { Wallet } from './economy';
 import { isCleared, isStars, type Stars } from './scoring';
 import { finishShopName } from './shopName';
-import { isCount, isRecord } from './validate';
+import { isCount, isRecord, parseJson } from './validate';
 
 const SAVE_VERSION = 4;
 
@@ -143,14 +143,8 @@ function migrate(data: Record<string, unknown>): Record<string, unknown> | null 
 
 /** 저장된 글자를 읽는다. 저장이 없거나 깨졌으면 null이고, 어떤 글자가 와도 오류를 던지지 않는다 */
 export function parseSave(text: string | null): SaveData | null {
-  if (text === null) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  const data = isRecord(parsed) ? migrate(parsed) : null;
+  const saved = parseJson(text);
+  const data = isRecord(saved) ? migrate(saved) : null;
   if (!data) return null;
 
   const { coins, unlockedDay } = data;

@@ -62,6 +62,26 @@ export function goToShop({ scene }: Phaser.Scene, startDay: number): void {
   scene.start('Shop', { day: startDay });
 }
 
+/** 하던 화면을 멈춰 둔 채 그 위에 소리 크기 화면을 띄운다. 장사 중이면 가게 시간도 멈춘다 */
+export function openSoundSettings({ scene }: Phaser.Scene): void {
+  scene.launch('SoundSettings', { opener: scene.key });
+  scene.pause();
+}
+
+/**
+ * 소리 크기 화면을 닫고 아래에 멈춰 둔 화면으로 돌아간다.
+ * 장사가 끝나는 바로 그 순간에 열었으면 아래는 이미 정산 화면이다. 끝난 장사를 되살리지 않는다
+ */
+export function closeSoundSettings({ scene }: Phaser.Scene, opener: string): void {
+  scene.stop();
+  if (scene.isPaused(opener)) scene.resume(opener);
+}
+
+/** 넘어온 값에서 소리 크기 화면을 연 화면의 이름을 꺼낸다 */
+export function readOpener(data: unknown): string | null {
+  return isRecord(data) && typeof data.opener === 'string' ? data.opener : null;
+}
+
 /** 넘어온 값에서 날짜를 꺼낸다. 주소의 ?scene= 으로 바로 열면 넘어온 값이 없어서 null이다 */
 export function readDay(data: unknown): number | null {
   return isRecord(data) && isDay(data.day) ? data.day : null;

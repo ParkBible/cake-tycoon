@@ -1,21 +1,31 @@
 import type Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { Dialogue } from '../core/dialogue';
+import { TALK_SEMITONES, type SfxId } from '../data/sfx';
 import { DialogBox, type Speech } from './DialogBox';
 import { addPressAnywhere } from './pressAnywhere';
 
 /** 글자 하나가 나오는 데 걸리는 시간 */
 const CHAR_MS = 35;
+/** 목소리와 목소리 사이. 글자마다 다 내면 오르골처럼 붙어 버려서 두 글자에 한 번쯤만 낸다 */
+const VOICE_GAP_MS = 65;
+
+export interface TalkLine extends Speech {
+  /** 글자가 나오는 동안 짧게 되풀이하는 목소리 */
+  readonly voice: SfxId;
+}
 
 /** 대화창에 대사를 차례로 띄우고, 화면 아무 데나 누르면 다음으로 넘긴다 */
 export class Talk {
   private readonly box: DialogBox;
   private readonly dialogue: Dialogue;
   private readonly stopPress: () => void;
+  private readonly voice = new TalkVoice();
 
   /** boxTop은 대화창 위쪽 끝. 안 주면 화면 아래쪽에 띄운다 */
   constructor(
     scene: Phaser.Scene,
-    private readonly lines: readonly Speech[],
+    private readonly lines: readonly TalkLine[],
     boxTop?: number,
   ) {
     this.box = scene.add.existing(new DialogBox(scene, boxTop));
@@ -40,6 +50,7 @@ export class Talk {
     this.dialogue.update(deltaMs);
     const line = this.lines[this.dialogue.lineIndex];
     if (!line) return;
+    this.voice.update(deltaMs, line.voice, this.dialogue.visibleText);
     this.box.render({
       ...line,
       text: this.dialogue.visibleText,
@@ -50,5 +61,22 @@ export class Talk {
   destroy(): void {
     this.box.destroy();
     this.stopPress();
+  }
+}
+
+/** 새 글자가 나올 때마다 목소리를 낸다. 한 줄을 한꺼번에 띄워도 한 번만 낸다 */
+class TalkVoice {
+  private spokenText = '';
+  private sinceLastMs = VOICE_GAP_MS;
+
+  update(deltaMs: number, voice: SfxId, visibleText: string): void {
+    this.sinceLastMs += deltaMs;
+    if (visibleText === this.spokenText) return;
+    this.spokenText = visibleText;
+    const char = visibleText.at(-1) ?? ' ';
+    if (this.sinceLastMs < VOICE_GAP_MS || char.trim() === '') return;
+    this.sinceLastMs = 0;
+    const semitones = TALK_SEMITONES[char.charCodeAt(0) % TALK_SEMITONES.length];
+    gameAudio.playSfx(voice, { semitones });
   }
 }
