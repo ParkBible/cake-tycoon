@@ -50,6 +50,8 @@ import {
 } from './placeholderArt';
 
 const FLOATING_TEXT_MS = 700;
+/** 타기 직전 오븐이 켜졌다 꺼지는 간격 */
+const BURN_WARNING_BLINK_MS = 250;
 
 type Station =
   | { readonly kind: 'sheet'; readonly id: SheetId }
@@ -97,7 +99,11 @@ export class KitchenView {
     this.addText(ovenRect(0).left, STATION_LABEL_Y, '오븐', TEXT_COLORS.normal);
     this.addText(SHEET_COLUMN_X, STATION_LABEL_Y, '시트', TEXT_COLORS.normal);
     this.addText(CREAM_COLUMN_X, STATION_LABEL_Y, '크림', TEXT_COLORS.normal);
-    this.addText(TOPPING_COLUMN_X, STATION_LABEL_Y, '토핑', TEXT_COLORS.normal);
+    const { menu } = day.config;
+    // 1~2일차는 토핑이 없다
+    if (menu.toppings.length > 0) {
+      this.addText(TOPPING_COLUMN_X, STATION_LABEL_Y, '토핑', TEXT_COLORS.normal);
+    }
 
     const trashLabelTop = TRASH.top + TRASH.height + TRASH_LABEL_GAP;
     this.addText(rectCenterX(TRASH), trashLabelTop, '버리기', TEXT_COLORS.normal).setOrigin(0.5, 0);
@@ -117,7 +123,6 @@ export class KitchenView {
       return this.addText(rectCenterX(rect), top, '', TEXT_COLORS.normal).setOrigin(0.5, 0);
     });
 
-    const { menu } = day.config;
     this.buttons = [
       ...menu.sheets.map((id, row) =>
         this.addButton({ kind: 'sheet', id }, SHEET_COLUMN_X, row, SHEET_NAMES[id]),
@@ -153,11 +158,16 @@ export class KitchenView {
 
     drawTrash(g, TRASH, this.selectedPlate !== null);
 
+    const isBlinkOn = Math.floor(this.scene.time.now / BURN_WARNING_BLINK_MS) % 2 === 0;
     this.day.ovens.forEach((oven, index) => {
-      drawOven(g, ovenRect(index), oven);
-      const status = { empty: '', baking: '굽는 중', done: '완성!', burnt: '눌러서 버리기' }[
-        oven.status
-      ];
+      const isAboutToBurn = this.day.isAboutToBurn(index);
+      drawOven(g, ovenRect(index), oven, isAboutToBurn && isBlinkOn);
+      const status = {
+        empty: '',
+        baking: '굽는 중',
+        done: isAboutToBurn ? '타기 직전!' : '완성!',
+        burnt: '눌러서 버리기',
+      }[oven.status];
       this.ovenStatusTexts[index]?.setText(status);
     });
 

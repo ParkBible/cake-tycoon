@@ -30,6 +30,7 @@ export const COLORS = {
   trashLid: 0x7a8088,
   oven: 0xb8b8c8,
   ovenEdge: 0x8a8a9a,
+  ovenWarning: 0xf08a8a,
   ovenWindow: 0x3a3040,
   progressTrack: 0x5a5060,
   progressBaking: 0xffc845,
@@ -166,9 +167,9 @@ export function drawTrash(g: Graphics, rect: Rect, active: boolean): void {
   );
 }
 
-/** 오븐, 창 안의 시트, 굽기 진행 막대 */
-export function drawOven(g: Graphics, rect: Rect, oven: Oven): void {
-  fillRect(g, rect, COLORS.oven);
+/** 오븐, 창 안의 시트, 굽기 진행 막대. isWarning이면 타기 직전이라는 뜻으로 몸통을 붉게 그린다 */
+export function drawOven(g: Graphics, rect: Rect, oven: Oven, isWarning: boolean): void {
+  fillRect(g, rect, isWarning ? COLORS.ovenWarning : COLORS.oven);
   frameRect(g, rect, COLORS.ovenEdge);
 
   const ovenWindow: Rect = {
