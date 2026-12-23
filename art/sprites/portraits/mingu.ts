@@ -5,7 +5,7 @@ import {
   type MinguOutfit,
 } from '../../../src/data/people.ts';
 import type { Part } from '../../part.ts';
-import { block, bothSides, centered, portrait, spans } from '../../portrait.ts';
+import { block, bothSides, centered, placedAt, portrait, spans } from '../../portrait.ts';
 import type { SpriteSource } from '../../sprite.ts';
 import { gown } from './gown.ts';
 
@@ -76,7 +76,7 @@ const FIRM_BROW: Part = {
   top: 23,
   rows: ['.HHHHHHH..', 'HHHHHHHHH.', 'HH...HHHH.'],
 };
-const NARROW_EYE: Part = { left: 20, top: 28, rows: ['ddddddd', '.dCddd.', '..ddd..'] };
+const NARROW_EYES = placedAt([20, 37], 28, ['ddddddd', '.dCddd.', '..ddd..']);
 const FIRM_MOUTH: Part = { left: 27, top: 39, rows: ['.KKKKKKKK.', 'K........K'] };
 
 const SAD_BROW: Part = {
@@ -85,11 +85,17 @@ const SAD_BROW: Part = {
   rows: ['......HHH.', '...HHHHHH.', 'HHHHHHH...', 'HHHH......'],
 };
 const SHUT_EYE: Part = { left: 19, top: 29, rows: ['d......d', 'dd....dd', '.dddddd.'] };
-const TEARS: Part = {
-  left: 20,
-  top: 32,
-  rows: ['BBBBBB', '.BBBB.', '.BCBB.', '.BCBB.', '.BBBB.', '.BBBB.', '.BCBB.', '.BBBB.', '..BB..'],
-};
+const TEARS = placedAt([20, 38], 32, [
+  'BBBBBB',
+  '.BBBB.',
+  '.BCBB.',
+  '.BCBB.',
+  '.BBBB.',
+  '.BBBB.',
+  '.BCBB.',
+  '.BBBB.',
+  '..BB..',
+]);
 const WOBBLY_MOUTH: Part = { left: 26, top: 39, rows: ['.KK..KK..KK.', 'K..KK..KK..K'] };
 
 const RAISED_BROW: Part = { left: 18, top: 21, rows: ['..HHHHH...', 'HHHHHHHHH.', 'HH....HHH.'] };
@@ -107,6 +113,8 @@ const WIDE_EYE: Part = {
     '..CCCC..',
   ],
 };
+/** 엔딩에서 울다가 놀라는 얼굴이라 볼에 눈물이 남아 있다 */
+const TEARDROPS = placedAt([19, 41], 35, ['..B..', '.BBB.', 'BCBBB', 'BBBBB', '.BBB.']);
 const GAPING_MOUTH: Part = {
   left: 28,
   top: 37,
@@ -114,9 +122,9 @@ const GAPING_MOUTH: Part = {
 };
 
 const MOODS: Readonly<Record<MinguMood, readonly Part[]>> = {
-  calm: [...bothSides(FIRM_BROW), ...bothSides(NARROW_EYE), FIRM_MOUTH],
-  sad: [...bothSides(SAD_BROW), ...bothSides(SHUT_EYE), ...bothSides(TEARS), WOBBLY_MOUTH],
-  surprised: [...bothSides(RAISED_BROW), ...bothSides(WIDE_EYE), GAPING_MOUTH],
+  calm: [...bothSides(FIRM_BROW), ...NARROW_EYES, FIRM_MOUTH],
+  sad: [...bothSides(SAD_BROW), ...bothSides(SHUT_EYE), ...TEARS, WOBBLY_MOUTH],
+  surprised: [...bothSides(RAISED_BROW), ...bothSides(WIDE_EYE), ...TEARDROPS, GAPING_MOUTH],
 };
 
 // ── 옷 ──
@@ -128,8 +136,8 @@ const FIGHTER_BODY: readonly Part[] = [
   centered('S', SHOULDERS_TOP, SHOULDERS),
   { left: 22, top: 58, rows: ['ssssssssss..', '..........ss'] },
 ];
-/** 양옆에 들어 올린 빨간 글러브. 윤기가 왼쪽 위에 오게 뒤집지 않고 그대로 두 번 놓는다 */
-const GLOVE_ROWS = [
+/** 양옆에 들어 올린 빨간 글러브 */
+const GLOVES = placedAt([0, 49], 45, [
   '.....QQQQQQ....',
   '...QQQQQQQQQQ..',
   '..QQCCQQQQQQQQ.',
@@ -149,8 +157,7 @@ const GLOVE_ROWS = [
   '...ccccccccc...',
   '...SSSSSSSSs...',
   '...SSSSSSSSs...',
-];
-const GLOVES: readonly Part[] = [0, 49].map((left) => ({ left, top: 45, rows: GLOVE_ROWS }));
+]);
 
 const PATIENT_GOWN = gown({
   top: SHOULDERS_TOP,
@@ -158,19 +165,11 @@ const PATIENT_GOWN = gown({
   stripeLefts: [4, 10, 16],
   collarBottom: 60,
 });
-/** 머리에 비스듬히 감은 붕대 */
-const BANDAGE: Part = {
-  left: 13,
-  top: 13,
-  rows: [
-    'CCCCCCCC..............................',
-    'CCCCCCCCCCCCCCCC......................',
-    'CCCCCCCCCCCCCCCCCCCCCCCCCCC...........',
-    'cccCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
-    '....ccccccccCCCCCCCCCCCCCCCCCCCCCCCCCC',
-    '................ccccccccCCCCCCCCCCCCCC',
-    '........................cccccccccccccc',
-  ],
+/** 콧등에 붙인 반창고. 크게 다친 곳은 무릎이라 얼굴에는 경기에서 긁힌 자국만 남긴다 */
+const PLASTER: Part = {
+  left: 27,
+  top: 32,
+  rows: ['.CCCCCCCC.', 'CCCcccCCCC', 'CCCcccCCCc', '.ccccccccc'],
 };
 
 /** 남색 티셔츠 위에 분홍 프릴 앞치마 */
@@ -202,7 +201,7 @@ interface Outfit {
 
 const OUTFITS: Readonly<Record<MinguOutfit, Outfit>> = {
   fighter: { clothes: FIGHTER_BODY, front: GLOVES },
-  patient: { clothes: PATIENT_GOWN, front: [BANDAGE] },
+  patient: { clothes: PATIENT_GOWN, front: [PLASTER] },
   apron: { clothes: APRON, front: [] },
 };
 

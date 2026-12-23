@@ -3,7 +3,8 @@ import { flipped, stackParts, type Part } from './part.ts';
 import { TRANSPARENT, drawOutline, type SpriteSource } from './sprite.ts';
 
 // 대화창에 나오는 64×64 얼굴 그림을 만드는 도구.
-// 서 있는 그림보다 커서 머리와 어깨 윤곽은 줄마다 폭을 숫자로 적고, 눈·코·입만 글자로 적는다.
+// 서 있는 그림보다 커서 머리와 어깨처럼 넓은 곳은 줄마다 폭을 숫자로 적고,
+// 눈·코·입이나 앞머리처럼 모양이 자잘한 곳만 글자로 적는다.
 
 const SIZE = 64;
 const CENTER = SIZE / 2;
@@ -40,9 +41,18 @@ export function block(
   return { left, top, rows: Array<string>(height).fill(pixel.repeat(width)) };
 }
 
-/** 왼쪽에 그린 것을 오른쪽에도 뒤집어 놓는다 */
+/** 왼쪽에 그린 것을 오른쪽에도 뒤집어 놓는다. 윤기가 있으면 빛의 방향까지 뒤집히니 placedAt을 쓴다 */
 export function bothSides(part: Part): readonly Part[] {
   return [part, flipped(part, SIZE)];
+}
+
+/** 같은 것을 뒤집지 않고 여러 자리에 놓는다. 빛은 왼쪽 위에서 오니 윤기도 모두 왼쪽에 남는다 */
+export function placedAt(
+  lefts: readonly number[],
+  top: number,
+  rows: readonly string[],
+): readonly Part[] {
+  return lefts.map((left) => ({ left, top, rows }));
 }
 
 /**

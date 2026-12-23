@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { block, bothSides, centered, portrait, spans } from '../../art/portrait.ts';
+import { block, bothSides, centered, placedAt, portrait, spans } from '../../art/portrait.ts';
 
 const SIZE = 64;
 
@@ -27,6 +27,15 @@ describe('bothSides', () => {
   it('그린 것과 함께, 얼굴 반대편에 뒤집은 것을 놓는다', () => {
     const eye = { left: 20, top: 28, rows: ['AAB'] };
     expect(bothSides(eye)).toEqual([eye, { left: 41, top: 28, rows: ['BAA'] }]);
+  });
+});
+
+describe('placedAt', () => {
+  it('같은 그림을 뒤집지 않고 자리마다 놓는다', () => {
+    expect(placedAt([2, 40], 5, ['CA'])).toEqual([
+      { left: 2, top: 5, rows: ['CA'] },
+      { left: 40, top: 5, rows: ['CA'] },
+    ]);
   });
 });
 

@@ -5,7 +5,7 @@ import {
   type DaonOutfit,
 } from '../../../src/data/people.ts';
 import type { Part } from '../../part.ts';
-import { block, bothSides, centered, portrait, spans } from '../../portrait.ts';
+import { block, bothSides, centered, placedAt, portrait, spans } from '../../portrait.ts';
 import type { SpriteSource } from '../../sprite.ts';
 import { gown } from './gown.ts';
 
@@ -114,11 +114,7 @@ const EYE: Part = {
   ],
 };
 /** 빛은 왼쪽 위에서 오니 두 눈 모두 왼쪽에 둔다. 그래서 눈과 따로 그린다 */
-const EYE_LIGHTS: readonly Part[] = [21, 39].map((left) => ({
-  left,
-  top: 34,
-  rows: ['CC..', 'CC..', 'C...', '....', '...C'],
-}));
+const EYE_LIGHTS = placedAt([21, 39], 34, ['CC..', 'CC..', 'C...', '....', '...C']);
 const BROW: Part = { left: 20, top: 29, rows: ['.dddd.', 'd.....'] };
 const SMALL_SMILE: Part = { left: 28, top: 43, rows: ['O..OO..O', '.OO..OO.'] };
 
