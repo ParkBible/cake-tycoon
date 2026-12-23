@@ -10,7 +10,7 @@ import {
   type ToneChannel,
   type ToneEvent,
 } from './notation';
-import { ChipSynth, type NotePlayer } from './synth';
+import { ChipSynth, type NotePlayer, type Tone } from './synth';
 
 /** 모든 채널을 합친 뒤의 전체 소리 크기 */
 const MASTER_VOLUME = 0.7;
@@ -86,13 +86,25 @@ export class SongScore {
       if (scheduled.kind === 'tone') {
         const event = scheduled.byStep.get(loopStep);
         if (!event) continue;
-        const { wave, volume, pan, layers = [] } = scheduled.channel;
-        const durationSec = event.length * stepSec;
-        synth.playTone(wave, event.frequency, timeSec, durationSec, volume, pan);
+        const { wave, volume, pan, articulation, layers = [] } = scheduled.channel;
+        const tone: Tone = {
+          wave,
+          frequencyHz: event.frequency,
+          startSec: timeSec,
+          durationSec: event.length * stepSec,
+          volume,
+          pan,
+          articulation,
+        };
+        synth.playTone(tone);
         for (const { delaySteps, semitones, level, pan: layerPan } of layers) {
-          const hz = event.frequency * semitoneRatio(semitones);
-          const startSec = timeSec + delaySteps * stepSec;
-          synth.playTone(wave, hz, startSec, durationSec, volume * level, layerPan);
+          synth.playTone({
+            ...tone,
+            frequencyHz: event.frequency * semitoneRatio(semitones),
+            startSec: timeSec + delaySteps * stepSec,
+            volume: volume * level,
+            pan: layerPan,
+          });
         }
       } else {
         const event = scheduled.byStep.get(loopStep);

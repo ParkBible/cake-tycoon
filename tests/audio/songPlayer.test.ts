@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Song } from '../../src/audio/notation';
 import { SongPlayer, SongScore } from '../../src/audio/songPlayer';
+import type { Tone } from '../../src/audio/synth';
 
 // 진짜 소리 대신 언제 어떤 음을 울리라고 했는지만 적어 둔다.
 // 150BPM 16분음표 한 칸은 0.1초
@@ -24,7 +25,7 @@ function setUp() {
   const clock = { currentTime: 0 };
   const starts: number[] = [];
   const synth = {
-    playTone: (_wave: unknown, _hz: number, startSec: number) => void starts.push(startSec),
+    playTone: ({ startSec }: Tone) => void starts.push(startSec),
     playDrum: () => undefined,
   };
   const player = new SongPlayer(clock, synth, new SongScore(SONG));
@@ -103,7 +104,7 @@ describe('SongPlayer', () => {
 });
 
 describe('SongScore', () => {
-  it('겹을 준 채널은 원래 음에 이어 늦고 작고 어긋난 음을 더 울린다', () => {
+  it('겹을 준 채널은 원래 음에 이어 늦고 작고 어긋난 음을 같은 방법으로 더 울린다', () => {
     const layered: Song = {
       ...SONG,
       channels: {
@@ -112,22 +113,38 @@ describe('SongScore', () => {
           label: '멜로디',
           wave: 'pulse25',
           volume: 0.2,
+          articulation: 'swell',
           layers: [{ delaySteps: 3, semitones: 12, level: 0.5, pan: -0.6 }],
           bars: ['A4 - . . . . . . . . . . . . . .'],
         },
       },
     };
-    const played: unknown[][] = [];
+    const played: Tone[] = [];
     const synth = {
-      playTone: (...args: unknown[]) => void played.push(args),
+      playTone: (tone: Tone) => void played.push(tone),
       playDrum: () => undefined,
     };
 
     new SongScore(layered).scheduleStep(synth, 0, 2, 150);
 
     expect(played).toEqual([
-      ['pulse25', 440, 2, 0.2, 0.2, undefined],
-      ['pulse25', 880, expect.closeTo(2.3), 0.2, 0.1, -0.6],
+      {
+        wave: 'pulse25',
+        frequencyHz: 440,
+        startSec: 2,
+        durationSec: 0.2,
+        volume: 0.2,
+        articulation: 'swell',
+      },
+      {
+        wave: 'pulse25',
+        frequencyHz: 880,
+        startSec: expect.closeTo(2.3),
+        durationSec: 0.2,
+        volume: 0.1,
+        pan: -0.6,
+        articulation: 'swell',
+      },
     ]);
   });
 });

@@ -30,6 +30,8 @@ const SFX_PER_ROW = 7;
 const SFX_ROW_STEP = 34;
 const HINTS_TOP = 296;
 const HINT_LINE_HEIGHT = 16;
+/** 정지할 때 딸깍거리지 않을 만큼만 부드럽게 줄인다 */
+const STOP_SMOOTH_SEC = 0.01;
 
 const HINTS = [
   '느낌을 편하게 알려 주세요.',
@@ -141,9 +143,14 @@ export class JukeboxScene extends Phaser.Scene {
   }
 
   private togglePlaying(): void {
-    const player = this.ensurePlayer();
-    if (player?.playing) player.stop();
-    else player?.start();
+    const playback = this.ensurePlayback();
+    if (!playback) return;
+    const { player, gain } = playback;
+    if (player.playing) player.stop();
+    else player.start();
+    // 길게 까는 화음은 이미 예약해 둔 만큼 몇 초 더 울린다. 멈추면 바로 조용해지게 소리 길을 닫는다
+    const level = player.playing ? 1 : 0;
+    gain.gain.setTargetAtTime(level, gain.context.currentTime, STOP_SMOOTH_SEC);
   }
 
   private tempoToggles({ song, tempos }: PlaylistEntry): Toggle[] {
@@ -173,10 +180,14 @@ export class JukeboxScene extends Phaser.Scene {
   }
 
   private ensurePlayer(): SongPlayer | null {
+    return this.ensurePlayback()?.player ?? null;
+  }
+
+  private ensurePlayback(): SongPlayback | null {
     if (!this.selection) return null;
     const { context, output } = this.ensureAudio();
     this.selection.playback ??= createSongPlayback(context, output, this.selection.score);
-    return this.selection.playback.player;
+    return this.selection.playback;
   }
 
   /**
