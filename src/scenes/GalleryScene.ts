@@ -1,53 +1,174 @@
 import Phaser from 'phaser';
-import { GALLERY, SPRITES, type GalleryItem } from '../../art/index.ts';
-import { GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import {
+  CREAM_IDS,
+  CREAM_NAMES,
+  SHEET_IDS,
+  SHEET_NAMES,
+  TOPPING_IDS,
+  TOPPING_NAMES,
+} from '../data/recipes';
 import { addPixelText } from '../ui/PixelText';
+import { addPressAnywhere } from '../ui/pressAnywhere';
+import { SPRITE_KEYS } from '../ui/sprites';
 import { TEXT_COLORS, UI_COLORS } from '../ui/theme';
-import { COLORS } from './game/placeholderArt';
 
-// 그림 모아보기: 주소에 ?scene=gallery 를 붙이면 열린다.
-// 위 줄은 3배로 키워서 자세히, 아래 줄은 실제 게임 크기(1배)로 작업대 위에 놓고 본다.
-const TITLE_Y = 4;
-const BIG = { scale: 3, bottom: 196 } as const;
-const ACTUAL = { scale: 1, bottom: 300 } as const;
+// 그림 모아보기: 주소에 ?scene=gallery 를 붙이면 열린다. 화면을 누르면 다음 장으로 넘어간다.
+const TITLE_Y = 8;
+const HELP_BOTTOM_MARGIN = 20;
 /** 그림 아래와 이름 사이 간격 */
 const LABEL_GAP = 4;
-const COLUMN_GAP = 24;
-const SHELF = { top: 254, height: 60 } as const;
+const ITEM_GAP = 28;
+
+interface GalleryItem {
+  readonly label: string;
+  /** 아래부터 차례로 겹쳐 그릴 그림 */
+  readonly layers: readonly string[];
+}
+
+interface GalleryRow {
+  /** 그림 아래쪽 높이 */
+  readonly bottom: number;
+  readonly scale: number;
+  readonly items: readonly GalleryItem[];
+}
+
+interface GalleryPage {
+  readonly title: string;
+  readonly rows: readonly GalleryRow[];
+}
+
+const single = (label: string, key: string): GalleryItem => ({ label, layers: [key] });
+
+const FULL_CAKES: readonly GalleryItem[] = SHEET_IDS.map((sheet, i) => {
+  const cream = CREAM_IDS[i] ?? 'fresh';
+  const topping = TOPPING_IDS[i] ?? 'strawberry';
+  return {
+    label: `${SHEET_NAMES[sheet]}·${CREAM_NAMES[cream]}·${TOPPING_NAMES[topping]}`,
+    layers: [
+      SPRITE_KEYS.cakeSheet(sheet),
+      SPRITE_KEYS.cakeCream(cream),
+      SPRITE_KEYS.cakeTopping(topping),
+    ],
+  };
+});
+
+const PAGES: readonly GalleryPage[] = [
+  {
+    title: '케이크',
+    rows: [
+      {
+        bottom: 96,
+        scale: 2,
+        items: [
+          ...SHEET_IDS.map((id) => single(SHEET_NAMES[id], SPRITE_KEYS.cakeSheet(id))),
+          single('탄 시트', SPRITE_KEYS.burntSheet),
+        ],
+      },
+      {
+        bottom: 176,
+        scale: 2,
+        items: [
+          ...CREAM_IDS.map((id) => single(CREAM_NAMES[id], SPRITE_KEYS.cakeCream(id))),
+          ...TOPPING_IDS.map((id) => single(TOPPING_NAMES[id], SPRITE_KEYS.cakeTopping(id))),
+        ],
+      },
+      { bottom: 280, scale: 4, items: FULL_CAKES },
+    ],
+  },
+  {
+    title: '재료 버튼',
+    rows: [
+      {
+        bottom: 116,
+        scale: 3,
+        items: SHEET_IDS.map((id) => single(SHEET_NAMES[id], SPRITE_KEYS.sheetIcon(id))),
+      },
+      {
+        bottom: 212,
+        scale: 3,
+        items: CREAM_IDS.map((id) => single(CREAM_NAMES[id], SPRITE_KEYS.creamIcon(id))),
+      },
+      {
+        bottom: 308,
+        scale: 3,
+        items: TOPPING_IDS.map((id) => single(TOPPING_NAMES[id], SPRITE_KEYS.toppingIcon(id))),
+      },
+    ],
+  },
+  {
+    title: '주방',
+    rows: [
+      {
+        bottom: 212,
+        scale: 2,
+        items: [
+          single('빈 오븐', SPRITE_KEYS.ovenOff),
+          single('굽는 오븐', SPRITE_KEYS.ovenOn),
+          single('타기 직전', SPRITE_KEYS.ovenWarning),
+        ],
+      },
+      {
+        bottom: 308,
+        scale: 2,
+        items: [single('접시', SPRITE_KEYS.cakeStand), single('쓰레기통', SPRITE_KEYS.trash)],
+      },
+    ],
+  },
+  {
+    title: '민구·새미·케이크 한 판',
+    rows: [
+      {
+        bottom: 260,
+        scale: 4,
+        items: [
+          single('민구', SPRITE_KEYS.mingu),
+          single('새미', SPRITE_KEYS.saemi),
+          single('케이크', SPRITE_KEYS.cake),
+        ],
+      },
+    ],
+  },
+];
 
 export class GalleryScene extends Phaser.Scene {
   constructor() {
     super('Gallery');
   }
 
-  preload(): void {
-    for (const sprite of SPRITES) {
-      this.load.image(sprite.name, `assets/generated/${sprite.name}.png`);
-    }
-  }
-
   create(): void {
     this.cameras.main.setBackgroundColor(UI_COLORS.background);
-    this.add
-      .graphics()
-      .fillStyle(COLORS.worktable)
-      .fillRect(0, SHELF.top, GAME_WIDTH, SHELF.height);
+    let pageIndex = 0;
+    let shown = this.addPage(pageIndex);
+    addPressAnywhere(this, () => {
+      shown.destroy();
+      pageIndex = (pageIndex + 1) % PAGES.length;
+      shown = this.addPage(pageIndex);
+    });
+  }
 
-    this.addLabel(GAME_WIDTH / 2, TITLE_Y, '그림 모아보기 · 시험판');
-    this.addLabel(GAME_WIDTH / 2, SHELF.top + SHELF.height + LABEL_GAP, '아래 줄은 실제 게임 크기');
+  private addPage(index: number): Phaser.GameObjects.Container {
+    const page = this.add.container();
+    const { title, rows } = PAGES[index] ?? { title: '', rows: [] };
+    page.add(this.addLabel(GAME_WIDTH / 2, TITLE_Y, `${title} (${index + 1}/${PAGES.length})`));
+    page.add(this.addLabel(GAME_WIDTH / 2, GAME_HEIGHT - HELP_BOTTOM_MARGIN, '누르면 다음 장'));
+    for (const row of rows) page.add(this.addRow(row));
+    return page;
+  }
 
-    const widths = GALLERY.map((item) => this.itemWidth(item) * BIG.scale);
-    const rowWidth =
-      widths.reduce((sum, width) => sum + width, 0) + COLUMN_GAP * (GALLERY.length - 1);
+  private addRow({ bottom, scale, items }: GalleryRow): Phaser.GameObjects.GameObject[] {
+    const widths = items.map((item) => this.itemWidth(item) * scale);
+    const rowWidth = widths.reduce((sum, width) => sum + width, 0) + ITEM_GAP * (items.length - 1);
     let left = Math.round(GAME_WIDTH / 2 - rowWidth / 2);
 
-    GALLERY.forEach((item, index) => {
+    return items.flatMap((item, index) => {
       const width = widths[index] ?? 0;
       const centerX = left + width / 2;
-      this.addLayers(item, centerX, BIG.bottom, BIG.scale);
-      this.addLabel(centerX, BIG.bottom + LABEL_GAP, item.label);
-      this.addLayers(item, centerX, ACTUAL.bottom, ACTUAL.scale);
-      left += width + COLUMN_GAP;
+      left += width + ITEM_GAP;
+      const images = item.layers.map((key) =>
+        this.add.image(centerX, bottom, key).setOrigin(0.5, 1).setScale(scale),
+      );
+      return [...images, this.addLabel(centerX, bottom + LABEL_GAP, item.label)];
     });
   }
 
@@ -56,13 +177,13 @@ export class GalleryScene extends Phaser.Scene {
     return Math.max(...item.layers.map((key) => this.textures.get(key).getSourceImage().width));
   }
 
-  private addLayers(item: GalleryItem, centerX: number, bottom: number, scale: number): void {
-    for (const key of item.layers) {
-      this.add.image(centerX, bottom, key).setOrigin(0.5, 1).setScale(scale);
-    }
-  }
-
-  private addLabel(centerX: number, top: number, text: string): void {
-    addPixelText(this, { x: centerX, y: top, text, color: TEXT_COLORS.normal, align: 'center' });
+  private addLabel(centerX: number, top: number, text: string): Phaser.GameObjects.GameObject {
+    return addPixelText(this, {
+      x: centerX,
+      y: top,
+      text,
+      color: TEXT_COLORS.normal,
+      align: 'center',
+    });
   }
 }

@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "screenshot": "node scripts/screenshot.ts",
+    "prescreenshot": "npm run art",
     "art": "node scripts/build-art.ts",
     "predev": "npm run art",
     "prebuild": "npm run art",

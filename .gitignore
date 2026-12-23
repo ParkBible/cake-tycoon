@@ -4,4 +4,4 @@ coverage/
 *.local
 .DS_Store
 screenshots/
-public/assets/generated/
+src/assets/generated/

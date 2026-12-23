@@ -8,6 +8,7 @@ import { DaySelectScene } from './scenes/DaySelectScene';
 import { GalleryScene } from './scenes/GalleryScene';
 import { GameScene } from './scenes/GameScene';
 import { JukeboxScene } from './scenes/JukeboxScene';
+import { PreloadScene } from './scenes/PreloadScene';
 import { ResultScene } from './scenes/ResultScene';
 import { ShopNameScene } from './scenes/ShopNameScene';
 import { ShopScene } from './scenes/ShopScene';
@@ -19,7 +20,7 @@ import { TitleScene } from './scenes/TitleScene';
 const font = new FontFace(FONT_FAMILY, `url(${galmuri11Url})`);
 document.fonts.add(await font.load());
 
-/** 장면 이름 → 장면. 개발용 화면을 늘릴 때는 여기에만 더하면 ?scene=이름 으로 열 수 있다 */
+/** 화면 이름 → 화면. 개발용 화면을 늘릴 때는 여기에만 더하면 ?scene=이름 으로 열 수 있다 */
 const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   Title: TitleScene,
   DaySelect: DaySelectScene,
@@ -33,15 +34,10 @@ const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   Jukebox: JukeboxScene,
 };
 
-/**
- * Phaser는 목록의 첫 장면부터 연다. 주소로 고른 장면이 있으면 맨 앞으로 옮긴다.
- * 주소에는 소문자로 쓰기 쉽게 대소문자를 가리지 않는다 (?scene=gallery → Gallery)
- */
-function orderScenes(requested: string | null): (new () => Phaser.Scene)[] {
+/** 그림을 다 불러온 뒤 처음 열 화면. 주소에는 소문자로 쓰기 쉽게 대소문자를 가리지 않는다 (?scene=gallery → Gallery) */
+function firstSceneKey(requested: string | null): string {
   const keys = Object.keys(SCENES);
-  const start = keys.find((key) => key.toLowerCase() === requested?.toLowerCase());
-  const ordered = start ? [start, ...keys.filter((key) => key !== start)] : keys;
-  return ordered.flatMap((key) => SCENES[key] ?? []);
+  return keys.find((key) => key.toLowerCase() === requested?.toLowerCase()) ?? 'Title';
 }
 
 const game = new Phaser.Game({
@@ -59,7 +55,8 @@ const game = new Phaser.Game({
   },
   // 가게 이름 입력창(ui/TextInput.ts)을 캔버스 위에 올릴 자리
   dom: { createContainer: true },
-  scene: orderScenes(readStartScene()),
+  // Phaser는 목록의 첫 화면부터 연다
+  scene: [new PreloadScene(firstSceneKey(readStartScene())), ...Object.values(SCENES)],
 });
 
 /** index.html이 '가로로 돌려 주세요' 안내를 띄우는 조건과 같다 */
