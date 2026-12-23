@@ -30,6 +30,9 @@ const { values } = parseArgs({
   },
 });
 
+const device = values.device ? devices[values.device] : undefined;
+if (values.device && !device) throw new Error(`모르는 기기: ${values.device}`);
+
 async function shoot(page: Page, canvas: Locator, path: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   await (values.canvas ? canvas : page).screenshot({ path });
@@ -45,8 +48,8 @@ async function runStep(page: Page, canvas: Locator, step: string): Promise<void>
       if (!box || Number.isNaN(x) || Number.isNaN(y)) throw new Error(`누를 수 없다: ${step}`);
       const scale = box.width / GAME_WIDTH;
       const point = [box.x + (x + 0.5) * scale, box.y + (y + 0.5) * scale] as const;
-      // 터치 기기를 흉내 낼 때는 마우스 대신 손가락으로 누른다
-      if (values.device) await page.touchscreen.tap(...point);
+      // 휴대폰에서는 마우스가 아니라 터치 이벤트로 눌러야 실제 기기와 같은 입력 경로를 확인할 수 있다
+      if (device?.hasTouch) await page.touchscreen.tap(...point);
       else await page.mouse.click(...point);
       return;
     }
@@ -76,8 +79,6 @@ const errors: string[] = [];
 try {
   if (!url) throw new Error('개발 서버 주소를 찾지 못했다');
 
-  const device = values.device ? devices[values.device] : undefined;
-  if (values.device && !device) throw new Error(`모르는 기기: ${values.device}`);
   // 휴대폰 흉내는 Chromium으로 한다. 아이폰도 화면 크기·터치만 흉내 내고 Safari 엔진은 아니다
   const page = await browser.newPage(
     device ?? {
