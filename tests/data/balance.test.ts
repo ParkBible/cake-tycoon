@@ -8,6 +8,8 @@ import { autoPlayDay } from '../support/autoPlayer';
 /** 다음 버튼을 누르기까지 걸리는 시간 */
 const ACTION_MS = { verySlow: 2000, slow: 1600, casual: 1200, skilled: 700 } as const;
 const SEEDS = Array.from({ length: 20 }, (_, index) => index + 1);
+/** 열 판 중 몇 판인지 따질 때는 판이 적으면 운에 따라 흔들린다 */
+const MANY_SEEDS = Array.from({ length: 300 }, (_, index) => index + 1);
 /** 이날부터는 배우는 날이 아니다 */
 const FIRST_REAL_DAY = 3;
 
@@ -20,9 +22,14 @@ const ALL_UPGRADES: UpgradeLevels = {
 };
 
 /** 시드마다 하루를 돌려서 번 돈을 적은 것부터 늘어놓는다 */
-function earnings(plan: DayPlan, upgrades: UpgradeLevels, actionMs: number): number[] {
+function earnings(
+  plan: DayPlan,
+  upgrades: UpgradeLevels,
+  actionMs: number,
+  seeds = SEEDS,
+): number[] {
   const config = dayConfigFor(plan, upgrades);
-  return SEEDS.map((seed) => autoPlayDay(config, seed, actionMs).money).sort((a, b) => a - b);
+  return seeds.map((seed) => autoPlayDay(config, seed, actionMs).money).sort((a, b) => a - b);
 }
 
 const worst = (sorted: readonly number[]): number => sorted[0] ?? 0;
@@ -56,7 +63,7 @@ describe('밸런스', () => {
   });
 
   it.each(DAYS)('$day일차: 많이 느려도 업그레이드를 다 사면 거의 별 1개를 딴다', (plan) => {
-    const money = nineInTen(earnings(plan, ALL_UPGRADES, ACTION_MS.verySlow));
+    const money = nineInTen(earnings(plan, ALL_UPGRADES, ACTION_MS.verySlow, MANY_SEEDS));
     expect(money).toBeGreaterThanOrEqual(plan.goals[0]);
   });
 

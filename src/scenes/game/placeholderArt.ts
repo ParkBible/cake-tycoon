@@ -34,8 +34,6 @@ export const COLORS = {
   head: 0xf5d0b0,
   heartFull: 0xe8344e,
   heartEmpty: 0xe6c3cc,
-  sweat: 0x4aa8e8,
-  crown: 0xffc845,
   plate: 0xffffff,
   plateEdge: 0xc9c0c4,
   selection: 0xc2456e,
@@ -71,25 +69,50 @@ export const TOPPING_COLORS: Record<ToppingId, number> = {
 };
 
 const CUSTOMER_COLORS = [0x7fb2e5, 0x9fd38a, 0xf0a860, 0xb894e0] as const;
-/** 특수 손님은 옷 색만 보고도 알아볼 수 있게 늘 같은 색을 입힌다. 없는 종류는 손님마다 다르다 */
-const KIND_COLORS: Partial<Record<CustomerKind, number>> = { hasty: 0xe0604a, vip: 0x4a3458 };
 
 const HEART_PIXELS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 const HEART_WIDTH = 7;
-/** 급한 손님의 땀방울 */
-const SWEAT = {
+
+/** 머리 둘레에 붙이는 표시 */
+interface Accessory {
+  readonly pixels: readonly string[];
+  readonly pixelSize: number;
+  readonly color: number;
+  /** 손님 가운데에서 그림 왼쪽까지 */
+  readonly offsetX: number;
+  readonly top: number;
+}
+
+const SWEAT: Accessory = {
   pixels: ['..X..', '.XXX.', 'XXXXX', 'XXXXX', '.XXX.'],
   pixelSize: 2,
-  gap: 3,
-  top: 58,
-} as const;
-/** VIP의 왕관. 머리에 조금 걸쳐서 씌운다 */
-const CROWN = {
+  color: 0x4aa8e8,
+  offsetX: HEAD.size / 2 + 3,
+  top: HEAD.top,
+};
+/** 말풍선과 머리 사이가 좁아서 머리에 조금 걸쳐 씌운다 */
+const CROWN: Accessory = {
   pixels: ['X..X..X', 'XX.X.XX', 'XXXXXXX', 'XXXXXXX'],
-  width: 7,
   pixelSize: 2,
-  top: 54,
-} as const;
+  color: 0xffc845,
+  offsetX: -7,
+  top: HEAD.top - 4,
+};
+
+interface KindLook {
+  readonly peopleCount: number;
+  /** 옷 색. null이면 손님마다 다르다 */
+  readonly color: number | null;
+  readonly accessory: Accessory | null;
+}
+
+/** 종류마다 겉모습이 달라야 말풍선을 보기 전에 누구부터 챙길지 정할 수 있다 */
+const KIND_LOOKS: Record<CustomerKind, KindLook> = {
+  normal: { peopleCount: 1, color: null, accessory: null },
+  hasty: { peopleCount: 1, color: 0xe0604a, accessory: SWEAT },
+  group: { peopleCount: 2, color: null, accessory: null },
+  vip: { peopleCount: 1, color: 0x4a3458, accessory: CROWN },
+};
 
 // ── 그림 안쪽 치수 ──
 const BUBBLE_TAIL = { width: 4, height: 3 } as const;
@@ -155,19 +178,14 @@ export function drawCustomer(
   }
 }
 
-/** 종류마다 겉모습이 달라야 말풍선을 보기 전에 누구부터 챙길지 정할 수 있다 */
 function drawBodies(g: Graphics, { id, kind }: Customer, centerX: number): void {
-  const color = KIND_COLORS[kind];
-  const people = spreadAround(centerX, kind === 'group' ? 2 : 1, GROUP_STEP);
+  const { peopleCount, color, accessory } = KIND_LOOKS[kind];
+  const people = spreadAround(centerX, peopleCount, GROUP_STEP);
   people.forEach((personX, i) => drawPerson(g, personX, color ?? customerColor(id + i)));
 
-  if (kind === 'hasty') {
-    const left = centerX + HEAD.size / 2 + SWEAT.gap;
-    drawPixelPattern(g, SWEAT.pixels, left, SWEAT.top, COLORS.sweat, SWEAT.pixelSize);
-  }
-  if (kind === 'vip') {
-    const left = centerX - (CROWN.width * CROWN.pixelSize) / 2;
-    drawPixelPattern(g, CROWN.pixels, left, CROWN.top, COLORS.crown, CROWN.pixelSize);
+  if (accessory) {
+    const { pixels, pixelSize, color: accessoryColor, offsetX, top } = accessory;
+    drawPixelPattern(g, pixels, centerX + offsetX, top, accessoryColor, pixelSize);
   }
 }
 

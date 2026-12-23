@@ -333,6 +333,8 @@ export class KitchenView {
       y: bottom - FLOATING_TEXT.rise,
       duration: durationMs,
       ease: 'Quad.easeOut',
+      // 키운 글자는 Phaser가 좌표를 반올림해 주지 않아서 움직이는 동안 픽셀이 어긋난다
+      onUpdate: () => label.setY(Math.round(label.y)),
       onComplete: () => label.destroy(),
     });
     return label;

@@ -62,7 +62,7 @@ describe('DAYS', () => {
   it('러시아워는 마지막 날 문 닫기 전에만 있다', () => {
     for (const { day, durationMs, rushHour } of DAYS) {
       expect(rushHour !== null).toBe(day === LAST_DAY);
-      if (rushHour) expect(rushHour.startMs).toBeLessThan(durationMs);
+      if (rushHour) expect(rushHour.lastMs).toBeLessThan(durationMs);
     }
   });
 });

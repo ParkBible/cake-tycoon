@@ -26,11 +26,15 @@ import {
 
 type ArrivalInterval = readonly [min: number, max: number];
 
-/** 마감이 가까워지면 손님이 몰려온다 */
+/**
+ * 마감이 가까워지면 손님이 몰려온다.
+ * 자리는 그대로라 간격만 줄이면 바쁜 가게는 달라지는 게 없다. 그래서 오는 손님 종류도 바꾼다
+ */
 export interface RushHour {
-  /** 장사를 시작하고 몰려오기까지 */
-  readonly startMs: number;
+  /** 마감 전 이만큼 */
+  readonly lastMs: number;
   readonly arrivalIntervalMs: ArrivalInterval;
+  readonly customerMix: CustomerMix;
 }
 
 export interface DayConfig extends ScoringRules {
@@ -167,7 +171,7 @@ export class Day {
 
   get isRushHour(): boolean {
     const { rushHour } = this.config;
-    return this.currentPhase === 'open' && rushHour !== null && this.elapsedMs >= rushHour.startMs;
+    return this.currentPhase === 'open' && rushHour !== null && this.remainingMs <= rushHour.lastMs;
   }
 
   get comboStreak(): number {
@@ -291,7 +295,7 @@ export class Day {
         steps: countSteps(plate),
         heartsLeft: heartsLeft(customer),
         streak: this.streak,
-        tipMultiplier: this.config.customerTraits[customer.kind].tipMultiplier,
+        tipMultiplier: customer.tipMultiplier,
       },
       this.config,
     );
@@ -343,8 +347,8 @@ export class Day {
         this.currentPhase = 'closing';
         this.pendingEvents.push({ type: 'closing' });
       } else {
-        if (this.isRushHour && !wasRushHour) this.pendingEvents.push({ type: 'rush-started' });
         this.arrivalInMs = Math.max(0, this.arrivalInMs - dtMs);
+        if (this.isRushHour && !wasRushHour) this.startRushHour();
         if (this.arrivalInMs === 0) this.seatNextCustomer();
       }
     }
@@ -362,14 +366,21 @@ export class Day {
     return events;
   }
 
+  private startRushHour(): void {
+    // 그 전에 정해 둔 긴 간격을 다 기다리면 몰려온다는 느낌이 안 난다
+    this.arrivalInMs = 0;
+    this.pendingEvents.push({ type: 'rush-started' });
+  }
+
   private seatNextCustomer(): void {
     const freeSeats = this.seatSlots.flatMap((customer, seat) => (customer ? [] : [seat]));
     // 자리가 없으면 다음 손님은 밖에서 기다렸다가 자리가 나자마자 앉는다
     if (freeSeats.length === 0) return;
 
-    const seat = this.rng.pick(freeSeats);
     const { config, rng } = this;
-    const kind = pickCustomerKind(config.customerMix, rng);
+    const seat = rng.pick(freeSeats);
+    const { customerMix, arrivalIntervalMs } = (this.isRushHour ? config.rushHour : null) ?? config;
+    const kind = pickCustomerKind(customerMix, rng);
     const traits = config.customerTraits[kind];
     this.seatSlots[seat] = createCustomer({
       id: this.nextCustomerId++,
@@ -380,10 +391,7 @@ export class Day {
       traits,
     });
     this.pendingEvents.push({ type: 'customer-arrived', seat });
-
-    const rushHour = this.isRushHour ? config.rushHour : null;
-    const [minMs, maxMs] = (rushHour ?? config).arrivalIntervalMs;
-    this.arrivalInMs = rng.int(minMs, maxMs);
+    this.arrivalInMs = rng.int(...arrivalIntervalMs);
   }
 
   private findPlate(

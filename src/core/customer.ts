@@ -15,6 +15,7 @@ export interface Customer {
   readonly patienceMs: number;
   /** 하트 하나가 버티는 시간. 손님 종류마다 다르다 */
   readonly msPerHeart: number;
+  readonly tipMultiplier: number;
 }
 
 export interface CustomerOptions extends Pick<Customer, 'id' | 'kind' | 'orders'> {
@@ -27,7 +28,8 @@ export interface CustomerOptions extends Pick<Customer, 'id' | 'kind' | 'orders'
 export function createCustomer(options: CustomerOptions): Customer {
   const { id, kind, orders, hearts, baseMsPerHeart, traits } = options;
   const msPerHeart = Math.round(baseMsPerHeart * traits.patienceScale);
-  return { id, kind, orders, patienceMs: hearts * msPerHeart, msPerHeart };
+  const { tipMultiplier } = traits;
+  return { id, kind, orders, patienceMs: hearts * msPerHeart, msPerHeart, tipMultiplier };
 }
 
 export function tickCustomer(customer: Customer, dtMs: number): Customer {
@@ -48,11 +50,13 @@ export function receiveCake(customer: Customer, cake: Cake): Customer | null {
 
 /** 비율에 맞춰 다음에 올 손님 종류를 고른다 */
 export function pickCustomerKind(mix: CustomerMix, rng: Rng): CustomerKind {
-  const total = CUSTOMER_KINDS.reduce((sum, kind) => sum + (mix[kind] ?? 0), 0);
+  const kinds = CUSTOMER_KINDS.filter((kind) => (mix[kind] ?? 0) > 0);
+  const total = kinds.reduce((sum, kind) => sum + (mix[kind] ?? 0), 0);
   let roll = rng.next() * total;
-  for (const kind of CUSTOMER_KINDS) {
+  for (const kind of kinds) {
     roll -= mix[kind] ?? 0;
     if (roll < 0) return kind;
   }
-  return 'normal';
+  // 소수 계산 오차로 끝까지 왔으면 마지막 종류로 친다
+  return kinds.at(-1) ?? 'normal';
 }

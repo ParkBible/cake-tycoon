@@ -49,8 +49,12 @@ const FIRST_GROUP: CustomerMix = { normal: 0.55, hasty: 0.2, group: 0.25 };
 const FIRST_VIP: CustomerMix = { normal: 0.45, hasty: 0.15, group: 0.2, vip: 0.2 };
 const FULL_MIX: CustomerMix = { normal: 0.35, hasty: 0.25, group: 0.2, vip: 0.2 };
 
-/** 마지막 날, 문 닫기 전 1분 */
-const FINAL_RUSH: RushHour = { startMs: 100_000, arrivalIntervalMs: [2000, 4000] };
+/** 마지막 날, 문 닫기 전 1분. 금방 화내는 손님만 몰려와서 손이 바빠지고, 그만큼 VIP 팁이 크다 */
+const FINAL_RUSH: RushHour = {
+  lastMs: 60_000,
+  arrivalIntervalMs: [2000, 4000],
+  customerMix: { hasty: 0.5, vip: 0.5 },
+};
 
 /** 이날부터 다 구운 시트를 오래 두면 탄다 */
 const FIRST_BURN_DAY = 5;
@@ -66,7 +70,8 @@ interface DayRow {
 
 /**
  * 1일차부터 차례로. 목표 금액은 자동 플레이어로 돌려 본 결과에 맞췄다 (tests/data/balance.test.ts).
- * - 별 1개: 느린 사람도 업그레이드를 사면 넘는다. 이야기를 끝까지 볼 수 있어야 해서 낮게 잡는다
+ * - 별 1개: 느린 사람도 업그레이드를 사면 넘는다. 이야기를 끝까지 볼 수 있어야 해서 낮게 잡는다.
+ *   날마다 조금씩 오르게 하려고 3주차에 맞춰 앞쪽 날도 낮췄다
  * - 별 3개: 3일차부터는 빠르거나 업그레이드를 사야 한다. 단체·VIP가 오는 날은 잘하는 만큼 더 벌어서 훨씬 높다
  */
 const DAY_ROWS: readonly DayRow[] = [
@@ -81,13 +86,13 @@ const DAY_ROWS: readonly DayRow[] = [
   { menu: THREE_CREAMS, mix: NORMAL_ONLY, openSec: 150, everySec: [7, 11], goals: [370, 590, 770] },
   { menu: THREE_CREAMS, mix: FIRST_HASTY, openSec: 150, everySec: [7, 10], goals: [380, 600, 780] },
   { menu: THREE_CREAMS, mix: HASTY_MIX, openSec: 150, everySec: [6, 10], goals: [390, 620, 830] },
-  { menu: THREE_CREAMS, mix: HASTY_MIX, openSec: 150, everySec: [6, 9], goals: [400, 640, 870] },
+  { menu: THREE_CREAMS, mix: HASTY_MIX, openSec: 150, everySec: [6, 9], goals: [395, 640, 870] },
   // 3주차
-  { menu: FULL_MENU, mix: HASTY_MIX, openSec: 150, everySec: [6, 9], goals: [410, 650, 880] },
-  { menu: FULL_MENU, mix: FIRST_GROUP, openSec: 150, everySec: [5, 9], goals: [415, 680, 1000] },
-  { menu: FULL_MENU, mix: FIRST_VIP, openSec: 150, everySec: [5, 8], goals: [425, 700, 1100] },
-  { menu: FULL_MENU, mix: FULL_MIX, openSec: 150, everySec: [5, 7], goals: [430, 720, 1120] },
-  { menu: FULL_MENU, mix: FULL_MIX, openSec: 160, everySec: [4, 7], goals: [450, 750, 1200] },
+  { menu: FULL_MENU, mix: HASTY_MIX, openSec: 150, everySec: [6, 9], goals: [400, 650, 880] },
+  { menu: FULL_MENU, mix: FIRST_GROUP, openSec: 150, everySec: [5, 9], goals: [405, 680, 1000] },
+  { menu: FULL_MENU, mix: FIRST_VIP, openSec: 150, everySec: [5, 8], goals: [410, 700, 1100] },
+  { menu: FULL_MENU, mix: FULL_MIX, openSec: 150, everySec: [5, 7], goals: [415, 720, 1120] },
+  { menu: FULL_MENU, mix: FULL_MIX, openSec: 160, everySec: [4, 7], goals: [420, 750, 1200] },
 ];
 
 const secToMs = (sec: number): number => Math.round(sec * 1000);

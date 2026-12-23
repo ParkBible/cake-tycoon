@@ -196,29 +196,46 @@ describe('Day', () => {
   });
 
   describe('러시아워', () => {
-    const rushHour = { startMs: 3000, arrivalIntervalMs: [100, 100] } as const;
+    const rushHour = {
+      lastMs: 1000,
+      arrivalIntervalMs: [100, 100],
+      customerMix: { vip: 1 },
+    } as const;
+    // 손님은 0.5초, 2.5초에 앉고, 러시아워가 아니면 다음은 4.5초다
+    const rushDay = { rushHour, durationMs: 4000, seatCount: 5, patienceHearts: 100 } as const;
 
-    it('시작하면 한 번 알리고 손님이 더 자주 온다', () => {
-      const day = openDay({ rushHour, seatCount: 5, patienceHearts: 100 });
+    it('시작하면 한 번 알리고, 정해 둔 간격을 기다리지 않고 바로 몰려온다', () => {
+      const day = openDay(rushDay);
       day.update(500);
       day.update(2000);
+      day.update(499);
       expect(day.isRushHour).toBe(false);
       expect(day.seats.filter(Boolean)).toHaveLength(2);
       day.drainEvents();
 
-      day.update(500);
+      day.update(1);
       expect(day.isRushHour).toBe(true);
-      expect(day.drainEvents()).toEqual([{ type: 'rush-started' }]);
-
-      day.update(1500);
+      expect(day.drainEvents()[0]).toEqual({ type: 'rush-started' });
       expect(day.seats.filter(Boolean)).toHaveLength(3);
+
       day.update(100);
       expect(day.seats.filter(Boolean)).toHaveLength(4);
       expect(day.drainEvents()).not.toContainEqual({ type: 'rush-started' });
     });
 
+    it('시작한 뒤에 오는 손님은 러시아워 비율로 고른다', () => {
+      const day = openDay(rushDay);
+      const kinds = () => day.seats.flatMap((customer) => (customer ? [customer.kind] : []));
+      day.update(500);
+      day.update(2499);
+      expect(kinds()).toEqual(['normal', 'normal']);
+
+      day.update(1);
+      expect(kinds().filter((kind) => kind === 'vip')).toHaveLength(1);
+    });
+
     it('마감하면 끝난다', () => {
-      const day = openDay({ rushHour, durationMs: 4000, patienceHearts: 100 });
+      const day = openDay(rushDay);
       day.update(500);
       day.update(3500);
       expect(day.phase).toBe('closing');
