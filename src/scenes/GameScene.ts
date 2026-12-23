@@ -19,7 +19,7 @@ import { TutorialView } from './game/TutorialView';
 import { OPENING_TALK_TOP, OPENING_WORD_BOTTOM } from './game/layout';
 import { goToDaySelect, goToResult, readDay, readIsRestart, restartGame } from './navigation';
 
-/** "READY..."를 보여 주고 문을 열기까지. 그동안 시간은 흐르지 않는다 */
+/** "READY..."를 보여 주고 문을 열기까지. 하루의 시간이 흐르기 전의 연출이고, 주방 버튼은 미리 눌러 둘 수 있다 */
 const READY_MS = 900;
 /** "OPEN!"은 장사가 시작된 뒤에도 잠깐 남는다 */
 const OPEN_MS = 800;
@@ -33,7 +33,8 @@ interface Session {
   readonly tutorial: TutorialView | null;
   /** 문 열기 전에 새미가 하는 말. 할 말이 없는 날이거나 다 들었으면 null */
   talk: Talk | null;
-  isOpen: boolean;
+  /** READY가 사라지고 하루의 시간이 흐르는지 */
+  isRunning: boolean;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -78,7 +79,7 @@ export class GameScene extends Phaser.Scene {
     const face = SPRITE_KEYS.saemiFace('calm');
     const talkLines = opening.map((text) => ({ name: SPEAKER_NAMES.saemi, face, text }));
     const talk = talkLines.length > 0 ? new Talk(this, talkLines, OPENING_TALK_TOP) : null;
-    this.session = { day, view, tutorial, talk, isOpen: false };
+    this.session = { day, view, tutorial, talk, isRunning: false };
     if (!talk) this.announceOpening(this.session);
 
     this.input.keyboard?.on('keydown-R', restart);
@@ -92,8 +93,8 @@ export class GameScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.session) return;
-    const { isOpen, talk, view, tutorial } = this.session;
-    if (isOpen) {
+    const { isRunning, talk, view, tutorial } = this.session;
+    if (isRunning) {
       this.updateDay(this.session, deltaMs);
       return;
     }
@@ -114,7 +115,7 @@ export class GameScene extends Phaser.Scene {
     const bottom = OPENING_WORD_BOTTOM;
     showBigWord(this, 'ready', { bottom, durationMs: READY_MS });
     this.time.delayedCall(READY_MS, () => {
-      session.isOpen = true;
+      session.isRunning = true;
       showBigWord(this, 'open', { bottom, durationMs: OPEN_MS });
     });
   }
