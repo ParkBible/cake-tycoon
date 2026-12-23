@@ -1,4 +1,5 @@
 import { LAST_DAY } from './days';
+import type { DaonMood, DaonOutfit, MinguMood, MinguOutfit, SaemiMood } from './people';
 
 // 이야기 대본. 엔딩 반전 때문에 대사를 고칠 때 지킬 것 (PLAN.md 1장 엔딩 연출):
 // 5·10일차와 엔딩 앞부분은 다온이 잘못된 것처럼 들려도 되지만, 거짓말이면 안 된다.
@@ -21,12 +22,32 @@ export const SPEAKER_NAMES: Readonly<Record<SpeakerId, string>> = {
 
 export type BackdropId = 'arena' | 'ward' | 'shop-front' | 'shop' | 'rainy-night' | 'warm-night';
 
-export interface StoryLine {
-  /** null이면 해설 */
-  readonly speaker: SpeakerId | null;
+export interface Outfits {
+  readonly mingu: MinguOutfit;
+  readonly daon: DaonOutfit;
+}
+
+/** 장소마다 입는 옷. 새미는 늘 같은 옷이고, 다온은 병실과 엔딩에만 나와서 나머지 장소의 옷은 쓰이지 않는다 */
+export const BACKDROP_OUTFITS: Readonly<Record<BackdropId, Outfits>> = {
+  arena: { mingu: 'fighter', daon: 'patient' },
+  ward: { mingu: 'patient', daon: 'patient' },
+  'shop-front': { mingu: 'apron', daon: 'dress' },
+  shop: { mingu: 'apron', daon: 'dress' },
+  'rainy-night': { mingu: 'apron', daon: 'dress' },
+  'warm-night': { mingu: 'apron', daon: 'dress' },
+};
+
+/** 누가 어떤 표정으로 말하는지. 해설(null)과 아직 정체를 숨긴 사람은 얼굴을 보여 주지 않으니 표정이 없다 */
+export type Voice =
+  | { readonly speaker: null | 'stranger' }
+  | { readonly speaker: 'mingu'; readonly mood: MinguMood }
+  | { readonly speaker: 'saemi'; readonly mood: SaemiMood }
+  | { readonly speaker: 'daon'; readonly mood: DaonMood };
+
+export type StoryLine = Voice & {
   /** {shop}은 플레이어가 지은 가게 이름으로 바뀐다. 받침이 있을지 모르니 뒤에 은/는, 이/가를 붙이지 않는다 */
   readonly text: string;
-}
+};
 
 /** 같은 배경에 같은 사람들이 서 있는 한 장면 */
 export interface StoryCut {
@@ -44,14 +65,23 @@ export interface Story {
   readonly cuts: readonly StoryCut[];
 }
 
-const say =
-  (speaker: SpeakerId | null) =>
-  (text: string): StoryLine => ({ speaker, text });
-const narrate = say(null);
-const mingu = say('mingu');
-const saemi = say('saemi');
-const daon = say('daon');
-const stranger = say('stranger');
+const narrate = (text: string): StoryLine => ({ speaker: null, text });
+const stranger = (text: string): StoryLine => ({ speaker: 'stranger', text });
+const mingu = (text: string, mood: MinguMood = 'calm'): StoryLine => ({
+  speaker: 'mingu',
+  mood,
+  text,
+});
+const saemi = (text: string, mood: SaemiMood = 'calm'): StoryLine => ({
+  speaker: 'saemi',
+  mood,
+  text,
+});
+const daon = (text: string, mood: DaonMood = 'calm'): StoryLine => ({
+  speaker: 'daon',
+  mood,
+  text,
+});
 
 const INTRO: Story = {
   title: '레몬 파운드 케이크',
@@ -86,12 +116,12 @@ const INTRO: Story = {
       hasCake: true,
       lines: [
         narrate('그날 오후, 소꿉친구 새미가 병문안을 왔다.'),
-        saemi('민구야, 나 왔어! …얼굴이 그게 뭐야.'),
+        saemi('민구야, 나 왔어! …얼굴이 그게 뭐야.', 'worried'),
         mingu('왔냐.'),
-        saemi('자, 레몬 파운드 케이크. 이거 줄 서서 사 온 거다?'),
+        saemi('자, 레몬 파운드 케이크. 이거 줄 서서 사 온 거다?', 'laugh'),
         mingu('단 거 안 먹는다.'),
         saemi('한 입만 먹어 봐. 옆자리 친구도 같이 먹을래?'),
-        daon('응! 먹을래!'),
+        daon('응! 먹을래!', 'laugh'),
       ],
     },
     {
@@ -100,10 +130,10 @@ const INTRO: Story = {
       hasCake: true,
       lines: [
         narrate('새콤하고, 달고, 폭신했다.'),
-        mingu('…….'),
-        saemi('어? 너 울어?'),
-        mingu('…레몬이 셔서 그래.'),
-        daon('진짜 맛있다…. 있잖아, 아저씨.'),
+        mingu('…….', 'sad'),
+        saemi('어? 너 울어?', 'worried'),
+        mingu('…레몬이 셔서 그래.', 'sad'),
+        daon('진짜 맛있다…. 있잖아, 아저씨.', 'laugh'),
         daon('언젠가 공주님처럼 예쁜 곳에서 케이크를 먹고 싶어.'),
         mingu('공주님처럼 예쁜 곳….'),
       ],
@@ -115,9 +145,9 @@ const INTRO: Story = {
       lines: [
         narrate('다음 날, 민구는 오랜만에 천장이 아닌 곳을 보고 있었다.'),
         mingu('새미야. 나 케이크 가게 할 거다.'),
-        saemi('뭐? 네가? …케이크를?'),
+        saemi('뭐? 네가? …케이크를?', 'worried'),
         mingu('다온아. 다 지으면 너를 제일 먼저 부를게. 약속이다.'),
-        daon('진짜? 약속!'),
+        daon('진짜? 약속!', 'laugh'),
       ],
     },
     {
@@ -126,11 +156,11 @@ const INTRO: Story = {
       hasCake: false,
       lines: [
         narrate('그리고 몇 달 뒤, 먼저 퇴원한 민구가 가게 문을 열었다.'),
-        saemi('분홍 벽에, 프릴에, 왕관까지…. 너랑 진짜 안 어울린다.'),
+        saemi('분홍 벽에, 프릴에, 왕관까지…. 너랑 진짜 안 어울린다.', 'laugh'),
         mingu('나한테 어울리라고 만든 거 아니다.'),
         saemi('알아. 그래서 나도 도와주러 왔잖아.'),
         mingu('다온이가 병원에서 나오면 바로 부를 거다. 그때까지 제대로 배워 둬야지.'),
-        saemi('좋아, 그럼 시트 굽는 것부터! 오늘 첫 손님 온다!'),
+        saemi('좋아, 그럼 시트 굽는 것부터! 오늘 첫 손님 온다!', 'laugh'),
       ],
     },
   ],
@@ -145,9 +175,9 @@ const AFTER_DAY_5: Story = {
       cast: ['mingu', 'saemi'],
       hasCake: false,
       lines: [
-        saemi('{shop} 연 지도 벌써 닷새째네. 이제 앞치마가 좀 어울린다?'),
+        saemi('{shop} 연 지도 벌써 닷새째네. 이제 앞치마가 좀 어울린다?', 'laugh'),
         mingu('놀리지 마라. …그보다 병원에는 다녀왔냐. 다온이는 어때.'),
-        saemi('아, 다온이? 음….'),
+        saemi('아, 다온이? 음….', 'worried'),
         saemi('그보다 오븐부터 닦자! 내일은 손님이 더 많을 거야.'),
         mingu('…….'),
       ],
@@ -165,10 +195,10 @@ const AFTER_DAY_10: Story = {
       hasCake: true,
       lines: [
         mingu('내일은 일찍 닫고 병원에 가 보려고. 다온이 줄 케이크도 구웠다.'),
-        saemi('…안 가도 돼, 민구야.'),
-        saemi('다온이… 이제 그 병실에 없어.'),
+        saemi('…안 가도 돼, 민구야.', 'worried'),
+        saemi('다온이… 이제 그 병실에 없어.', 'worried'),
         mingu('…….'),
-        saemi('미안. 더는 말 못 하겠어.'),
+        saemi('미안. 더는 말 못 하겠어.', 'worried'),
       ],
     },
   ],
@@ -186,8 +216,8 @@ const ENDING: Story = {
         narrate('영업이 끝난 밤. 창밖에는 비가 내렸다.'),
         narrate('민구는 창가 빈자리에 레몬 파운드 케이크 한 조각을 내려놓았다.'),
         mingu('제일 먼저 부르겠다고 약속했잖아.'),
-        mingu('공주님처럼 예쁜 곳…. 다 만들었는데.'),
-        mingu('…보여 주고 싶었다.'),
+        mingu('공주님처럼 예쁜 곳…. 다 만들었는데.', 'sad'),
+        mingu('…보여 주고 싶었다.', 'sad'),
       ],
     },
     {
@@ -202,11 +232,11 @@ const ENDING: Story = {
       hasCake: true,
       lines: [
         narrate('환자복이 아니었다. 노란 원피스를 입은 다온이 문 앞에 서 있었다.'),
-        mingu('다, 다온…? 너, 병실에 없다고….'),
-        daon('응! 다 나아서 퇴원했어!'),
+        mingu('다, 다온…? 너, 병실에 없다고….', 'surprised'),
+        daon('응! 다 나아서 퇴원했어!', 'laugh'),
         narrate('쿵. 민구가 의자째로 넘어갔다.'),
         daon('아저씨 울어? 레몬이 셔서 그래?'),
-        mingu('…그래. 아주 셔서 그렇다.'),
+        mingu('…그래. 아주 셔서 그렇다.', 'sad'),
       ],
     },
     {
@@ -215,10 +245,10 @@ const ENDING: Story = {
       hasCake: true,
       lines: [
         narrate('다온은 창가 자리에 앉아 두 손으로 접시를 끌어당겼다.'),
-        daon('{shop}…. 이름도 진짜 예쁘다. 공주님이 된 것 같아!'),
-        daon('잘 먹겠습니다!'),
+        daon('{shop}…. 이름도 진짜 예쁘다. 공주님이 된 것 같아!', 'laugh'),
+        daon('잘 먹겠습니다!', 'laugh'),
         narrate('한 입 먹은 다온의 볼이 동그래졌다.'),
-        daon('그때보다 더 맛있어!'),
+        daon('그때보다 더 맛있어!', 'laugh'),
         mingu('…많이 먹어라. 너는 평생 공짜다.'),
       ],
     },
@@ -227,11 +257,11 @@ const ENDING: Story = {
       cast: ['daon', 'mingu', 'saemi'],
       hasCake: true,
       lines: [
-        saemi('민구야, 놀랐지?'),
-        mingu('새미 너…. 알고 있었냐.'),
+        saemi('민구야, 놀랐지?', 'laugh'),
+        mingu('새미 너…. 알고 있었냐.', 'surprised'),
         saemi('거짓말은 안 했다? 그 병실에 없다고만 했지. 다온이가 꼭 비밀로 해 달랬거든.'),
         narrate('어느새 비가 그쳐 있었다.'),
-        saemi('서프라이즈 성공!'),
+        saemi('서프라이즈 성공!', 'laugh'),
       ],
     },
   ],

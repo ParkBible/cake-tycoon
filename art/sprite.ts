@@ -66,9 +66,6 @@ export function rasterize(sprite: SpriteSource, palette: Palette, outlineColor: 
   const height = sprite.rows.length;
   const width = sprite.rows[0]?.length ?? 0;
   const rgba = new Uint8Array(width * height * 4);
-  const filled = (x: number, y: number): boolean =>
-    x >= 0 && y >= 0 && x < width && y < height && sprite.rows[y]?.[x] !== TRANSPARENT;
-
   const paint = (x: number, y: number, hex: string): void => {
     const [r, g, b] = hexToRgb(hex);
     rgba.set([r, g, b, 255], (y * width + x) * 4);
@@ -80,14 +77,29 @@ export function rasterize(sprite: SpriteSource, palette: Palette, outlineColor: 
       const color = palette[pixel];
       if (color) {
         paint(x, y, color);
-      } else if (sprite.outline) {
-        const touches =
-          filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1);
-        if (touches) paint(x, y, outlineColor);
+      } else if (sprite.outline && isBorder(sprite.rows, x, y)) {
+        paint(x, y, outlineColor);
       }
     }
   }
   return { width, height, rgba };
+}
+
+/** 비어 있으면서 위·아래·왼쪽·오른쪽 중 하나가 그림에 닿은 칸인지 */
+function isBorder(rows: readonly string[], x: number, y: number): boolean {
+  const isFilled = (column: number, row: number): boolean =>
+    (rows[row]?.[column] ?? TRANSPARENT) !== TRANSPARENT;
+  return (
+    !isFilled(x, y) &&
+    (isFilled(x - 1, y) || isFilled(x + 1, y) || isFilled(x, y - 1) || isFilled(x, y + 1))
+  );
+}
+
+/** 테두리를 글자 격자에 미리 그려 넣는다. 배경까지 칠해진 그림처럼 자동 테두리를 쓸 수 없을 때 쓴다 */
+export function drawOutline(rows: readonly string[], pixel: string): string[] {
+  return rows.map((row, y) =>
+    [...row].map((cell, x) => (isBorder(rows, x, y) ? pixel : cell)).join(''),
+  );
 }
 
 /** 그림의 왼쪽과 오른쪽을 뒤집는다 */

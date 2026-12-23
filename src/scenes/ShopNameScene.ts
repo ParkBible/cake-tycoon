@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { clipShopName, fillShopName, finishShopName, nameShop } from '../core/shopName';
+import type { SaemiMood } from '../data/people';
 import { DEFAULT_SHOP_NAME, NAMING_LINES } from '../data/shopName';
 import { SPEAKER_NAMES } from '../data/story';
 import { touchQuery } from '../display/touchDevice';
@@ -7,6 +8,7 @@ import { saveStore } from '../storage/saveStore';
 import { DialogBox } from '../ui/DialogBox';
 import { TextInput } from '../ui/TextInput';
 import { MENU_BUTTON, addButtonRow, type RowButton, type TextButton } from '../ui/TextButton';
+import { SPRITE_KEYS } from '../ui/sprites';
 import { goToDaySelect, goToGame, readIsNewGame } from './navigation';
 import { SIGN_BOARD, drawStage } from './story/placeholderStage';
 
@@ -38,12 +40,19 @@ export class ShopNameScene extends Phaser.Scene {
       hasCake: false,
     });
     const box = this.add.existing(new DialogBox(this));
-    const say = (text: string) =>
-      box.render({ name: SPEAKER_NAMES.saemi, text: box.wrap(text), isWaiting: false });
+    const say = (text: string, mood: SaemiMood) => {
+      const face = SPRITE_KEYS.saemiFace(mood);
+      box.render({
+        name: SPEAKER_NAMES.saemi,
+        face,
+        text: box.wrap(text, face),
+        isWaiting: false,
+      });
+    };
 
     const askName = () => {
       this.chosenName = null;
-      say(NAMING_LINES.ask);
+      say(NAMING_LINES.ask, 'calm');
       this.replaceButtons([{ label: '정하기', onPress: confirmName }]);
       sign.unlock();
       // 휴대폰에서는 키보드가 갑자기 올라와 새미의 말을 가리지 않게, 간판을 누를 때까지 기다린다
@@ -53,7 +62,7 @@ export class ShopNameScene extends Phaser.Scene {
       const name = finishShopName(sign.value);
       this.chosenName = name;
       sign.lock(name);
-      say(fillShopName(NAMING_LINES.confirm, name));
+      say(fillShopName(NAMING_LINES.confirm, name), 'laugh');
       this.replaceButtons([
         { label: '다시 짓기', onPress: askName },
         { label: '간판 달기', onPress: () => this.hangSign(name) },

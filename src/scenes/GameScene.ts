@@ -12,6 +12,7 @@ import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
 import { saveStore } from '../storage/saveStore';
 import { Talk } from '../ui/Talk';
+import { SPRITE_KEYS } from '../ui/sprites';
 import { KitchenView } from './game/KitchenView';
 import { TutorialView } from './game/TutorialView';
 import { OPENING_TALK_TOP } from './game/layout';
@@ -68,7 +69,8 @@ export class GameScene extends Phaser.Scene {
     const lines = tutorialFor(saveStore.data, this.dayNumber);
     const tutorial = lines && new TutorialView(this, view, lines);
     const opening = this.isRestart ? [] : openingLines(saveStore.data, this.dayNumber);
-    const talkLines = opening.map((text) => ({ name: SPEAKER_NAMES.saemi, text }));
+    const face = SPRITE_KEYS.saemiFace('calm');
+    const talkLines = opening.map((text) => ({ name: SPEAKER_NAMES.saemi, face, text }));
     const talk = talkLines.length > 0 ? new Talk(this, talkLines, OPENING_TALK_TOP) : null;
     this.session = { day, view, tutorial, talk };
 
