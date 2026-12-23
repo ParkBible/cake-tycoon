@@ -1,4 +1,6 @@
 import type { Song } from '../../audio/notation';
+import { harmonyBelow } from './harmony';
+import { BASS_VOICE, CHORD_VOICE, DUET_VOICE, leadVoice } from './voices';
 
 // D와 A는 셋째 박에 맨 아래 음을 치면 멜로디와 장7도·단9도로 부딪혀서 위에서 내려온다
 const CHORD_BARS = {
@@ -20,10 +22,31 @@ const BASS_BARS: Readonly<Record<Chord, string>> = {
   Em: 'E2 - - - . . E2 - B2 - - - . . B2 -',
 };
 
+const MELODY = [
+  'F#4 . A4 . D5 - - - C#5 - D5 - A4 - - -', // D
+  'B4 . D5 . G4 - - - A4 - B4 - D4 - - -', // G
+  'F#4 . A4 . D5 - - - E5 - F#5 - D5 - - -', // D
+  'E5 - - C#5 - - A4 - - - . . A4 - B4 -', // A
+  'D5 . B4 . F#4 - - - F#4 - A4 - B4 - - -', // Bm
+  'B4 . G4 . D4 - - - D4 - G4 - B4 - - -', // G
+  'A4 - B4 - C#5 - D5 - E5 - - - C#5 - A4 -', // A
+  'D5 - - - - - - - . . . . A4 - - -', // D
+  'G4 - B4 - D5 - - - B4 - D5 - G5 - - -', // G
+  'E5 - C#5 - A4 - - - A4 - C#5 - E5 - - -', // A
+  'C#5 - A4 - F#4 - - - F#4 - A4 - C#5 - - -', // F#m
+  'D5 - - - C#5 - B4 - F#4 - - - - - . .', // Bm
+  'G4 - B4 - E5 - - - D5 - B4 - G4 - - -', // Em
+  'A4 - C#5 - E5 - - - D5 - C#5 - A4 - - -', // A
+  'D5 - - - F#5 - - - D5 - - - A4 - - -', // D
+  'B4 - - - C#5 - - - E5 - - - C#5 - - -', // A
+] as const;
+
 const CHORDS: readonly Chord[] = [
   ...(['D', 'G', 'D', 'A', 'Bm', 'G', 'A', 'D'] as const),
   ...(['G', 'A', 'F#m', 'Bm', 'Em', 'A', 'D', 'A'] as const),
 ];
+const CHORD_PART = CHORDS.map((chord) => CHORD_BARS[chord]);
+const STEPS_PER_BAR = 16;
 const BEAT = 'K . h . S . h . K . h . S . h .';
 
 /**
@@ -33,43 +56,25 @@ const BEAT = 'K . h . S . h . K . h . S . h .';
 export const LEMON_CAKE: Song = {
   name: '레몬 파운드 케이크',
   bpm: 112,
-  stepsPerBar: 16,
+  stepsPerBar: STEPS_PER_BAR,
   channels: {
     melody: {
-      kind: 'tone',
-      label: '멜로디',
-      wave: 'pulse25',
-      volume: 0.14,
-      bars: [
-        'F#4 . A4 . D5 - - - C#5 - D5 - A4 - - -', // D
-        'B4 . D5 . G4 - - - A4 - B4 - D4 - - -', // G
-        'F#4 . A4 . D5 - - - E5 - F#5 - D5 - - -', // D
-        'E5 - - C#5 - - A4 - - - . . A4 - B4 -', // A
-        'D5 . B4 . F#4 - - - F#4 - A4 - B4 - - -', // Bm
-        'B4 . G4 . D4 - - - D4 - G4 - B4 - - -', // G
-        'A4 - B4 - C#5 - D5 - E5 - - - C#5 - A4 -', // A
-        'D5 - - - - - - - . . . . A4 - - -', // D
-        'G4 - B4 - D5 - - - B4 - D5 - G5 - - -', // G
-        'E5 - C#5 - A4 - - - A4 - C#5 - E5 - - -', // A
-        'C#5 - A4 - F#4 - - - F#4 - A4 - C#5 - - -', // F#m
-        'D5 - - - C#5 - B4 - F#4 - - - - - . .', // Bm
-        'G4 - B4 - E5 - - - D5 - B4 - G4 - - -', // Em
-        'A4 - C#5 - E5 - - - D5 - C#5 - A4 - - -', // A
-        'D5 - - - F#5 - - - D5 - - - A4 - - -', // D
-        'B4 - - - C#5 - - - E5 - - - C#5 - - -', // A
-      ],
+      ...leadVoice(STEPS_PER_BAR),
+      volume: 0.12,
+      bars: MELODY,
+    },
+    duet: {
+      ...DUET_VOICE,
+      volume: 0.07,
+      bars: harmonyBelow(MELODY, CHORD_PART),
     },
     chords: {
-      kind: 'tone',
-      label: '화음',
-      wave: 'pulse12',
-      volume: 0.07,
-      bars: CHORDS.map((chord) => CHORD_BARS[chord]),
+      ...CHORD_VOICE,
+      volume: 0.1,
+      bars: CHORD_PART,
     },
     bass: {
-      kind: 'tone',
-      label: '베이스',
-      wave: 'triangle',
+      ...BASS_VOICE,
       volume: 0.28,
       bars: CHORDS.map((chord) => BASS_BARS[chord]),
     },

@@ -1,10 +1,13 @@
 import type { Song } from '../../audio/notation';
+import { harmonyBelow } from './harmony';
+import { BASS_VOICE, CHORD_VOICE, DUET_VOICE, leadVoice } from './voices';
 
 // 장사 중. PLAN.md 6-2: 슈퍼헥사곤처럼 몰아치되 밝고 귀엽게.
 // 하루 종일 들어도 덜 질리게, 8마디짜리 토막들을 이어 붙여 80마디(150 BPM에서 2분 8초)를 돈다.
 // 모든 토막이 C장조이고 C나 G로 끝나서, 어느 토막 뒤에 붙여도 자연스럽게 이어진다.
 // - 멜로디(펄스 25%): 화음 음을 따라 통통 튀는 8분·16분음표
 // - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 멜로디와 높이가 겹쳐서 가리지 않게 작게 깐다
+// - 둘째 목소리(펄스 50%): 멜로디를 같은 리듬으로 아래에서 따라 부른다
 // - 베이스(삼각파): 8분음표로 근음 옥타브를 오간다
 // - 드럼: 매 박 킥, 2·4박 스네어, 8분 하이햇. 토막 끝에 스네어 몰아치기
 
@@ -160,30 +163,33 @@ const SECTIONS: readonly Section[] = [
   ...[HOOK, HOP, ANSWER, SOAR, CHASE],
 ];
 
+const STEPS_PER_BAR = 16;
+const MELODY_BARS = SECTIONS.flatMap(({ melody }) => melody);
+const ARPEGGIO_BARS = SECTIONS.flatMap(({ chords }) => chords.map((chord) => ARPEGGIO[chord]));
+
 export const SHOP_DAY: Song = {
   name: '장사 중',
   bpm: 150,
-  stepsPerBar: 16,
+  stepsPerBar: STEPS_PER_BAR,
   channels: {
     melody: {
-      kind: 'tone',
-      label: '멜로디',
-      wave: 'pulse25',
-      volume: 0.15,
-      bars: SECTIONS.flatMap(({ melody }) => melody),
+      ...leadVoice(STEPS_PER_BAR),
+      volume: 0.135,
+      bars: MELODY_BARS,
+    },
+    duet: {
+      ...DUET_VOICE,
+      volume: 0.08,
+      bars: harmonyBelow(MELODY_BARS, ARPEGGIO_BARS),
     },
     arpeggio: {
-      kind: 'tone',
-      label: '화음',
-      wave: 'pulse12',
-      volume: 0.06,
-      bars: SECTIONS.flatMap(({ chords }) => chords.map((chord) => ARPEGGIO[chord])),
+      ...CHORD_VOICE,
+      volume: 0.08,
+      bars: ARPEGGIO_BARS,
     },
     bass: {
-      kind: 'tone',
-      label: '베이스',
-      wave: 'triangle',
-      volume: 0.28,
+      ...BASS_VOICE,
+      volume: 0.26,
       bars: SECTIONS.flatMap(({ bass }) => bass),
     },
     drums: {

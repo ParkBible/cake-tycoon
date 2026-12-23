@@ -5,6 +5,17 @@
 export type Wave = 'pulse12' | 'pulse25' | 'pulse50' | 'triangle';
 export type Drum = 'K' | 'S' | 'h' | 'H';
 
+/** 채널의 음마다 조금 다르게 겹쳐 울리는 소리. 음을 살짝 어긋내면 두꺼워지고, 늦추면 메아리가 된다 */
+export interface Layer {
+  /** 원래 음보다 늦게 울리는 칸 수. 칸으로 세서 템포를 바꾸면 같이 빨라진다 */
+  readonly delaySteps: number;
+  /** 원래 음보다 높은 만큼(반음). 0.1처럼 반음보다 작아도 된다 */
+  readonly semitones: number;
+  /** 원래 음의 몇 배 크기인지 */
+  readonly level: number;
+  readonly pan: number;
+}
+
 export interface ToneChannel {
   readonly kind: 'tone';
   /** 음악 듣기 화면에 보이는 이름 */
@@ -12,6 +23,9 @@ export interface ToneChannel {
   readonly wave: Wave;
   /** 0~1. 채널끼리 소리 크기를 맞추는 값 */
   readonly volume: number;
+  /** 소리가 나는 쪽. 왼쪽 끝이 -1, 오른쪽 끝이 1. 없으면 가운데. 옆으로 옮기면 같은 volume이라도 조금 작아진다 */
+  readonly pan?: number;
+  readonly layers?: readonly Layer[];
   readonly bars: readonly string[];
 }
 
@@ -69,12 +83,31 @@ function isDrum(value: string): value is Drum {
 
 /** 'A4' → 440 */
 export function noteToFrequency(name: string): number {
+  return A4_HZ * semitoneRatio(noteToSemitones(name));
+}
+
+/** A4에서 반음 몇 개만큼 떨어져 있는지. 'C5' → 3 */
+export function noteToSemitones(name: string): number {
   const match = /^([A-G]#?)(\d)$/.exec(name);
   const offset = match?.[1] === undefined ? undefined : NOTE_OFFSETS[match[1]];
   if (!match || offset === undefined) throw new Error(`모르는 음 이름: '${name}'`);
   const octave = Number(match[2]);
-  const semitonesFromA4 = offset + (octave - 4) * 12;
-  return A4_HZ * semitoneRatio(semitonesFromA4);
+  return offset + (octave - 4) * 12;
+}
+
+/** noteToSemitones의 반대. 3 → 'C5' */
+export function semitonesToNote(semitones: number): string {
+  const semitonesFromC4 = semitones - noteToSemitones('C4');
+  const octave = 4 + Math.floor(semitonesFromC4 / 12);
+  const offset = semitones - (octave - 4) * 12;
+  const name = Object.keys(NOTE_OFFSETS).find((key) => NOTE_OFFSETS[key] === offset);
+  if (name === undefined) throw new Error(`음 이름으로 바꿀 수 없는 높이: ${semitones}`);
+  return `${name}${octave}`;
+}
+
+/** 새 음이 시작되는 칸인지. 이어지는 칸과 쉼은 아니다 */
+export function isNoteStart(token: string): boolean {
+  return token !== HOLD && token !== REST;
 }
 
 /** 반음 semitones개만큼 높일 때 주파수에 곱하는 값. 평균율이라 반음마다 2의 12제곱근 배다 */

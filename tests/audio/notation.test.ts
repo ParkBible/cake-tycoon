@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isNoteStart,
   noteToFrequency,
+  noteToSemitones,
   parseDrumBars,
   parseToneBars,
+  semitonesToNote,
   songLengthSteps,
   stepDurationSec,
   type Song,
@@ -23,6 +26,20 @@ describe('noteToFrequency', () => {
   it('모르는 음 이름이면 에러를 낸다', () => {
     expect(() => noteToFrequency('H4')).toThrow();
     expect(() => noteToFrequency('C')).toThrow();
+  });
+});
+
+describe('semitonesToNote', () => {
+  it('A4에서 센 반음 수를 음 이름으로 되돌린다', () => {
+    for (const name of ['A4', 'C5', 'B4', 'C4', 'B3', 'F#2', 'G#6']) {
+      expect(semitonesToNote(noteToSemitones(name))).toBe(name);
+    }
+  });
+});
+
+describe('isNoteStart', () => {
+  it('새 음만 참이고, 이어지는 칸과 쉼은 아니다', () => {
+    expect(['C4', '-', '.'].map(isNoteStart)).toEqual([true, false, false]);
   });
 });
 

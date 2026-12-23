@@ -101,3 +101,33 @@ describe('SongPlayer', () => {
     expect(player.playing).toBe(true);
   });
 });
+
+describe('SongScore', () => {
+  it('겹을 준 채널은 원래 음에 이어 늦고 작고 어긋난 음을 더 울린다', () => {
+    const layered: Song = {
+      ...SONG,
+      channels: {
+        melody: {
+          kind: 'tone',
+          label: '멜로디',
+          wave: 'pulse25',
+          volume: 0.2,
+          layers: [{ delaySteps: 3, semitones: 12, level: 0.5, pan: -0.6 }],
+          bars: ['A4 - . . . . . . . . . . . . . .'],
+        },
+      },
+    };
+    const played: unknown[][] = [];
+    const synth = {
+      playTone: (...args: unknown[]) => void played.push(args),
+      playDrum: () => undefined,
+    };
+
+    new SongScore(layered).scheduleStep(synth, 0, 2, 150);
+
+    expect(played).toEqual([
+      ['pulse25', 440, 2, 0.2, 0.2, undefined],
+      ['pulse25', 880, expect.closeTo(2.3), 0.2, 0.1, -0.6],
+    ]);
+  });
+});

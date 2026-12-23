@@ -44,6 +44,8 @@ export class ChipSynth {
   private readonly noise: AudioBuffer;
   /** 음이 지나는 길. 드럼은 거치지 않는다. 킥은 원래 낮고, 나머지는 저마다 필터가 있다 */
   private readonly toneOutput: BiquadFilterNode;
+  /** 가운데가 아닌 쪽에서 나는 음이 지나는 길 */
+  private readonly panners = new Map<number, StereoPannerNode>();
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -61,13 +63,14 @@ export class ChipSynth {
     this.toneOutput.connect(output);
   }
 
-  /** startSec에 frequencyHz 음을 durationSec 동안 낸다 */
+  /** startSec에 frequencyHz 음을 durationSec 동안 낸다. pan은 -1(왼쪽 끝)~1(오른쪽 끝) */
   playTone(
     wave: Wave,
     frequencyHz: number,
     startSec: number,
     durationSec: number,
     volume: number,
+    pan = 0,
   ): void {
     const oscillator = this.context.createOscillator();
     if (wave === 'triangle') {
@@ -78,7 +81,7 @@ export class ChipSynth {
     oscillator.frequency.setValueAtTime(frequencyHz, startSec);
 
     const gain = this.envelope(startSec, durationSec, volume);
-    oscillator.connect(gain).connect(this.toneOutput);
+    oscillator.connect(gain).connect(this.toneOutputAt(pan));
     oscillator.start(startSec);
     oscillator.stop(startSec + durationSec + RELEASE_SEC);
   }
@@ -115,6 +118,18 @@ export class ChipSynth {
     oscillator.connect(gain).connect(this.output);
     oscillator.start(startSec);
     oscillator.stop(endSec);
+  }
+
+  private toneOutputAt(pan: number): AudioNode {
+    // 패너는 가운데에 둬도 소리를 3dB쯤 줄인다. 효과음과 멜로디까지 작아지지 않게 가운데는 거치지 않는다
+    if (pan === 0) return this.toneOutput;
+    const cached = this.panners.get(pan);
+    if (cached) return cached;
+    const panner = this.context.createStereoPanner();
+    panner.pan.value = pan;
+    panner.connect(this.toneOutput);
+    this.panners.set(pan, panner);
+    return panner;
   }
 
   /** 짧게 올라갔다가 조금 줄어서 버티다가, 끝에서 딸깍 소리 없이 내려간다 */

@@ -1,6 +1,7 @@
 import {
   parseDrumBars,
   parseToneBars,
+  semitoneRatio,
   songLengthSteps,
   stepDurationSec,
   type DrumChannel,
@@ -70,7 +71,7 @@ export class SongScore {
     return stepDurationSec(bpm, this.song.stepsPerBar);
   }
 
-  /** step번째 칸에서 시작하는 소리를 timeSec에 예약한다. 꺼 둔 채널은 건너뛴다 */
+  /** step번째 칸에서 시작하는 소리를 timeSec에 예약한다. 메아리처럼 늦은 겹은 그 뒤에 이어진다. 꺼 둔 채널은 건너뛴다 */
   scheduleStep(
     synth: NotePlayer,
     step: number,
@@ -83,9 +84,16 @@ export class SongScore {
     for (const scheduled of this.channels) {
       if (muted.has(scheduled.id)) continue;
       if (scheduled.kind === 'tone') {
-        const { wave, volume } = scheduled.channel;
         const event = scheduled.byStep.get(loopStep);
-        if (event) synth.playTone(wave, event.frequency, timeSec, event.length * stepSec, volume);
+        if (!event) continue;
+        const { wave, volume, pan, layers = [] } = scheduled.channel;
+        const durationSec = event.length * stepSec;
+        synth.playTone(wave, event.frequency, timeSec, durationSec, volume, pan);
+        for (const { delaySteps, semitones, level, pan: layerPan } of layers) {
+          const hz = event.frequency * semitoneRatio(semitones);
+          const startSec = timeSec + delaySteps * stepSec;
+          synth.playTone(wave, hz, startSec, durationSec, volume * level, layerPan);
+        }
       } else {
         const event = scheduled.byStep.get(loopStep);
         for (const drum of event?.drums ?? []) {
@@ -109,7 +117,7 @@ export class SongPlayer {
   private timer: ReturnType<typeof setInterval> | null = null;
   private nextStep = 0;
   private nextTimeSec = 0;
-  /** 이때부터는 새 음을 울리지 않는다 */
+  /** 이때부터는 새 음을 울리지 않는다. 먼저 울린 음의 메아리는 조금 더 이어진다 */
   private endSec = Infinity;
   private currentBpm: number;
   private readonly muted = new Set<string>();
