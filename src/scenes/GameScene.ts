@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { Day } from '../core/day';
 import { dayConfigFor } from '../core/economy';
 import { openingLines } from '../core/guide';
@@ -7,6 +8,8 @@ import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
 import { DAYS } from '../data/days';
+import { SHOP_DAY, SHOP_DAY_CLOSING_BPM } from '../data/music/shopDay';
+import { TALK_SFX } from '../data/sfx';
 import { SPEAKER_NAMES } from '../data/story';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
@@ -26,6 +29,8 @@ const READY_MS = 900;
 const OPEN_MS = 800;
 /** 문을 닫고 정산 화면으로 넘어가기 전에 마지막 연출을 보여 주는 시간 */
 const RESULT_DELAY_MS = 1200;
+/** 문을 닫을 때 음악이 잦아드는 시간. 정산 화면으로 넘어가기 전에 끝난다 */
+const MUSIC_FADE_SEC = 1;
 
 interface Session {
   readonly day: Day;
@@ -78,13 +83,19 @@ export class GameScene extends Phaser.Scene {
     const tutorial = lines && new TutorialView(this, view, lines);
     const opening = this.isRestart ? [] : openingLines(saveStore.data, this.dayNumber);
     const face = SPRITE_KEYS.saemiFace('calm');
-    const talkLines = opening.map((text) => ({ name: SPEAKER_NAMES.saemi, face, text }));
+    const talkLines = opening.map((text) => ({
+      name: SPEAKER_NAMES.saemi,
+      face,
+      text,
+      voice: TALK_SFX.saemi,
+    }));
     const talk = talkLines.length > 0 ? new Talk(this, talkLines, OPENING_TALK_TOP) : null;
     this.session = { day, view, tutorial, talk, isRunning: false };
     if (!talk) this.announceOpening(this.session);
     addSoundButton(this);
 
     this.input.keyboard?.on('keydown-R', restart);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => gameAudio.stopMusic());
     if (isDebugMode()) {
       attachGameDebug(this, {
         setSpeed: (speed) => (this.speed = speed),
@@ -130,6 +141,7 @@ export class GameScene extends Phaser.Scene {
     view.render(events);
     tutorial?.render(step);
     if (events.some((event) => event.type === 'closed')) this.finishDay(day);
+    updateMusic(day);
   }
 
   /** 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다 */
@@ -138,4 +150,10 @@ export class GameScene extends Phaser.Scene {
     saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
     this.time.delayedCall(RESULT_DELAY_MS, () => goToResult(this, this.dayNumber, result));
   }
+}
+
+/** 문을 연 순간 음악을 틀고, 마감이 다가오면 빨라진다. 매 프레임 불러도 곡이 처음으로 돌아가지 않는다 */
+function updateMusic(day: Day): void {
+  if (day.phase === 'closed') gameAudio.stopMusic(MUSIC_FADE_SEC);
+  else gameAudio.playMusic(SHOP_DAY, day.isClosingSoon ? SHOP_DAY_CLOSING_BPM : SHOP_DAY.bpm);
 }
