@@ -8,10 +8,8 @@ import { TEXT_COLORS, paletteColor } from '../../ui/theme';
 
 // 오븐 그림(art/sprites/kitchen.ts) 안쪽 자리. 오븐 왼쪽 위에서 잰다
 /** 시트는 창 안의 쇠 선반에 놓인다 */
-const SHEET = { centerX: 44, bottom: 55 } as const;
+const SHEET_BOTTOM = 55;
 const PROGRESS_BAR = { left: 10, top: 69, width: 68, height: 6 } as const;
-/** 오븐 그림 아래에 붙는 상태 글자 */
-const STATUS = { centerX: 44, top: 84 } as const;
 
 const PROGRESS_COLORS: Readonly<Record<Oven['status'], number>> = {
   empty: paletteColor('V'),
@@ -34,19 +32,19 @@ export class OvenView extends Phaser.GameObjects.Container {
   private readonly progress: Phaser.GameObjects.Graphics;
   private readonly statusText: PixelText;
 
-  constructor(scene: Phaser.Scene, { left, top }: Rect) {
+  constructor(scene: Phaser.Scene, { left, top, width, height }: Rect) {
     super(scene, left, top);
     this.housing = new Phaser.GameObjects.Image(scene, 0, 0, SPRITE_KEYS.ovenOff).setOrigin(0);
     this.sheet = new Phaser.GameObjects.Image(
       scene,
-      SHEET.centerX,
-      SHEET.bottom,
+      width / 2,
+      SHEET_BOTTOM,
       SPRITE_KEYS.burntSheet,
     ).setOrigin(0.5, 1);
     this.progress = new Phaser.GameObjects.Graphics(scene);
     this.statusText = new PixelText(scene, {
-      x: STATUS.centerX,
-      y: STATUS.top,
+      x: width / 2,
+      y: height,
       text: '',
       color: TEXT_COLORS.normal,
       align: 'center',

@@ -1,5 +1,5 @@
 import { PixelCanvas } from '../canvas.ts';
-import { mirrorRows, recolor, type SpriteSource } from '../sprite.ts';
+import { mirrorRows, outlined, recolor, type SpriteSource } from '../sprite.ts';
 
 // 작업대와 오븐 자리에 놓이는 것들. 가게가 공주풍이라 쇠로 된 것에도 분홍과 하트를 넣었다
 
@@ -102,17 +102,13 @@ const CAKE_STAND_ROWS = mirrorRows([
 ]);
 
 export const OVEN_SPRITES: readonly SpriteSource[] = [
-  { name: 'oven-off', outline: true, rows: OVEN_OFF_ROWS },
-  { name: 'oven-on', outline: true, rows: OVEN_ON_ROWS },
+  outlined('oven-off', OVEN_OFF_ROWS),
+  outlined('oven-on', OVEN_ON_ROWS),
   // 타기 직전에 깜빡일 때 쓰는 붉은 오븐
-  { name: 'oven-warning', outline: true, rows: recolor(OVEN_ON_ROWS, { P: 'Q', p: 'q', C: 'P' }) },
+  outlined('oven-warning', recolor(OVEN_ON_ROWS, { P: 'Q', p: 'q', C: 'P' })),
 ];
 
-export const TRASH: SpriteSource = { name: 'trash', outline: true, rows: TRASH_ROWS };
+export const TRASH = outlined('trash', TRASH_ROWS);
 
 /** 접시. 케이크 가게답게 다리 달린 케이크 스탠드로 그렸다 */
-export const CAKE_STAND: SpriteSource = {
-  name: 'cake-stand',
-  outline: true,
-  rows: CAKE_STAND_ROWS,
-};
+export const CAKE_STAND = outlined('cake-stand', CAKE_STAND_ROWS);

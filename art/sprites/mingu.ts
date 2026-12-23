@@ -1,4 +1,4 @@
-import { mirrorRows, patchRows, type SpriteSource } from '../sprite.ts';
+import { mirrorRows, outlined, patchRows } from '../sprite.ts';
 
 // 민구: 덩치 큰 전직 격투기 선수. 새미보다 키가 크고 어깨가 넓다.
 // 짧은 머리, 굵은 눈썹, 남색 티셔츠 위에 분홍 프릴 앞치마, 흰 테이핑을 감은 손.
@@ -54,13 +54,12 @@ const LEFT_HALF = [
   '................',
 ];
 
-export const MINGU: SpriteSource = {
-  name: 'mingu',
-  outline: true,
+export const MINGU = outlined(
+  'mingu',
   // 눈꼬리에서 볼로 내려가는 비스듬한 흉터 (보는 사람 기준 오른쪽)
-  rows: patchRows(mirrorRows(LEFT_HALF), [
+  patchRows(mirrorRows(LEFT_HALF), [
     { x: 22, y: 10, pixels: 'O' },
     { x: 21, y: 11, pixels: 'O' },
     { x: 20, y: 12, pixels: 'O' },
   ]),
-};
+);

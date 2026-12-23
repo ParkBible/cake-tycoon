@@ -40,6 +40,7 @@ import {
   TRASH,
   TRASH_HIT,
   TRASH_LABEL_Y,
+  ovenHitRect,
   ovenRect,
   plateHitRect,
   seatCenterX,
@@ -219,7 +220,7 @@ export class KitchenView {
       this.addZone(plateHitRect(plate), () => this.onPlate(plate));
     });
     this.day.ovens.forEach((_, oven) => {
-      this.addZone(ovenRect(oven), () => this.onOven(oven));
+      this.addZone(ovenHitRect(oven), () => this.onOven(oven));
     });
     this.addZone(TRASH_HIT, () => this.onTrash());
   }

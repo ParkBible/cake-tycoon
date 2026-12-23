@@ -1,4 +1,4 @@
-import { mirrorRows, patchRows, type SpriteSource } from '../sprite.ts';
+import { mirrorRows, outlined, patchRows } from '../sprite.ts';
 
 // 새미: 밝은 갈색 머리, 선한 눈매(동그란 눈, 눈동자 빛, 위 눈꺼풀이 바깥으로 갈수록 한 칸 처짐), 민트 카디건.
 // 왼쪽 반만 적고 좌우로 펼친 뒤, 좌우가 다른 머리핀만 덧그린다. 32×48
@@ -53,12 +53,11 @@ const LEFT_HALF = [
   '................',
 ];
 
-export const SAEMI: SpriteSource = {
-  name: 'saemi',
-  outline: true,
+export const SAEMI = outlined(
+  'saemi',
   // 오른쪽 머리에 분홍 머리핀
-  rows: patchRows(mirrorRows(LEFT_HALF), [
+  patchRows(mirrorRows(LEFT_HALF), [
     { x: 21, y: 12, pixels: 'PP' },
     { x: 21, y: 13, pixels: 'Pp' },
   ]),
-};
+);

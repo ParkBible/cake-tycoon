@@ -53,6 +53,12 @@ const FULL_CAKES: readonly GalleryItem[] = SHEET_IDS.map((sheet, i) => {
   };
 });
 
+const PEOPLE_AND_CAKE: readonly GalleryItem[] = [
+  single('민구', SPRITE_KEYS.mingu),
+  single('새미', SPRITE_KEYS.saemi),
+  single('케이크', SPRITE_KEYS.cake),
+];
+
 const PAGES: readonly GalleryPage[] = [
   {
     title: '케이크',
@@ -118,15 +124,9 @@ const PAGES: readonly GalleryPage[] = [
   {
     title: '민구·새미·케이크 한 판',
     rows: [
-      {
-        bottom: 260,
-        scale: 4,
-        items: [
-          single('민구', SPRITE_KEYS.mingu),
-          single('새미', SPRITE_KEYS.saemi),
-          single('케이크', SPRITE_KEYS.cake),
-        ],
-      },
+      { bottom: 228, scale: 4, items: PEOPLE_AND_CAKE },
+      // 아직 게임 화면에 안 나와서 원래 크기도 여기서 본다. 민구가 주방에 서고 새미가 대화창에 나오면(M5) 뺀다
+      { bottom: 308, scale: 1, items: PEOPLE_AND_CAKE },
     ],
   },
 ];

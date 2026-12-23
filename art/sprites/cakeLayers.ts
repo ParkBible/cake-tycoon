@@ -1,5 +1,6 @@
 import type { CreamId, SheetId, ToppingId } from '../../src/data/recipes.ts';
-import { mirrorRows, patchRows, recolor, type SpriteSource } from '../sprite.ts';
+import { mirrorRows, outlined, patchRows, recolor, type SpriteSource } from '../sprite.ts';
+import { CREAM_COLORS, SHEET_COLORS } from './flavors.ts';
 
 // 게임 안 케이크는 층별 그림을 같은 자리에 겹쳐서 만든다 (PLAN.md 6-1).
 // 세 층 모두 32×19 같은 크기에 자기 줄만 칠해 두고, 시트 → 크림 → 토핑 순서로 겹친다.
@@ -124,29 +125,23 @@ const BLUEBERRY_ROWS = mirrorRows([
   '................',
 ]);
 
-const layer = (name: string, rows: readonly string[]): SpriteSource => ({
-  name,
-  outline: true,
-  rows,
-});
-
 export const SHEET_LAYERS: Readonly<Record<SheetId, SpriteSource>> = {
-  vanilla: layer('cake-sheet-vanilla', SHEET_ROWS),
-  choco: layer('cake-sheet-choco', recolor(SHEET_ROWS, { V: 'D', v: 'd' })),
-  matcha: layer('cake-sheet-matcha', recolor(SHEET_ROWS, { V: 'F', v: 'f' })),
+  vanilla: outlined('cake-sheet-vanilla', SHEET_ROWS),
+  choco: outlined('cake-sheet-choco', recolor(SHEET_ROWS, SHEET_COLORS.choco)),
+  matcha: outlined('cake-sheet-matcha', recolor(SHEET_ROWS, SHEET_COLORS.matcha)),
 };
 
 export const CREAM_LAYERS: Readonly<Record<CreamId, SpriteSource>> = {
-  fresh: layer('cake-cream-fresh', CREAM_ROWS),
-  choco: layer('cake-cream-choco', recolor(CREAM_ROWS, { C: 'Y', c: 'y' })),
-  strawberry: layer('cake-cream-strawberry', recolor(CREAM_ROWS, { C: 'p', c: 'O' })),
+  fresh: outlined('cake-cream-fresh', CREAM_ROWS),
+  choco: outlined('cake-cream-choco', recolor(CREAM_ROWS, CREAM_COLORS.choco)),
+  strawberry: outlined('cake-cream-strawberry', recolor(CREAM_ROWS, CREAM_COLORS.strawberry)),
 };
 
 export const TOPPING_LAYERS: Readonly<Record<ToppingId, SpriteSource>> = {
-  strawberry: layer('cake-topping-strawberry', STRAWBERRY_ROWS),
-  cherry: layer('cake-topping-cherry', CHERRY_ROWS),
-  blueberry: layer('cake-topping-blueberry', BLUEBERRY_ROWS),
+  strawberry: outlined('cake-topping-strawberry', STRAWBERRY_ROWS),
+  cherry: outlined('cake-topping-cherry', CHERRY_ROWS),
+  blueberry: outlined('cake-topping-blueberry', BLUEBERRY_ROWS),
 };
 
 /** 오븐에서 타 버린 시트. 어떤 시트였는지 알 수 없게 새까맣다 */
-export const BURNT_SHEET = layer('cake-sheet-burnt', recolor(SHEET_ROWS, { V: 'H', v: 'G' }));
+export const BURNT_SHEET = outlined('cake-sheet-burnt', recolor(SHEET_ROWS, { V: 'G', v: 'H' }));

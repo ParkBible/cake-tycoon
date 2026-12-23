@@ -1,6 +1,7 @@
 import type { CreamId, SheetId, ToppingId } from '../../src/data/recipes.ts';
 import { PixelCanvas } from '../canvas.ts';
-import { mirrorRows, patchRows, recolor, type SpriteSource } from '../sprite.ts';
+import { mirrorRows, outlined, patchRows, recolor, type SpriteSource } from '../sprite.ts';
+import { CREAM_COLORS, SHEET_COLORS } from './flavors.ts';
 
 // 재료 버튼에 붙는 그림. 24×24
 
@@ -140,27 +141,21 @@ const BLUEBERRY_BALL = [
   '..nnnnn..',
 ];
 
-const icon = (name: string, rows: readonly string[]): SpriteSource => ({
-  name,
-  outline: true,
-  rows,
-});
-
 export const SHEET_ICONS: Readonly<Record<SheetId, SpriteSource>> = {
-  vanilla: icon('icon-sheet-vanilla', SPONGE_ROWS),
-  choco: icon('icon-sheet-choco', recolor(SPONGE_ROWS, { V: 'D', v: 'd' })),
-  matcha: icon('icon-sheet-matcha', recolor(SPONGE_ROWS, { V: 'F', v: 'f' })),
+  vanilla: outlined('icon-sheet-vanilla', SPONGE_ROWS),
+  choco: outlined('icon-sheet-choco', recolor(SPONGE_ROWS, SHEET_COLORS.choco)),
+  matcha: outlined('icon-sheet-matcha', recolor(SPONGE_ROWS, SHEET_COLORS.matcha)),
 };
 
 export const CREAM_ICONS: Readonly<Record<CreamId, SpriteSource>> = {
-  fresh: icon('icon-cream-fresh', CREAM_BOWL_ROWS),
-  choco: icon('icon-cream-choco', recolor(CREAM_BOWL_ROWS, { C: 'Y', c: 'y' })),
-  strawberry: icon('icon-cream-strawberry', recolor(CREAM_BOWL_ROWS, { C: 'p', c: 'O' })),
+  fresh: outlined('icon-cream-fresh', CREAM_BOWL_ROWS),
+  choco: outlined('icon-cream-choco', recolor(CREAM_BOWL_ROWS, CREAM_COLORS.choco)),
+  strawberry: outlined('icon-cream-strawberry', recolor(CREAM_BOWL_ROWS, CREAM_COLORS.strawberry)),
 };
 
 export const TOPPING_ICONS: Readonly<Record<ToppingId, SpriteSource>> = {
-  strawberry: icon('icon-topping-strawberry', STRAWBERRY_ROWS),
-  cherry: icon(
+  strawberry: outlined('icon-topping-strawberry', STRAWBERRY_ROWS),
+  cherry: outlined(
     'icon-topping-cherry',
     new PixelCanvas(ICON_SIZE, ICON_SIZE)
       .stamp(CHERRY_STEMS, 3, 2)
@@ -168,7 +163,7 @@ export const TOPPING_ICONS: Readonly<Record<ToppingId, SpriteSource>> = {
       .stamp(CHERRY_BALL, 13, 11)
       .toRows(),
   ),
-  blueberry: icon(
+  blueberry: outlined(
     'icon-topping-blueberry',
     new PixelCanvas(ICON_SIZE, ICON_SIZE)
       .stamp(BLUEBERRY_BALL, 7, 2)

@@ -50,6 +50,8 @@ export const STATION_LABEL_Y = 211;
 const STATION_TOP = 228;
 /** 크기는 오븐 그림(art/sprites/kitchen.ts)과 같다 */
 const OVEN = { left: 12, width: 88, height: 84, gap: 8 } as const;
+/** 오븐 바로 아래 상태 글자 한 줄 */
+const OVEN_STATUS_HEIGHT = 16;
 const BUTTON = { width: 100, height: 40, gap: 4 } as const;
 export const SHEET_COLUMN_X = 212;
 export const CREAM_COLUMN_X = 320;
@@ -122,6 +124,12 @@ export function plateHitRect(index: number): Rect {
 export function ovenRect(index: number): Rect {
   const { left, width, height, gap } = OVEN;
   return { left: left + index * (width + gap), top: STATION_TOP, width, height };
+}
+
+/** 오븐을 누르는 영역. 아래 상태 글자('눌러서 버리기')를 눌러도 되게 한 줄 넓힌다 */
+export function ovenHitRect(index: number): Rect {
+  const oven = ovenRect(index);
+  return { ...oven, height: oven.height + OVEN_STATUS_HEIGHT };
 }
 
 export function stationButtonRect(columnLeft: number, row: number): Rect {

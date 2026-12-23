@@ -6,7 +6,6 @@ import { UI_COLORS } from '../../ui/theme';
 import { CakeView } from './CakeView';
 import { PLATE_TOP, plateCenterX, plateHitRect } from './layout';
 
-/** 고른 접시 테두리 두께 */
 const SELECTION_THICKNESS = 2;
 /** 케이크 바닥 테두리가 접시 윗면에 걸치는 깊이 */
 const CAKE_SINK = 2;

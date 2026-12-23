@@ -12,10 +12,10 @@ export class CakeView extends Phaser.GameObjects.Container {
   /** bottom은 케이크 바닥 높이 */
   constructor(scene: Phaser.Scene, centerX: number, bottom: number) {
     super(scene, centerX, bottom);
-    const addLayer = () => new Phaser.GameObjects.Image(scene, 0, 0, '').setOrigin(0.5, 1);
-    this.sheet = addLayer();
-    this.cream = addLayer();
-    this.topping = addLayer();
+    const newLayer = () => new Phaser.GameObjects.Image(scene, 0, 0, '').setOrigin(0.5, 1);
+    this.sheet = newLayer();
+    this.cream = newLayer();
+    this.topping = newLayer();
     this.add([this.sheet, this.cream, this.topping]);
     this.setVisible(false);
   }

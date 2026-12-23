@@ -14,6 +14,11 @@ export interface SpriteSource {
   readonly rows: readonly string[];
 }
 
+/** 테두리를 두르는 그림. 게임에 놓이는 물건과 사람은 모두 이것으로 만든다 */
+export function outlined(name: string, rows: readonly string[]): SpriteSource {
+  return { name, outline: true, rows };
+}
+
 export interface Raster {
   readonly width: number;
   readonly height: number;
@@ -90,11 +95,11 @@ export function mirrorRows(leftHalves: readonly string[]): string[] {
   return leftHalves.map((half) => half + [...half].reverse().join(''));
 }
 
+/** 원래 글자 → 바꿀 글자 */
+export type ColorSwap = Readonly<Record<string, string>>;
+
 /** 색만 바꾼 그림을 만든다. swaps에 없는 글자는 그대로 둔다 */
-export function recolor(
-  rows: readonly string[],
-  swaps: Readonly<Record<string, string>>,
-): string[] {
+export function recolor(rows: readonly string[], swaps: ColorSwap): string[] {
   return rows.map((row) => [...row].map((pixel) => swaps[pixel] ?? pixel).join(''));
 }
 
