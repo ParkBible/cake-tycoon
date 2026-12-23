@@ -59,8 +59,10 @@ const SEAT_MARK = {
  * 프릴과 금색 줄을 지나 무늬 없는 천장 띠 안에서 멈춰야 읽힌다. 더 올리면 맨 윗줄 글자와 겹친다
  */
 export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 20 } as const;
-/** 러시아워를 알리는 큰 글자가 시작하는 높이 (아래쪽 기준) */
-export const RUSH_TEXT_BOTTOM = 196;
+/** 문을 열 때 뜨는 큰 말의 아래쪽. 아직 비어 있는 손님 자리에 띄운다 */
+export const OPENING_WORD_BOTTOM = 118;
+/** 러시아워를 알리는 큰 말의 아래쪽. 가장 바쁠 때 뜨니 손님 얼굴과 접시 위 케이크를 가리지 않게 그 사이에 띄운다 */
+export const RUSH_WORD_BOTTOM = 168;
 
 // ── 접시와 쓰레기통, 그 사이에 선 민구 ──
 /** 접시는 주방 그림의 작업대(art/sprites/shop.ts의 TABLE) 위에 놓인다 */

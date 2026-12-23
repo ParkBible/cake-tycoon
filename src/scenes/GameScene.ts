@@ -12,12 +12,17 @@ import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
 import { saveStore } from '../storage/saveStore';
 import { Talk } from '../ui/Talk';
+import { showBigWord } from '../ui/bigWord';
 import { SPRITE_KEYS } from '../ui/sprites';
 import { KitchenView } from './game/KitchenView';
 import { TutorialView } from './game/TutorialView';
-import { OPENING_TALK_TOP } from './game/layout';
+import { OPENING_TALK_TOP, OPENING_WORD_BOTTOM } from './game/layout';
 import { goToDaySelect, goToResult, readDay, readIsRestart, restartGame } from './navigation';
 
+/** "READY..."를 보여 주고 문을 열기까지. 그동안 시간은 흐르지 않는다 */
+const READY_MS = 900;
+/** "OPEN!"은 장사가 시작된 뒤에도 잠깐 남는다 */
+const OPEN_MS = 800;
 /** 문을 닫고 정산 화면으로 넘어가기 전에 마지막 연출을 보여 주는 시간 */
 const RESULT_DELAY_MS = 1200;
 
@@ -26,8 +31,9 @@ interface Session {
   readonly view: KitchenView;
   /** 새미가 짚어 주지 않는 날은 null */
   readonly tutorial: TutorialView | null;
-  /** 문 열기 전에 새미가 하는 말. 다 듣고 나면 null이 되고 장사를 시작한다 */
+  /** 문 열기 전에 새미가 하는 말. 할 말이 없는 날이거나 다 들었으면 null */
   talk: Talk | null;
+  isOpen: boolean;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -72,7 +78,8 @@ export class GameScene extends Phaser.Scene {
     const face = SPRITE_KEYS.saemiFace('calm');
     const talkLines = opening.map((text) => ({ name: SPEAKER_NAMES.saemi, face, text }));
     const talk = talkLines.length > 0 ? new Talk(this, talkLines, OPENING_TALK_TOP) : null;
-    this.session = { day, view, tutorial, talk };
+    this.session = { day, view, tutorial, talk, isOpen: false };
+    if (!talk) this.announceOpening(this.session);
 
     this.input.keyboard?.on('keydown-R', restart);
     if (isDebugMode()) {
@@ -85,18 +92,31 @@ export class GameScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.session) return;
-    // 새미의 말이 끝나야 하루를 시작한다
-    if (this.session.talk) this.updateTalk(this.session, this.session.talk, deltaMs);
-    else this.updateDay(this.session, deltaMs);
+    const { isOpen, talk, view, tutorial } = this.session;
+    if (isOpen) {
+      this.updateDay(this.session, deltaMs);
+      return;
+    }
+    view.render([]);
+    tutorial?.render(null);
+    if (talk) this.updateTalk(this.session, talk, deltaMs);
   }
 
   private updateTalk(session: Session, talk: Talk, deltaMs: number): void {
     talk.update(deltaMs);
-    session.view.render([]);
-    session.tutorial?.render(null);
     if (!talk.isFinished) return;
     talk.destroy();
     session.talk = null;
+    this.announceOpening(session);
+  }
+
+  private announceOpening(session: Session): void {
+    const bottom = OPENING_WORD_BOTTOM;
+    showBigWord(this, 'ready', { bottom, durationMs: READY_MS });
+    this.time.delayedCall(READY_MS, () => {
+      session.isOpen = true;
+      showBigWord(this, 'open', { bottom, durationMs: OPEN_MS });
+    });
   }
 
   private updateDay({ day, view, tutorial }: Session, deltaMs: number): void {
