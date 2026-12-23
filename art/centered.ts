@@ -1,4 +1,4 @@
-import { blob, flippedMask, type Mask, type Point } from './mask.ts';
+import { blob, flippedMask, strand, type Mask, type Point, type StrandPoint } from './mask.ts';
 import type { Painter } from './painter.ts';
 import type { Palette } from './sprite.ts';
 
@@ -10,6 +10,8 @@ export interface Centered {
   readonly shape: (...points: readonly Point[]) => Mask;
   /** 오른쪽 윤곽만 위에서 아래로 적으면 좌우가 같은 모양이 된다 */
   readonly symmetric: (...right: readonly Point[]) => Mask;
+  /** 굵기가 변하는 붓질 한 번 */
+  readonly strand: (...points: readonly StrandPoint[]) => Mask;
   readonly pair: (mask: Mask) => readonly [Mask, Mask];
   readonly stroke: (p: Painter, pixel: string, ...points: readonly Point[]) => void;
   /** 왼쪽 것만 적은 조각을 양쪽에 마주 보게 찍는다. apart는 가운데에서 조각 안쪽 끝까지 */
@@ -28,6 +30,7 @@ export function centeredOn(centerX: number): Centered {
     shape,
     symmetric: (...right) =>
       shape(...right, ...[...right].reverse().map(([x, y]): Point => [-x, y])),
+    strand: (...points) => strand(...points.map(([x, y, r]): StrandPoint => [centerX + x, y, r])),
     pair: (mask) => [mask, flippedMask(mask, centerX)],
     stroke: (p, pixel, ...points) => void p.stroke(pixel, ...moved(points)),
     stampMirrored: (p, rows, { apart, top }, colors) => {

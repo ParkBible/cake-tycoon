@@ -85,6 +85,37 @@ export function blob(...points: readonly Point[]): Mask {
   return polygon(...curve);
 }
 
+export type StrandPoint = readonly [x: number, y: number, radius: number];
+
+/** 굵기가 변하는 붓질 한 번. 끝으로 갈수록 가늘어지는 머리카락 가닥이나 팔에 쓴다 */
+export function strand(...points: readonly StrandPoint[]): Mask {
+  const at = (index: number) =>
+    points[Math.min(points.length - 1, Math.max(0, index))] ?? ([0, 0, 0] as const);
+  const discs = points.slice(1).flatMap((_, index) => {
+    const [a, b, c, d] = [at(index - 1), at(index), at(index + 1), at(index + 2)];
+    const steps = Math.max(4, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 2));
+    return Array.from({ length: steps + 1 }, (_step, step) => {
+      const t = step / steps;
+      const along = (axis: 0 | 1 | 2): number =>
+        0.5 *
+        (2 * b[axis] +
+          (c[axis] - a[axis]) * t +
+          (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t ** 2 +
+          (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * t ** 3);
+      return [along(0), along(1), Math.max(0.5, along(2))] as const;
+    });
+  });
+  return {
+    bounds: {
+      left: Math.min(...discs.map(([x, , r]) => x - r)),
+      top: Math.min(...discs.map(([, y, r]) => y - r)),
+      right: Math.max(...discs.map(([x, , r]) => x + r)),
+      bottom: Math.max(...discs.map(([, y, r]) => y + r)),
+    },
+    has: (x, y) => discs.some(([cx, cy, r]) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r),
+  };
+}
+
 export const union = (...masks: readonly Mask[]): Mask => ({
   bounds: {
     left: Math.min(...masks.map(({ bounds }) => bounds.left)),

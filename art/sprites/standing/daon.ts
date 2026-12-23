@@ -4,133 +4,188 @@ import {
   type DaonMood,
   type DaonOutfit,
 } from '../../../src/data/people.ts';
-import { box, ellipse, shifted, union, without } from '../../mask.ts';
+import type { StrandPoint } from '../../mask.ts';
+import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
 import type { SpriteSource } from '../../sprite.ts';
 import {
-  BOW,
   FACE_COLORS,
+  RIBBON,
   STANDING,
   blush,
+  drawLock,
+  drawLockPair,
+  drawParting,
   drawStanding,
   facing,
   gown,
   mouth,
   openEyes,
   pair,
+  shadeOf,
   shape,
-  stroke,
+  strand,
   symmetric,
 } from '../../standing.ts';
 
 // 키가 작아서 다른 사람보다 낮은 데서 시작한다
 
 const CX = STANDING.centerX;
+const HAIR = 'choco';
 
-const backHair: Layer = (p) =>
-  void p.cel(symmetric([14, 24], [23, 36], [24, 50], [24, 62], [19, 67], [10, 66]), 'choco', {
-    base: 2,
+const backHair: Layer = (p) => {
+  p.cel(symmetric([14, 26], [21, 36], [22, 50], [21, 62], [15, 68], [6, 68]), HAIR, {
+    base: 1,
+    line: 1,
   });
+  drawLockPair(
+    p,
+    [
+      [17, 46, 5],
+      [19, 58, 5],
+      [16, 67, 3],
+      [12, 70, 0.6],
+    ],
+    { hair: HAIR, base: 2 },
+  );
+};
 const neck: Layer = (p) =>
-  void p.cel(symmetric([3, 60], [3, 70], [2, 72]), 'skin', { base: 2, line: 1 });
+  void p.cel(symmetric([3, 60], [3, 69], [2, 72]), 'skin', { base: 2, line: 1 });
+
+// ── 옷 ──
 
 /** 흰 깃에 분홍 리본을 단 노란 원피스 */
 const dress: Layer = (p) => {
-  p.cel(symmetric([5, 68], [10, 71], [10, 78], [17, 98], [6, 100]), 'gold', {
-    shade: union(box(CX - 9, 84, 2, 10), box(CX - 1, 86, 2, 10), box(CX + 7, 84, 12, 10)),
-  });
-  for (const arm of pair(shape([-10, 76], [-15, 78], [-16, 88], [-13, 90], [-10, 86]))) {
+  for (const side of [-1, 1]) {
+    const arm = strand([11 * side, 78, 3], [12 * side, 84, 2.8], [6 * side, 88, 2.4]);
     p.cel(arm, 'skin', { line: 1 });
   }
-  for (const sleeve of pair(ellipse(CX - 11, 75, 5.5, 5))) p.cel(sleeve, 'gold');
-  for (const collar of pair(shape([0, 68], [-8, 68], [-9, 72], [-5, 75], [0, 72]))) {
-    p.cel(collar, 'cream', { base: 4, line: 1 });
+  const body = symmetric([4, 68], [9, 71], [9, 79], [13, 86], [19, 98], [6, 100]);
+  p.cel(body, 'gold', {
+    line: 1,
+    shade: union(
+      shadeOf(body, 2),
+      box(CX - 9, 87, 2, 5),
+      box(CX - 1, 86, 2, 6),
+      box(CX + 7, 87, 2, 5),
+    ),
+  });
+  for (const side of [-1, 1]) {
+    const puff = ellipse(CX + 10.5 * side, 75.5, 5, 5);
+    p.cel(puff, 'gold', { line: 1, shade: shadeOf(puff, 2) });
+    p.cel(strand([8 * side, 80, 1.6], [13 * side, 79.6, 1.6]), 'cream', { base: 4, line: 1 });
   }
-  p.stamp(BOW, CX - 2, 72, FACE_COLORS);
+  for (const flap of pair(shape([0, 68], [-7, 68], [-9, 72], [-6, 75], [-2, 73]))) {
+    p.cel(flap, 'cream', { base: 4, line: 1 });
+  }
+  p.stamp(RIBBON, CX - 3, 72, FACE_COLORS);
 };
-const patientGown = gown(symmetric([5, 68], [12, 71], [17, 80], [18, 98], [6, 100]), {
-  xs: [4, 10],
-  top: 70,
-});
-
+const patientGown: Layer = (p) => {
+  gown(symmetric([5, 68], [11, 71], [16, 80], [18, 98], [6, 100]), [3, 8, 13])(p);
+  p.cel(shape([-5, 67], [5, 67], [0, 75]), 'skin', { base: 2, line: 1 });
+  p.stroke(tone('cream', 1), [CX, 75], [CX, 91]);
+};
 const OUTFITS: Readonly<Record<DaonOutfit, Layer>> = { patient: patientGown, dress };
 
-const head: Layer = (p) => {
-  p.cel(symmetric([12, 28], [19, 40], [20, 50], [16, 59], [6, 64]), 'skin', { line: 1 });
-  // 새싹처럼 묶은 머리
-  p.cel(
-    shape(
-      [0, 20],
-      [-4, 14],
-      [-10, 11],
-      [-13, 5],
-      [-7, 6],
-      [-3, 9],
-      [0, 3],
-      [4, 8],
-      [9, 4],
-      [13, 6],
-      [10, 12],
-      [4, 15],
-    ),
-    'choco',
-  );
-  const shine = ellipse(CX, 43, 20, 17);
-  p.cel(
-    shape(
-      [0, 17],
-      [10, 19],
-      [19, 26],
-      [24, 36],
-      [25, 48],
-      [24, 60],
-      [20, 62],
-      [19, 52],
-      [18, 42],
-      [14, 44],
-      [7, 45],
-      [0, 44],
-      [-7, 45],
-      [-14, 44],
-      [-18, 42],
-      [-19, 52],
-      [-20, 62],
-      [-24, 60],
-      [-25, 48],
-      [-24, 36],
-      [-19, 26],
-      [-10, 19],
-    ),
-    'choco',
-    { light: without(shine, shifted(shine, 0, 3)) },
-  );
-  for (const x of [-8, 7]) stroke(p, tone('choco', 1), [x, 37], [x, 43]);
-  p.cel(box(CX - 4, 16, 8, 4, 1), 'gold');
+// ── 머리 ──
+
+const FACE = symmetric([13, 34], [17, 44], [17, 53], [14, 60], [7, 64.5], [1, 66]);
+const face: Layer = (p) => {
+  p.cel(FACE, 'skin', { line: 1, shade: box(0, 0, STANDING.width, 48) });
 };
+
+/** 새싹처럼 묶은 머리 */
+const SPROUT: readonly (readonly StrandPoint[])[] = [
+  [
+    [-1, 20, 2.6],
+    [-6, 13, 3.4],
+    [-12, 9, 2.4],
+    [-16, 10, 0.6],
+  ],
+  [
+    [1, 20, 2.6],
+    [6, 13, 3.4],
+    [12, 8, 2.4],
+    [16, 8, 0.6],
+  ],
+  [
+    [0, 20, 2.6],
+    [1, 12, 3.2],
+    [-1, 5, 2],
+    [2, 1, 0.6],
+  ],
+];
+const FRINGE = shape(
+  [0, 19],
+  [9, 20],
+  [17, 25],
+  [22, 34],
+  [23, 46],
+  [22, 57],
+  [18.5, 63],
+  [17, 54],
+  [16.5, 45],
+  [15, 48.5],
+  [11, 50],
+  [8, 47],
+  [5, 50.5],
+  [0, 51],
+  [-4, 48],
+  [-7, 51],
+  [-12, 50],
+  [-15.5, 48],
+  [-16.5, 45],
+  [-17, 54],
+  [-18.5, 63],
+  [-22, 57],
+  [-23, 46],
+  [-22, 34],
+  [-17, 25],
+  [-9, 20],
+);
+const DOME = ellipse(CX, 48, 20.5, 19);
+const SHINE = without(
+  without(DOME, shifted(DOME, 0, 3)),
+  union(box(CX - 9, 0, 2, 60), box(CX + 4, 0, 3, 60), box(CX + 12, 0, 1, 60)),
+);
+const frontHair: Layer = (p) => {
+  for (const points of SPROUT) drawLock(p, points, { hair: HAIR });
+  p.cel(FRINGE, HAIR, { line: 1, shade: union(shadeOf(FRINGE, 1.4), box(CX + 18, 34, 6, 30)) });
+  p.tint(both(FRINGE, SHINE), 1);
+  drawParting(p, HAIR, [-4, 47], [-4, 41], [-3, 33]);
+  drawParting(p, HAIR, [8, 46], [8, 40], [6, 32]);
+  drawParting(p, HAIR, [-12, 49], [-13, 43], [-12, 36]);
+  drawParting(p, HAIR, [15, 46], [16, 41], [15, 35]);
+  for (const x of [-19, 19]) drawParting(p, HAIR, [x, 60], [x, 52], [x, 44]);
+  p.cel(strand([-3, 20, 2.4], [3, 20, 2.4]), 'gold', { line: 1 });
+};
+
+// ── 표정 ──
 
 const ROUND_EYES = openEyes({
   rows: [
-    '..KKKK..',
-    '.KKKKKK.',
-    'KKPPPPKK',
-    '.wPPPPPK',
-    '.wPPPPP.',
-    '.wPPPPP.',
-    '.wDDDDD.',
-    '.wDMMMD.',
-    '..MMMM..',
+    '...KKKK..',
+    '.KKKKKKK.',
+    'KKKKPPKKK',
+    '..KPPPPPK',
+    '.wKPPPPPK',
+    '.wKPPPPPK',
+    '.wKPPPPPK',
+    '.wmmPPmmm',
+    '..mmllmm.',
+    '...LllL..',
   ],
   apart: 4,
-  top: 46,
-  iris: 'choco',
+  top: 49,
+  iris: 'amber',
   shine: [3, 3],
 });
-const SMILING_EYES = facing(['..KKKK..', '.KK..KK.', 'KK....KK', 'K......K'], 4, 49);
+const SMILING_EYES = facing(['...KKKK..', '.KKKKKKK.', 'KK.....KK', 'K.......K'], 4, 52);
 
 const MOODS: Readonly<Record<DaonMood, readonly Layer[]>> = {
-  calm: [ROUND_EYES, mouth(['q..q', '.qq.'], 58)],
-  laugh: [SMILING_EYES, mouth(['QQQQQQ', 'QRRRRQ', '.QRRQ.', '..QQ..'], 56)],
+  calm: [ROUND_EYES, mouth(['q..q', '.qq.'], 61)],
+  laugh: [SMILING_EYES, mouth(['QQQQQQQ', 'QRRRRRQ', '.QTTTQ.', '..QQQ..'], 59)],
 };
 
 export const DAON_STANDINGS: readonly SpriteSource[] = DAON_OUTFITS.flatMap((outfit) =>
@@ -139,9 +194,10 @@ export const DAON_STANDINGS: readonly SpriteSource[] = DAON_OUTFITS.flatMap((out
       backHair,
       neck,
       OUTFITS[outfit],
-      head,
-      blush(57),
+      face,
+      blush(10, 58),
       ...MOODS[mood],
+      frontHair,
     ]),
   ),
 );

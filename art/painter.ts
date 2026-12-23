@@ -117,6 +117,23 @@ export class Painter {
     });
   }
 
+  /** 맨 바깥 칸만 그 소재의 가장 짙은 색으로 바꾼다. 안쪽 선은 옅고 바깥선만 짙어야 도트가 답답하지 않다 */
+  silhouette(): this {
+    const edges: Point[] = [];
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        if (this.get(x, y) === TRANSPARENT) continue;
+        // 도화지 아래쪽은 대화창이나 카운터에 가려 이어지는 것으로 본다
+        const isEdge = NEIGHBOURS.some(
+          ([dx, dy]) => y + dy < this.height && this.get(x + dx, y + dy) === TRANSPARENT,
+        );
+        if (isEdge) edges.push([x, y]);
+      }
+    }
+    for (const [x, y] of edges) this.set(x, y, stepped(this.get(x, y), -4));
+    return this;
+  }
+
   /** 납작한 판. 왼쪽 위 모서리에 빛, 오른쪽 아래에 그늘을 한 줄씩 둔다 */
   slab(mask: Mask, material: Material, base: Tone = 3): this {
     this.separate(mask);
