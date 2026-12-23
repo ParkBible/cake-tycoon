@@ -26,7 +26,7 @@ npm run check:music # 곡이 깨지거나 안 들리는지 소리 크기 점검
 - `?seed=1`: 손님과 주문이 매번 똑같이 나온다
 - `?debug=1`: 하루 장사 화면에서 1·2·4 배속, E로 마감까지 건너뛰기. 상점에서 돈 +500
 - 둘 다 쓰려면 `?seed=1&debug=1`
-- `?scene=dayselect`, `?scene=shop`, `?scene=storylist`: 날짜 고르기, 상점, 이야기 목록을 바로 열기
+- `?scene=dayselect`, `?scene=shop`, `?scene=storylist`, `?scene=shopname`: 날짜 고르기, 상점, 이야기 목록, 가게 이름 짓기를 바로 열기
 - `?scene=gallery`: 그림 모아보기
 - `?scene=jukebox`: 음악 듣기
 
