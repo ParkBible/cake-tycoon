@@ -1,15 +1,20 @@
 import Phaser from 'phaser';
 import { Day } from '../core/day';
+import { dayConfigFor } from '../core/economy';
 import { createRng } from '../core/rng';
-import { PROTOTYPE_DAY } from '../data/prototype';
+import { recordDay } from '../core/save';
+import { DAYS } from '../data/days';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
+import { saveStore } from '../storage/saveStore';
 import { KitchenView } from './game/KitchenView';
+import { goToDaySelect, goToGame, goToResult, readDay } from './navigation';
 
 /** 문을 닫고 정산 화면으로 넘어가기 전에 마지막 연출을 보여 주는 시간 */
 const RESULT_DELAY_MS = 1200;
 
 export class GameScene extends Phaser.Scene {
+  private dayNumber = 1;
   private session: { day: Day; view: KitchenView } | null = null;
   private speed = 1;
 
@@ -17,11 +22,26 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  create(): void {
-    const day = new Day(PROTOTYPE_DAY, createRng(readSeed()));
-    const restart = () => this.scene.restart();
-    this.session = { day, view: new KitchenView(this, day, restart) };
+  init(data: unknown): void {
+    this.dayNumber = readDay(data) ?? saveStore.load().unlockedDay;
+    this.session = null;
     this.speed = 1;
+  }
+
+  create(): void {
+    const plan = DAYS[this.dayNumber - 1];
+    if (!plan) {
+      goToDaySelect(this);
+      return;
+    }
+    const day = new Day(dayConfigFor(plan, saveStore.load().upgrades), createRng(readSeed()));
+    const restart = () => goToGame(this, this.dayNumber);
+    const view = new KitchenView(this, day, {
+      title: `${this.dayNumber}일차`,
+      onRestart: restart,
+      onQuit: () => goToDaySelect(this),
+    });
+    this.session = { day, view };
 
     this.input.keyboard?.on('keydown-R', restart);
     if (isDebugMode()) {
@@ -39,8 +59,13 @@ export class GameScene extends Phaser.Scene {
 
     const events = day.drainEvents();
     view.render(events);
-    if (events.some((event) => event.type === 'closed')) {
-      this.time.delayedCall(RESULT_DELAY_MS, () => this.scene.start('Result', day.result()));
-    }
+    if (events.some((event) => event.type === 'closed')) this.finishDay(day);
+  }
+
+  /** 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다 */
+  private finishDay(day: Day): void {
+    const result = day.result();
+    saveStore.save(recordDay(saveStore.load(), this.dayNumber, result));
+    this.time.delayedCall(RESULT_DELAY_MS, () => goToResult(this, this.dayNumber, result));
   }
 }

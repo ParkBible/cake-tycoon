@@ -49,16 +49,20 @@ const COLUMN_GAP = CREAM_COLUMN_X - SHEET_COLUMN_X - BUTTON.width;
  */
 export const BUTTON_HIT_PADDING: Padding = { horizontal: COLUMN_GAP / 2, vertical: BUTTON.gap / 2 };
 
-// ── 다시 시작 ──
-const RESTART_SIZE = { width: 72, height: 20, bottomMargin: 8 } as const;
+// ── 그만하기·다시 시작 (오른쪽 아래, 위아래로) ──
+const SIDE_BUTTON = { width: 72, height: 20, gap: 8, bottomMargin: 8 } as const;
 export const RESTART: Rect = {
-  left: GAME_WIDTH - HUD_MARGIN_X - RESTART_SIZE.width,
-  top: GAME_HEIGHT - RESTART_SIZE.bottomMargin - RESTART_SIZE.height,
-  width: RESTART_SIZE.width,
-  height: RESTART_SIZE.height,
+  left: GAME_WIDTH - HUD_MARGIN_X - SIDE_BUTTON.width,
+  top: GAME_HEIGHT - SIDE_BUTTON.bottomMargin - SIDE_BUTTON.height,
+  width: SIDE_BUTTON.width,
+  height: SIDE_BUTTON.height,
 };
-/** 다시 시작 버튼은 그림이 작아서 누르는 범위를 사방으로 넓힌다. 아래쪽 여백(8px) 안에 들어간다 */
-export const RESTART_HIT_PADDING: Padding = { horizontal: 4, vertical: 4 };
+export const QUIT: Rect = {
+  ...RESTART,
+  top: RESTART.top - SIDE_BUTTON.gap - SIDE_BUTTON.height,
+};
+/** 그림이 작아서 누르는 범위를 사방으로 넓힌다. 아래쪽 여백(8px)과 두 버튼 사이 틈의 절반 안에 들어간다 */
+export const SIDE_BUTTON_HIT_PADDING: Padding = { horizontal: 4, vertical: SIDE_BUTTON.gap / 2 };
 
 /** 손님 자리는 화면 가로를 똑같이 나눠서 놓는다 */
 export function seatCenterX(index: number, count: number): number {

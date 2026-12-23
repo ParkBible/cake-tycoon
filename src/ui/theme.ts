@@ -4,6 +4,8 @@ export const UI_COLORS = {
   background: 0xffe6ee,
   border: 0xd9a0b4,
   button: 0xfff8fb,
+  /** 지금 볼 곳을 가리키는 테두리 */
+  accent: 0xc2456e,
   starFull: 0xffc845,
   starEmpty: 0xe6c3cc,
 } as const;

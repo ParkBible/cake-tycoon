@@ -23,9 +23,10 @@ import {
   HUD_SECOND_LINE_Y,
   HUD_Y,
   OVEN_STATUS_GAP,
+  QUIT,
   RESTART,
-  RESTART_HIT_PADDING,
   SHEET_COLUMN_X,
+  SIDE_BUTTON_HIT_PADDING,
   STATION_LABEL_Y,
   TOPPING_COLUMN_X,
   TRASH,
@@ -64,6 +65,13 @@ interface StationButton {
   readonly label: PixelText;
 }
 
+export interface KitchenViewOptions {
+  /** 위쪽 남은 시간 앞에 붙는 이름 (3일차) */
+  readonly title: string;
+  readonly onRestart: () => void;
+  readonly onQuit: () => void;
+}
+
 /**
  * 하루 장사 화면. Day의 상태를 그리고, 누른 곳을 Day의 동작으로 바꿔 전달한다.
  * 어느 접시를 골랐는지(selectedPlate)만 화면이 직접 가진다.
@@ -84,7 +92,7 @@ export class KitchenView {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly day: Day,
-    onRestart: () => void,
+    private readonly options: KitchenViewOptions,
   ) {
     scene.cameras.main.setBackgroundColor(UI_COLORS.background);
     drawBackdrop(scene.add.graphics());
@@ -108,14 +116,8 @@ export class KitchenView {
     const trashLabelTop = TRASH.top + TRASH.height + TRASH_LABEL_GAP;
     this.addText(rectCenterX(TRASH), trashLabelTop, '버리기', TEXT_COLORS.normal).setOrigin(0.5, 0);
 
-    scene.add.existing(
-      new TextButton(scene, {
-        rect: RESTART,
-        label: '다시 시작',
-        onPress: onRestart,
-        hitPadding: RESTART_HIT_PADDING,
-      }),
-    );
+    this.addSideButton(QUIT, '그만하기', options.onQuit);
+    this.addSideButton(RESTART, '다시 시작', options.onRestart);
 
     this.ovenStatusTexts = day.ovens.map((_, index) => {
       const rect = ovenRect(index);
@@ -183,11 +185,11 @@ export class KitchenView {
     this.comboText.setText(
       comboStreak > 0 ? `콤보 ${comboStreak} · 팁 ×${comboMultiplier.toFixed(1)}` : '',
     );
-    this.timerText.setText(
+    const clock =
       this.day.phase === 'open'
         ? `남은 시간 ${formatClock(this.day.remainingMs)}`
-        : '마감! 남은 손님만 받아요',
-    );
+        : '마감! 남은 손님만 받아요';
+    this.timerText.setText(`${this.options.title} · ${clock}`);
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
   }
 
@@ -332,6 +334,11 @@ export class KitchenView {
       TEXT_COLORS.normal,
     );
     return { station, rect, label };
+  }
+
+  private addSideButton(rect: Rect, label: string, onPress: () => void): void {
+    const hitPadding = SIDE_BUTTON_HIT_PADDING;
+    this.scene.add.existing(new TextButton(this.scene, { rect, label, onPress, hitPadding }));
   }
 
   private addZone(rect: Rect, onPress: () => void): void {
