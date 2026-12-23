@@ -183,12 +183,18 @@ const PAGES: readonly GalleryPage[] = [
         bottom: 288,
         scale: 3,
         items: [
-          single('하트 화분', SPRITE_KEYS.heartPot),
-          single('샹들리에', SPRITE_KEYS.chandelier),
+          single('하트 화분', SPRITE_KEYS.decoration('heart-pot')),
+          single('샹들리에', SPRITE_KEYS.decoration('chandelier')),
           single('간판 끝', SPRITE_KEYS.shopSignEnd),
           single('간판 가운데', SPRITE_KEYS.shopSignMiddle),
         ],
       },
+    ],
+  },
+  {
+    title: '가게 주방',
+    rows: [
+      { bottom: 280, scale: 1, items: [single('카운터·작업대·바닥', SPRITE_KEYS.shopKitchen)] },
     ],
   },
   {

@@ -1,9 +1,9 @@
 import { PixelCanvas } from '../canvas.ts';
+import { HEART_MOTIF } from '../motifs.ts';
 import { mirrorRows, outlined, recolor, type SpriteSource } from '../sprite.ts';
 
 // 작업대와 오븐 자리에 놓이는 것들. 가게가 공주풍이라 쇠로 된 것에도 분홍과 하트를 넣었다
 
-const HEART = ['.QQ.QQ.', 'QQQQQQQ', 'QQQQQQQ', '.QQQQQ.', '..QQQ..', '...Q...'];
 const KNOB = ['.pp.', 'pPPp', 'pPPp', '.pp.'];
 
 const OVEN = { width: 88, height: 84 } as const;
@@ -23,7 +23,7 @@ function drawOvenBody(windowRows: (canvas: PixelCanvas) => void): string[] {
     .stamp(KNOB, 16, 4)
     .stamp(KNOB, 68, 4)
     .stamp(KNOB, 76, 4)
-    .stamp(HEART, 40, 3)
+    .stamp(HEART_MOTIF, 40, 3)
     // 문틀과 창
     .roundRect(8, 17, 72, 46, 'p', 2)
     .roundRect(10, 19, 68, 42, 'C', 1)

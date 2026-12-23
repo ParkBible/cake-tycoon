@@ -20,14 +20,16 @@ export const SHOP_SIGN = {
   centerX: GAME_WIDTH / 2,
   top: COUNTER_TOP,
   height: 16,
+  /** 아래 금테를 뺀 높이. 글자를 여기 가운데에 놓아야 p 같은 글자의 꼬리가 금테에 닿지 않는다 */
+  faceHeight: 14,
   endWidth: 12,
 } as const;
 
 // ── 꾸미기 ──
-/** 화분과 샹들리에는 손님과 말풍선에 가리지 않는 자리 사이에 둔다 */
+/** 손님 자리 셋(seatCenterX) 사이의 한가운데. 여기 두면 손님과 말풍선에 가리지 않는다 */
 export const DECOR_CENTER_XS = [240, 400] as const;
-/** 천장 띠 바로 아래 */
-export const CHANDELIER_TOP = 32;
+/** 천장 띠와 벽지가 만나는 높이. 샹들리에를 여기에 매단다 */
+export const VALANCE_BOTTOM = 32;
 
 // ── 손님 (위에서부터 말풍선, 손님, 카운터) ──
 /** 손님은 카운터 뒤에 서서 허리 위만 보인다 */
@@ -52,8 +54,11 @@ const SEAT_MARK = {
   width: 80,
   height: COUNTER_TOP - SEAT_MARK_TOP,
 } as const;
-/** 말풍선 위로 떠오르는 글자가 시작하는 높이 (아래쪽 기준) */
-export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 16 } as const;
+/**
+ * 말풍선 위로 떠오르는 글자가 시작하는 높이(아래쪽 기준)와 올라가는 거리.
+ * 프릴과 금색 줄을 지나 무늬 없는 천장 띠 안에서 멈춰야 읽힌다. 더 올리면 맨 윗줄 글자와 겹친다
+ */
+export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 20 } as const;
 /** 러시아워를 알리는 큰 글자가 시작하는 높이 (아래쪽 기준) */
 export const RUSH_TEXT_BOTTOM = 196;
 

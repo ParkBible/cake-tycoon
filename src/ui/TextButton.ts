@@ -26,9 +26,7 @@ const ICON = { left: 8, labelLeft: 38 } as const;
 export class TextButton extends Phaser.GameObjects.Container {
   private readonly label: PixelText;
   /** 누를 수 없을 때 흐려지는 것들 */
-  private readonly fading: readonly (
-    Phaser.GameObjects.Graphics | PixelText | Phaser.GameObjects.Image
-  )[];
+  private readonly fading: (Phaser.GameObjects.Graphics | PixelText | Phaser.GameObjects.Image)[];
 
   constructor(
     scene: Phaser.Scene,
@@ -50,11 +48,11 @@ export class TextButton extends Phaser.GameObjects.Container {
       color: TEXT_COLORS.normal,
       align: icon ? 'left' : 'center',
     });
-    const images = icon ? [new Phaser.GameObjects.Image(scene, ICON.left, 0, icon)] : [];
-    for (const image of images) {
-      image.setOrigin(0).setY(Math.round((height - image.height) / 2));
+    this.fading = [panel, this.label];
+    if (icon) {
+      const image = new Phaser.GameObjects.Image(scene, ICON.left, 0, icon).setOrigin(0);
+      this.fading.push(image.setY(Math.round((height - image.height) / 2)));
     }
-    this.fading = [panel, this.label, ...images];
     this.add([backing, ...this.fading]);
     this.add(addHitZone(scene, expandRect(face, hitPadding), onPress));
   }
