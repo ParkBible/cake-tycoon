@@ -7,7 +7,7 @@ import { createMasterOutput, SongScore } from './songPlayer';
 import { ChipSynth } from './synth';
 
 const SAMPLE_RATE = 44_100;
-/** 반복 이음새까지 보려고, 한 바퀴를 돈 뒤 처음 몇 마디를 더 그린다 */
+/** 반복 이음새까지 보려고, 한 바퀴를 돈 뒤 첫 마디를 한 번 더 그린다 */
 const BARS_AFTER_LOOP = 1;
 /** 마지막 음의 꼬리까지 담으려고 조금 더 그린다 */
 const TAIL_SEC = 0.5;

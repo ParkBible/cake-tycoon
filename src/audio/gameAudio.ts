@@ -7,7 +7,7 @@ import {
 import { SFX, type SfxId } from '../data/sfx';
 import type { Song } from './notation';
 import { scheduleSfx } from './sfx';
-import { createMasterOutput, SongPlayer, SongScore } from './songPlayer';
+import { createMasterOutput, createSongPlayback, SongScore, type SongPlayback } from './songPlayer';
 import { ChipSynth } from './synth';
 
 /** 소리를 끊거나 크기를 바꾸는 데 들이는 시간. 한순간에 바꾸면 딱 하는 잡음이 난다 */
@@ -26,7 +26,7 @@ interface Output {
 interface Music {
   readonly song: Song;
   bpm: number;
-  playing: { readonly player: SongPlayer; readonly gain: GainNode } | null;
+  playing: SongPlayback | null;
 }
 
 export interface SfxOptions {
@@ -131,12 +131,8 @@ function createOutput(settings: SoundSettings): Output {
   return { context, channels, sfxSynth: new ChipSynth(context, channels.sfx) };
 }
 
-/** 곡마다 소리 길을 새로 만든다. 끊을 때 이 길만 닫으면, 미리 예약해 둔 음까지 같이 조용해진다 */
 function startMusic({ context, channels }: Output, music: Music): void {
-  const gain = context.createGain();
-  gain.connect(channels.music);
-  const player = new SongPlayer(context, new ChipSynth(context, gain), new SongScore(music.song));
-  player.setBpm(music.bpm);
-  player.start();
-  music.playing = { player, gain };
+  music.playing = createSongPlayback(context, channels.music, new SongScore(music.song));
+  music.playing.player.setBpm(music.bpm);
+  music.playing.player.start();
 }

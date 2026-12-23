@@ -1,6 +1,12 @@
 import Phaser from 'phaser';
 import { scheduleSfx, type Sfx } from '../audio/sfx';
-import { createMasterOutput, SongPlayer, SongScore } from '../audio/songPlayer';
+import {
+  createMasterOutput,
+  createSongPlayback,
+  SongScore,
+  type SongPlayback,
+  type SongPlayer,
+} from '../audio/songPlayer';
 import { ChipSynth } from '../audio/synth';
 import { GAME_WIDTH } from '../config';
 import { PLAYLIST, type PlaylistEntry } from '../data/music/playlist';
@@ -37,30 +43,27 @@ interface JukeboxAudio {
   readonly sfxSynth: ChipSynth;
 }
 
-/** 틀어 본 곡. output은 이 곡만 지나는 길이라, 닫으면 길게 끄는 음까지 바로 조용해진다 */
-interface Playback {
-  readonly player: SongPlayer;
-  readonly output: AudioNode;
-}
-
 /** 고른 곡과 그 곡에 맞춰 만든 버튼들. 곡을 바꾸면 통째로 새로 만든다 */
 interface Selection {
   readonly entry: PlaylistEntry;
   readonly score: SongScore;
-  readonly rows: readonly DrawnRow[];
-  /** 한 번도 틀지 않았으면 null */
-  playback: Playback | null;
+  readonly toggleRows: readonly ToggleRow[];
+  /** 이 곡의 버튼을 아직 하나도 누르지 않았으면 null */
+  playback: SongPlayback | null;
 }
 
 interface Button {
   readonly label: string;
-  /** 진하게(켜짐) 그릴지 */
-  readonly active: () => boolean;
   readonly onPress: () => void;
 }
 
-interface DrawnRow {
-  readonly buttons: readonly Button[];
+/** 켜져 있으면 진하게, 꺼져 있으면 흐리게 보이는 버튼 */
+interface Toggle extends Button {
+  readonly isOn: () => boolean;
+}
+
+interface ToggleRow {
+  readonly toggles: readonly Toggle[];
   readonly views: readonly TextButton[];
 }
 
@@ -87,20 +90,20 @@ export class JukeboxScene extends Phaser.Scene {
     );
 
     this.addRow(PLAY, [
-      { label: '이전 곡', active: () => true, onPress: () => this.moveSong(-1) },
-      { label: '재생 / 정지', active: () => true, onPress: () => this.togglePlaying() },
-      { label: '다음 곡', active: () => true, onPress: () => this.moveSong(1) },
+      { label: '이전 곡', onPress: () => this.moveSong(-1) },
+      { label: '재생 / 정지', onPress: () => this.togglePlaying() },
+      { label: '다음 곡', onPress: () => this.moveSong(1) },
     ]);
     for (const { row, buttons } of sfxRows(() => this.ensureAudio())) this.addRow(row, buttons);
     this.moveSong(0);
 
     const redraw = () => {
       if (!this.selection) return;
-      const { entry, rows, playback } = this.selection;
-      for (const row of rows) dimInactive(row);
+      const { entry, toggleRows } = this.selection;
+      for (const row of toggleRows) dimTurnedOff(row);
       const order = `${PLAYLIST.indexOf(entry) + 1}/${PLAYLIST.length}`;
-      const bpm = playback?.player.bpm ?? entry.song.bpm;
-      const state = playback?.player.playing ? '재생 중' : '멈춤';
+      const bpm = this.player?.bpm ?? entry.song.bpm;
+      const state = this.player?.playing ? '재생 중' : '멈춤';
       songText.setText(`${order} · ${entry.song.name} · ${bpm} BPM · ${state}`);
     };
     this.input.on(Phaser.Input.Events.POINTER_UP, () => {
@@ -112,23 +115,28 @@ export class JukeboxScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.closeAudio());
   }
 
+  /** 고른 곡의 재생기. 이 곡의 버튼을 아직 하나도 누르지 않았으면 null */
+  private get player(): SongPlayer | null {
+    return this.selection?.playback?.player ?? null;
+  }
+
   /** 재생 목록에서 offset만큼 옮긴다. 끝을 넘으면 돌아간다. 듣던 중이면 옮긴 곡을 바로 튼다 */
   private moveSong(offset: number): void {
     const previous = this.selection;
     const index = previous ? PLAYLIST.indexOf(previous.entry) + offset : 0;
     const entry = PLAYLIST.at(index % PLAYLIST.length);
     if (!entry) return;
-    const wasPlaying = previous?.playback?.player.playing ?? false;
-    previous?.playback?.player.stop();
-    previous?.playback?.output.disconnect();
-    for (const { views } of previous?.rows ?? []) for (const view of views) view.destroy();
+    const wasPlaying = this.player?.playing ?? false;
+    this.player?.stop();
+    previous?.playback?.gain.disconnect();
+    for (const { views } of previous?.toggleRows ?? []) for (const view of views) view.destroy();
 
     const score = new SongScore(entry.song);
-    const rows = [
-      this.addRow(TEMPO, this.tempoButtons(entry)),
-      this.addRow(CHANNEL, this.channelButtons(score)),
+    const toggleRows = [
+      this.addToggleRow(TEMPO, this.tempoToggles(entry)),
+      this.addToggleRow(CHANNEL, this.channelToggles(score)),
     ];
-    this.selection = { entry, score, rows, playback: null };
+    this.selection = { entry, score, toggleRows, playback: null };
     if (wasPlaying) this.togglePlaying();
   }
 
@@ -138,40 +146,36 @@ export class JukeboxScene extends Phaser.Scene {
     else player?.start();
   }
 
-  private tempoButtons({ song, tempos }: PlaylistEntry): Button[] {
+  private tempoToggles({ song, tempos }: PlaylistEntry): Toggle[] {
     return tempos.map(({ label, bpm }) => ({
       label: `${label} ${bpm}`,
-      active: () => (this.selection?.playback?.player.bpm ?? song.bpm) === bpm,
+      isOn: () => (this.player?.bpm ?? song.bpm) === bpm,
       onPress: () => this.ensurePlayer()?.setBpm(bpm),
     }));
   }
 
-  private channelButtons(score: SongScore): Button[] {
+  private channelToggles(score: SongScore): Toggle[] {
     return score.channelLabels.map(({ id, label }) => ({
       label,
-      active: () => !this.selection?.playback?.player.isMuted(id),
+      isOn: () => !this.player?.isMuted(id),
       onPress: () => this.ensurePlayer()?.toggleMute(id),
     }));
   }
 
-  private addRow(row: ButtonRow, buttons: readonly Button[]): DrawnRow {
-    // 누르는 소리가 들어 보려는 소리와 섞이지 않게 한다
+  private addToggleRow(row: ButtonRow, toggles: readonly Toggle[]): ToggleRow {
+    return { toggles, views: this.addRow(row, toggles) };
+  }
+
+  /** 누르는 소리가 들어 보려는 소리와 섞이지 않게, 모든 버튼을 소리 없이 만든다 */
+  private addRow(row: ButtonRow, buttons: readonly Button[]): TextButton[] {
     const silent = buttons.map((button) => ({ ...button, isSilent: true }));
-    return { buttons, views: addButtonRow(this, row, silent) };
+    return addButtonRow(this, row, silent);
   }
 
   private ensurePlayer(): SongPlayer | null {
     if (!this.selection) return null;
-    const { context, output: master } = this.ensureAudio();
-    if (!this.selection.playback) {
-      const output = context.createGain();
-      output.connect(master);
-      const synth = new ChipSynth(context, output);
-      this.selection.playback = {
-        player: new SongPlayer(context, synth, this.selection.score),
-        output,
-      };
-    }
+    const { context, output } = this.ensureAudio();
+    this.selection.playback ??= createSongPlayback(context, output, this.selection.score);
     return this.selection.playback.player;
   }
 
@@ -188,7 +192,7 @@ export class JukeboxScene extends Phaser.Scene {
   }
 
   private closeAudio(): void {
-    this.selection?.playback?.player.stop();
+    this.player?.stop();
     void this.audio?.context.close();
     this.audio = null;
   }
@@ -204,7 +208,6 @@ function sfxRows(ensureAudio: () => JukeboxAudio): { row: ButtonRow; buttons: Bu
     let presses = 0;
     return {
       label: sfx.label,
-      active: () => true,
       onPress: () => {
         const { context, sfxSynth } = ensureAudio();
         // 콤보나 말소리처럼 높낮이가 바뀌는 소리는 누를 때마다 다음 높이로 들려준다
@@ -220,6 +223,6 @@ function sfxRows(ensureAudio: () => JukeboxAudio): { row: ButtonRow; buttons: Bu
   }));
 }
 
-function dimInactive({ buttons, views }: DrawnRow): void {
-  views.forEach((view, index) => view.setDimmed(!buttons[index]?.active()));
+function dimTurnedOff({ toggles, views }: ToggleRow): void {
+  views.forEach((view, index) => view.setDimmed(!toggles[index]?.isOn()));
 }
