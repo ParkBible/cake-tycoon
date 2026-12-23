@@ -6,6 +6,9 @@ import { CREAM_ICONS, SHEET_ICONS, TOPPING_ICONS } from './sprites/ingredients.t
 import { CAKE_STAND, OVEN_SPRITES, TRASH } from './sprites/kitchen.ts';
 import { MINGU } from './sprites/mingu.ts';
 import { ORDER_SPRITES } from './sprites/order.ts';
+import { DAON_PORTRAITS } from './sprites/portraits/daon.ts';
+import { MINGU_PORTRAITS } from './sprites/portraits/mingu.ts';
+import { SAEMI_PORTRAITS } from './sprites/portraits/saemi.ts';
 import { SAEMI } from './sprites/saemi.ts';
 import { DECOR_SPRITES, SHOP_KITCHEN, SHOP_WALL, SIGN_SPRITES } from './sprites/shop.ts';
 
@@ -13,6 +16,9 @@ import { DECOR_SPRITES, SHOP_KITCHEN, SHOP_WALL, SIGN_SPRITES } from './sprites/
 export const SPRITES: readonly SpriteSource[] = [
   ...MINGU,
   ...SAEMI,
+  ...MINGU_PORTRAITS,
+  ...SAEMI_PORTRAITS,
+  ...DAON_PORTRAITS,
   CAKE,
   ...Object.values(SHEET_LAYERS),
   BURNT_SHEET,

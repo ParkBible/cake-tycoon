@@ -23,6 +23,14 @@ describe('flipped', () => {
     const arm: Part = { left: 6, top: 28, rows: ['MM.', 'MMm'] };
     expect(flipped(flipped(arm))).toEqual(arm);
   });
+
+  it('너비가 다른 그림에서는 그 그림의 가운데를 축으로 뒤집는다', () => {
+    expect(flipped({ left: 1, top: 0, rows: ['AB'] }, 10)).toEqual({
+      left: 7,
+      top: 0,
+      rows: ['BA'],
+    });
+  });
 });
 
 describe('colored', () => {

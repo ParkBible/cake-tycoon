@@ -1,7 +1,7 @@
 import { PixelCanvas } from './canvas.ts';
 import { flipRows, mirrorRows, recolor, type ColorSwap } from './sprite.ts';
 
-/** 사람 조각은 모두 이 너비 안에서 자리를 잡는다. 뒤집을 때 이 가운데가 축이 된다 */
+/** 서 있는 사람의 조각은 모두 이 너비 안에서 자리를 잡는다. 뒤집을 때 이 가운데가 축이 된다 */
 const PERSON_WIDTH = 32;
 
 /** 사람을 이루는 조각(몸, 얼굴, 머리 …) 하나. 따로 그려 두고 겹쳐서 여러 모습을 만든다 */
@@ -19,9 +19,9 @@ export const mirrored = (top: number, leftHalves: readonly string[]): Part => ({
 });
 
 /** 한쪽 팔을 그려 두고 반대쪽 팔로 쓸 때처럼, 조각을 몸의 반대편으로 뒤집는다 */
-export const flipped = (part: Part): Part => ({
+export const flipped = (part: Part, frameWidth = PERSON_WIDTH): Part => ({
   ...part,
-  left: PERSON_WIDTH - part.left - (part.rows[0]?.length ?? 0),
+  left: frameWidth - part.left - (part.rows[0]?.length ?? 0),
   rows: flipRows(part.rows),
 });
 
