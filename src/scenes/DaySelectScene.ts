@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
-import { GAME_WIDTH } from '../config';
+import type { ScreenShape } from '../config';
 import { isDayOpen, type SaveData } from '../core/save';
 import { MAX_STARS } from '../core/scoring';
 import { isStoryNew } from '../core/story';
@@ -9,11 +9,12 @@ import { MENU } from '../data/music/menu';
 import { STORY_IDS } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
-import { MENU_BUTTON, TextButton, addButtonRow } from '../ui/TextButton';
-import { CORNER_BUTTON } from '../ui/cornerButton';
+import { TextButton } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
-import { addMenuHeader } from '../ui/menuHeader';
+import { addMenuButtons } from '../ui/menuButtons';
+import { addMenuHeader, headerButtonRect } from '../ui/menuHeader';
 import { centeredRowLeft, rectCenterX, type Rect } from '../ui/rect';
+import { screenShapeOf, screenSizeOf } from '../ui/screen';
 import { drawHighlight, drawPanel } from '../ui/shapes';
 import { addStarRow } from '../ui/starRow';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../ui/theme';
@@ -22,27 +23,69 @@ import { goToGame, goToShop, goToShopName, goToStoryList, goToTitle } from './na
 import { addSoundButton } from './soundButton';
 import { addStorageNotice } from './storageNotice';
 
-// 날짜 고르기 화면 배치 (640×360). 한 줄이 한 주
+// 날짜 고르기 화면 배치. 한 줄이 한 주
 const DAYS_PER_WEEK = 5;
-const CARD = { top: 58, width: 96, height: 60, gap: 12 } as const;
-/** 카드 안에서 날짜와 별(또는 '잠김')의 높이 */
-const CARD_DAY_Y = 12;
-const CARD_STARS_Y = 34;
-const CARD_LOCKED_Y = 32;
-/** 주차 이름은 카드 줄 왼쪽에 둔다 */
-const WEEK_LABEL_GAP = 10;
-const BUTTONS = { ...MENU_BUTTON, top: 284 } as const;
-/** 천장 띠 왼쪽 끝. 오른쪽 끝의 스피커 버튼과 높이를 맞춘다 */
-const RENAME_BUTTON: Rect = { ...CORNER_BUTTON, left: 8, width: 112 };
+
+interface Layout {
+  readonly card: {
+    readonly firstTop: number;
+    readonly width: number;
+    readonly height: number;
+    readonly gap: number;
+    /** 카드 줄의 위쪽 끝에서 다음 주 줄의 위쪽 끝까지 */
+    readonly weekStep: number;
+    /** 카드 안에서 날짜와 별(또는 '잠김')의 높이 */
+    readonly dayY: number;
+    readonly starsY: number;
+    readonly lockedY: number;
+  };
+  /** 주차 이름. 줄의 왼쪽 위 귀퉁이에서 얼마나 떨어지는지 */
+  readonly weekLabel: { readonly x: number; readonly y: number; readonly align: 'left' | 'right' };
+}
+
+const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
+  // 주차 이름은 카드 줄 왼쪽에 둔다
+  wide: {
+    card: {
+      firstTop: 58,
+      width: 96,
+      height: 60,
+      gap: 12,
+      weekStep: 72,
+      dayY: 12,
+      starsY: 34,
+      lockedY: 32,
+    },
+    weekLabel: { x: -10, y: 12, align: 'right' },
+  },
+  // 카드가 폭을 다 써서 주차 이름은 줄 위에 둔다
+  tall: {
+    card: {
+      firstTop: 116,
+      width: 60,
+      height: 84,
+      gap: 8,
+      weekStep: 124,
+      dayY: 20,
+      starsY: 48,
+      lockedY: 46,
+    },
+    weekLabel: { x: 2, y: -20, align: 'left' },
+  },
+};
+const RENAME_BUTTON_WIDTH = 112;
 /** 천장 띠 높이까지 넓게 눌리게 한다. 아래 날짜 카드와는 겹치지 않는다 */
 const RENAME_HIT_PADDING = { horizontal: 8, vertical: 10 } as const;
 
 export class DaySelectScene extends Phaser.Scene {
+  private layout: Layout = LAYOUTS.wide;
+
   constructor() {
     super('DaySelect');
   }
 
   create(): void {
+    this.layout = LAYOUTS[screenShapeOf(this)];
     const save = saveStore.data;
     gameAudio.playMusic(MENU);
     addMenuHeader(this, '날짜 고르기', save.coins);
@@ -54,7 +97,7 @@ export class DaySelectScene extends Phaser.Scene {
 
     const latest = save.unlockedDay;
     const hasNewStory = STORY_IDS.some((id) => isStoryNew(save, id));
-    addButtonRow(this, BUTTONS, [
+    addMenuButtons(this, [
       { label: '타이틀로', onPress: () => goToTitle(this) },
       { label: hasNewStory ? '이야기 NEW' : '이야기', onPress: () => goToStoryList(this) },
       { label: '상점', onPress: () => goToShop(this, latest) },
@@ -62,7 +105,7 @@ export class DaySelectScene extends Phaser.Scene {
     ]);
     this.add.existing(
       new TextButton(this, {
-        rect: RENAME_BUTTON,
+        rect: headerButtonRect(this, RENAME_BUTTON_WIDTH),
         label: '가게 이름 바꾸기',
         onPress: () => goToShopName(this, { isNewGame: false }),
         hitPadding: RENAME_HIT_PADDING,
@@ -72,7 +115,8 @@ export class DaySelectScene extends Phaser.Scene {
   }
 
   private addDayCard(g: Phaser.GameObjects.Graphics, save: SaveData, day: number): void {
-    const rect = cardRect(day);
+    const { dayY, starsY, lockedY } = this.layout.card;
+    const rect = this.cardRect(day);
     const centerX = rectCenterX(rect);
     const isOpen = isDayOpen(save, day);
 
@@ -81,7 +125,7 @@ export class DaySelectScene extends Phaser.Scene {
     if (day === save.unlockedDay) drawHighlight(g, rect);
     addPixelText(this, {
       x: centerX,
-      y: rect.top + CARD_DAY_Y,
+      y: rect.top + dayY,
       text: `${day}일차`,
       color: TEXT_COLORS.normal,
       align: 'center',
@@ -90,14 +134,14 @@ export class DaySelectScene extends Phaser.Scene {
     if (!isOpen) {
       addPixelText(this, {
         x: centerX,
-        y: rect.top + CARD_LOCKED_Y,
+        y: rect.top + lockedY,
         text: '잠김',
         color: TEXT_COLORS.normal,
         align: 'center',
       }).setAlpha(DISABLED_ALPHA);
       return;
     }
-    const starRow = { centerX, top: rect.top + CARD_STARS_Y, size: 'small' } as const;
+    const starRow = { centerX, top: rect.top + starsY, size: 'small' } as const;
     addStarRow(this, starRow, save.stars[day] ?? 0, MAX_STARS);
     addHitZone(
       this,
@@ -107,28 +151,30 @@ export class DaySelectScene extends Phaser.Scene {
   }
 
   private addWeekLabels(): void {
-    const firstCard = cardRect(1);
+    const { x, y, align } = this.layout.weekLabel;
     for (let week = 0; week < DAYS.length / DAYS_PER_WEEK; week++) {
+      const firstCard = this.cardRect(week * DAYS_PER_WEEK + 1);
       addPixelText(this, {
-        x: firstCard.left - WEEK_LABEL_GAP,
-        y: cardRect(week * DAYS_PER_WEEK + 1).top + CARD_DAY_Y,
+        x: firstCard.left + x,
+        y: firstCard.top + y,
         text: `${week + 1}주차`,
         color: TEXT_COLORS.normal,
-        align: 'right',
+        align,
       });
     }
   }
-}
 
-function cardRect(day: number): Rect {
-  const index = day - 1;
-  const column = index % DAYS_PER_WEEK;
-  const row = Math.floor(index / DAYS_PER_WEEK);
-  const rowLeft = centeredRowLeft(GAME_WIDTH / 2, DAYS_PER_WEEK, CARD.width, CARD.gap);
-  return {
-    left: rowLeft + column * (CARD.width + CARD.gap),
-    top: CARD.top + row * (CARD.height + CARD.gap),
-    width: CARD.width,
-    height: CARD.height,
-  };
+  private cardRect(day: number): Rect {
+    const { firstTop, width, height, gap, weekStep } = this.layout.card;
+    const index = day - 1;
+    const column = index % DAYS_PER_WEEK;
+    const week = Math.floor(index / DAYS_PER_WEEK);
+    const rowLeft = centeredRowLeft(screenSizeOf(this).width / 2, DAYS_PER_WEEK, width, gap);
+    return {
+      left: rowLeft + column * (width + gap),
+      top: firstTop + week * weekStep,
+      width,
+      height,
+    };
+  }
 }

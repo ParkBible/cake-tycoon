@@ -1,6 +1,20 @@
+/** 화면 배치의 종류. 창이 옆으로 넓으면 wide, 위아래로 길면 tall을 쓴다 (display/screenShape.ts) */
+export const SCREEN_SHAPES = ['wide', 'tall'] as const;
+export type ScreenShape = (typeof SCREEN_SHAPES)[number];
+
+export interface ScreenSize {
+  readonly width: number;
+  readonly height: number;
+}
+
 /** 픽셀 아트 기준 해상도. 화면에는 키워서 보여 준다: 데스크톱은 정수 배율, 휴대폰은 꽉 차게 (display/zoom.ts) */
-export const GAME_WIDTH = 640;
-export const GAME_HEIGHT = 360;
+export const SCREEN_SIZES: Readonly<Record<ScreenShape, ScreenSize>> = {
+  wide: { width: 640, height: 360 },
+  tall: { width: 360, height: 640 },
+};
+/** 아직 가로 배치만 있는 화면이 쓴다. 모든 화면에 세로 배치가 생기면 없앤다 */
+export const GAME_WIDTH = SCREEN_SIZES.wide.width;
+export const GAME_HEIGHT = SCREEN_SIZES.wide.height;
 /** 이야기 장면과 타이틀은 가까이 다가가서 보는 것처럼 배경과 사람을 이만큼 키운다. 배경 그림은 그만큼 작게 그린다 */
 export const STORY_STAGE_SCALE = 2;
 

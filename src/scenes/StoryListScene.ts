@@ -1,25 +1,36 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
-import { GAME_WIDTH } from '../config';
+import type { ScreenShape } from '../config';
 import type { SaveData } from '../core/save';
 import { isStoryNew, isStoryOpen } from '../core/story';
 import { MENU } from '../data/music/menu';
 import { STORIES, STORY_IDS, type StoryId } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
-import { MENU_BUTTON, TextButton, addButtonRow } from '../ui/TextButton';
+import { TextButton } from '../ui/TextButton';
+import { addMenuButtons } from '../ui/menuButtons';
 import { addMenuHeader } from '../ui/menuHeader';
 import { rectCenterX, type Rect } from '../ui/rect';
+import { screenShapeOf, screenSizeOf } from '../ui/screen';
 import { drawPanel } from '../ui/shapes';
 import { centeredTextY } from '../ui/textLayout';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../ui/theme';
 import { goToDaySelect, goToStory } from './navigation';
 import { addSoundButton } from './soundButton';
 
-// 이야기 다시 보기 화면 배치 (640×360)
-const ROW = { top: 68, width: 280, height: 36, gap: 12 } as const;
-const ROW_HIT_PADDING = { horizontal: 8, vertical: ROW.gap / 2 } as const;
-const BUTTONS = { ...MENU_BUTTON, top: 284 } as const;
+/** 이야기를 한 줄에 하나씩 가운데에 쌓는다 */
+interface Layout {
+  readonly firstTop: number;
+  readonly width: number;
+  readonly height: number;
+  readonly gap: number;
+}
+
+const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
+  wide: { firstTop: 68, width: 280, height: 36, gap: 12 },
+  tall: { firstTop: 112, width: 300, height: 48, gap: 16 },
+};
+const ROW_HIT_PADDING_X = 8;
 
 export class StoryListScene extends Phaser.Scene {
   constructor() {
@@ -32,25 +43,21 @@ export class StoryListScene extends Phaser.Scene {
     addMenuHeader(this, '이야기', save.coins);
     addSoundButton(this);
 
+    const { firstTop, width, height, gap } = LAYOUTS[screenShapeOf(this)];
+    const left = (screenSizeOf(this).width - width) / 2;
+    const hitPadding = { horizontal: ROW_HIT_PADDING_X, vertical: gap / 2 };
     STORY_IDS.forEach((id, index) => {
-      const rect: Rect = {
-        left: (GAME_WIDTH - ROW.width) / 2,
-        top: ROW.top + index * (ROW.height + ROW.gap),
-        width: ROW.width,
-        height: ROW.height,
-      };
+      const rect: Rect = { left, top: firstTop + index * (height + gap), width, height };
       const label = storyLabel(save, id);
       if (!isStoryOpen(save, id)) {
         this.addLockedRow(rect, label);
         return;
       }
       const onPress = () => goToStory(this, id);
-      this.add.existing(
-        new TextButton(this, { rect, label, onPress, hitPadding: ROW_HIT_PADDING }),
-      );
+      this.add.existing(new TextButton(this, { rect, label, onPress, hitPadding }));
     });
 
-    addButtonRow(this, BUTTONS, [
+    addMenuButtons(this, [
       { label: '날짜 고르기', onPress: () => goToDaySelect(this), isPrimary: true },
     ]);
   }

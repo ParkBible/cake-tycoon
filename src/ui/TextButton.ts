@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
-import { GAME_WIDTH } from '../config';
 import { PixelText } from './PixelText';
 import { addHitZone } from './hitZone';
 import { centeredRowLeft, expandRect, type Padding, type Rect } from './rect';
+import { screenSizeOf } from './screen';
 import { BUTTON_LIP, drawPanel } from './shapes';
 import { centeredTextY } from './textLayout';
 import { DISABLED_ALPHA, TEXT_COLORS } from './theme';
@@ -137,9 +137,6 @@ export interface ButtonRow {
 /** 줄에 놓는 버튼 하나. 자리와 크기는 줄이 정한다 */
 export type RowButton = Pick<TextButtonOptions, 'label' | 'onPress' | 'isPrimary' | 'isSilent'>;
 
-/** 메뉴 화면 아래쪽 버튼 크기. 누르는 범위까지 더하면 높이가 손가락으로 누르기 좋은 44px이다 */
-export const MENU_BUTTON = { width: 112, height: 36, gap: 16 } as const;
-
 const ROW_HIT_PADDING = 4;
 
 /** 줄은 화면 가운데에 맞춘다. 누르는 범위는 이웃 버튼과 겹치지 않는 만큼만 넓힌다 */
@@ -148,7 +145,8 @@ export function addButtonRow(
   row: ButtonRow,
   buttons: readonly RowButton[],
 ): TextButton[] {
-  const rowLeft = centeredRowLeft(GAME_WIDTH / 2, buttons.length, row.width, row.gap);
+  const centerX = screenSizeOf(scene).width / 2;
+  const rowLeft = centeredRowLeft(centerX, buttons.length, row.width, row.gap);
   const hitPadding: Padding = {
     horizontal: Math.min(ROW_HIT_PADDING, Math.floor(row.gap / 2)),
     vertical: ROW_HIT_PADDING,

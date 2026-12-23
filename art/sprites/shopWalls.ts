@@ -1,4 +1,3 @@
-import { GAME_WIDTH } from '../../src/config.ts';
 import type { PixelCanvas } from '../canvas.ts';
 import { mirrorRows } from '../sprite.ts';
 
@@ -40,7 +39,8 @@ export function drawWallpaper(
 ): void {
   const firstPatternY = valanceHeight + PATTERN.belowValance;
   const lastPatternY = wainscotTop - PATTERN.aboveWainscot;
-  for (let x = 0; x < GAME_WIDTH; x += STRIPE * 2) {
+  const { width } = canvas;
+  for (let x = 0; x < width; x += STRIPE * 2) {
     canvas.rect(x, 0, STRIPE, wainscotTop, 'C');
     if (x + STRIPE < plainUntil) continue;
     for (let row = 0; firstPatternY + row * PATTERN.step <= lastPatternY; row++) {
@@ -50,15 +50,17 @@ export function drawWallpaper(
     }
   }
 
-  canvas.rect(0, 0, GAME_WIDTH, valanceHeight, 'C');
-  for (let x = 0; x < GAME_WIDTH; x += STRIPE) canvas.stamp(VALANCE_FRILL, x, valanceHeight);
+  canvas.rect(0, 0, width, valanceHeight, 'C');
+  for (let x = 0; x < width; x += STRIPE) canvas.stamp(VALANCE_FRILL, x, valanceHeight);
 
   canvas
-    .rect(0, wainscotTop, GAME_WIDTH, bottom - wainscotTop, 'C')
-    .rect(0, wainscotTop, GAME_WIDTH, 1, 'P')
-    .rect(0, wainscotTop + 3, GAME_WIDTH, 1, 'c');
+    .rect(0, wainscotTop, width, bottom - wainscotTop, 'C')
+    .rect(0, wainscotTop, width, 1, 'P')
+    .rect(0, wainscotTop + 3, width, 1, 'c');
   const panelHeight = bottom - wainscotTop - 10;
-  for (let x = 0; x < GAME_WIDTH; x += PANEL) {
+  // 나무판이 딱 떨어지지 않는 너비에서는 남는 자리를 양 끝에 똑같이 나눈다
+  const firstPanelX = (width % PANEL) / 2;
+  for (let x = firstPanelX; x + PANEL <= width; x += PANEL) {
     canvas
       .rect(x + 4, wainscotTop + 7, PANEL - 8, panelHeight, 'c')
       .rect(x + 5, wainscotTop + 8, PANEL - 10, panelHeight - 2, 'C');
@@ -69,7 +71,7 @@ export function drawWallpaper(
 export function drawTiles(canvas: PixelCanvas, top: number, bottom: number): void {
   for (let y = top; y < bottom; y += TILE) {
     const isOddRow = ((y - top) / TILE) % 2 === 1;
-    for (let x = isOddRow ? TILE : 0; x < GAME_WIDTH; x += TILE * 2) {
+    for (let x = isOddRow ? TILE : 0; x < canvas.width; x += TILE * 2) {
       canvas.rect(x, y, TILE, Math.min(TILE, bottom - y), 'C');
     }
   }

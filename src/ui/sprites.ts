@@ -1,3 +1,4 @@
+import type { ScreenShape } from '../config';
 import type { BigWordId } from '../data/bigWords';
 import type { CustomerLook, CustomerMood } from '../data/customers';
 import type {
@@ -69,7 +70,7 @@ export const SPRITE_KEYS = {
   speaker: 'speaker',
   speakerMuted: 'speaker-muted',
   hand: 'hand',
-  menuBackdrop: 'menu-backdrop',
+  menuBackdrop: (shape: ScreenShape) => `menu-backdrop-${shape}`,
 
   titleBackdrop: 'title-backdrop',
   titleLogo: 'title-logo',

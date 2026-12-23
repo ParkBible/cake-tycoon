@@ -1,4 +1,4 @@
-/** 화면 위 네모 영역. 위치와 크기는 모두 640×360 기준 정수 픽셀 */
+/** 화면 위 네모 영역. 위치와 크기는 모두 기준 해상도(config.ts의 SCREEN_SIZES)의 정수 픽셀 */
 export interface Rect {
   readonly left: number;
   readonly top: number;

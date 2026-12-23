@@ -7,7 +7,7 @@
 //   npm run screenshot -- --query seed=1 (손님과 주문을 고정)
 //   npm run screenshot -- --device "iPhone 15 Pro landscape"  (휴대폰 화면 크기·터치 흉내)
 //
-// --steps로 누르고 기다리고 찍는 순서를 줄 수 있다. 좌표는 640×360 게임 좌표.
+// --steps로 누르고 기다리고 찍는 순서를 줄 수 있다. 좌표는 게임 좌표 (가로 640×360, 세로 360×640).
 //   npm run screenshot -- --steps "click:320,180 wait:2000 shot:screenshots/game.png key:R"
 // type:은 입력창에 글자를 넣는다. 단계를 빈칸으로 나누니 글자 속 빈칸은 %20으로 쓴다.
 //
@@ -17,7 +17,7 @@ import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, devices, type Locator, type Page } from 'playwright';
 import { createServer } from 'vite';
-import { GAME_WIDTH, SAVE_KEY } from '../src/config.ts';
+import { SAVE_KEY } from '../src/config.ts';
 
 const { values } = parseArgs({
   options: {
@@ -58,7 +58,9 @@ async function runStep(page: Page, canvas: Locator, step: string): Promise<void>
       const [x = NaN, y = NaN] = arg.split(',').map(Number);
       const box = await canvas.boundingBox();
       if (!box || Number.isNaN(x) || Number.isNaN(y)) throw new Error(`누를 수 없다: ${step}`);
-      const scale = box.width / GAME_WIDTH;
+      // 캔버스의 width는 키우기 전의 게임 너비다. 화면 모양에 따라 달라진다
+      const gameWidth = await canvas.evaluate((element: HTMLCanvasElement) => element.width);
+      const scale = box.width / gameWidth;
       const point = [box.x + (x + 0.5) * scale, box.y + (y + 0.5) * scale] as const;
       // 휴대폰에서는 마우스가 아니라 터치 이벤트로 눌러야 실제 기기와 같은 입력 경로를 확인할 수 있다
       if (device?.hasTouch) await page.touchscreen.tap(...point);

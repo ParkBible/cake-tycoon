@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { TextButton } from '../ui/TextButton';
-import { DEBUG_BUTTON_AREA } from './buttonPlacement';
+import { debugButtonArea } from './buttonPlacement';
 
 const BUTTON = { width: 36, gap: 4 } as const;
 
@@ -30,6 +30,7 @@ export interface GameDebugHandlers {
  * 휴대폰에서도 누를 수 있게 화면 버튼으로 두고, 키보드 1·2·4·E로도 누를 수 있다.
  */
 export function attachGameDebug(scene: Phaser.Scene, handlers: GameDebugHandlers): void {
+  const area = debugButtonArea(scene);
   let currentSpeed = 1;
 
   const views = BUTTONS.map((button, index) => {
@@ -43,10 +44,10 @@ export function attachGameDebug(scene: Phaser.Scene, handlers: GameDebugHandlers
       showCurrentSpeed();
     };
     scene.input.keyboard?.on(`keydown-${button.key}`, press);
-    const left = DEBUG_BUTTON_AREA.left + index * (BUTTON.width + BUTTON.gap);
+    const left = area.left + index * (BUTTON.width + BUTTON.gap);
     return scene.add.existing(
       new TextButton(scene, {
-        rect: { ...DEBUG_BUTTON_AREA, left, width: BUTTON.width },
+        rect: { ...area, left, width: BUTTON.width },
         label: button.label,
         onPress: press,
       }),

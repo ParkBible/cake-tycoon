@@ -51,6 +51,8 @@ interface GalleryItem {
   readonly label: string;
   /** 아래부터 차례로 겹쳐 그릴 그림 */
   readonly layers: readonly string[];
+  /** 세로 화면용 긴 그림. 이 화면에 다 들어가게 눕혀서 보여 준다 */
+  readonly isTurned?: boolean;
 }
 
 interface GalleryRow {
@@ -421,7 +423,19 @@ const PAGES: readonly GalleryPage[] = [
   },
   {
     title: '메뉴 배경',
-    rows: [{ bottom: GAME_HEIGHT, scale: 1, items: [single('', SPRITE_KEYS.menuBackdrop)] }],
+    rows: [
+      { bottom: GAME_HEIGHT, scale: 1, items: [single('', SPRITE_KEYS.menuBackdrop('wide'))] },
+    ],
+  },
+  {
+    title: '세로 메뉴 배경',
+    rows: [
+      {
+        bottom: GAME_HEIGHT,
+        scale: 1,
+        items: [{ ...single('', SPRITE_KEYS.menuBackdrop('tall')), isTurned: true }],
+      },
+    ],
   },
   ...BACKDROP_IDS.map((id) => ({
     title: '이야기 배경',
@@ -474,16 +488,18 @@ export class GalleryScene extends Phaser.Scene {
       const width = widths[index] ?? 0;
       const centerX = left + width / 2;
       left += width + ITEM_GAP;
-      const images = item.layers.map((key) =>
-        this.add.image(centerX, bottom, key).setOrigin(0.5, 1).setScale(scale),
-      );
+      const images = item.layers.map((key) => {
+        const image = this.add.image(centerX, bottom, key).setOrigin(0.5, 1).setScale(scale);
+        return item.isTurned ? image.setOrigin(0, 0.5).setAngle(-90) : image;
+      });
       return [...images, this.addLabel(centerX, bottom + LABEL_GAP, item.label)];
     });
   }
 
   /** 겹쳐 그릴 그림 중 가장 넓은 것의 너비. 불러온 그림에서 잰다 */
   private itemWidth(item: GalleryItem): number {
-    return Math.max(...item.layers.map((key) => this.textures.get(key).getSourceImage().width));
+    const sizes = item.layers.map((key) => this.textures.get(key).getSourceImage());
+    return Math.max(...sizes.map(({ width, height }) => (item.isTurned ? height : width)));
   }
 
   private addLabel(centerX: number, top: number, text: string): Phaser.GameObjects.GameObject {

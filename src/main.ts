@@ -1,8 +1,9 @@
 import galmuri11Url from 'galmuri/dist/Galmuri11.woff2?url';
 import Phaser from 'phaser';
 import { gameAudio } from './audio/gameAudio';
-import { FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from './config';
-import { readStartScene } from './debug/urlOptions';
+import { FONT_FAMILY, SCREEN_SIZES, type ScreenShape } from './config';
+import { isTallAllowed, readStartScene } from './debug/urlOptions';
+import { pickScreenShape } from './display/screenShape';
 import { touchQuery } from './display/touchDevice';
 import { computeZoom } from './display/zoom';
 import { DaySelectScene } from './scenes/DaySelectScene';
@@ -17,14 +18,24 @@ import { SoundSettingsScene } from './scenes/SoundSettingsScene';
 import { StoryListScene } from './scenes/StoryListScene';
 import { StoryScene } from './scenes/StoryScene';
 import { TitleScene } from './scenes/TitleScene';
+import { rebuildScenes } from './scenes/navigation';
 import { settingsStore } from './storage/settingsStore';
 
 // Phaser는 글자를 캔버스에 한 번 그려 두고 쓰기 때문에, 폰트를 다 받은 뒤에 게임을 시작해야 한다
 const font = new FontFace(FONT_FAMILY, `url(${galmuri11Url})`);
 document.fonts.add(await font.load());
 
-/** 화면 이름 → 화면. 개발용 화면을 늘릴 때는 여기에만 더하면 ?scene=이름 으로 열 수 있다 */
-const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
+type SceneList = Readonly<Record<string, new () => Phaser.Scene>>;
+
+/** 개발용 화면. 가로 배치만 있어서 창이 세로로 길어도 가로로 연다 */
+const DEV_SCENES: SceneList = {
+  Gallery: GalleryScene,
+  Jukebox: JukeboxScene,
+};
+
+/** 화면 이름 → 화면. 여기에 더하면 ?scene=이름 으로 바로 열 수 있다 */
+const SCENES: SceneList = {
+  ...DEV_SCENES,
   Title: TitleScene,
   DaySelect: DaySelectScene,
   Game: GameScene,
@@ -33,8 +44,6 @@ const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   ShopName: ShopNameScene,
   Story: StoryScene,
   StoryList: StoryListScene,
-  Gallery: GalleryScene,
-  Jukebox: JukeboxScene,
   // 다른 화면 위에 띄우니 마지막에 둔다. Phaser는 이 순서대로 겹쳐 그린다
   SoundSettings: SoundSettingsScene,
 };
@@ -45,16 +54,22 @@ function firstSceneKey(requested: string | null): string {
   return keys.find((key) => key.toLowerCase() === requested?.toLowerCase()) ?? 'Title';
 }
 
+const firstScene = firstSceneKey(readStartScene());
+
+function currentShape(): ScreenShape {
+  if (!isTallAllowed() || firstScene in DEV_SCENES) return 'wide';
+  return pickScreenShape(window.innerWidth, window.innerHeight);
+}
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  ...SCREEN_SIZES[currentShape()],
   backgroundColor: '#1c1220',
   pixelArt: true,
   roundPixels: true,
   scale: {
-    // 배율은 Phaser에 맡기지 않고 fitToWindow에서 직접 정한다 (display/zoom.ts)
+    // 배치와 배율은 Phaser에 맡기지 않고 fitToWindow에서 직접 정한다 (display/)
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
@@ -63,42 +78,49 @@ const game = new Phaser.Game({
   // 소리는 Phaser를 거치지 않고 직접 낸다 (audio/gameAudio.ts)
   audio: { noAudio: true },
   // Phaser는 목록의 첫 화면부터 연다
-  scene: [new PreloadScene(firstSceneKey(readStartScene())), ...Object.values(SCENES)],
+  scene: [new PreloadScene(firstScene), ...Object.values(SCENES)],
 });
 
 /** index.html이 '가로로 돌려 주세요' 안내를 띄우는 조건과 같다 */
 const portraitTouchQuery = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
+const isHintShown = () => portraitTouchQuery.matches && !isTallAllowed();
+if (isTallAllowed()) document.getElementById('rotate-hint')?.remove();
 
+/** 창 모양이 바뀌면 배치를 바꾸고, 창에 맞는 크기로 키운다 */
 function fitToWindow(): void {
+  const { width, height } = SCREEN_SIZES[currentShape()];
+  const isTurned = width !== game.scale.width;
+  if (isTurned) game.scale.setGameSize(width, height);
   game.scale.setZoom(
     computeZoom({
       viewWidth: window.innerWidth,
       viewHeight: window.innerHeight,
       devicePixelRatio: window.devicePixelRatio,
-      gameWidth: GAME_WIDTH,
-      gameHeight: GAME_HEIGHT,
+      gameWidth: width,
+      gameHeight: height,
       isTouchDevice: touchQuery.matches,
     }),
   );
+  if (isTurned) rebuildScenes(game);
 }
 
-/** 안내가 게임을 덮고 있는 동안 손님이 기다리다 떠나지 않게, 세로로 들면 멈추고 가로로 돌리면 이어 간다 */
-function pauseWhilePortrait(): void {
-  if (portraitTouchQuery.matches) game.pause();
+/** 안내가 게임을 덮고 있는 동안 손님이 기다리다 떠나지 않게 멈추고, 안내가 사라지면 이어 간다 */
+function pauseWhileHintShown(): void {
+  if (isHintShown()) game.pause();
   else game.resume();
 }
 
 /** 다른 탭으로 가거나 안내에 가려 게임이 안 보이는 동안에는 소리도 멈춘다 */
 function muteWhileUnseen(): void {
-  gameAudio.setHeld(document.hidden || portraitTouchQuery.matches);
+  gameAudio.setHeld(document.hidden || isHintShown());
 }
 
 game.events.once(Phaser.Core.Events.READY, () => {
   fitToWindow();
-  pauseWhilePortrait();
+  pauseWhileHintShown();
 });
 window.addEventListener('resize', fitToWindow);
-portraitTouchQuery.addEventListener('change', pauseWhilePortrait);
+portraitTouchQuery.addEventListener('change', pauseWhileHintShown);
 
 gameAudio.setVolumes(settingsStore.sound);
 muteWhileUnseen();
