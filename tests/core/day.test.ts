@@ -31,7 +31,7 @@ const config: DayConfig = {
   },
   firstArrivalMs: 500,
   arrivalIntervalMs: [2000, 2000],
-  rushHour: null,
+  rushHours: [],
   pricePerStep: 10,
   tipPerHeart: 0,
   comboStep: 0,
@@ -219,12 +219,19 @@ describe('Day', () => {
 
   describe('러시아워', () => {
     const rushHour = {
-      lastMs: 1000,
+      startMs: 3000,
+      durationMs: 1000,
       arrivalIntervalMs: [100, 100],
       customerMix: { vip: 1 },
+      restMs: 3000,
     } as const;
     // 손님은 0.5초, 2.5초에 앉고, 러시아워가 아니면 다음은 4.5초다
-    const rushDay = { rushHour, durationMs: 4000, seatCount: 5, patienceHearts: 100 } as const;
+    const rushDay = {
+      rushHours: [rushHour],
+      durationMs: 20_000,
+      seatCount: 5,
+      patienceHearts: 100,
+    } as const;
 
     it('시작하면 한 번 알리고, 정해 둔 간격을 기다리지 않고 바로 몰려온다', () => {
       const day = openDay(rushDay);
@@ -256,12 +263,47 @@ describe('Day', () => {
       expect(kinds().filter((kind) => kind === 'vip')).toHaveLength(1);
     });
 
-    it('마감하면 끝난다', () => {
-      const day = openDay(rushDay);
+    it('끝나면 한 번 알리고, 한동안 새 손님이 오지 않는다', () => {
+      const day = openDay({ ...rushDay, seatCount: 20 });
       day.update(500);
-      day.update(3500);
+      day.update(2499);
+      day.update(1);
+      day.update(999);
+      expect(day.isRushHour).toBe(true);
+      day.drainEvents();
+
+      day.update(1);
+      expect(day.isRushHour).toBe(false);
+      expect(day.drainEvents()).toEqual([{ type: 'rush-ended' }]);
+      day.update(2999);
+      expect(day.drainEvents()).toEqual([]);
+      day.update(1);
+      expect(day.drainEvents()).toEqual([
+        { type: 'customer-arrived', seat: expect.any(Number) as number },
+      ]);
+    });
+
+    it('하루에 여러 번 몰려올 수 있다', () => {
+      const second = { ...rushHour, startMs: 9000 };
+      const day = openDay({ ...rushDay, rushHours: [rushHour, second] });
+      const startedAt = [];
+      for (let sec = 1; sec <= 12; sec++) {
+        day.update(1000);
+        if (day.drainEvents().some(({ type }) => type === 'rush-started')) startedAt.push(sec);
+      }
+      expect(startedAt).toEqual([3, 9]);
+    });
+
+    it('러시아워인 채로 문 닫을 시간이 되면 마감과 함께 끝난다', () => {
+      const day = openDay({ ...rushDay, durationMs: 4000 });
+      day.update(500);
+      day.update(2500);
+      expect(day.isRushHour).toBe(true);
+      day.drainEvents();
+      day.update(1000);
       expect(day.phase).toBe('closing');
       expect(day.isRushHour).toBe(false);
+      expect(day.drainEvents()).toEqual([{ type: 'closing' }]);
     });
   });
 

@@ -49,6 +49,11 @@ type Station =
   | { readonly kind: 'cream'; readonly id: CreamId }
   | { readonly kind: 'topping'; readonly id: ToppingId };
 
+interface StationLook extends Pick<TextButtonOptions, 'label' | 'icon'> {
+  /** 오늘 많이 찾는 재료인지 */
+  readonly isPopular: boolean;
+}
+
 interface StationButton {
   readonly station: Station;
   readonly rect: Rect;
@@ -99,6 +104,7 @@ export class KitchenView {
     addShopSign(scene, layout, options.shopName);
 
     const { patienceHearts, menu } = day.config;
+    const { popular } = menu;
     this.seats = day.seats.map((_, seat) => {
       const centerX = seatCenterX(layout, seat);
       return scene.add.existing(new SeatView(scene, layout, centerX, patienceHearts));
@@ -134,15 +140,18 @@ export class KitchenView {
 
     this.buttons = [
       ...menu.sheets.map((id, row) => {
-        const look = { label: SHEET_NAMES[id], icon: SPRITE_KEYS.sheetIcon(id) };
+        const isPopular = id === popular?.sheet;
+        const look = { label: SHEET_NAMES[id], icon: SPRITE_KEYS.sheetIcon(id), isPopular };
         return this.addButton({ kind: 'sheet', id }, row, look);
       }),
       ...menu.creams.map((id, row) => {
-        const look = { label: CREAM_NAMES[id], icon: SPRITE_KEYS.creamIcon(id) };
+        const isPopular = id === popular?.cream;
+        const look = { label: CREAM_NAMES[id], icon: SPRITE_KEYS.creamIcon(id), isPopular };
         return this.addButton({ kind: 'cream', id }, row, look);
       }),
       ...menu.toppings.map((id, row) => {
-        const look = { label: TOPPING_NAMES[id], icon: SPRITE_KEYS.toppingIcon(id) };
+        const isPopular = id === popular?.topping;
+        const look = { label: TOPPING_NAMES[id], icon: SPRITE_KEYS.toppingIcon(id), isPopular };
         return this.addButton({ kind: 'topping', id }, row, look);
       }),
     ];
@@ -195,8 +204,11 @@ export class KitchenView {
 
   /** 글자색을 바꾸면 글자를 새로 그려서, 매 프레임이 아니라 바뀌는 순간에만 부른다 */
   private colorTimer(event: DayEvent): void {
-    if (event.type === 'rush-started' || event.type === 'closing') {
-      this.timerText.setColor(timerColor(this.day));
+    switch (event.type) {
+      case 'rush-started':
+      case 'rush-ended':
+      case 'closing':
+        this.timerText.setColor(timerColor(this.day));
     }
   }
 
@@ -309,11 +321,12 @@ export class KitchenView {
   private addButton(
     station: Station,
     row: number,
-    look: Pick<TextButtonOptions, 'label' | 'icon'>,
+    { isPopular, ...look }: StationLook,
   ): StationButton {
     const rect = ingredientRect(this.layout, station.kind, row);
     const view = new TextButton(this.scene, {
       ...look,
+      badge: isPopular ? '인기' : undefined,
       rect,
       onPress: () => this.onStation(station),
       hitPadding: ingredientHitPadding(this.layout),

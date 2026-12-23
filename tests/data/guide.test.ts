@@ -11,10 +11,19 @@ const ingredientsOf = ({ menu }: DayPlan) => [
 ];
 
 /** 손님 종류와 규칙. 구분만 되면 되는 글자다 */
-const customersAndRulesOf = ({ customerMix, burnMs, rushHour }: DayPlan) => [
+const customersAndRulesOf = ({ customerMix, burnMs, durationMs, rushHours }: DayPlan) => [
   ...Object.keys(customerMix),
   ...(burnMs === null ? [] : ['타는 시트']),
-  ...(rushHour === null ? [] : ['러시아워']),
+  ...rushHours.map((_, index) => `${index + 1}번째 러시아워`),
+  ...rushHours
+    .filter((rush) => rush.startMs + rush.durationMs === durationMs)
+    .map(() => '마감 러시아워'),
+];
+
+const popularOf = ({ menu: { popular } }: DayPlan) => [
+  ...(popular?.sheet ? [`${SHEET_NAMES[popular.sheet]} 시트`] : []),
+  ...(popular?.cream ? [CREAM_NAMES[popular.cream]] : []),
+  ...(popular?.topping ? [TOPPING_NAMES[popular.topping]] : []),
 ];
 
 /** 전날에는 없다가 그날 처음 나온 것. 첫날은 모두 처음이다 */
@@ -25,10 +34,20 @@ function newOn(plan: DayPlan, contentsOf: (plan: DayPlan) => string[]): string[]
 }
 
 describe('BRIEFINGS', () => {
-  it('새 재료·새 손님·새 규칙이 처음 나오는 날에만 설명이 있다', () => {
+  it('날마다 어제와 다른 것이 하나는 있고, 새미가 그것을 알려 준다', () => {
     for (const plan of DAYS) {
-      const news = [...newOn(plan, ingredientsOf), ...newOn(plan, customersAndRulesOf)];
-      expect(BRIEFINGS[plan.day] !== undefined, `${plan.day}일차`).toBe(news.length > 0);
+      const news = [ingredientsOf, customersAndRulesOf, popularOf].flatMap((contentsOf) =>
+        newOn(plan, contentsOf),
+      );
+      expect(news.length, `${plan.day}일차`).toBeGreaterThan(0);
+      expect(BRIEFINGS[plan.day], `${plan.day}일차`).toBeDefined();
+    }
+  });
+
+  it('인기 재료가 있는 날에는 그 재료 이름을 말한다', () => {
+    for (const plan of DAYS) {
+      const briefing = (BRIEFINGS[plan.day] ?? []).join(' ');
+      for (const name of popularOf(plan)) expect(briefing).toContain(name);
     }
   });
 

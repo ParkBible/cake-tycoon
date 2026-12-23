@@ -15,6 +15,8 @@ export interface TextButtonOptions {
   readonly label: string;
   /** 글자 왼쪽에 붙는 그림 이름. 있으면 글자를 가운데가 아니라 그림 옆에 맞춘다 */
   readonly icon?: string;
+  /** 오른쪽 위 귀퉁이에 걸치는 작은 꼬리표 */
+  readonly badge?: string;
   readonly onPress: () => void;
   /** 그 화면에서 가장 많이 누를 버튼. 색이 진하고 엔터로도 눌린다. 한 화면에 하나만 둔다 */
   readonly isPrimary?: boolean;
@@ -27,6 +29,8 @@ export interface TextButtonOptions {
 const NO_PADDING: Padding = { horizontal: 0, vertical: 0 };
 /** 24px 그림을 넣는 버튼에서 그림과 글자가 시작하는 자리 */
 const ICON = { left: 8, labelLeft: 38 } as const;
+/** 버튼 위로 걸쳐서 안쪽 글자를 가리지 않는다. 옆 버튼을 누르는 범위까지는 나가지 않는다 */
+const BADGE = { height: 16, paddingX: 5, right: 4, rise: 7 } as const;
 
 /** 네모 안에 글자가 든 버튼. scene.add.existing으로 화면에 올린다 */
 export class TextButton extends Phaser.GameObjects.Container {
@@ -46,6 +50,7 @@ export class TextButton extends Phaser.GameObjects.Container {
       rect,
       label,
       icon,
+      badge,
       onPress,
       isPrimary = false,
       hitPadding = NO_PADDING,
@@ -76,6 +81,7 @@ export class TextButton extends Phaser.GameObjects.Container {
       this.contents.push(image.setY(Math.round((raisedHeight - image.height) / 2)));
     }
     this.add([this.panel, ...this.contents]);
+    if (badge !== undefined) this.addBadge(badge);
     this.add(addHitZone(scene, expandRect(this.face, hitPadding), () => this.press()));
     if (isPrimary) this.pressWithEnter();
   }
@@ -104,6 +110,22 @@ export class TextButton extends Phaser.GameObjects.Container {
     const isAudible = !this.isSilent && !this.isDimmed;
     this.onPress();
     if (isAudible) gameAudio.playSfx('click');
+  }
+
+  /** 흐린 버튼에서도 그대로 보인다. 지금 못 눌러도 미리 준비할 것은 알아야 한다 */
+  private addBadge(text: string): void {
+    const label = new PixelText(this.scene, {
+      x: 0,
+      y: centeredTextY(-BADGE.rise, BADGE.height),
+      text,
+      color: TEXT_COLORS.accent,
+    });
+    const width = Math.ceil(label.width) + BADGE.paddingX * 2;
+    const left = this.face.width - BADGE.right - width;
+    label.setX(left + BADGE.paddingX);
+    const tag = new Phaser.GameObjects.Graphics(this.scene);
+    drawPanel(tag, { left, top: -BADGE.rise, width, height: BADGE.height }, 'tag');
+    this.add([tag, label]);
   }
 
   private pressWithEnter(): void {

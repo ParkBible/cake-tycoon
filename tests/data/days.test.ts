@@ -59,10 +59,34 @@ describe('DAYS', () => {
     });
   });
 
-  it('러시아워는 마지막 날 문 닫기 전에만 있다', () => {
-    for (const { day, durationMs, rushHour } of DAYS) {
-      expect(rushHour !== null).toBe(day === LAST_DAY);
-      if (rushHour) expect(rushHour.lastMs).toBeLessThan(durationMs);
+  it('러시아워는 배우는 날이 지난 4일차부터 날마다 있다', () => {
+    for (const { day, rushHours } of DAYS) expect(rushHours.length > 0).toBe(day >= 4);
+  });
+
+  it('러시아워끼리는 숨 돌릴 틈을 두고 떨어져 있고, 문 닫기 전에 끝난다', () => {
+    for (const { durationMs, rushHours } of DAYS) {
+      let quietFromMs = 0;
+      for (const { startMs, durationMs: rushMs, restMs } of rushHours) {
+        expect(startMs).toBeGreaterThan(quietFromMs);
+        quietFromMs = startMs + rushMs + restMs;
+        expect(startMs + rushMs).toBeLessThanOrEqual(durationMs);
+      }
+    }
+  });
+
+  it('마지막 날은 러시아워인 채로 문을 닫는다', () => {
+    const endsInRush = DAYS.filter(({ durationMs, rushHours }) =>
+      rushHours.some((rush) => rush.startMs + rush.durationMs === durationMs),
+    );
+    expect(endsInRush.map(({ day }) => day)).toEqual([LAST_DAY]);
+  });
+
+  it('인기 재료는 그날 메뉴에 있고, 다른 재료도 같이 있어서 고를 것이 남는다', () => {
+    for (const { menu } of DAYS) {
+      const { sheet, cream, topping } = menu.popular ?? {};
+      if (sheet) expect(menu.sheets.length > 1 && menu.sheets.includes(sheet)).toBe(true);
+      if (cream) expect(menu.creams.length > 1 && menu.creams.includes(cream)).toBe(true);
+      if (topping) expect(menu.toppings.length > 1 && menu.toppings.includes(topping)).toBe(true);
     }
   });
 });

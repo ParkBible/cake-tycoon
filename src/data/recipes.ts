@@ -24,6 +24,16 @@ export const TOPPING_NAMES: Record<ToppingId, string> = {
   blueberry: '블루베리',
 };
 
+/** 그날 유난히 많이 찾는 재료. 적지 않은 종류는 골고루 시킨다 */
+export interface PopularIngredients {
+  readonly sheet?: SheetId;
+  readonly cream?: CreamId;
+  readonly topping?: ToppingId;
+}
+
+/** 인기 재료를 시키는 비율. 미리 만들어 둘 만큼 자주 나오되, 가끔은 빗나가야 한다 */
+export const POPULAR_SHARE = 0.7;
+
 /** 그날 손님이 주문할 수 있는 재료 */
 export interface Menu {
   readonly sheets: readonly SheetId[];
@@ -31,4 +41,5 @@ export interface Menu {
   readonly toppings: readonly ToppingId[];
   /** 2 = 시트+크림, 3 = 토핑까지 */
   readonly steps: 2 | 3;
+  readonly popular?: PopularIngredients;
 }
