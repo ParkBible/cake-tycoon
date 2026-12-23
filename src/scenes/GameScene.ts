@@ -168,7 +168,9 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
       text,
       voice: TALK_SFX.saemi,
     }));
-    return lines.length > 0 ? new Talk(this, lines, { boxTop, startIndex }) : null;
+    return lines.length > 0
+      ? new Talk(this, lines, { boxTop, startIndex, isBackgroundDimmed: true })
+      : null;
   }
 
   private updateTalk(session: Session, talk: Talk, deltaMs: number): void {
