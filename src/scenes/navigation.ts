@@ -68,10 +68,13 @@ export function openSoundSettings({ scene }: Phaser.Scene): void {
   scene.pause();
 }
 
-/** 소리 크기 화면을 닫고 아래에 멈춰 둔 화면으로 돌아간다 */
+/**
+ * 소리 크기 화면을 닫고 아래에 멈춰 둔 화면으로 돌아간다.
+ * 장사가 끝나는 바로 그 순간에 열었으면 아래는 이미 정산 화면이다. 끝난 장사를 되살리지 않는다
+ */
 export function closeSoundSettings({ scene }: Phaser.Scene, opener: string): void {
   scene.stop();
-  scene.resume(opener);
+  if (scene.isPaused(opener)) scene.resume(opener);
 }
 
 /** 넘어온 값에서 소리 크기 화면을 연 화면의 이름을 꺼낸다 */
