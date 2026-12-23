@@ -1,12 +1,11 @@
 import Phaser from 'phaser';
 import type { Plate } from '../../core/plate';
-import { drawThickFrame } from '../../ui/shapes';
+import { expandRect } from '../../ui/rect';
+import { drawHighlight } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
-import { UI_COLORS } from '../../ui/theme';
 import { CakeView } from './CakeView';
 import { PLATE_TOP, plateCenterX, plateHitRect } from './layout';
 
-const SELECTION_THICKNESS = 2;
 /** 케이크 바닥 테두리가 접시 윗면에 걸치는 깊이 */
 const CAKE_SINK = 2;
 
@@ -19,7 +18,11 @@ export class PlateView extends Phaser.GameObjects.Container {
     super(scene, 0, 0);
     const centerX = plateCenterX(index);
     this.selection = new Phaser.GameObjects.Graphics(scene);
-    drawThickFrame(this.selection, plateHitRect(index), SELECTION_THICKNESS, UI_COLORS.accent);
+    // 테두리가 옆 접시나 간판에 걸치지 않게 누르는 영역 안쪽에 그린다
+    drawHighlight(
+      this.selection,
+      expandRect(plateHitRect(index), { horizontal: -1, vertical: -1 }),
+    );
     const stand = new Phaser.GameObjects.Image(scene, centerX, PLATE_TOP, SPRITE_KEYS.cakeStand);
     this.cake = new CakeView(scene, centerX, PLATE_TOP + CAKE_SINK);
     this.add([this.selection, stand.setOrigin(0.5, 0), this.cake]);

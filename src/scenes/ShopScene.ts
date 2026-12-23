@@ -11,12 +11,12 @@ import { MENU_BUTTON, TextButton, addButtonRow } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
 import { addMenuHeader } from '../ui/menuHeader';
 import type { Rect } from '../ui/rect';
-import { drawPanel, frameRect } from '../ui/shapes';
-import { TEXT_COLORS, UI_COLORS } from '../ui/theme';
+import { drawHighlight, drawPanel } from '../ui/shapes';
+import { TEXT_COLORS } from '../ui/theme';
 import { goToDaySelect, goToGame, readDay } from './navigation';
 
-// 상점 화면 배치 (640×360). 임시 그림이라 M5에서 다시 맞춘다
-const ROW = { left: 24, top: 48, width: 384, height: 42, gap: 4 } as const;
+// 상점 화면 배치 (640×360)
+const ROW = { left: 24, top: 56, width: 384, height: 42, gap: 4 } as const;
 const ROW_TEXT = { x: 12, nameY: 6, descriptionY: 23 } as const;
 /** 몇 단계까지 샀는지 (1/2) */
 const ROW_LEVEL_X = 244;
@@ -24,8 +24,8 @@ const BUY = { width: 88, height: 28, right: 8 } as const;
 /** 줄 사이 틈까지 합쳐 위아래로 넓힌다. 이웃 줄의 버튼과는 겹치지 않는다 */
 const BUY_HIT_PADDING = { horizontal: 8, vertical: 8 } as const;
 /** 새미가 설명하는 말풍선. 얼굴이 위로 올라와서 목록 가운데쯤에 온다 */
-const BUBBLE: Rect = { left: 420, top: 116, width: 196, height: 112 };
-const BUTTONS = { ...MENU_BUTTON, top: 300 } as const;
+const BUBBLE: Rect = { left: 420, top: 124, width: 196, height: 112 };
+const BUTTONS = { ...MENU_BUTTON, top: 294 } as const;
 
 interface UpgradeRow {
   readonly id: UpgradeId;
@@ -57,7 +57,6 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor(UI_COLORS.background);
     const header = addMenuHeader(this, '상점', saveStore.data.coins);
 
     const refresh = () => {
@@ -85,12 +84,14 @@ export class ShopScene extends Phaser.Scene {
     const bubble = this.add.existing(new SaemiBubble(this, BUBBLE));
     refresh();
 
-    const start = () => goToGame(this, this.startDay);
     addButtonRow(this, BUTTONS, [
       { label: '날짜 고르기', onPress: () => goToDaySelect(this) },
-      { label: `${this.startDay}일차 시작`, onPress: start },
+      {
+        label: `${this.startDay}일차 시작`,
+        onPress: () => goToGame(this, this.startDay),
+        isPrimary: true,
+      },
     ]);
-    this.input.keyboard?.once('keydown-ENTER', start);
 
     if (isDebugMode()) {
       attachShopDebug(this, (amount) => {
@@ -107,7 +108,7 @@ export class ShopScene extends Phaser.Scene {
     { onSelect, onBuy }: RowHandlers,
   ): UpgradeRow {
     const rect = rowRect(index);
-    drawPanel(g, rect, true);
+    drawPanel(g, rect, 'card');
     // 사기 버튼이 위에 오도록 줄 전체를 덮는 이 영역을 먼저 만든다
     addHitZone(this, rect, onSelect);
     const addText = (x: number, y: number, color: string) =>
@@ -143,7 +144,7 @@ function rowRect(index: number): Rect {
 /** 새미가 설명하고 있는 줄에 테두리를 두른다 */
 function drawSelection(g: Phaser.GameObjects.Graphics, index: number): void {
   g.clear();
-  frameRect(g, rowRect(index), UI_COLORS.accent);
+  drawHighlight(g, rowRect(index));
 }
 
 /** 다음에 살 단계를 보여 준다. 다 샀으면 마지막으로 산 단계를 그대로 둔다 */

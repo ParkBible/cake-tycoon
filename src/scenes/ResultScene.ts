@@ -10,19 +10,26 @@ import { LAST_DAY } from '../data/days';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
-import { drawStarRow } from '../ui/shapes';
-import { TEXT_COLORS, UI_COLORS } from '../ui/theme';
+import { addMenuBackdrop } from '../ui/menuHeader';
+import type { Rect } from '../ui/rect';
+import { drawPanel, fillRect } from '../ui/shapes';
+import { SPRITE_KEYS } from '../ui/sprites';
+import { addStarRow } from '../ui/starRow';
+import { TEXT_COLORS, paletteColor } from '../ui/theme';
 import { goToDaySelect, goToGame, goToShop, goToStory, goToTitle, readDay } from './navigation';
 
-// 정산 화면 배치 (640×360). 임시 그림이라 M5에서 다시 맞춘다
-const TITLE_Y = 32;
-const STARS_ROW = { centerX: GAME_WIDTH / 2, top: 76, gap: 12, scale: 3 } as const;
-const MESSAGE_Y = 118;
-const MONEY_Y = 140;
-const COINS_Y = 170;
-const GOALS_Y = 196;
-const CUSTOMERS_Y = 212;
-const BUTTONS = { ...MENU_BUTTON, top: 252 } as const;
+// 정산 화면 배치 (640×360). 영수증 한 장에 결과를 적고, 양옆에 민구와 새미가 선다
+const RECEIPT: Rect = { left: 130, top: 58, width: 380, height: 188 };
+const STARS_ROW = { centerX: GAME_WIDTH / 2, top: 68, size: 'big' } as const;
+const MESSAGE_Y = 106;
+const MONEY_Y = 126;
+const COINS_Y = 160;
+/** 번 돈과 자세한 내용을 나누는 줄 */
+const DIVIDER: Rect = { left: RECEIPT.left + 16, top: 186, width: RECEIPT.width - 32, height: 1 };
+const GOALS_Y = 194;
+const CUSTOMERS_Y = 214;
+const PEOPLE = { minguX: 65, saemiX: GAME_WIDTH - 65, bottom: 284 } as const;
+const BUTTONS = { ...MENU_BUTTON, top: 284 } as const;
 
 const MESSAGES: Record<Stars, string> = {
   0: '목표를 못 채웠어요. 번 돈으로 상점에 가 볼까요?',
@@ -55,11 +62,14 @@ export class ResultScene extends Phaser.Scene {
     // 이번 결과는 GameScene이 문을 닫을 때 이미 저장했다
     const save = saveStore.data;
 
-    this.cameras.main.setBackgroundColor(UI_COLORS.background);
-    const title = `${signName(save.shopName)} ${day}일차 영업 끝!`;
-    this.addCenteredText(TITLE_Y, title, TEXT_COLORS.accent, 2);
-    drawStarRow(this.add.graphics(), STARS_ROW, result.stars, MAX_STARS);
     const cleared = isCleared(result.stars);
+    addMenuBackdrop(this, `${signName(save.shopName)} ${day}일차 영업 끝!`);
+    this.addPeople(cleared);
+    const g = this.add.graphics();
+    drawPanel(g, RECEIPT, 'card');
+    fillRect(g, DIVIDER, paletteColor('P'));
+
+    addStarRow(this, STARS_ROW, result.stars, MAX_STARS);
     const message = MESSAGES[result.stars];
     this.addCenteredText(
       MESSAGE_Y,
@@ -81,24 +91,29 @@ export class ResultScene extends Phaser.Scene {
     // 다시 하기와 상점은 이야기가 끝나고 가는 날짜 고르기에서 할 수 있다
     const story = newStoryAfter(save, day, result.stars);
     if (story) {
-      const watch = () => goToStory(this, story);
-      addButtonRow(this, BUTTONS, [{ label: '이어서', onPress: watch }]);
-      this.input.keyboard?.once('keydown-ENTER', watch);
+      addButtonRow(this, BUTTONS, [
+        { label: '이어서', onPress: () => goToStory(this, story), isPrimary: true },
+      ]);
       return;
     }
 
     const nextDay = nextOpenDay(save, day);
-    const retry = () => goToGame(this, day);
-    const goNext = nextDay === null ? null : () => goToGame(this, nextDay);
     addButtonRow(this, BUTTONS, [
-      { label: '다시 하기', onPress: retry },
+      { label: '다시 하기', onPress: () => goToGame(this, day), isPrimary: nextDay === null },
       { label: '상점', onPress: () => goToShop(this, nextDay ?? day) },
       // 다음 날이 안 열렸거나 마지막 날이면 대신 날짜 고르기로 보낸다
-      goNext
-        ? { label: '다음 날', onPress: goNext }
-        : { label: '날짜 고르기', onPress: () => goToDaySelect(this) },
+      nextDay === null
+        ? { label: '날짜 고르기', onPress: () => goToDaySelect(this) }
+        : { label: '다음 날', onPress: () => goToGame(this, nextDay), isPrimary: true },
     ]);
-    this.input.keyboard?.once('keydown-ENTER', goNext ?? retry);
+  }
+
+  private addPeople(cleared: boolean): void {
+    const { minguX, saemiX, bottom } = PEOPLE;
+    const mingu = SPRITE_KEYS.mingu(cleared ? 'stand' : 'sulk');
+    const saemi = SPRITE_KEYS.saemi(cleared ? 'laugh' : 'explain');
+    this.add.image(minguX, bottom, mingu).setOrigin(0.5, 1);
+    this.add.image(saemiX, bottom, saemi).setOrigin(0.5, 1);
   }
 
   private addCenteredText(y: number, text: string, color: string, scale = 1): void {

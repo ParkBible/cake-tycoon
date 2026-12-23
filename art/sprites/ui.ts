@@ -1,0 +1,179 @@
+import { GAME_HEIGHT, GAME_WIDTH } from '../../src/config.ts';
+import { PixelCanvas } from '../canvas.ts';
+import { mirrorRows, outlined, patchRows, recolor, type SpriteSource } from '../sprite.ts';
+import { drawTiles, drawWallpaper } from './shopWalls.ts';
+
+// 메뉴와 튜토리얼에 쓰는 조각. 버튼과 대화창처럼 크기가 바뀌는 네모는 src/ui/shapes.ts가 그린다
+
+// ── 별 ──
+// 작은 별은 하트처럼 글자 옆의 표시라 테두리가 없고, 정산 화면의 큰 별은 물건처럼 테두리를 두른다
+
+const SMALL_STAR_ROWS = [
+  '......VV......',
+  '......VV......',
+  '.....VVVV.....',
+  '....VVVVVV....',
+  'VVVVVVVVVVVVVv',
+  '.VVVVVVVVVVVv.',
+  '..VVVVVVVVVv..',
+  '...VVVVVVVv...',
+  '...VVVVVVVv...',
+  '..VVVVVVVVvv..',
+  '..VVVv..vVvv..',
+  '..Vv......vv..',
+];
+
+const BIG_STAR_ROWS = patchRows(
+  mirrorRows([
+    '..................',
+    '.................V',
+    '................VV',
+    '................VV',
+    '...............VVV',
+    '...............VVV',
+    '..............VVVV',
+    '..............VVVV',
+    '.............VVVVV',
+    '.............VVVVV',
+    '............VVVVVV',
+    '.VVVVVVVVVVVVVVVVV',
+    '.VVVVVVVVVVVVVVVVV',
+    '..VVVVVVVVVVVVVVVV',
+    '...VVVVVVVVVVVVVVV',
+    '....VVVVVVVVVVVVVV',
+    '.....VVVVVVVVVVVVV',
+    '......VVVVVVVVVVVV',
+    '.......VVVVVVVVVVV',
+    '........VVVVVVVVVV',
+    '........VVVVVVVVVV',
+    '........VVVVVVVVVV',
+    '.......VVVVVVVVVVV',
+    '.......VVVVVVVVVVV',
+    '.......VVVVVVVVVVV',
+    '......VVVVVVVVVVVV',
+    '......VVVVVVVVVVVV',
+    '......VVVVVVVVV...',
+    '.....VVVVVVVV.....',
+    '.....VVVVVV.......',
+    '......VVV.........',
+    '..................',
+  ]),
+  [
+    // 왼쪽 위 반짝이는 자리
+    { x: 16, y: 5, pixels: 'C' },
+    { x: 15, y: 6, pixels: 'CC' },
+    { x: 15, y: 7, pixels: 'CC' },
+    { x: 14, y: 8, pixels: 'CC' },
+    { x: 14, y: 9, pixels: 'CC' },
+    { x: 4, y: 12, pixels: 'CCCCCC' },
+    // 오른쪽과 아래의 그늘
+    { x: 18, y: 2, pixels: 'Vv' },
+    { x: 18, y: 3, pixels: 'Vv' },
+    { x: 19, y: 4, pixels: 'vv' },
+    { x: 19, y: 5, pixels: 'vv' },
+    { x: 20, y: 6, pixels: 'vv' },
+    { x: 20, y: 7, pixels: 'vv' },
+    { x: 21, y: 8, pixels: 'vv' },
+    { x: 21, y: 9, pixels: 'vv' },
+    { x: 22, y: 10, pixels: 'vv' },
+    { x: 32, y: 12, pixels: 'vvv' },
+    { x: 30, y: 13, pixels: 'vvvv' },
+    { x: 28, y: 14, pixels: 'vvvvv' },
+    { x: 27, y: 15, pixels: 'vvvvv' },
+    { x: 26, y: 16, pixels: 'vvvvv' },
+    { x: 26, y: 17, pixels: 'vvvv' },
+    { x: 25, y: 18, pixels: 'vvvv' },
+    { x: 25, y: 19, pixels: 'vvv' },
+    { x: 25, y: 20, pixels: 'vvv' },
+    { x: 25, y: 21, pixels: 'vvv' },
+    { x: 26, y: 22, pixels: 'vvv' },
+    { x: 26, y: 23, pixels: 'vvv' },
+    { x: 26, y: 24, pixels: 'vvv' },
+    { x: 26, y: 25, pixels: 'vvvv' },
+    { x: 24, y: 26, pixels: 'vvvvvv' },
+    { x: 21, y: 27, pixels: 'vvvvvvvvv' },
+    { x: 23, y: 28, pixels: 'vvvvvvvv' },
+    { x: 25, y: 29, pixels: 'vvvvvv' },
+    { x: 27, y: 30, pixels: 'vvv' },
+    { x: 9, y: 27, pixels: 'VVVVvv' },
+    { x: 8, y: 28, pixels: 'VVVvv' },
+    { x: 7, y: 29, pixels: 'VVvv' },
+    { x: 6, y: 30, pixels: 'vvv' },
+  ],
+);
+
+const EMPTY_STAR = { V: 'c', C: 'c', v: 'c' } as const;
+
+// ── 동전 ──
+
+const COIN_ROWS = [
+  '...vvvvvv...',
+  '..vVVVVVVv..',
+  '.vVCCVVVVVv.',
+  'vVCCVQVQVVVv',
+  'vVCVQQQQQVVv',
+  'vVVVQQQQQVVv',
+  'vVVVVQQQVVVv',
+  'vVVVVVQVVVVv',
+  'vVVVVVVVVVVv',
+  '.vVVVVVVVVv.',
+  '..vVVVVVVv..',
+  '...vvvvvv...',
+];
+
+// ── 짚는 손 ──
+// 새미의 손이라 소매가 새미 가디건 색이다. 손가락 끝은 src/scenes/game/TutorialView.ts의 HAND_TIP과 맞춘다
+
+const HAND_ROWS = [
+  '......................',
+  '.....SSS..............',
+  '....SSSSs.............',
+  '....SSSSs.............',
+  '....SSSSs.............',
+  '....SSSSs.............',
+  '....SSSSs.............',
+  '....SSSSsSSs..........',
+  '....SSSSsSSSsSSs......',
+  '....SSSSsSSSsSSSsSS...',
+  '.SS.SSSSsSSSsSSSsSSs..',
+  '.SSSSSSSSSSSsSSSsSSs..',
+  '.SSSSSSSSSSSSSSSSSSs..',
+  '..SSSSSSSSSSSSSSSSSs..',
+  '...SSSSSSSSSSSSSSSSs..',
+  '....SSSSSSSSSSSSSSs...',
+  '.....SSSSSSSSSSSSss...',
+  '.....sSSSSSSSSSsss....',
+  '.....CCCCCCCCCCCCc....',
+  '.....CCCCCCCCCCCCc....',
+  '.....MMMMMMMMMMMMm....',
+  '.....MMMMMMMMMMMMm....',
+  '......................',
+];
+
+// ── 메뉴 화면 뒤에 깔리는 가게 안 ──
+
+/** 화면 이름과 모은 돈이 들어가는 천장 띠. src/ui/menuHeader.ts의 HEADER_HEIGHT와 맞춘다 */
+const HEADER_HEIGHT = 40;
+const WAINSCOT_TOP = 232;
+const FLOOR_TOP = 272;
+
+function drawMenuBackdrop(): string[] {
+  const canvas = new PixelCanvas(GAME_WIDTH, GAME_HEIGHT, 'I');
+  drawWallpaper(canvas, {
+    valanceHeight: HEADER_HEIGHT,
+    wainscotTop: WAINSCOT_TOP,
+    bottom: FLOOR_TOP,
+  });
+  drawTiles(canvas, FLOOR_TOP, GAME_HEIGHT);
+  return canvas.toRows();
+}
+
+export const UI_SPRITES: readonly SpriteSource[] = [
+  { name: 'star-full', outline: false, rows: SMALL_STAR_ROWS },
+  { name: 'star-empty', outline: false, rows: recolor(SMALL_STAR_ROWS, EMPTY_STAR) },
+  outlined('star-big-full', BIG_STAR_ROWS),
+  outlined('star-big-empty', recolor(BIG_STAR_ROWS, EMPTY_STAR)),
+  { name: 'coin', outline: false, rows: COIN_ROWS },
+  outlined('hand', HAND_ROWS),
+  { name: 'menu-backdrop', outline: false, rows: drawMenuBackdrop() },
+];

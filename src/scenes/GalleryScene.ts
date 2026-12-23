@@ -330,6 +330,33 @@ const PAGES: readonly GalleryPage[] = [
       { bottom: 280, scale: 2, items: [single('창가 탁자', SPRITE_KEYS.stageTable)] },
     ],
   },
+  {
+    title: '화면 조각',
+    rows: [
+      {
+        bottom: 160,
+        scale: 3,
+        items: [
+          single('별', SPRITE_KEYS.starFull),
+          single('빈 별', SPRITE_KEYS.starEmpty),
+          single('동전', SPRITE_KEYS.coin),
+          single('짚는 손', SPRITE_KEYS.hand),
+        ],
+      },
+      {
+        bottom: 290,
+        scale: 3,
+        items: [
+          single('정산 별', SPRITE_KEYS.bigStarFull),
+          single('정산 빈 별', SPRITE_KEYS.bigStarEmpty),
+        ],
+      },
+    ],
+  },
+  {
+    title: '메뉴 배경',
+    rows: [{ bottom: GAME_HEIGHT, scale: 1, items: [single('', SPRITE_KEYS.menuBackdrop)] }],
+  },
   ...BACKDROP_IDS.map((id) => ({
     title: '이야기 배경',
     rows: [
@@ -361,9 +388,10 @@ export class GalleryScene extends Phaser.Scene {
   private addPage(index: number): Phaser.GameObjects.Container {
     const page = this.add.container();
     const { title, rows } = PAGES[index] ?? { title: '', rows: [] };
+    // 화면을 다 덮는 배경 위에서도 보이게 글자를 나중에 얹는다
+    for (const row of rows) page.add(this.addRow(row));
     page.add(this.addLabel(GAME_WIDTH / 2, TITLE_Y, `${title} (${index + 1}/${PAGES.length})`));
     page.add(this.addLabel(GAME_WIDTH / 2, GAME_HEIGHT - HELP_BOTTOM_MARGIN, '누르면 다음 장'));
-    for (const row of rows) page.add(this.addRow(row));
     return page;
   }
 

@@ -30,7 +30,7 @@
         image-rendering: pixelated;
       }
       /* 가게 이름을 적는 칸 (ui/TextInput.ts). 간판 그림은 캔버스에 있어서 글자만 보이게 한다.
-         임시 색이라 M5에서 팔레트를 확정할 때 ui/theme.ts와 함께 바꾼다 */
+         색은 art/palette.ts의 q와 p */
       .text-input {
         display: block;
         box-sizing: border-box;
@@ -39,7 +39,7 @@
         border: 0;
         outline: 0;
         background: transparent;
-        color: #c2456e;
+        color: #c8304e;
         font-family: Galmuri11, sans-serif;
         font-size: 24px;
         text-align: center;
@@ -49,7 +49,7 @@
         -webkit-user-select: text;
       }
       .text-input::placeholder {
-        color: #d8b0c0;
+        color: #f29bbd;
         opacity: 1;
       }
       .text-input:read-only {
@@ -57,7 +57,7 @@
       }
       /*
         가로 화면 게임이라, 터치 기기를 세로로 들면 돌려 달라고 안내한다. 이때 게임은 멈춘다 (main.ts).
-        색은 타이틀과 같은 임시 색이라 M5에서 팔레트를 확정할 때 TitleScene.ts와 함께 바꾼다.
+        색은 art/palette.ts의 I, q, H.
         글자는 Galmuri11 원래 크기(12px)의 정수 배로만 쓴다.
       */
       #rotate-hint {
@@ -69,14 +69,14 @@
         align-items: center;
         justify-content: center;
         gap: 12px;
-        background: #ffd9e8;
-        color: #c2456e;
+        background: #ffe6ee;
+        color: #c8304e;
         font-family: Galmuri11, sans-serif;
         font-size: 24px;
         text-align: center;
       }
       #rotate-hint small {
-        color: #8a5a6e;
+        color: #3b2a33;
         font-size: 12px;
       }
       @media (orientation: portrait) and (pointer: coarse) {

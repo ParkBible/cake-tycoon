@@ -3,13 +3,9 @@ import { GAME_WIDTH } from '../config';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
-import { TEXT_COLORS } from '../ui/theme';
+import { TEXT_COLORS, UI_COLORS } from '../ui/theme';
 import { goToDaySelect, goToShopName, startNewGame } from './navigation';
 import { addStorageNotice } from './storageNotice';
-
-// 임시 색. M5에서 타이틀 그림을 만들 때 바꾼다
-const BG_COLOR = '#ffd9e8';
-const HINT_COLOR = '#8a5a6e';
 
 const TITLE_Y = 122;
 const HINT_Y = 214;
@@ -28,7 +24,8 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     this.menu = [];
-    this.cameras.main.setBackgroundColor(BG_COLOR);
+    // 배경 그림과 로고는 M5의 다음 작업에서 넣는다. 그때까지는 한 가지 색으로 둔다
+    this.cameras.main.setBackgroundColor(UI_COLORS.background);
     addPixelText(this, {
       x: GAME_WIDTH / 2,
       y: TITLE_Y,
@@ -39,16 +36,12 @@ export class TitleScene extends Phaser.Scene {
     });
 
     addStorageNotice(this);
-    if (saveStore.hasSave) {
-      this.showMenu();
-      this.onStartKey(() => this.resume());
-    } else {
-      this.showPressToStart();
-    }
+    if (saveStore.hasSave) this.showMenu();
+    else this.showPressToStart();
   }
 
   private showPressToStart(): void {
-    const hint = this.addMessage(HINT_Y, '눌러서 시작', HINT_COLOR);
+    const hint = this.addMessage(HINT_Y, '눌러서 시작', TEXT_COLORS.normal);
     // 옛날 게임처럼 부드럽게 사라지지 않고 딱딱 깜빡인다
     this.time.addEvent({
       delay: BLINK_MS,
@@ -58,21 +51,22 @@ export class TitleScene extends Phaser.Scene {
 
     const start = () => startNewGame(this);
     this.input.once(Phaser.Input.Events.POINTER_DOWN, start);
-    this.onStartKey(start);
+    this.input.keyboard?.once('keydown-SPACE', start);
+    this.input.keyboard?.once('keydown-ENTER', start);
   }
 
   private showMenu(): void {
     const { unlockedDay, coins } = saveStore.data;
     this.replaceMenu([
-      this.addMessage(MESSAGE_Y, `${unlockedDay}일차 · 모은 돈 ${coins}`, HINT_COLOR),
+      this.addMessage(MESSAGE_Y, `${unlockedDay}일차 · 모은 돈 ${coins}`, TEXT_COLORS.normal),
       ...addButtonRow(this, BUTTONS, [
-        { label: '이어하기', onPress: () => this.resume() },
+        { label: '이어하기', onPress: () => this.resume(), isPrimary: true },
         { label: '처음부터 하기', onPress: () => this.showEraseConfirm() },
       ]),
     ]);
   }
 
-  /** '취소'를 '처음부터 하기'가 있던 자리에 둔다. 실수로 두 번 눌러도 기록이 지워지지 않는다 */
+  /** '취소'를 '처음부터 하기'가 있던 자리에 두고 엔터에도 묶는다. 실수로 두 번 눌러도 기록이 지워지지 않는다 */
   private showEraseConfirm(): void {
     this.replaceMenu([
       this.addMessage(
@@ -82,7 +76,7 @@ export class TitleScene extends Phaser.Scene {
       ),
       ...addButtonRow(this, BUTTONS, [
         { label: '지우고 시작', onPress: () => this.eraseAndStart() },
-        { label: '취소', onPress: () => this.showMenu() },
+        { label: '취소', onPress: () => this.showMenu(), isPrimary: true },
       ]),
     ]);
   }
@@ -105,10 +99,5 @@ export class TitleScene extends Phaser.Scene {
 
   private addMessage(y: number, text: string, color: string) {
     return addPixelText(this, { x: GAME_WIDTH / 2, y, text, color, align: 'center' });
-  }
-
-  private onStartKey(start: () => void): void {
-    this.input.keyboard?.once('keydown-SPACE', start);
-    this.input.keyboard?.once('keydown-ENTER', start);
   }
 }

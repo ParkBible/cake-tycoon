@@ -3,9 +3,9 @@ import { GAME_WIDTH } from '../config';
 import { PixelText } from './PixelText';
 import { addHitZone } from './hitZone';
 import { centeredRowLeft, expandRect, type Padding, type Rect } from './rect';
-import { drawPanel, fillRect } from './shapes';
+import { BUTTON_LIP, drawPanel } from './shapes';
 import { centeredTextY } from './textLayout';
-import { DISABLED_ALPHA, TEXT_COLORS, UI_COLORS } from './theme';
+import { DISABLED_ALPHA, TEXT_COLORS } from './theme';
 
 export interface TextButtonOptions {
   readonly rect: Rect;
@@ -14,6 +14,8 @@ export interface TextButtonOptions {
   /** 글자 왼쪽에 붙는 그림 이름. 있으면 글자를 가운데가 아니라 그림 옆에 맞춘다 */
   readonly icon?: string;
   readonly onPress: () => void;
+  /** 그 화면에서 가장 많이 누를 버튼. 색이 진하고 엔터로도 눌린다. 한 화면에 하나만 둔다 */
+  readonly isPrimary?: boolean;
   /** 손가락으로 누르기 쉽게 그림보다 넓게 눌리게 하는 폭. 이웃 버튼과 겹치지 않게 틈의 절반까지만 준다 */
   readonly hitPadding?: Padding;
 }
@@ -24,37 +26,42 @@ const ICON = { left: 8, labelLeft: 38 } as const;
 
 /** 네모 안에 글자가 든 버튼. scene.add.existing으로 화면에 올린다 */
 export class TextButton extends Phaser.GameObjects.Container {
+  private readonly panel: Phaser.GameObjects.Graphics;
+  private readonly face: Rect;
+  private readonly isPrimary: boolean;
   private readonly label: PixelText;
-  /** 누를 수 없을 때 흐려지는 것들 */
-  private readonly fading: (Phaser.GameObjects.Graphics | PixelText | Phaser.GameObjects.Image)[];
+  /** 누를 수 없을 때 흐려지는 글자와 그림 */
+  private readonly contents: (PixelText | Phaser.GameObjects.Image)[];
+  private isDimmed = false;
 
   constructor(
     scene: Phaser.Scene,
-    { rect, label, icon, onPress, hitPadding = NO_PADDING }: TextButtonOptions,
+    { rect, label, icon, onPress, isPrimary = false, hitPadding = NO_PADDING }: TextButtonOptions,
   ) {
     super(scene, rect.left, rect.top);
     const { width, height } = rect;
-    const face: Rect = { left: 0, top: 0, width, height };
+    this.face = { left: 0, top: 0, width, height };
+    this.isPrimary = isPrimary;
+    // 글자와 그림은 아래쪽 그늘을 뺀 윗면의 가운데에 놓는다
+    const raisedHeight = height - BUTTON_LIP;
 
-    // 버튼이 흐려져도 뒤에 있는 바닥 무늬가 비쳐 글자를 가리지 않게 밑에 한 겹 깐다
-    const backing = new Phaser.GameObjects.Graphics(scene);
-    fillRect(backing, face, UI_COLORS.background);
-    const panel = new Phaser.GameObjects.Graphics(scene);
-    drawPanel(panel, face, true);
+    this.panel = new Phaser.GameObjects.Graphics(scene);
+    this.drawFace();
     this.label = new PixelText(scene, {
       x: icon ? ICON.labelLeft : Math.round(width / 2),
-      y: centeredTextY(0, height, label.split('\n').length),
+      y: centeredTextY(0, raisedHeight, label.split('\n').length),
       text: label,
       color: TEXT_COLORS.normal,
       align: icon ? 'left' : 'center',
     });
-    this.fading = [panel, this.label];
+    this.contents = [this.label];
     if (icon) {
       const image = new Phaser.GameObjects.Image(scene, ICON.left, 0, icon).setOrigin(0);
-      this.fading.push(image.setY(Math.round((height - image.height) / 2)));
+      this.contents.push(image.setY(Math.round((raisedHeight - image.height) / 2)));
     }
-    this.add([backing, ...this.fading]);
-    this.add(addHitZone(scene, expandRect(face, hitPadding), onPress));
+    this.add([this.panel, ...this.contents]);
+    this.add(addHitZone(scene, expandRect(this.face, hitPadding), onPress));
+    if (isPrimary) this.pressWithEnter(onPress);
   }
 
   setLabel(label: string): this {
@@ -62,11 +69,38 @@ export class TextButton extends Phaser.GameObjects.Container {
     return this;
   }
 
-  /** 흐리게 그리기만 하고 눌리는 것은 그대로다. 눌러도 되는지는 onPress가 부르는 core/가 정한다 */
-  setDimmed(dimmed: boolean): this {
-    for (const part of this.fading) part.setAlpha(dimmed ? DISABLED_ALPHA : 1);
+  /**
+   * 흐리게 그리기만 하고 눌리는 것은 그대로다. 눌러도 되는지는 onPress가 부르는 core/가 정한다.
+   * 매 프레임 불러도 된다. 그대로면 다시 그리지 않는다
+   */
+  setDimmed(isDimmed: boolean): this {
+    if (isDimmed === this.isDimmed) return this;
+    this.isDimmed = isDimmed;
+    this.drawFace();
+    for (const part of this.contents) part.setAlpha(isDimmed ? DISABLED_ALPHA : 1);
     return this;
   }
+
+  private pressWithEnter(onPress: () => void): void {
+    const { keyboard } = this.scene.input;
+    const pressByKey = ({ repeat, target }: KeyboardEvent) => {
+      // 앞 화면에서 누른 엔터를 떼지 않고 있어도 저절로 눌리지 않게, 꾹 눌러 반복되는 입력은 버린다.
+      // 글자를 치는 중의 엔터는 입력창(TextInput)이 맡는다
+      if (!repeat && !isTypingInto(target)) onPress();
+    };
+    keyboard?.on('keydown-ENTER', pressByKey);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => keyboard?.off('keydown-ENTER', pressByKey));
+  }
+
+  private drawFace(): void {
+    const enabledStyle = this.isPrimary ? 'primary' : 'button';
+    this.panel.clear();
+    drawPanel(this.panel, this.face, this.isDimmed ? 'disabledButton' : enabledStyle);
+  }
+}
+
+function isTypingInto(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && !target.readOnly;
 }
 
 export interface ButtonRow {
@@ -77,10 +111,10 @@ export interface ButtonRow {
 }
 
 /** 줄에 놓는 버튼 하나. 자리와 크기는 줄이 정한다 */
-export type RowButton = Pick<TextButtonOptions, 'label' | 'onPress'>;
+export type RowButton = Pick<TextButtonOptions, 'label' | 'onPress' | 'isPrimary'>;
 
-/** 메뉴 화면 아래쪽 버튼 크기. 누르는 범위까지 더하면 높이 36px이고, M5에서 44px로 키운다 */
-export const MENU_BUTTON = { width: 112, height: 28, gap: 16 } as const;
+/** 메뉴 화면 아래쪽 버튼 크기. 누르는 범위까지 더하면 높이가 손가락으로 누르기 좋은 44px이다 */
+export const MENU_BUTTON = { width: 112, height: 36, gap: 16 } as const;
 
 const ROW_HIT_PADDING = 4;
 
@@ -95,13 +129,13 @@ export function addButtonRow(
     horizontal: Math.min(ROW_HIT_PADDING, Math.floor(row.gap / 2)),
     vertical: ROW_HIT_PADDING,
   };
-  return buttons.map(({ label, onPress }, index) => {
+  return buttons.map((button, index) => {
     const rect: Rect = {
       left: rowLeft + index * (row.width + row.gap),
       top: row.top,
       width: row.width,
       height: row.height,
     };
-    return scene.add.existing(new TextButton(scene, { rect, label, onPress, hitPadding }));
+    return scene.add.existing(new TextButton(scene, { ...button, rect, hitPadding }));
   });
 }

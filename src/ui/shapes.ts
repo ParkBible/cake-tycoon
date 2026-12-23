@@ -1,92 +1,68 @@
 import type Phaser from 'phaser';
-import { centeredRowLeft, expandRect, type Rect } from './rect';
-import { DISABLED_ALPHA, UI_COLORS } from './theme';
+import { expandRect, type Rect } from './rect';
+import { roundFrameSpans, roundRectSpans } from './roundRect';
+import { UI_COLORS, paletteColor } from './theme';
 
-// 네모와 픽셀 무늬로 그리는 공용 그림 조각
+// 네모로 그리는 공용 그림 조각
 
 type Graphics = Phaser.GameObjects.Graphics;
 
-const STAR_PIXELS = [
-  '.....X.....',
-  '....XXX....',
-  '....XXX....',
-  'XXXXXXXXXXX',
-  '.XXXXXXXXX.',
-  '..XXXXXXX..',
-  '..XXXXXXX..',
-  '.XXXX.XXXX.',
-  '.XXX...XXX.',
-  'XX.......XX',
-];
-/** 1배로 그린 별의 너비 */
-const STAR_WIDTH = 11;
+/** 버튼과 카드의 귀퉁이를 깎는 정도 */
+export const PANEL_CORNER = 2;
+/** 버튼 아래쪽에 두께처럼 보이는 그늘의 높이 */
+export const BUTTON_LIP = 3;
 
-export function fillRect(g: Graphics, rect: Rect, color: number, alpha = 1): void {
-  g.fillStyle(color, alpha);
-  g.fillRect(rect.left, rect.top, rect.width, rect.height);
+interface PanelColors {
+  readonly border: number;
+  readonly face: number;
+  /** 버튼에만 있는 아래쪽 그늘. 지금은 못 눌러도 곧 다시 눌릴 버튼에는 남긴다 */
+  readonly lip: number | null;
 }
 
-/** 1px 테두리를 안쪽으로 그린다. strokeRect는 반 픽셀에 걸려서 흐려지기 쉽다 */
-export function frameRect(g: Graphics, rect: Rect, color: number, alpha = 1): void {
-  const { left, top, width, height } = rect;
-  g.fillStyle(color, alpha);
-  g.fillRect(left, top, width, 1);
-  g.fillRect(left, top + height - 1, width, 1);
-  g.fillRect(left, top + 1, 1, height - 2);
-  g.fillRect(left + width - 1, top + 1, 1, height - 2);
-}
+const PANELS = {
+  button: { border: paletteColor('p'), face: paletteColor('C'), lip: paletteColor('P') },
+  /** 그 화면에서 가장 많이 누를 버튼 */
+  primary: { border: paletteColor('O'), face: paletteColor('P'), lip: paletteColor('p') },
+  disabledButton: { border: paletteColor('P'), face: paletteColor('I'), lip: paletteColor('P') },
+  card: { border: paletteColor('p'), face: paletteColor('C'), lip: null },
+  disabledCard: { border: paletteColor('P'), face: paletteColor('I'), lip: null },
+  /** 대화창 위의 이름표 */
+  tag: { border: paletteColor('p'), face: paletteColor('P'), lip: null },
+} as const satisfies Readonly<Record<string, PanelColors>>;
 
-/** 네모 안쪽으로 thickness만큼 두꺼운 테두리를 그린다 */
-export function drawThickFrame(g: Graphics, rect: Rect, thickness: number, color: number): void {
-  for (let i = 0; i < thickness; i++) {
-    frameRect(g, expandRect(rect, { horizontal: -i, vertical: -i }), color);
-  }
-}
+export type PanelStyle = keyof typeof PANELS;
 
-/** 'X'로 적은 픽셀 그림을 scale 배로 그린다 */
-export function drawPixelPattern(
-  g: Graphics,
-  pattern: readonly string[],
-  left: number,
-  top: number,
-  color: number,
-  scale: number,
-): void {
-  g.fillStyle(color);
-  pattern.forEach((row, y) => {
-    [...row].forEach((pixel, x) => {
-      if (pixel === 'X') g.fillRect(left + x * scale, top + y * scale, scale, scale);
-    });
-  });
+export function fillRect(g: Graphics, rect: Rect, color: number): void {
+  fillSpans(g, [rect], color);
 }
 
 /** 버튼과 카드의 바탕과 테두리 */
-export function drawPanel(g: Graphics, rect: Rect, enabled: boolean): void {
-  const alpha = enabled ? 1 : DISABLED_ALPHA;
-  fillRect(g, rect, UI_COLORS.button, alpha);
-  frameRect(g, rect, UI_COLORS.border, alpha);
+export function drawPanel(g: Graphics, rect: Rect, style: PanelStyle): void {
+  const { border, face, lip } = PANELS[style];
+  const inner = expandRect(rect, { horizontal: -1, vertical: -1 });
+  const innerCorner = PANEL_CORNER - 1;
+  fillSpans(g, roundRectSpans(rect, PANEL_CORNER), border);
+  fillSpans(g, roundRectSpans(inner, innerCorner), lip ?? face);
+  if (lip === null) return;
+  const raised: Rect = { ...inner, height: inner.height - BUTTON_LIP };
+  fillSpans(g, roundRectSpans(raised, innerCorner), face);
 }
 
-export interface StarRow {
-  readonly centerX: number;
-  readonly top: number;
-  readonly gap: number;
-  readonly scale: number;
+/** 네모의 맨 바깥 줄부터 바깥으로 두르는 둥근 테두리 */
+export function drawRoundFrame(
+  g: Graphics,
+  rect: Rect,
+  frame: { readonly corner: number; readonly thickness: number; readonly color: number },
+): void {
+  fillSpans(g, roundFrameSpans(rect, frame.corner, frame.thickness), frame.color);
 }
 
-/** 별 한 줄. 받은 별은 채워서, 못 받은 별은 흐리게 */
-export function drawStarRow(g: Graphics, row: StarRow, earned: number, total: number): void {
-  const starWidth = STAR_WIDTH * row.scale;
-  const rowLeft = centeredRowLeft(row.centerX, total, starWidth, row.gap);
-  for (let i = 0; i < total; i++) {
-    const color = i < earned ? UI_COLORS.starFull : UI_COLORS.starEmpty;
-    drawPixelPattern(
-      g,
-      STAR_PIXELS,
-      rowLeft + i * (starWidth + row.gap),
-      row.top,
-      color,
-      row.scale,
-    );
-  }
+/** 여럿 중 지금 고른 것에 두르는 테두리. 원래 테두리를 덮고 한 겹 더 두껍다 */
+export function drawHighlight(g: Graphics, rect: Rect): void {
+  drawRoundFrame(g, rect, { corner: PANEL_CORNER, thickness: 2, color: UI_COLORS.accent });
+}
+
+function fillSpans(g: Graphics, spans: readonly Rect[], color: number): void {
+  g.fillStyle(color);
+  for (const { left, top, width, height } of spans) g.fillRect(left, top, width, height);
 }

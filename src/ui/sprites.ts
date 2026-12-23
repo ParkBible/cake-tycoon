@@ -56,4 +56,12 @@ export const SPRITE_KEYS = {
   stageTable: 'stage-table',
   lemonCake: (form: LemonCake) => `lemon-cake-${form}`,
   cake: 'cake',
+
+  starFull: 'star-full',
+  starEmpty: 'star-empty',
+  bigStarFull: 'star-big-full',
+  bigStarEmpty: 'star-big-empty',
+  coin: 'coin',
+  hand: 'hand',
+  menuBackdrop: 'menu-backdrop',
 } as const;
