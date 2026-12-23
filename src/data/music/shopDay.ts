@@ -1,7 +1,7 @@
 import type { Song } from '../../audio/notation';
 
 // 장사 중. PLAN.md 6-2: 슈퍼헥사곤처럼 몰아치되 밝고 귀엽게.
-// 하루 종일 들어도 덜 질리게, 8마디짜리 다섯 토막을 이어 붙여 64마디(150 BPM에서 약 1분 40초)를 돈다.
+// 하루 종일 들어도 덜 질리게, 8마디짜리 토막들을 이어 붙여 80마디(150 BPM에서 2분 8초)를 돈다.
 // 모든 토막이 C장조이고 C나 G로 끝나서, 어느 토막 뒤에 붙여도 자연스럽게 이어진다.
 // - 멜로디(펄스 25%): 화음 음을 따라 통통 튀는 8분·16분음표
 // - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 작게 깔아서 멜로디를 가리지 않게 한다
@@ -140,7 +140,25 @@ const BREATHER: Section = {
   ],
 };
 
-const SECTIONS: readonly Section[] = [HOOK, ANSWER, SOAR, CHASE, BREATHER, ANSWER, SOAR, CHASE];
+/** 셋·셋·둘로 끊어 깡충깡충 뛴다. 다시 돌아온 첫 소절이 앞과 똑같이 흘러가지 않게 그 뒤에 끼운다 */
+const HOP = drivingSection(
+  ['C', 'Am', 'Dm', 'G', 'Em', 'Am', 'F–G', 'C'],
+  [
+    'G5 . . G5 . . E5 . G5 . C6 . . . G5 .',
+    'A5 . . A5 . . E5 . A5 . C6 . . . A5 .',
+    'F5 . . F5 . . D5 . F5 . A5 . . . F5 .',
+    'G5 . . G5 . . B5 . D6 - B5 . G5 - - .',
+    'B5 . . B5 . . G5 . B5 . E6 . . . B5 .',
+    'C6 . . C6 . . A5 . C6 . E6 . . . C6 .',
+    'A5 . . C6 . . F6 . B5 . . D6 . . G6 .',
+    'E6 . . D6 . . C6 . G5 . C6 - - - . .',
+  ],
+);
+
+const SECTIONS: readonly Section[] = [
+  ...[HOOK, ANSWER, SOAR, CHASE, BREATHER],
+  ...[HOOK, HOP, ANSWER, SOAR, CHASE],
+];
 
 export const SHOP_DAY: Song = {
   name: '장사 중',

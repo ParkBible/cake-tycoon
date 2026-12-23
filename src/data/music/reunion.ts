@@ -11,8 +11,8 @@ const FLOWING_BARS: Readonly<Record<ThemeChord, string>> = {
   Bm: 'D4 F#4 B4 D5 B4 F#4 D4 F#4 B4 D5 B4 F#4',
   C: 'E4 G4 C5 E5 C5 G4 E4 G4 C5 E5 C5 G4',
   Am: 'E4 A4 C5 E5 C5 A4 E4 A4 C5 E5 C5 A4',
-  CD: 'E4 G4 C5 E5 C5 G4 F#4 A4 D5 F#5 D5 A4',
-  AmD: 'E4 A4 C5 E5 C5 A4 F#4 A4 D5 F#5 D5 A4',
+  'C–D': 'E4 G4 C5 E5 C5 G4 F#4 A4 D5 F#5 D5 A4',
+  'Am–D': 'E4 A4 C5 E5 C5 A4 F#4 A4 D5 F#5 D5 A4',
 };
 
 const LONG_BASS_BARS: Readonly<Record<ThemeChord, string>> = {
@@ -22,8 +22,8 @@ const LONG_BASS_BARS: Readonly<Record<ThemeChord, string>> = {
   Bm: 'B2 - - - - - F#2 - - - - -',
   C: 'C3 - - - - - G2 - - - - -',
   Am: 'A2 - - - - - E2 - - - - -',
-  CD: 'C3 - - - - - D3 - - - - -',
-  AmD: 'A2 - - - - - D3 - - - - -',
+  'C–D': 'C3 - - - - - D3 - - - - -',
+  'Am–D': 'A2 - - - - - D3 - - - - -',
 };
 
 export const REUNION: Song = {

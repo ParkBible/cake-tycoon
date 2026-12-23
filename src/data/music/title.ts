@@ -3,13 +3,14 @@ import type { Song } from '../../audio/notation';
 // 타이틀 (케이크타이쿤의 테마곡). PLAN.md 6-2: 귀엽고 밝은 공주풍.
 // 한 박을 셋으로 나눠서(한 마디 12칸) 무도회 춤곡처럼 통통 구른다.
 // G장조. A는 결혼식에서 자주 듣는 캐논 진행, B는 한 번 위로 올라갔다가 D(딸림화음)에서 첫 마디로 돌아간다.
-// 엔딩에서 이 멜로디를 그대로 느리게 다시 부른다 (reunion.ts). 멜로디를 고치면 엔딩도 같이 바뀐다
+// 엔딩에서 이 멜로디를 그대로 느리게 다시 부르고(reunion.ts), 쓸쓸한 곡에는 첫 소절이 스친다(lonely.ts).
+// 그래서 멜로디를 고치면 두 곡도 같이 바뀐다. lonely.ts는 그 소절에 맞춘 베이스도 손봐야 한다
 
 /** 엔딩 곡도 같은 진행 위에 반주만 다르게 깐다. 멜로디와 순서가 같다 */
 export const THEME_CHORDS = [
   ...['G', 'D', 'Em', 'Bm', 'C', 'G', 'Am', 'D'],
-  ...['G', 'D', 'Em', 'Bm', 'C', 'G', 'CD', 'G'],
-  ...['C', 'D', 'Bm', 'Em', 'C', 'D', 'G', 'AmD'],
+  ...['G', 'D', 'Em', 'Bm', 'C', 'G', 'C–D', 'G'],
+  ...['C', 'D', 'Bm', 'Em', 'C', 'D', 'G', 'Am–D'],
 ] as const;
 export type ThemeChord = (typeof THEME_CHORDS)[number];
 
@@ -46,8 +47,8 @@ const CHORD_BARS: Readonly<Record<ThemeChord, string>> = {
   Bm: 'F#4 . B4 D5 . B4 F#4 . B4 D5 . B4',
   C: 'G4 . C5 E5 . C5 G4 . C5 E5 . C5',
   Am: 'A4 . C5 E5 . C5 A4 . C5 E5 . C5',
-  CD: 'G4 . C5 E5 . C5 F#4 . A4 D5 . A4',
-  AmD: 'A4 . C5 E5 . C5 F#4 . A4 D5 . A4',
+  'C–D': 'G4 . C5 E5 . C5 F#4 . A4 D5 . A4',
+  'Am–D': 'A4 . C5 E5 . C5 F#4 . A4 D5 . A4',
 };
 
 const BASS_BARS: Readonly<Record<ThemeChord, string>> = {
@@ -57,8 +58,8 @@ const BASS_BARS: Readonly<Record<ThemeChord, string>> = {
   Bm: 'B2 - . F#2 - . B2 - . F#2 - .',
   C: 'C3 - . G2 - . C3 - . G2 - .',
   Am: 'A2 - . E2 - . A2 - . E2 - .',
-  CD: 'C3 - . G2 - . D3 - . A2 - .',
-  AmD: 'A2 - . E2 - . D3 - . A2 - .',
+  'C–D': 'C3 - . G2 - . D3 - . A2 - .',
+  'Am–D': 'A2 - . E2 - . D3 - . A2 - .',
 };
 
 const BEAT = 'K . h S . h K . h S . h';

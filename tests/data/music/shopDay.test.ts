@@ -9,9 +9,9 @@ describe('장사 중 악보', () => {
     expect(SHOP_DAY_CLOSING_BPM).toBeGreaterThan(SHOP_DAY.bpm);
   });
 
-  it('하루 종일 들으니 한 바퀴가 1분 30초를 넘고, PLAN.md 9장대로 3분 안에 돈다', () => {
+  it('하루 종일 들어도 덜 피곤하게, PLAN.md 9장대로 2~3분에 한 바퀴를 돈다', () => {
     const loopSec = songLengthSteps(SHOP_DAY) * stepDurationSec(SHOP_DAY.bpm, SHOP_DAY.stepsPerBar);
-    expect(loopSec).toBeGreaterThan(90);
-    expect(loopSec).toBeLessThan(180);
+    expect(loopSec).toBeGreaterThanOrEqual(120);
+    expect(loopSec).toBeLessThanOrEqual(180);
   });
 });
