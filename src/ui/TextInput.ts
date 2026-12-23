@@ -84,3 +84,8 @@ export class TextInput {
     this.input.select();
   }
 }
+
+/** 글자를 치고 있는 입력창인지. 다 치고 잠근 칸은 아니다 */
+export function isTypingInto(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && !target.readOnly;
+}

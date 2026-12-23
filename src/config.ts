@@ -2,13 +2,13 @@
 export const SCREEN_SHAPES = ['wide', 'tall'] as const;
 export type ScreenShape = (typeof SCREEN_SHAPES)[number];
 
-export interface ScreenSize {
+export interface Size {
   readonly width: number;
   readonly height: number;
 }
 
 /** 픽셀 아트 기준 해상도. 화면에는 키워서 보여 준다: 데스크톱은 정수 배율, 휴대폰은 꽉 차게 (display/zoom.ts) */
-export const SCREEN_SIZES: Readonly<Record<ScreenShape, ScreenSize>> = {
+export const SCREEN_SIZES: Readonly<Record<ScreenShape, Size>> = {
   wide: { width: 640, height: 360 },
   tall: { width: 360, height: 640 },
 };
