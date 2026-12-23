@@ -9,12 +9,14 @@
 //
 // --steps로 누르고 기다리고 찍는 순서를 줄 수 있다. 좌표는 640×360 게임 좌표.
 //   npm run screenshot -- --steps "click:320,180 wait:2000 shot:screenshots/game.png key:R"
+//
+// --save로 진행 기록을 정해 두고 시작할 수 있다 (SaveData JSON). reload: 는 새로고침이다.
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, devices, type Locator, type Page } from 'playwright';
 import { createServer } from 'vite';
-import { GAME_WIDTH } from '../src/config.ts';
+import { GAME_WIDTH, SAVE_KEY } from '../src/config.ts';
 
 const { values } = parseArgs({
   options: {
@@ -27,6 +29,7 @@ const { values } = parseArgs({
     steps: { type: 'string', default: '' },
     query: { type: 'string', default: '' },
     device: { type: 'string', default: '' },
+    save: { type: 'string', default: '' },
   },
 });
 
@@ -37,6 +40,14 @@ async function shoot(page: Page, canvas: Locator, path: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   await (values.canvas ? canvas : page).screenshot({ path });
   console.log(path);
+}
+
+/** 캔버스는 폰트를 다 받은 뒤에 만들어지므로, 캔버스가 생기고 두 프레임이 지나면 첫 장면이 그려져 있다 */
+async function waitForFirstScene(page: Page, canvas: Locator): Promise<void> {
+  await canvas.waitFor();
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
 }
 
 async function runStep(page: Page, canvas: Locator, step: string): Promise<void> {
@@ -58,6 +69,10 @@ async function runStep(page: Page, canvas: Locator, step: string): Promise<void>
       return;
     case 'key':
       await page.keyboard.press(arg);
+      return;
+    case 'reload':
+      await page.reload();
+      await waitForFirstScene(page, canvas);
       return;
     case 'shot':
       await shoot(page, canvas, arg);
@@ -91,13 +106,19 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
 
+  if (values.save) {
+    // 새로고침해도 다시 불린다. 그사이 게임이 저장한 기록을 덮어쓰지 않게 비어 있을 때만 넣는다
+    await page.addInitScript(
+      ({ key, save }) => {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, save);
+      },
+      { key: SAVE_KEY, save: values.save },
+    );
+  }
+
   await page.goto(values.query ? `${url}?${values.query}` : url);
-  // 캔버스는 폰트를 다 받은 뒤에 만들어지므로, 캔버스가 생기고 두 프레임이 지나면 첫 장면이 그려져 있다
   const canvas = page.locator('canvas');
-  await canvas.waitFor();
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
+  await waitForFirstScene(page, canvas);
 
   for (const step of values.steps.split(/\s+/).filter(Boolean)) {
     await runStep(page, canvas, step);
