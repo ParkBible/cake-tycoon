@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPRITES } from '../../art/index.ts';
+import { BIG_WORD_IDS } from '../../src/data/bigWords';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
 import {
   DAON_MOODS,
@@ -41,6 +42,7 @@ const USED_NAMES = Object.entries({
   ),
   stageBackdrop: BACKDROP_IDS.map(SPRITE_KEYS.stageBackdrop),
   lemonCake: LEMON_CAKES.map(SPRITE_KEYS.lemonCake),
+  bigWord: BIG_WORD_IDS.map(SPRITE_KEYS.bigWord),
 }).flatMap(([, names]) => names);
 
 describe('SPRITE_KEYS', () => {

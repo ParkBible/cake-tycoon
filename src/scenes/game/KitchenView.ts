@@ -12,6 +12,7 @@ import {
 } from '../../data/recipes';
 import { addPixelText, type PixelText, type PixelTextOptions } from '../../ui/PixelText';
 import { TextButton, type TextButtonOptions } from '../../ui/TextButton';
+import { showBigWord } from '../../ui/bigWord';
 import { isBlinkOn } from '../../ui/blink';
 import { addHitZone } from '../../ui/hitZone';
 import { rectCenterX, type Rect } from '../../ui/rect';
@@ -30,7 +31,7 @@ import {
   HUD_Y,
   QUIT,
   RESTART,
-  RUSH_TEXT_BOTTOM,
+  RUSH_WORD_BOTTOM,
   SHEET_COLUMN_X,
   SIDE_BUTTON_HIT_PADDING,
   STATION_LABEL_Y,
@@ -49,8 +50,7 @@ import {
 import { addShopBackdrop, addShopSign } from './shopBackdrop';
 
 const FLOATING_TEXT_MS = 700;
-/** 케이크를 만들다가도 눈에 들어오게 다른 글자보다 크고 오래 띄운다 */
-const RUSH_TEXT = { scale: 3, durationMs: 1800 } as const;
+const RUSH_WORD = { bottom: RUSH_WORD_BOTTOM, durationMs: 1800 } as const;
 /** 타기 직전 오븐이 켜졌다 꺼지는 간격 */
 const BURN_WARNING_BLINK_MS = 250;
 
@@ -303,13 +303,7 @@ export class KitchenView {
       }
       case 'rush-started':
         this.timerText.setColor(TEXT_COLORS.angry);
-        this.showFloatingText(
-          GAME_WIDTH / 2,
-          RUSH_TEXT_BOTTOM,
-          '러시아워!',
-          TEXT_COLORS.angry,
-          RUSH_TEXT,
-        );
+        showBigWord(this.scene, 'rush-hour', RUSH_WORD);
         return;
       case 'closing':
         this.timerText.setColor(TEXT_COLORS.normal);
@@ -334,16 +328,13 @@ export class KitchenView {
     bottom: number,
     text: string,
     color: string,
-    { scale, durationMs } = { scale: 1, durationMs: FLOATING_TEXT_MS },
   ): PixelText {
-    const label = this.addText(centerX, bottom, text, color).setOrigin(0.5, 1).setScale(scale);
+    const label = this.addText(centerX, bottom, text, color).setOrigin(0.5, 1);
     this.scene.tweens.add({
       targets: label,
       y: bottom - FLOATING_TEXT.rise,
-      duration: durationMs,
+      duration: FLOATING_TEXT_MS,
       ease: 'Quad.easeOut',
-      // 키운 글자는 Phaser가 좌표를 반올림해 주지 않아서 움직이는 동안 픽셀이 어긋난다
-      onUpdate: () => label.setY(Math.round(label.y)),
       onComplete: () => label.destroy(),
     });
     return label;

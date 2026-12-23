@@ -22,6 +22,8 @@ import { goToDaySelect, goToGame, goToShop, goToStory, goToTitle, readDay } from
 const RECEIPT: Rect = { left: 130, top: 58, width: 380, height: 188 };
 const STARS_ROW = { centerX: GAME_WIDTH / 2, top: 68, size: 'big' } as const;
 const MESSAGE_Y = 106;
+/** 별 셋일 때 글자 대신 놓는 PERFECT! 그림. 마지막 날에는 오른쪽에 한마디가 이어진다 */
+const PERFECT = { top: 104, noteGap: 8 } as const;
 const MONEY_Y = 126;
 const COINS_Y = 160;
 /** 번 돈과 자세한 내용을 나누는 줄 */
@@ -31,11 +33,10 @@ const CUSTOMERS_Y = 214;
 const PEOPLE = { minguX: 65, saemiX: GAME_WIDTH - 65, bottom: 284 } as const;
 const BUTTONS = { ...MENU_BUTTON, top: 284 } as const;
 
-const MESSAGES: Record<Stars, string> = {
+const MESSAGES: Record<Exclude<Stars, 3>, string> = {
   0: '목표를 못 채웠어요. 번 돈으로 상점에 가 볼까요?',
   1: '목표 달성!',
   2: '잘했어요!',
-  3: 'PERFECT!',
 };
 const LAST_DAY_MESSAGE = `${LAST_DAY}일 영업을 모두 마쳤어요!`;
 
@@ -70,12 +71,15 @@ export class ResultScene extends Phaser.Scene {
     fillRect(g, DIVIDER, paletteColor('P'));
 
     addStarRow(this, STARS_ROW, result.stars, MAX_STARS);
-    const message = MESSAGES[result.stars];
-    this.addCenteredText(
-      MESSAGE_Y,
-      cleared && day === LAST_DAY ? `${message} ${LAST_DAY_MESSAGE}` : message,
-      cleared ? TEXT_COLORS.normal : TEXT_COLORS.angry,
-    );
+    const note = cleared && day === LAST_DAY ? LAST_DAY_MESSAGE : null;
+    if (result.stars === MAX_STARS) this.addPerfect(note);
+    else {
+      this.addCenteredText(
+        MESSAGE_Y,
+        [MESSAGES[result.stars], note].filter(Boolean).join(' '),
+        cleared ? TEXT_COLORS.normal : TEXT_COLORS.angry,
+      );
+    }
     this.addCenteredText(MONEY_Y, `번 돈 ${result.money}`, TEXT_COLORS.earned, 2);
     this.addCenteredText(COINS_Y, `모은 돈 ${save.coins}`, TEXT_COLORS.normal);
 
@@ -114,6 +118,15 @@ export class ResultScene extends Phaser.Scene {
     const saemi = SPRITE_KEYS.saemi(cleared ? 'laugh' : 'explain');
     this.add.image(minguX, bottom, mingu).setOrigin(0.5, 1);
     this.add.image(saemiX, bottom, saemi).setOrigin(0.5, 1);
+  }
+
+  private addPerfect(note: string | null): void {
+    const word = this.add.image(0, PERFECT.top, SPRITE_KEYS.bigWord('perfect')).setOrigin(0);
+    const label =
+      note && addPixelText(this, { x: 0, y: MESSAGE_Y, text: note, color: TEXT_COLORS.normal });
+    const noteWidth = label ? PERFECT.noteGap + label.width : 0;
+    word.setX(Math.round(GAME_WIDTH / 2 - (word.width + noteWidth) / 2));
+    if (label) label.setX(word.x + word.width + PERFECT.noteGap);
   }
 
   private addCenteredText(y: number, text: string, color: string, scale = 1): void {

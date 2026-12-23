@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { BIG_WORD_IDS, type BigWordId } from '../data/bigWords';
 import {
   CUSTOMER_LOOKS,
   CUSTOMER_MOODS,
@@ -149,6 +150,18 @@ const BACKDROP_LABELS: Readonly<Record<BackdropId, string>> = {
   'rainy-night': '가게 안 (비 오는 밤)',
   'warm-night': '가게 안 (따뜻한 밤)',
 };
+
+const BIG_WORD_LABELS: Readonly<Record<BigWordId, string>> = {
+  ready: '하루 시작 전',
+  open: '문 열 때',
+  'rush-hour': '러시아워',
+  perfect: '별 셋',
+};
+const BIG_WORD_ITEMS = BIG_WORD_IDS.map((id) =>
+  single(BIG_WORD_LABELS[id], SPRITE_KEYS.bigWord(id)),
+);
+/** 2배로 키우면 한 줄에 다 들어가지 않는다 */
+const BIG_WORDS_PER_ROW = 2;
 
 const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = {
   calm: '평소',
@@ -352,6 +365,26 @@ const PAGES: readonly GalleryPage[] = [
         ],
       },
     ],
+  },
+  {
+    title: '로고·큰 글자',
+    rows: [
+      { bottom: 140, scale: 2, items: [single('로고', SPRITE_KEYS.titleLogo)] },
+      {
+        bottom: 220,
+        scale: 2,
+        items: BIG_WORD_ITEMS.slice(0, BIG_WORDS_PER_ROW),
+      },
+      {
+        bottom: 300,
+        scale: 2,
+        items: BIG_WORD_ITEMS.slice(BIG_WORDS_PER_ROW),
+      },
+    ],
+  },
+  {
+    title: '타이틀 배경',
+    rows: [{ bottom: 260, scale: 1, items: [single('', SPRITE_KEYS.titleBackdrop)] }],
   },
   {
     title: '메뉴 배경',

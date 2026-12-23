@@ -1,6 +1,7 @@
 import { PixelCanvas } from '../../canvas.ts';
 import { GOLD_CROWN, HEART_MOTIF } from '../../motifs.ts';
 import { flipRows, type SpriteSource } from '../../sprite.ts';
+import { drawConeRoof } from './roof.ts';
 import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
 
 // 새로 문을 연 가게 앞. 평범한 회색 건물 사이에 분홍 성 하나가 서 있다
@@ -37,14 +38,10 @@ function drawNeighbour(canvas: PixelCanvas, left: number, top: number, width: nu
 function drawTower(canvas: PixelCanvas, centerX: number): void {
   const half = 13;
   const roofBottom = 26;
-  canvas.rect(centerX, 1, 1, 5, 'a').rect(centerX + 1, 1, 5, 3, 'Q');
-  for (let y = 5; y < roofBottom; y++) {
-    const roofHalf = Math.round(((y - 4) / (roofBottom - 4)) * (half + 3));
-    canvas
-      .rect(centerX - roofHalf, y, roofHalf * 2 + 1, 1, 'p')
-      .rect(centerX + Math.ceil(roofHalf / 2), y, Math.floor(roofHalf / 2) + 1, 1, 'O');
-  }
+  drawConeRoof(canvas, { centerX, top: 4, bottom: roofBottom, halfWidth: half + 3 });
   canvas
+    .rect(centerX, 1, 1, 4, 'a')
+    .rect(centerX + 1, 1, 5, 3, 'Q')
     .rect(centerX - half, roofBottom, half * 2 + 1, FLOOR_TOP - roofBottom, 'P')
     .rect(centerX + half - 3, roofBottom, 4, FLOOR_TOP - roofBottom, 'p')
     .rect(centerX - half - 1, roofBottom, half * 2 + 3, 2, 'C')
