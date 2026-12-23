@@ -73,20 +73,7 @@ interface GalleryPage {
 
 const single = (label: string, key: string): GalleryItem => ({ label, layers: [key] });
 
-const FULL_CAKES: readonly GalleryItem[] = SHEET_IDS.map((sheet, i) => {
-  const cream = CREAM_IDS[i] ?? 'fresh';
-  const topping = TOPPING_IDS[i] ?? 'strawberry';
-  return {
-    label: `${SHEET_NAMES[sheet]}·${CREAM_NAMES[cream]}·${TOPPING_NAMES[topping]}`,
-    layers: [
-      SPRITE_KEYS.cakeSheet(sheet),
-      SPRITE_KEYS.cakeCream(cream),
-      SPRITE_KEYS.cakeTopping(topping),
-    ],
-  };
-});
-
-const orderItem = (label: string, { sheet, cream, topping }: Order): GalleryItem => ({
+const cakeItem = (label: string, { sheet, cream, topping }: Order): GalleryItem => ({
   label,
   layers: [
     SPRITE_KEYS.cakeSheet(sheet),
@@ -95,11 +82,18 @@ const orderItem = (label: string, { sheet, cream, topping }: Order): GalleryItem
   ],
 });
 
+const FULL_CAKES: readonly GalleryItem[] = SHEET_IDS.map((sheet, i) => {
+  const cream = CREAM_IDS[i] ?? 'fresh';
+  const topping = TOPPING_IDS[i] ?? 'strawberry';
+  const label = `${SHEET_NAMES[sheet]}·${CREAM_NAMES[cream]}·${TOPPING_NAMES[topping]}`;
+  return cakeItem(label, { sheet, cream, topping });
+});
+
 /** 털털한 손님이 정할 수 있는 층마다 하나씩 */
 const EASYGOING_ORDERS: readonly GalleryItem[] = [
-  orderItem('시트만 정함', { sheet: 'choco', cream: ANYTHING, topping: ANYTHING }),
-  orderItem('크림만 정함', { sheet: ANYTHING, cream: 'strawberry', topping: ANYTHING }),
-  orderItem('토핑만 정함', { sheet: ANYTHING, cream: ANYTHING, topping: 'cherry' }),
+  cakeItem('시트만 정함', { sheet: 'choco', cream: ANYTHING, topping: ANYTHING }),
+  cakeItem('크림만 정함', { sheet: ANYTHING, cream: 'strawberry', topping: ANYTHING }),
+  cakeItem('토핑만 정함', { sheet: ANYTHING, cream: ANYTHING, topping: 'cherry' }),
 ];
 
 const LOOK_LABELS: Readonly<Record<CustomerLook, string>> = {

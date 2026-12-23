@@ -17,6 +17,8 @@ interface Task {
   readonly seat: number;
   /** 이 케이크 몫으로 정한 접시. 아직 없으면 null */
   readonly plate: number | null;
+  /** 접시에 있거나 굽는 중이라 시트를 새로 안 구워도 되는지 */
+  readonly isBaked: boolean;
 }
 
 const byUrgency = (a: Task, b: Task): number => a.customer.patienceMs - b.customer.patienceMs;
@@ -25,25 +27,34 @@ const byUrgency = (a: Task, b: Task): number => a.customer.patienceMs - b.custom
 const pickyFirst = (a: Task, b: Task): number =>
   Number(isWholeCake(b.order)) - Number(isWholeCake(a.order));
 
-/** 접시를 하나씩 맡기고 급한 순서로 늘어놓는다. 많이 만들어진 케이크를 먼저 쓴다 */
-function assignPlates(day: Day): Task[] {
+/** 접시나 굽는 시트를 하나씩 맡기고 급한 순서로 늘어놓는다. 많이 만들어진 케이크를 먼저 쓴다 */
+function planTasks(day: Day): Task[] {
   const taken = new Set<number>();
+  const inOven = day.ovens.flatMap((oven) => ('sheet' in oven ? [oven.sheet] : []));
   return day.seats
     .flatMap((customer, seat) =>
-      customer ? customer.orders.map((order) => ({ customer, order, seat, plate: null })) : [],
+      customer
+        ? customer.orders.map((order) => ({ customer, order, seat, plate: null, isBaked: false }))
+        : [],
     )
     .sort(byUrgency)
     .sort(pickyFirst)
     .map((task) => {
+      const { order } = task;
       const candidates = day.plates.flatMap((plate, index) =>
-        plate && !taken.has(index) && canBecome(plate, task.order) ? [{ plate, index }] : [],
+        plate && !taken.has(index) && canBecome(plate, order) ? [{ plate, index }] : [],
       );
       const best =
-        candidates.find(({ plate }) => fitsOrder(plate, task.order)) ??
+        candidates.find(({ plate }) => fitsOrder(plate, order)) ??
         candidates.find(({ plate }) => plate.cream !== null) ??
         candidates[0];
-      if (best) taken.add(best.index);
-      return { ...task, plate: best?.index ?? null };
+      if (best) {
+        taken.add(best.index);
+        return { ...task, plate: best.index, isBaked: true };
+      }
+      const baking = inOven.findIndex((sheet) => [sheet, ANYTHING].includes(order.sheet));
+      if (baking !== -1) inOven.splice(baking, 1);
+      return { ...task, isBaked: baking !== -1 };
     })
     .sort(byUrgency);
 }
@@ -60,7 +71,7 @@ function decideCake({ sheet, cream, topping }: Order, menu: Menu): Cake {
 
 /** 지금 할 수 있는 가장 급한 일을 하나 한다. 할 일이 없으면 false */
 function act(day: Day): boolean {
-  const tasks = assignPlates(day);
+  const tasks = planTasks(day);
 
   for (const { order, seat, plate } of tasks) {
     if (plate === null) continue;
@@ -86,18 +97,7 @@ function act(day: Day): boolean {
     if (unused !== -1) return day.trash(unused);
   }
 
-  // 굽고 있는 시트로 채워질 손님을 빼고, 남은 손님 중 가장 급한 주문의 시트를 굽는다
-  const inOven = day.ovens.flatMap((oven) => ('sheet' in oven ? [oven.sheet] : []));
-  const unbaked = tasks
-    .filter(({ plate }) => plate === null)
-    .sort(pickyFirst)
-    .filter(({ order }) => {
-      const reserved = inOven.findIndex((sheet) => [sheet, ANYTHING].includes(order.sheet));
-      if (reserved !== -1) inOven.splice(reserved, 1);
-      return reserved === -1;
-    })
-    .sort(byUrgency);
-  const [mostUrgent] = unbaked;
+  const mostUrgent = tasks.find(({ isBaked }) => !isBaked);
   if (!mostUrgent || !day.canBake()) return false;
   return day.bake(decideCake(mostUrgent.order, day.config.menu).sheet);
 }

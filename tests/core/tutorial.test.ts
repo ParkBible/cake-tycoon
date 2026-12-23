@@ -10,6 +10,7 @@ import {
   tutorialText,
   type TutorialTarget,
 } from '../../src/core/tutorial';
+import type { CustomerMix } from '../../src/data/customers';
 import { DAYS } from '../../src/data/days';
 import type { CreamId, SheetId } from '../../src/data/recipes';
 import { TUTORIALS, type TutorialLines } from '../../src/data/tutorial';
@@ -20,6 +21,7 @@ interface OpenOptions {
   readonly sheet?: SheetId;
   readonly cream?: CreamId;
   readonly ovenCount?: number;
+  readonly customerMix?: CustomerMix;
 }
 
 /** 진짜 1~2일차 가게에서 첫 손님이 정해 둔 케이크를 주문하게 하고, 그 손님이 앉을 때까지 기다린다 */
@@ -28,11 +30,12 @@ function openWithCustomer({
   sheet = 'vanilla',
   cream = 'fresh',
   ovenCount = 1,
+  customerMix = { normal: 1 },
 }: OpenOptions = {}): Day {
   const plan = DAYS[dayNumber - 1];
   if (!plan) throw new Error(`${dayNumber}일차가 없다`);
   const menu = { ...plan.menu, sheets: [sheet], creams: [cream] };
-  const config = { ...dayConfigFor({ ...plan, menu }, NO_UPGRADES), ovenCount };
+  const config = { ...dayConfigFor({ ...plan, menu }, NO_UPGRADES), ovenCount, customerMix };
   const day = new Day(config, createRng(1));
   day.update(config.firstArrivalMs);
   return day;
@@ -63,6 +66,12 @@ describe('tutorialStep', () => {
     const plan = DAYS[0];
     if (!plan) throw new Error('1일차가 없다');
     const day = new Day(dayConfigFor(plan, NO_UPGRADES), createRng(1));
+    expect(tutorialStep(day, null)).toBeNull();
+  });
+
+  it('재료 하나만 정한 손님에게는 짚어 줄 정답이 없어서 아무것도 안 알려 준다', () => {
+    const day = openWithCustomer({ customerMix: { easygoing: 1 } });
+    expect(day.seats.some((customer) => customer?.kind === 'easygoing')).toBe(true);
     expect(tutorialStep(day, null)).toBeNull();
   });
 

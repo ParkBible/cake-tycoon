@@ -143,7 +143,7 @@ export const TOPPING_LAYERS: Readonly<Record<ToppingId, SpriteSource>> = {
   blueberry: outlined('cake-topping-blueberry', BLUEBERRY_ROWS),
 };
 
-// 말풍선에서 무엇이든 좋다고 한 층. 손님이 정한 재료만 눈에 띄게 짙은 테두리 없이 빈 칸처럼 그린다
+// 말풍선에서 무엇이든 좋다고 한 층. 손님이 정한 재료만 눈에 띄게 회색으로 흐릿하게 그린다. 흰색이나 베이지색은 생크림과 헷갈린다
 const ANY_SHEET_ROWS = patchRows(
   mirrorRows([
     '................',
@@ -157,20 +157,20 @@ const ANY_SHEET_ROWS = patchRows(
     '................',
     '................',
     '................',
-    '...AAAAAAAAAAAAA',
-    '...Acccccccccccc',
-    '...Acccccccccccc',
-    '...Acccccccccccc',
-    '...Acccccccccccc',
-    '...Acccccccccccc',
-    '....AAAAAAAAAAAA',
+    '...aaaaaaaaaaaaa',
+    '...aAAAAAAAAAAAA',
+    '...aAAAAAAAAAAAA',
+    '...aAAAAAAAAAAAA',
+    '...aAAAAAAAAAAAA',
+    '...aAAAAAAAAAAAA',
+    '....aaaaaaaaaaaa',
     '................',
   ]),
   // 흘러내린 크림에 가리지 않게 물음표를 낮게 그린다
   [
-    { x: 14, y: 13, pixels: 'aaaa' },
-    { x: 16, y: 14, pixels: 'aa' },
-    { x: 15, y: 16, pixels: 'aa' },
+    { x: 14, y: 13, pixels: 'CCCC' },
+    { x: 16, y: 14, pixels: 'CC' },
+    { x: 15, y: 16, pixels: 'CC' },
   ],
 );
 
@@ -182,11 +182,11 @@ const ANY_CREAM_ROWS = mirrorRows([
   '................',
   '................',
   '................',
-  '....AAAAAAAAAAAA',
-  '...Acccccccccccc',
-  '...Acccccccccccc',
-  '...Acccccccccccc',
-  '...AAAAAAAAAAAAA',
+  '....aaaaaaaaaaaa',
+  '...aAAAAAAAAAAAA',
+  '...aAAAAAAAAAAAA',
+  '...aAAAAAAAAAAAA',
+  '...aaaaaaaaaaaaa',
   '................',
   '................',
   '................',

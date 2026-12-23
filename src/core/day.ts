@@ -10,7 +10,7 @@ import {
   type Customer,
 } from './customer';
 import { EMPTY_OVEN, isAboutToBurn, startBaking, tickOven, type Oven } from './oven';
-import { countSteps, createOrder, fitsOrder, isWholeCake, type Cake } from './order';
+import { countSteps, createOrder, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
 import type { Rng } from './rng';
 import { isCount, isRecord } from './validate';
@@ -438,20 +438,18 @@ export class Day {
 
   /**
    * 그 손님이 받아 줄 케이크가 있는 접시.
-   * 무엇이든 좋다는 손님에게 다른 손님이 시킨 케이크를 줘 버리지 않게, 달리 받을 사람이 없는 것부터 고른다
+   * 털털한 손님에게는 여러 가지를 줄 수 있어서, 다른 손님에게 가장 쓸모없는 것부터 고른다
    */
   private findPlateFor(customer: Customer): number | null {
-    const plates = this.plateSlots.flatMap((cake, index) =>
-      cake && receiveCake(customer, cake) ? [{ cake, index }] : [],
-    );
-    const isOrderedByOther = (cake: Cake) =>
-      this.seatSlots.some(
-        (other) =>
-          other !== customer &&
-          other?.orders.some((order) => isWholeCake(order) && fitsOrder(cake, order)),
-      );
-    const spare = plates.find(({ cake }) => !isOrderedByOther(cake));
-    return (spare ?? plates[0])?.index ?? null;
+    const others = this.seatSlots.filter((other) => other !== null && other !== customer);
+    const [best] = this.plateSlots
+      .flatMap((cake, index) => {
+        if (!cake || !receiveCake(customer, cake)) return [];
+        const takerCount = others.filter((other) => other && receiveCake(other, cake)).length;
+        return [{ index, takerCount }];
+      })
+      .sort((a, b) => a.takerCount - b.takerCount);
+    return best?.index ?? null;
   }
 
   private findPlate(

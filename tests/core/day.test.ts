@@ -4,7 +4,7 @@ import { heartsLeft } from '../../src/core/customer';
 import { createRng, type Rng } from '../../src/core/rng';
 import type { CustomerTraits } from '../../src/data/customers';
 import { CLOSING_SOON_MS } from '../../src/data/days';
-import { ANYTHING, type CreamId, type Menu } from '../../src/data/recipes';
+import { ANYTHING, type CreamId, type Menu, type ToppingId } from '../../src/data/recipes';
 
 const PLAIN: CustomerTraits = {
   patienceScale: 1,
@@ -54,6 +54,18 @@ const ALWAYS_FIRST: Rng = {
     return first;
   },
 };
+
+/** 재료 하나만 정하는 손님이 차례로 이 층들을 정한다. 나머지는 언제나 첫 번째 것 */
+function keepingLayers(layers: readonly string[]): Rng {
+  const remaining = [...layers];
+  return {
+    ...ALWAYS_FIRST,
+    pick: (items) => {
+      const layer = items.some((item) => item === 'sheet') ? remaining.shift() : undefined;
+      return items.find((item) => item === layer) ?? ALWAYS_FIRST.pick(items);
+    },
+  };
+}
 
 function openDay(overrides: Partial<DayConfig> = {}): Day {
   return new Day({ ...config, ...overrides }, createRng(1));
@@ -482,10 +494,10 @@ describe('Day', () => {
         return day;
       }
 
-      function makeCake(day: Day, cream: CreamId): number {
+      function makeCake(day: Day, cream: CreamId, topping: ToppingId = 'cherry'): number {
         const plate = bakeOntoPlate(day);
         day.addCream(cream, plate);
-        day.addTopping('cherry', plate);
+        day.addTopping(topping, plate);
         return plate;
       }
 
@@ -497,6 +509,31 @@ describe('Day', () => {
         expect(day.serve(EASYGOING_SEAT, null)).toBe('served');
         expect(day.plates[spare]).toBeNull();
         expect(day.plates[ordered]).not.toBeNull();
+      });
+
+      it('다른 털털한 손님이 정한 재료가 든 케이크도 남겨 둔다', () => {
+        const day = new Day(
+          {
+            ...config,
+            menu: { ...config.menu, toppings: ['cherry', 'strawberry'] },
+            patienceHearts: 100,
+            customerMix: { easygoing: 1 },
+          },
+          keepingLayers(['sheet', 'topping']),
+        );
+        day.update(config.firstArrivalMs);
+        day.update(config.arrivalIntervalMs[0]);
+        expect(day.seats.map((customer) => customer?.orders[0])).toEqual([
+          { sheet: 'vanilla', cream: ANYTHING, topping: ANYTHING },
+          { sheet: ANYTHING, cream: ANYTHING, topping: 'cherry' },
+        ]);
+
+        const withCherry = makeCake(day, 'fresh', 'cherry');
+        const withStrawberry = makeCake(day, 'fresh', 'strawberry');
+        expect(day.serve(0, null)).toBe('served');
+        expect(day.plates[withStrawberry]).toBeNull();
+        expect(day.serve(1, null)).toBe('served');
+        expect(day.plates[withCherry]).toBeNull();
       });
 
       it('다른 손님이 시킨 케이크뿐이면 그것이라도 내준다', () => {
