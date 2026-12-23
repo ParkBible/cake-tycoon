@@ -49,11 +49,6 @@ type Station =
   | { readonly kind: 'cream'; readonly id: CreamId }
   | { readonly kind: 'topping'; readonly id: ToppingId };
 
-interface StationLook extends Pick<TextButtonOptions, 'label' | 'icon'> {
-  /** 오늘 많이 찾는 재료인지 */
-  readonly isPopular: boolean;
-}
-
 interface StationButton {
   readonly station: Station;
   readonly rect: Rect;
@@ -139,21 +134,27 @@ export class KitchenView {
     this.addLeaveButton(layout.restart, options.onRestart);
 
     this.buttons = [
-      ...menu.sheets.map((id, row) => {
-        const isPopular = id === popular?.sheet;
-        const look = { label: SHEET_NAMES[id], icon: SPRITE_KEYS.sheetIcon(id), isPopular };
-        return this.addButton({ kind: 'sheet', id }, row, look);
-      }),
-      ...menu.creams.map((id, row) => {
-        const isPopular = id === popular?.cream;
-        const look = { label: CREAM_NAMES[id], icon: SPRITE_KEYS.creamIcon(id), isPopular };
-        return this.addButton({ kind: 'cream', id }, row, look);
-      }),
-      ...menu.toppings.map((id, row) => {
-        const isPopular = id === popular?.topping;
-        const look = { label: TOPPING_NAMES[id], icon: SPRITE_KEYS.toppingIcon(id), isPopular };
-        return this.addButton({ kind: 'topping', id }, row, look);
-      }),
+      ...menu.sheets.map((id, row) =>
+        this.addButton({ kind: 'sheet', id }, row, {
+          label: SHEET_NAMES[id],
+          icon: SPRITE_KEYS.sheetIcon(id),
+          badge: popularBadge(id === popular?.sheet),
+        }),
+      ),
+      ...menu.creams.map((id, row) =>
+        this.addButton({ kind: 'cream', id }, row, {
+          label: CREAM_NAMES[id],
+          icon: SPRITE_KEYS.creamIcon(id),
+          badge: popularBadge(id === popular?.cream),
+        }),
+      ),
+      ...menu.toppings.map((id, row) =>
+        this.addButton({ kind: 'topping', id }, row, {
+          label: TOPPING_NAMES[id],
+          icon: SPRITE_KEYS.toppingIcon(id),
+          badge: popularBadge(id === popular?.topping),
+        }),
+      ),
     ];
 
     this.addHitZones();
@@ -321,12 +322,11 @@ export class KitchenView {
   private addButton(
     station: Station,
     row: number,
-    { isPopular, ...look }: StationLook,
+    look: Pick<TextButtonOptions, 'label' | 'icon' | 'badge'>,
   ): StationButton {
     const rect = ingredientRect(this.layout, station.kind, row);
     const view = new TextButton(this.scene, {
       ...look,
-      badge: isPopular ? '인기' : undefined,
       rect,
       onPress: () => this.onStation(station),
       hitPadding: ingredientHitPadding(this.layout),
@@ -342,6 +342,10 @@ export class KitchenView {
   private addZone(rect: Rect, onPress: () => void): void {
     addHitZone(this.scene, rect, onPress);
   }
+}
+
+function popularBadge(isPopular: boolean): string | undefined {
+  return isPopular ? '인기' : undefined;
 }
 
 function timerColor(day: Day): string {

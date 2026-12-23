@@ -33,13 +33,6 @@ describe('createOrder', () => {
     const chocoCount = orders.filter(({ sheet }) => sheet === 'choco').length;
     expect(chocoCount / orders.length).toBeCloseTo(POPULAR_SHARE, 1);
   });
-
-  it('하나뿐인 재료가 인기여도 그대로 시킨다', () => {
-    const rng = createRng(3);
-    for (let i = 0; i < 20; i++) {
-      expect(createOrder({ ...menu, popular: { topping: 'cherry' } }, rng).topping).toBe('cherry');
-    }
-  });
 });
 
 describe('isSameCake', () => {

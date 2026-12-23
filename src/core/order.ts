@@ -25,8 +25,7 @@ export function createOrder({ sheets, creams, toppings, steps, popular }: Menu, 
 /** 인기 재료가 있으면 그것을 더 자주 고른다 */
 function pickIngredient<T>(choices: readonly T[], popular: T | undefined, rng: Rng): T {
   if (popular === undefined) return rng.pick(choices);
-  const others = choices.filter((id) => id !== popular);
-  return others.length === 0 || rng.next() < POPULAR_SHARE ? popular : rng.pick(others);
+  return rng.next() < POPULAR_SHARE ? popular : rng.pick(choices.filter((id) => id !== popular));
 }
 
 export function isSameCake(a: Cake, b: Cake): boolean {

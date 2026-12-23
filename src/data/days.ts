@@ -60,9 +60,9 @@ interface RushRow {
 }
 
 const RUSH_ARRIVAL_MS = [2000, 3500] as const;
-const RUSH_REST_MS = 8000;
+/** 평소에 손님이 오는 간격보다 길어야 쉬는 느낌이 난다 */
+const RUSH_REST_MS = 12_000;
 
-/** 급한 손님이 유난히 많은 러시아워 */
 const HASTY_RUSH: CustomerMix = { normal: 0.4, hasty: 0.6 };
 const GROUP_RUSH: CustomerMix = { hasty: 0.3, group: 0.7 };
 const VIP_RUSH: CustomerMix = { normal: 0.4, vip: 0.6 };
@@ -84,8 +84,9 @@ interface DayRow {
 }
 
 /**
- * 1일차부터 차례로. 날마다 어제와 다른 것이 하나는 있게 한다. 새 재료나 새 손님이 없는 날에는 인기 재료를 바꾼다.
+ * 1일차부터 차례로. 날마다 어제와 다른 것이 하나는 있게 한다. 새 재료나 새 손님이 없는 날에는 인기 재료나 러시아워를 바꾼다.
  * 러시아워는 4일차부터 있다. 한가할 때 미리 구워 두고 몰려올 때 쏟아 내는 오르내림을 만든다.
+ * 마지막 날 말고는 숨 돌릴 틈까지 마감 임박 전에 끝낸다. 겹치면 한가할 때 음악이 가장 빨라진다.
  * 목표 금액은 자동 플레이어로 돌려 본 결과에 맞췄다 (tests/data/balance.test.ts).
  * - 별 1개: 느린 사람도 업그레이드를 사면 넘는다. 이야기를 끝까지 볼 수 있어야 해서 낮게 잡는다.
  *   날마다 조금씩 오르게 하려고 3주차에 맞춰 앞쪽 날도 낮췄다
@@ -128,8 +129,8 @@ const DAY_ROWS: readonly DayRow[] = [
     openSec: 150,
     everySec: [9, 12],
     rushes: [
-      { startSec: 45, lengthSec: 20 },
-      { startSec: 105, lengthSec: 20 },
+      { startSec: 35, lengthSec: 20 },
+      { startSec: 88, lengthSec: 20 },
     ],
     popular: { cream: 'strawberry' },
     goals: [370, 600, 900],
@@ -148,8 +149,8 @@ const DAY_ROWS: readonly DayRow[] = [
     openSec: 150,
     everySec: [8, 11],
     rushes: [
-      { startSec: 45, lengthSec: 20 },
-      { startSec: 105, lengthSec: 20, mix: HASTY_RUSH },
+      { startSec: 35, lengthSec: 20 },
+      { startSec: 88, lengthSec: 20, mix: HASTY_RUSH },
     ],
     popular: { sheet: 'choco', cream: 'choco' },
     goals: [390, 630, 960],
@@ -160,8 +161,8 @@ const DAY_ROWS: readonly DayRow[] = [
     openSec: 150,
     everySec: [8, 11],
     rushes: [
-      { startSec: 40, lengthSec: 20 },
-      { startSec: 100, lengthSec: 25, mix: HASTY_RUSH },
+      { startSec: 35, lengthSec: 20 },
+      { startSec: 83, lengthSec: 25, mix: HASTY_RUSH },
     ],
     popular: { cream: 'strawberry', topping: 'strawberry' },
     goals: [395, 650, 1000],
@@ -173,8 +174,8 @@ const DAY_ROWS: readonly DayRow[] = [
     openSec: 150,
     everySec: [7, 10],
     rushes: [
-      { startSec: 40, lengthSec: 20 },
-      { startSec: 100, lengthSec: 25 },
+      { startSec: 35, lengthSec: 20 },
+      { startSec: 83, lengthSec: 25 },
     ],
     popular: { topping: 'blueberry' },
     goals: [400, 670, 1040],
@@ -193,8 +194,8 @@ const DAY_ROWS: readonly DayRow[] = [
     openSec: 150,
     everySec: [7, 10],
     rushes: [
-      { startSec: 40, lengthSec: 20 },
-      { startSec: 100, lengthSec: 25, mix: VIP_RUSH },
+      { startSec: 35, lengthSec: 20 },
+      { startSec: 83, lengthSec: 25, mix: VIP_RUSH },
     ],
     goals: [410, 720, 1160],
   },
@@ -204,8 +205,8 @@ const DAY_ROWS: readonly DayRow[] = [
     openSec: 150,
     everySec: [6, 9],
     rushes: [
-      { startSec: 35, lengthSec: 25, mix: GROUP_RUSH },
-      { startSec: 100, lengthSec: 25, mix: VIP_RUSH },
+      { startSec: 30, lengthSec: 25, mix: GROUP_RUSH },
+      { startSec: 83, lengthSec: 25, mix: VIP_RUSH },
     ],
     popular: { sheet: 'matcha', topping: 'blueberry' },
     goals: [415, 740, 1220],
@@ -219,7 +220,7 @@ const DAY_ROWS: readonly DayRow[] = [
       { startSec: 35, lengthSec: 20 },
       { startSec: 100, lengthSec: 60, mix: FINAL_RUSH },
     ],
-    goals: [420, 770, 1300],
+    goals: [420, 770, 1250],
   },
 ];
 

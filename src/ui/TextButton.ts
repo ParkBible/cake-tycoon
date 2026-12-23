@@ -29,7 +29,7 @@ export interface TextButtonOptions {
 const NO_PADDING: Padding = { horizontal: 0, vertical: 0 };
 /** 24px 그림을 넣는 버튼에서 그림과 글자가 시작하는 자리 */
 const ICON = { left: 8, labelLeft: 38 } as const;
-/** 버튼 위로 걸쳐서 안쪽 글자를 가리지 않는다. 옆 버튼을 누르는 범위까지는 나가지 않는다 */
+/** 버튼 위로 걸쳐서 안쪽 글자를 가리지 않는다. 세로로 붙은 윗줄 버튼의 아래 끝을 살짝 덮지만 그 글자에는 닿지 않는다 */
 const BADGE = { height: 16, paddingX: 5, right: 4, rise: 7 } as const;
 
 /** 네모 안에 글자가 든 버튼. scene.add.existing으로 화면에 올린다 */

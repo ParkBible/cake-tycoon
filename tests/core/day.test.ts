@@ -278,20 +278,18 @@ describe('Day', () => {
       day.update(2999);
       expect(day.drainEvents()).toEqual([]);
       day.update(1);
-      expect(day.drainEvents()).toEqual([
-        { type: 'customer-arrived', seat: expect.any(Number) as number },
-      ]);
+      expect(day.drainEvents().map(({ type }) => type)).toEqual(['customer-arrived']);
     });
 
     it('하루에 여러 번 몰려올 수 있다', () => {
       const second = { ...rushHour, startMs: 9000 };
       const day = openDay({ ...rushDay, rushHours: [rushHour, second] });
-      const startedAt = [];
+      const startedAtSec = [];
       for (let sec = 1; sec <= 12; sec++) {
         day.update(1000);
-        if (day.drainEvents().some(({ type }) => type === 'rush-started')) startedAt.push(sec);
+        if (day.drainEvents().some(({ type }) => type === 'rush-started')) startedAtSec.push(sec);
       }
-      expect(startedAt).toEqual([3, 9]);
+      expect(startedAtSec).toEqual([3, 9]);
     });
 
     it('러시아워인 채로 문 닫을 시간이 되면 마감과 함께 끝난다', () => {
