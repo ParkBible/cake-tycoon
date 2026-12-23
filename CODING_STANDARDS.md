@@ -34,7 +34,7 @@
 
 ## 2. 픽셀 아트
 
-- 기준 해상도는 가로 화면 640×360, 세로 화면 360×640 두 가지다. 숫자로 쓰지 말고 `screenSizeOf(scene)`(`src/ui/screen.ts`)으로 얻는다. 아직 가로 배치만 있는 화면은 `GAME_WIDTH`, `GAME_HEIGHT`를 쓴다
+- 기준 해상도는 가로 화면 640×360, 세로 화면 360×640 두 가지다. 숫자로 쓰지 말고 `screenSizeOf(scene)`(`src/ui/screen.ts`)으로 얻는다. 개발용 화면은 늘 가로로만 떠서 `SCREEN_SIZES.wide`를 쓴다
 - 두 화면의 배치가 다르면 화면 파일 위쪽에 `LAYOUTS: Record<ScreenShape, …>`로 나란히 적고, `create`에서 `screenShapeOf(scene)`로 하나를 고른다. 화면을 돌리면 화면을 새로 만들기 때문에 떠 있는 동안 바뀌는 경우는 생각하지 않아도 된다
 - 게임 오브젝트의 위치와 크기는 **정수 픽셀**로 둔다. 반 픽셀에 놓이면 흐려지거나 떨린다
 - 글자는 **`PixelText`(`src/ui/PixelText.ts`)로만** 만든다. Phaser 기본 `Text`를 그대로 쓰면 브라우저가 가장자리를 번지게 그려서 픽셀이 흐려진다
@@ -63,7 +63,7 @@
 | `ui/`·`scenes/`의 클래스 파일 | 클래스 이름 그대로 PascalCase | `PixelText.ts` → `class PixelText`, `KitchenView.ts` |
 | 그 밖의 함수·상수 모음 | camelCase | `zoom.ts`, `layout.ts` |
 | Scene 파일과 클래스 | PascalCase + `Scene` | `GameScene.ts` → `class GameScene` |
-| 상수 (그림·곡 데이터 포함) | UPPER_SNAKE_CASE | `GAME_WIDTH`, `BLINK_MS`, `SAEMI`, `SHOP_DAY` |
+| 상수 (그림·곡 데이터 포함) | UPPER_SNAKE_CASE | `SAVE_KEY`, `BLINK_MS`, `SAEMI`, `SHOP_DAY` |
 | 데이터 ID | 소문자 kebab 또는 한 단어 | `'vanilla'`, `'hasty'`, `'shop-day'` |
 | 테스트 | 대상 경로를 `tests/` 아래에 그대로. 여러 파일을 묶어 보는 시뮬레이션은 확인하려는 쪽 폴더에 둔다 | `src/core/oven.ts` → `tests/core/oven.test.ts`, 날짜별 밸런스 → `tests/data/balance.test.ts` |
 
