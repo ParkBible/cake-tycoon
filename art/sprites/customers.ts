@@ -4,30 +4,13 @@ import {
   type CustomerLook,
   type CustomerMood,
 } from '../../src/data/customers.ts';
-import { PixelCanvas } from '../canvas.ts';
-import { mirrorRows, outlined, recolor, type ColorSwap, type SpriteSource } from '../sprite.ts';
+import { colored, mirrored, stackParts, type Part, type PartCanvas } from '../part.ts';
+import { outlined, type SpriteSource } from '../sprite.ts';
 
 // 카운터 너머의 손님. 허리 아래는 카운터에 가려지니 윗몸만 32×34로 그린다.
 // 몸, 얼굴, 머리를 따로 그려 두고 겹쳐서 여러 사람을 만든다. 모두 왼쪽 반만 적고 좌우로 펼친다.
 
-const WIDTH = 32;
-const HEIGHT = 34;
-
-/** 부품 하나. top은 도화지에서 첫 줄이 놓일 높이 */
-interface Part {
-  readonly top: number;
-  readonly rows: readonly string[];
-}
-
-const mirrored = (top: number, leftHalves: readonly string[]): Part => ({
-  top,
-  rows: mirrorRows(leftHalves),
-});
-
-const colored = ({ top, rows }: Part, swaps: ColorSwap): Part => ({
-  top,
-  rows: recolor(rows, swaps),
-});
+const CANVAS: PartCanvas = { width: 32, height: 34, left: 0, top: 0 };
 
 // ── 얼굴 ──
 
@@ -248,21 +231,15 @@ const CROWN = mirrored(1, [
 ]);
 
 const SWEAT_DROP: Part = {
+  left: 26,
   top: 2,
-  rows: [
-    '............................B...',
-    '............................B...',
-    '...........................BBB..',
-    '..........................BBBBB.',
-    '..........................BCBBB.',
-    '..........................BCBBB.',
-    '...........................BBB..',
-  ],
+  rows: ['..B..', '..B..', '.BBB.', 'BBBBB', 'BCBBB', 'BCBBB', '.BBB.'],
 };
 /** 화난 표시. 원래 크기에서는 얼굴만으로 표정이 잘 안 보여서, 찡그릴 때 왼쪽 위에 붙인다 */
 const ANGER_MARK: Part = {
+  left: 1,
   top: 1,
-  rows: ['..Q.Q...', '.QQ.QQ..', '........', '.QQ.QQ..', '..Q.Q...'],
+  rows: ['.Q.Q.', 'QQ.QQ', '.....', 'QQ.QQ', '.Q.Q.'],
 };
 
 // ── 손님 ──
@@ -325,13 +302,9 @@ const LOOKS: Readonly<Record<CustomerLook, readonly (Part | 'face')[]>> = {
 };
 
 function drawCustomer(look: CustomerLook, mood: CustomerMood): SpriteSource {
-  const canvas = new PixelCanvas(WIDTH, HEIGHT);
-  for (const layer of LOOKS[look]) {
-    const { rows, top } = layer === 'face' ? FACES[mood] : layer;
-    canvas.stamp(rows, 0, top);
-  }
-  if (mood === 'upset') canvas.stamp(ANGER_MARK.rows, 0, ANGER_MARK.top);
-  return outlined(`customer-${look}-${mood}`, canvas.toRows());
+  const layers = LOOKS[look].map((layer) => (layer === 'face' ? FACES[mood] : layer));
+  if (mood === 'upset') layers.push(ANGER_MARK);
+  return outlined(`customer-${look}-${mood}`, stackParts(CANVAS, layers));
 }
 
 export const CUSTOMERS: readonly SpriteSource[] = CUSTOMER_LOOKS.flatMap((look) =>
