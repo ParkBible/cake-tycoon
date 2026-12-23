@@ -9,7 +9,7 @@ import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
 import { DAYS } from '../data/days';
 import { MENU } from '../data/music/menu';
-import { SHOP_DAY, SHOP_DAY_CLOSING_BPM } from '../data/music/shopDay';
+import { SHOP_DAY, SHOP_DAY_CLOSING_BPM, SHOP_DAY_RUSH_BPM } from '../data/music/shopDay';
 import { TALK_SFX } from '../data/sfx';
 import { SPEAKER_NAMES } from '../data/story';
 import { attachGameDebug } from '../debug/gameDebug';
@@ -212,8 +212,13 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
   }
 }
 
-/** 문을 연 순간 음악을 틀고, 마감이 다가오면 빨라진다. 매 프레임 불러도 곡이 처음으로 돌아가지 않는다 */
+/** 문을 연 순간 음악을 틀고, 바빠지면 빨라진다. 매 프레임 불러도 곡이 처음으로 돌아가지 않는다 */
 function updateMusic(day: Day): void {
   if (day.phase === 'closed') gameAudio.stopMusic(CLOSING_FADE_SEC);
-  else gameAudio.playMusic(SHOP_DAY, day.isClosingSoon ? SHOP_DAY_CLOSING_BPM : SHOP_DAY.bpm);
+  else gameAudio.playMusic(SHOP_DAY, shopBpm(day));
+}
+
+function shopBpm(day: Day): number {
+  if (day.isClosingSoon) return SHOP_DAY_CLOSING_BPM;
+  return day.isRushHour ? SHOP_DAY_RUSH_BPM : SHOP_DAY.bpm;
 }

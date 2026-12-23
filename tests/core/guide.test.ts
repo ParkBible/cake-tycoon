@@ -44,10 +44,6 @@ describe('openingLines', () => {
     expect(openingLines({ ...NEW_SAVE, stars: { 3: 2 } }, 3)).toEqual([]);
   });
 
-  it('새로 나오는 것이 없는 날에는 아무 말도 하지 않는다', () => {
-    expect(openingLines({ ...NEW_SAVE, unlockedDay: 9 }, 9)).toEqual([]);
-  });
-
   it('같은 날을 여러 번 못 채워야 힌트를 하나 준다', () => {
     expect(openingLines(failed(HINT_AFTER_FAILS - 1), 3)).toEqual([]);
     expect(openingLines(failed(HINT_AFTER_FAILS), 3)).toHaveLength(1);

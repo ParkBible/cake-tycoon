@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CustomerKind } from '../../src/data/customers';
-import { DAYS, LAST_DAY, type DayPlan } from '../../src/data/days';
+import { CLOSING_SOON_MS, DAYS, LAST_DAY, type DayPlan } from '../../src/data/days';
+import { closesInRush } from '../support/rushHours';
 
 describe('DAYS', () => {
   it('1일차부터 15일차까지 빠짐없이 있다', () => {
@@ -59,10 +60,46 @@ describe('DAYS', () => {
     });
   });
 
-  it('러시아워는 마지막 날 문 닫기 전에만 있다', () => {
-    for (const { day, durationMs, rushHour } of DAYS) {
-      expect(rushHour !== null).toBe(day === LAST_DAY);
-      if (rushHour) expect(rushHour.lastMs).toBeLessThan(durationMs);
+  it('러시아워는 배우는 날이 지난 4일차부터 날마다 있다', () => {
+    for (const { day, rushHours } of DAYS) expect(rushHours.length > 0).toBe(day >= 4);
+  });
+
+  it('러시아워끼리는 숨 돌릴 틈을 두고 떨어져 있다', () => {
+    for (const { rushHours } of DAYS) {
+      let restEndMs = 0;
+      for (const { startMs, durationMs, restMs } of rushHours) {
+        expect(startMs).toBeGreaterThan(restEndMs);
+        restEndMs = startMs + durationMs + restMs;
+      }
+    }
+  });
+
+  it('마지막 날이 아니면 숨 돌릴 틈까지 끝난 뒤에 마감 임박 음악이 나온다', () => {
+    for (const { durationMs, rushHours } of DAYS.slice(0, -1)) {
+      for (const rush of rushHours) {
+        const restEndMs = rush.startMs + rush.durationMs + rush.restMs;
+        expect(restEndMs).toBeLessThanOrEqual(durationMs - CLOSING_SOON_MS);
+      }
+    }
+  });
+
+  it('러시아워 뒤에 쉬는 시간은 평소에 손님이 오는 간격보다 짧지 않다', () => {
+    for (const { arrivalIntervalMs, rushHours } of DAYS) {
+      for (const { restMs } of rushHours)
+        expect(restMs).toBeGreaterThanOrEqual(arrivalIntervalMs[1]);
+    }
+  });
+
+  it('마지막 날은 러시아워인 채로 문을 닫는다', () => {
+    expect(DAYS.filter(closesInRush).map(({ day }) => day)).toEqual([LAST_DAY]);
+  });
+
+  it('인기 재료는 그날 메뉴에 있고, 다른 재료도 같이 있어서 고를 것이 남는다', () => {
+    for (const { menu } of DAYS) {
+      const { sheet, cream, topping } = menu.popular ?? {};
+      if (sheet) expect(menu.sheets.length > 1 && menu.sheets.includes(sheet)).toBe(true);
+      if (cream) expect(menu.creams.length > 1 && menu.creams.includes(cream)).toBe(true);
+      if (topping) expect(menu.toppings.length > 1 && menu.toppings.includes(topping)).toBe(true);
     }
   });
 });

@@ -1,20 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { DAYS, type DayPlan } from '../../src/data/days';
 import { BRIEFINGS } from '../../src/data/guide';
-import { CREAM_NAMES, SHEET_NAMES, TOPPING_NAMES } from '../../src/data/recipes';
+import {
+  CREAM_NAMES,
+  SHEET_NAMES,
+  TOPPING_NAMES,
+  type CreamId,
+  type SheetId,
+  type ToppingId,
+} from '../../src/data/recipes';
 import { UPGRADES } from '../../src/data/upgrades';
+import { closesInRush } from '../support/rushHours';
+
+const sheetName = (id: SheetId) => `${SHEET_NAMES[id]} 시트`;
+const creamName = (id: CreamId) => CREAM_NAMES[id];
+const toppingName = (id: ToppingId) => TOPPING_NAMES[id];
 
 const ingredientsOf = ({ menu }: DayPlan) => [
-  ...menu.sheets.map((id) => `${SHEET_NAMES[id]} 시트`),
-  ...menu.creams.map((id) => CREAM_NAMES[id]),
-  ...menu.toppings.map((id) => TOPPING_NAMES[id]),
+  ...menu.sheets.map(sheetName),
+  ...menu.creams.map(creamName),
+  ...menu.toppings.map(toppingName),
+];
+
+const popularOf = ({ menu: { popular } }: DayPlan) => [
+  ...(popular?.sheet ? [sheetName(popular.sheet)] : []),
+  ...(popular?.cream ? [creamName(popular.cream)] : []),
+  ...(popular?.topping ? [toppingName(popular.topping)] : []),
 ];
 
 /** 손님 종류와 규칙. 구분만 되면 되는 글자다 */
-const customersAndRulesOf = ({ customerMix, burnMs, rushHour }: DayPlan) => [
+const customersAndRulesOf = ({ customerMix, burnMs }: DayPlan) => [
   ...Object.keys(customerMix),
   ...(burnMs === null ? [] : ['타는 시트']),
-  ...(rushHour === null ? [] : ['러시아워']),
+];
+
+/** 몇 번 몰려오는지, 평소와 다른 손님이 몰려오면 누구인지 */
+const rushesOf = (plan: DayPlan) => [
+  ...plan.rushHours.map((_, index) => `${index + 1}번째 러시아워`),
+  ...plan.rushHours
+    .filter(({ customerMix }) => customerMix !== plan.customerMix)
+    .map(({ customerMix }) => `${Object.keys(customerMix).join('·')} 러시아워`),
+  ...(closesInRush(plan) ? ['마감 러시아워'] : []),
 ];
 
 /** 전날에는 없다가 그날 처음 나온 것. 첫날은 모두 처음이다 */
@@ -25,10 +51,26 @@ function newOn(plan: DayPlan, contentsOf: (plan: DayPlan) => string[]): string[]
 }
 
 describe('BRIEFINGS', () => {
-  it('새 재료·새 손님·새 규칙이 처음 나오는 날에만 설명이 있다', () => {
+  it('날마다 어제와 다른 것이 하나는 있고, 새미가 할 말이 있다', () => {
     for (const plan of DAYS) {
-      const news = [...newOn(plan, ingredientsOf), ...newOn(plan, customersAndRulesOf)];
-      expect(BRIEFINGS[plan.day] !== undefined, `${plan.day}일차`).toBe(news.length > 0);
+      const news = [ingredientsOf, popularOf, customersAndRulesOf, rushesOf].flatMap((contentsOf) =>
+        newOn(plan, contentsOf),
+      );
+      expect(news.length, `${plan.day}일차`).toBeGreaterThan(0);
+      expect(BRIEFINGS[plan.day], `${plan.day}일차`).toBeDefined();
+    }
+  });
+
+  it('러시아워가 어제와 달라지는 날에는 몰려온다고 알려 준다', () => {
+    for (const plan of DAYS.filter((day) => newOn(day, rushesOf).length > 0)) {
+      expect((BRIEFINGS[plan.day] ?? []).join(' '), `${plan.day}일차`).toContain('몰려');
+    }
+  });
+
+  it('인기 재료가 있는 날에는 그 재료 이름을 말한다', () => {
+    for (const plan of DAYS) {
+      const briefing = (BRIEFINGS[plan.day] ?? []).join(' ');
+      for (const name of popularOf(plan)) expect(briefing).toContain(name);
     }
   });
 

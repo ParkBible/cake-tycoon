@@ -104,6 +104,7 @@ export class EventEffects {
         return;
       case 'baked':
       case 'customer-arrived':
+      case 'rush-ended':
       case 'closing':
       case 'closed':
         return;

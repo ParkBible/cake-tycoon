@@ -201,10 +201,12 @@ export const SHOP_DAY: Song = {
   },
 };
 
-/** 마감 임박 때는 같은 곡을 이 템포로 빠르게 친다 */
+// 바빠지면 같은 곡을 빠르게 친다. 마감 임박이 가장 급하다
+export const SHOP_DAY_RUSH_BPM = 165;
 export const SHOP_DAY_CLOSING_BPM = 180;
 
 export const SHOP_DAY_TEMPOS = [
   { label: '기본', bpm: SHOP_DAY.bpm },
+  { label: '러시아워', bpm: SHOP_DAY_RUSH_BPM },
   { label: '마감 임박', bpm: SHOP_DAY_CLOSING_BPM },
 ] as const;

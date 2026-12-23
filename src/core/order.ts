@@ -1,4 +1,10 @@
-import type { CreamId, Menu, SheetId, ToppingId } from '../data/recipes';
+import {
+  POPULAR_SHARE,
+  type CreamId,
+  type Menu,
+  type SheetId,
+  type ToppingId,
+} from '../data/recipes';
 import type { Rng } from './rng';
 
 /** 접시 위 케이크, 또는 손님이 주문한 케이크. 아직 안 올린 층은 null */
@@ -8,12 +14,18 @@ export interface Cake {
   readonly topping: ToppingId | null;
 }
 
-export function createOrder(menu: Menu, rng: Rng): Cake {
+export function createOrder({ sheets, creams, toppings, steps, popular }: Menu, rng: Rng): Cake {
   return {
-    sheet: rng.pick(menu.sheets),
-    cream: rng.pick(menu.creams),
-    topping: menu.steps === 3 ? rng.pick(menu.toppings) : null,
+    sheet: pickIngredient(sheets, popular?.sheet, rng),
+    cream: pickIngredient(creams, popular?.cream, rng),
+    topping: steps === 3 ? pickIngredient(toppings, popular?.topping, rng) : null,
   };
+}
+
+/** 인기 재료가 있으면 그것을 더 자주 고른다 */
+function pickIngredient<T>(choices: readonly T[], popular: T | undefined, rng: Rng): T {
+  if (popular === undefined) return rng.pick(choices);
+  return rng.next() < POPULAR_SHARE ? popular : rng.pick(choices.filter((id) => id !== popular));
 }
 
 export function isSameCake(a: Cake, b: Cake): boolean {

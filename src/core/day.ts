@@ -28,14 +28,17 @@ import {
 type ArrivalInterval = readonly [min: number, max: number];
 
 /**
- * 마감이 가까워지면 손님이 몰려온다.
- * 자리는 그대로라 간격만 줄이면 바쁜 가게는 달라지는 게 없다. 그래서 오는 손님 종류도 바꾼다
+ * 하루 중 손님이 몰려오는 때.
+ * 자리는 그대로라 간격만 줄이면 바쁜 가게는 달라지는 게 없다. 그래서 오는 손님 종류도 바꿀 수 있다
  */
 export interface RushHour {
-  /** 마감 전 이만큼 */
-  readonly lastMs: number;
+  /** 문을 열고 이만큼 지나면 시작한다 */
+  readonly startMs: number;
+  readonly durationMs: number;
   readonly arrivalIntervalMs: ArrivalInterval;
   readonly customerMix: CustomerMix;
+  /** 끝난 뒤 적어도 이만큼은 새 손님이 안 온다. 숨을 돌리고 시트를 구워 둘 시간 */
+  readonly restMs: number;
 }
 
 export interface DayConfig extends ScoringRules {
@@ -59,8 +62,8 @@ export interface DayConfig extends ScoringRules {
   readonly firstArrivalMs: number;
   /** 손님이 앉은 뒤 다음 손님이 오기까지 */
   readonly arrivalIntervalMs: ArrivalInterval;
-  /** 러시아워가 없는 날은 null */
-  readonly rushHour: RushHour | null;
+  /** 이른 것부터. 서로 겹치지 않는다 */
+  readonly rushHours: readonly RushHour[];
   readonly goals: StarGoals;
 }
 
@@ -105,6 +108,8 @@ export type DayEvent =
     }
   | { readonly type: 'rejected'; readonly seat: number }
   | { readonly type: 'rush-started' }
+  /** 손님이 뜸해질 때. 러시아워인 채로 문을 닫으면 closing만 온다 */
+  | { readonly type: 'rush-ended' }
   | { readonly type: 'closing' }
   | { readonly type: 'closed' };
 
@@ -180,8 +185,7 @@ export class Day {
   }
 
   get isRushHour(): boolean {
-    const { rushHour } = this.config;
-    return this.currentPhase === 'open' && rushHour !== null && this.remainingMs <= rushHour.lastMs;
+    return this.rushHour !== null;
   }
 
   /** 문 닫기 직전. 마감 뒤에 남은 손님을 받는 동안에도 이어진다 */
@@ -340,7 +344,7 @@ export class Day {
 
   update(dtMs: number): void {
     if (this.currentPhase === 'closed') return;
-    const wasRushHour = this.isRushHour;
+    const previousRush = this.rushHour;
     this.elapsedMs += dtMs;
 
     this.ovenSlots = this.ovenSlots.map((oven, index) => {
@@ -370,7 +374,9 @@ export class Day {
         this.pendingEvents.push({ type: 'closing' });
       } else {
         this.arrivalInMs = Math.max(0, this.arrivalInMs - dtMs);
-        if (this.isRushHour && !wasRushHour) this.startRushHour();
+        const rush = this.rushHour;
+        if (rush && !previousRush) this.startRushHour();
+        if (previousRush && !rush) this.endRushHour(previousRush);
         if (this.arrivalInMs === 0) this.seatNextCustomer();
       }
     }
@@ -388,10 +394,23 @@ export class Day {
     return events;
   }
 
+  /** 지금 지나고 있는 러시아워. 아니면 null */
+  private get rushHour(): RushHour | null {
+    if (this.currentPhase !== 'open') return null;
+    const isNow = ({ startMs, durationMs }: RushHour) =>
+      this.elapsedMs >= startMs && this.elapsedMs < startMs + durationMs;
+    return this.config.rushHours.find(isNow) ?? null;
+  }
+
   private startRushHour(): void {
     // 그 전에 정해 둔 긴 간격을 다 기다리면 몰려온다는 느낌이 안 난다
     this.arrivalInMs = 0;
     this.pendingEvents.push({ type: 'rush-started' });
+  }
+
+  private endRushHour({ restMs }: RushHour): void {
+    this.arrivalInMs = Math.max(this.arrivalInMs, restMs);
+    this.pendingEvents.push({ type: 'rush-ended' });
   }
 
   private seatNextCustomer(): void {
@@ -401,7 +420,7 @@ export class Day {
 
     const { config, rng } = this;
     const seat = rng.pick(freeSeats);
-    const { customerMix, arrivalIntervalMs } = (this.isRushHour ? config.rushHour : null) ?? config;
+    const { customerMix, arrivalIntervalMs } = this.rushHour ?? config;
     const kind = pickCustomerKind(customerMix, rng);
     const traits = config.customerTraits[kind];
     this.seatSlots[seat] = createCustomer({

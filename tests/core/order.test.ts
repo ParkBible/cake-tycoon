@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canBecome, countSteps, createOrder, isSameCake } from '../../src/core/order';
 import { createRng } from '../../src/core/rng';
-import type { Menu } from '../../src/data/recipes';
+import { POPULAR_SHARE, type Menu } from '../../src/data/recipes';
 
 const menu: Menu = {
   sheets: ['vanilla', 'choco'],
@@ -24,6 +24,14 @@ describe('createOrder', () => {
   it('2단계 메뉴면 토핑 없이 주문한다', () => {
     const order = createOrder({ ...menu, steps: 2 }, createRng(3));
     expect(order.topping).toBeNull();
+  });
+
+  it('인기 재료는 정해 둔 비율만큼 자주 시키고, 나머지는 다른 재료를 시킨다', () => {
+    const rng = createRng(3);
+    const popular = { sheet: 'choco' } as const;
+    const orders = Array.from({ length: 2000 }, () => createOrder({ ...menu, popular }, rng));
+    const chocoCount = orders.filter(({ sheet }) => sheet === 'choco').length;
+    expect(chocoCount / orders.length).toBeCloseTo(POPULAR_SHARE, 1);
   });
 });
 
