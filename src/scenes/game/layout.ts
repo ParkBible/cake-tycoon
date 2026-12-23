@@ -77,6 +77,12 @@ export const QUIT: Rect = {
 /** 그림이 작아서 누르는 범위를 사방으로 넓힌다. 아래쪽 여백(8px)과 두 버튼 사이 틈의 절반 안에 들어간다 */
 export const SIDE_BUTTON_HIT_PADDING: Padding = { horizontal: 4, vertical: SIDE_BUTTON.gap / 2 };
 
+/**
+ * 문 열기 전에 새미가 말하는 대화창의 위쪽 끝. 아직 손님이 없는 자리에 띄워서,
+ * 새로 들어온 재료 버튼과 카운터 앞 이름표가 가려지지 않는다
+ */
+export const OPENING_TALK_TOP = 42;
+
 /** 튜토리얼 말풍선. 1~2일차에는 토핑이 없어서 비는 자리에 둔다. 아래로는 그만하기 버튼과 닿지 않는다 */
 export const TUTORIAL_BUBBLE: Rect = {
   left: TOPPING_COLUMN_X,

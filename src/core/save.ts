@@ -7,7 +7,7 @@ import { isCleared, isStars, type Stars } from './scoring';
 import { finishShopName } from './shopName';
 import { isCount, isRecord } from './validate';
 
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 /** 모양이 바뀌면 version을 올리고, 예전 저장을 바꿔 주는 코드와 테스트를 같이 넣는다 */
 export interface SaveData extends Wallet {
@@ -18,6 +18,8 @@ export interface SaveData extends Wallet {
   readonly unlockedDay: number;
   /** 날짜별 가장 좋은 별. 아직 안 한 날은 없다 */
   readonly stars: Readonly<Record<number, Stars>>;
+  /** 날짜별로 목표를 연달아 못 채운 횟수. 없으면 0번. 여러 번이면 새미가 힌트를 준다 */
+  readonly failCounts: Readonly<Record<number, number>>;
   /** 끝까지 봤거나 건너뛴 이야기 */
   readonly seenStories: readonly StoryId[];
 }
@@ -28,6 +30,7 @@ export const NEW_SAVE: SaveData = {
   coins: 0,
   unlockedDay: 1,
   stars: {},
+  failCounts: {},
   seenStories: [],
   upgrades: NO_UPGRADES,
 };
@@ -41,6 +44,7 @@ const MIGRATIONS: Readonly<
 > = {
   1: (old) => ({ ...old, seenStories: [] }),
   2: (old) => ({ ...old, shopName: null }),
+  3: (old) => ({ ...old, failCounts: {} }),
 };
 
 /**
@@ -51,11 +55,13 @@ export function recordDay(save: SaveData, day: number, result: DayResult): SaveD
   const best = save.stars[day] ?? 0;
   const stars = result.stars > best ? result.stars : best;
   const nextDay = Math.min(day + 1, LAST_DAY);
+  const failCount = isCleared(result.stars) ? 0 : (save.failCounts[day] ?? 0) + 1;
   return {
     ...save,
     coins: save.coins + result.money,
     unlockedDay: isCleared(result.stars) ? Math.max(save.unlockedDay, nextDay) : save.unlockedDay,
     stars: { ...save.stars, [day]: stars },
+    failCounts: { ...save.failCounts, [day]: failCount },
   };
 }
 
@@ -87,6 +93,17 @@ function parseStars(value: unknown): Record<number, Stars> | null {
     stars[day] = count;
   }
   return stars;
+}
+
+/** 힌트를 언제 줄지에만 쓰는 값이다. 이상하다고 진행 기록까지 잃지 않게, 못 읽는 것만 버린다 */
+function parseFailCounts(value: unknown): Record<number, number> {
+  if (!isRecord(value)) return {};
+  const failCounts: Record<number, number> = {};
+  for (const [key, count] of Object.entries(value)) {
+    const day = Number(key);
+    if (isDay(day) && isCount(count)) failCounts[day] = count;
+  }
+  return failCounts;
 }
 
 function parseUpgrades(value: unknown): UpgradeLevels | null {
@@ -141,6 +158,14 @@ export function parseSave(text: string | null): SaveData | null {
   const seenStories = parseSeenStories(data.seenStories);
   const upgrades = parseUpgrades(data.upgrades);
   if (!isCount(coins) || !isDay(unlockedDay) || !stars || !seenStories || !upgrades) return null;
-  const shopName = parseShopName(data.shopName);
-  return { version: SAVE_VERSION, shopName, coins, unlockedDay, stars, seenStories, upgrades };
+  return {
+    version: SAVE_VERSION,
+    shopName: parseShopName(data.shopName),
+    coins,
+    unlockedDay,
+    stars,
+    failCounts: parseFailCounts(data.failCounts),
+    seenStories,
+    upgrades,
+  };
 }
