@@ -4,13 +4,16 @@ import { NO_UPGRADES, UPGRADES, UPGRADE_IDS, type UpgradeLevels } from '../data/
 import type { DayResult } from './day';
 import type { Wallet } from './economy';
 import { isCleared, isStars, type Stars } from './scoring';
+import { finishShopName } from './shopName';
 import { isCount, isRecord } from './validate';
 
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 
 /** 모양이 바뀌면 version을 올리고, 예전 저장을 바꿔 주는 코드와 테스트를 같이 넣는다 */
 export interface SaveData extends Wallet {
   readonly version: typeof SAVE_VERSION;
+  /** 플레이어가 지은 가게 이름. 아직 안 물어봤으면 null이고, 이어서 할 때 물어본다 */
+  readonly shopName: string | null;
   /** 할 수 있는 마지막 날짜. 1부터 센다 */
   readonly unlockedDay: number;
   /** 날짜별 가장 좋은 별. 아직 안 한 날은 없다 */
@@ -21,6 +24,7 @@ export interface SaveData extends Wallet {
 
 export const NEW_SAVE: SaveData = {
   version: SAVE_VERSION,
+  shopName: null,
   coins: 0,
   unlockedDay: 1,
   stars: {},
@@ -36,6 +40,7 @@ const MIGRATIONS: Readonly<
   Record<number, (old: Record<string, unknown>) => Record<string, unknown>>
 > = {
   1: (old) => ({ ...old, seenStories: [] }),
+  2: (old) => ({ ...old, shopName: null }),
 };
 
 /**
@@ -101,6 +106,11 @@ function parseSeenStories(value: unknown): StoryId[] | null {
   return Array.isArray(value) ? STORY_IDS.filter((id) => value.includes(id)) : null;
 }
 
+/** 이름이 이상하다고 진행 기록까지 잃지 않게, 못 읽는 이름은 아직 안 지은 것으로 보고 다시 물어본다 */
+function parseShopName(value: unknown): string | null {
+  return typeof value === 'string' ? finishShopName(value) : null;
+}
+
 /** 지금 버전 모양으로 바꾼다. 바꾸는 방법이 없는 버전이면 null */
 function migrate(data: Record<string, unknown>): Record<string, unknown> | null {
   let current = data;
@@ -131,5 +141,6 @@ export function parseSave(text: string | null): SaveData | null {
   const seenStories = parseSeenStories(data.seenStories);
   const upgrades = parseUpgrades(data.upgrades);
   if (!isCount(coins) || !isDay(unlockedDay) || !stars || !seenStories || !upgrades) return null;
-  return { version: SAVE_VERSION, coins, unlockedDay, stars, seenStories, upgrades };
+  const shopName = parseShopName(data.shopName);
+  return { version: SAVE_VERSION, shopName, coins, unlockedDay, stars, seenStories, upgrades };
 }
