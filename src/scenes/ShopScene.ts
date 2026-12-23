@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { addCoins, buyUpgrade, canBuyUpgrade, nextUpgradeStep } from '../core/economy';
 import { shopLine } from '../core/guide';
 import { UPGRADES, UPGRADE_IDS, type UpgradeId } from '../data/upgrades';
@@ -74,10 +75,15 @@ export class ShopScene extends Phaser.Scene {
         refresh();
       };
       return this.addRow(g, id, index, {
-        onSelect: select,
+        onSelect: () => {
+          gameAudio.playSfx('click');
+          select();
+        },
         onBuy: () => {
           const bought = buyUpgrade(saveStore.data, id);
           if (bought) saveStore.save(bought);
+          // 못 사도 새미가 까닭을 말해 주니 눌린 소리는 낸다
+          gameAudio.playSfx(bought ? 'coin' : 'click');
           select();
         },
       });
@@ -133,6 +139,7 @@ export class ShopScene extends Phaser.Scene {
           label: '',
           onPress: onBuy,
           hitPadding: BUY_HIT_PADDING,
+          isSilent: true,
         }),
       ),
     };

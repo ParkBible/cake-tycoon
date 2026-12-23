@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH, STORY_STAGE_SCALE } from '../config';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
@@ -67,7 +68,10 @@ export class TitleScene extends Phaser.Scene {
       callback: () => hint.setVisible(!hint.visible),
     });
 
-    addPressAnywhere(this, () => startNewGame(this));
+    addPressAnywhere(this, () => {
+      gameAudio.playSfx('click');
+      startNewGame(this);
+    });
   }
 
   private showMenu(): void {

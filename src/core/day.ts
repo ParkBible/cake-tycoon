@@ -93,7 +93,13 @@ export type DayEvent =
   | { readonly type: 'burnt'; readonly oven: number }
   | { readonly type: 'customer-arrived'; readonly seat: number }
   | { readonly type: 'customer-left'; readonly seat: number }
-  | { readonly type: 'served'; readonly seat: number; readonly earned: number }
+  | {
+      readonly type: 'served';
+      readonly seat: number;
+      readonly earned: number;
+      /** 이번까지 실수 없이 연속으로 내준 케이크 수 */
+      readonly streak: number;
+    }
   | { readonly type: 'rejected'; readonly seat: number }
   | { readonly type: 'rush-started' }
   | { readonly type: 'closing' }
@@ -311,7 +317,12 @@ export class Day {
     const isDone = waiting.orders.length === 0;
     if (isDone) this.servedTotal += 1;
     this.seatSlots[seatIndex] = isDone ? null : waiting;
-    this.pendingEvents.push({ type: 'served', seat: seatIndex, earned: earning.total });
+    this.pendingEvents.push({
+      type: 'served',
+      seat: seatIndex,
+      earned: earning.total,
+      streak: this.streak,
+    });
     return 'served';
   }
 

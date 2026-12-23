@@ -29,7 +29,7 @@ interface Music {
   playing: { readonly player: SongPlayer; readonly gain: GainNode } | null;
 }
 
-interface SfxOptions {
+export interface SfxOptions {
   readonly delaySec?: number;
   readonly semitones?: number;
 }
@@ -97,6 +97,7 @@ class GameAudio {
     playing.player.stop(fadeSec);
   }
 
+  /** 효과음을 한 번 낸다. semitones만큼 높여서 낼 수 있다 */
   playSfx(id: SfxId, { delaySec = 0, semitones = 0 }: SfxOptions = {}): void {
     if (!this.output) return;
     const { context, sfxSynth } = this.output;

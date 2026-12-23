@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { gameAudio } from '../audio/gameAudio';
 import { GAME_WIDTH } from '../config';
 import { isDayOpen, type SaveData } from '../core/save';
 import { MAX_STARS } from '../core/scoring';
@@ -82,7 +83,10 @@ export class DaySelectScene extends Phaser.Scene {
     }
     const starRow = { centerX, top: rect.top + CARD_STARS_Y, size: 'small' } as const;
     addStarRow(this, starRow, save.stars[day] ?? 0, MAX_STARS);
-    addHitZone(this, rect, () => goToGame(this, day));
+    addHitZone(this, rect, () => {
+      gameAudio.playSfx('click');
+      goToGame(this, day);
+    });
   }
 
   private addWeekLabels(): void {
