@@ -9,6 +9,8 @@ import { GameScene } from './scenes/GameScene';
 import { JukeboxScene } from './scenes/JukeboxScene';
 import { ResultScene } from './scenes/ResultScene';
 import { ShopScene } from './scenes/ShopScene';
+import { StoryListScene } from './scenes/StoryListScene';
+import { StoryScene } from './scenes/StoryScene';
 import { TitleScene } from './scenes/TitleScene';
 
 // Phaser는 글자를 캔버스에 한 번 그려 두고 쓰기 때문에, 폰트를 다 받은 뒤에 게임을 시작해야 한다
@@ -22,6 +24,8 @@ const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   Game: GameScene,
   Result: ResultScene,
   Shop: ShopScene,
+  Story: StoryScene,
+  StoryList: StoryListScene,
   Gallery: GalleryScene,
   Jukebox: JukeboxScene,
 };

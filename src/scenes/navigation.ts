@@ -2,9 +2,17 @@ import type Phaser from 'phaser';
 import type { DayResult } from '../core/day';
 import { isDay } from '../core/save';
 import { isRecord } from '../core/validate';
+import { STORY_IDS, type StoryId } from '../data/story';
 
 // 화면을 옮길 때는 여기 함수만 쓴다. Phaser는 화면에 넘기는 값의 타입을 지켜 주지 않아서,
 // 무엇을 넘겨야 하는지는 여기서 정하고 받는 쪽은 확인하고 쓴다.
+
+/** 이야기 화면에 넘기는 값 */
+export interface StoryRequest {
+  readonly story: StoryId;
+  /** 새 게임을 시작하면서 보는 인트로인지 */
+  readonly isNewGame: boolean;
+}
 
 export function goToTitle({ scene }: Phaser.Scene): void {
   scene.start('Title');
@@ -22,6 +30,20 @@ export function goToResult({ scene }: Phaser.Scene, day: number, result: DayResu
   scene.start('Result', { day, result });
 }
 
+/** 처음부터 시작한다. 인트로를 보고 나면 바로 첫날 장사로 이어진다 */
+export function startNewGame({ scene }: Phaser.Scene): void {
+  scene.start('Story', { story: 'intro', isNewGame: true });
+}
+
+/** 다 보고 나면 날짜 고르기로 간다 */
+export function goToStory({ scene }: Phaser.Scene, story: StoryId): void {
+  scene.start('Story', { story });
+}
+
+export function goToStoryList({ scene }: Phaser.Scene): void {
+  scene.start('StoryList');
+}
+
 /** startDay는 상점에서 나와 바로 시작할 날. 다음 날이 안 열렸으면 방금 한 날이다 */
 export function goToShop({ scene }: Phaser.Scene, startDay: number): void {
   scene.start('Shop', { day: startDay });
@@ -30,4 +52,11 @@ export function goToShop({ scene }: Phaser.Scene, startDay: number): void {
 /** 넘어온 값에서 날짜를 꺼낸다. 주소의 ?scene= 으로 바로 열면 넘어온 값이 없어서 null이다 */
 export function readDay(data: unknown): number | null {
   return isRecord(data) && isDay(data.day) ? data.day : null;
+}
+
+/** 넘어온 값에서 보여 줄 이야기를 꺼낸다 */
+export function readStory(data: unknown): StoryRequest | null {
+  if (!isRecord(data)) return null;
+  const story = STORY_IDS.find((id) => id === data.story);
+  return story ? { story, isNewGame: data.isNewGame === true } : null;
 }

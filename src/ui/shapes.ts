@@ -21,6 +21,16 @@ const STAR_PIXELS = [
 /** 1배로 그린 별의 너비 */
 const STAR_WIDTH = 11;
 
+export const HEART_PIXELS = [
+  '.XX.XX.',
+  'XXXXXXX',
+  'XXXXXXX',
+  '.XXXXX.',
+  '..XXX..',
+  '...X...',
+] as const;
+export const CROWN_PIXELS = ['X..X..X', 'XX.X.XX', 'XXXXXXX', 'XXXXXXX'] as const;
+
 export function fillRect(g: Graphics, rect: Rect, color: number, alpha = 1): void {
   g.fillStyle(color, alpha);
   g.fillRect(rect.left, rect.top, rect.width, rect.height);

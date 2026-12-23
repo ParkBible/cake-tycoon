@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
 import { isDayOpen, type SaveData } from '../core/save';
 import { MAX_STARS } from '../core/scoring';
+import { isStoryNew } from '../core/story';
 import { DAYS } from '../data/days';
+import { STORY_IDS } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
@@ -11,7 +13,7 @@ import { centeredRowLeft, expandRect, rectCenterX, type Rect } from '../ui/rect'
 import { drawPanel, drawStarRow, frameRect } from '../ui/shapes';
 import { DISABLED_ALPHA, TEXT_COLORS, UI_COLORS } from '../ui/theme';
 import { addMenuHeader } from '../ui/menuHeader';
-import { goToGame, goToShop, goToTitle } from './navigation';
+import { goToGame, goToShop, goToStoryList, goToTitle } from './navigation';
 import { addStorageNotice } from './storageNotice';
 
 // 날짜 고르기 화면 배치 (640×360). 한 줄이 한 주. 임시 그림이라 M5에서 다시 맞춘다
@@ -42,8 +44,10 @@ export class DaySelectScene extends Phaser.Scene {
     this.addWeekLabels();
 
     const latest = save.unlockedDay;
+    const hasNewStory = STORY_IDS.some((id) => isStoryNew(save, id));
     addButtonRow(this, BUTTONS, [
       { label: '타이틀로', onPress: () => goToTitle(this) },
+      { label: hasNewStory ? '이야기 NEW' : '이야기', onPress: () => goToStoryList(this) },
       { label: '상점', onPress: () => goToShop(this, latest) },
       { label: `${latest}일차 시작`, onPress: () => goToGame(this, latest) },
     ]);

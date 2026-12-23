@@ -1,0 +1,246 @@
+import { LAST_DAY } from './days';
+
+// 이야기 대본. 엔딩 반전 때문에 대사를 고칠 때 지킬 것 (PLAN.md 1장 엔딩 연출):
+// 5·10일차와 엔딩 앞부분은 다온이 잘못된 것처럼 들려도 되지만, 거짓말이면 안 된다.
+// 다온은 다 나아서 퇴원했고, 새미는 깜짝 방문을 비밀로 해 달라는 부탁을 받았다.
+
+/** 이야기가 일어나는 순서대로 적는다 */
+export const STORY_IDS = ['intro', 'day-5', 'day-10', 'ending'] as const;
+export type StoryId = (typeof STORY_IDS)[number];
+
+export type PersonId = 'mingu' | 'saemi' | 'daon';
+/** stranger는 아직 누구인지 보여 주지 않을 때 쓴다 */
+export type SpeakerId = PersonId | 'stranger';
+
+export const SPEAKER_NAMES: Readonly<Record<SpeakerId, string>> = {
+  mingu: '민구',
+  saemi: '새미',
+  daon: '다온',
+  stranger: '???',
+};
+
+export type BackdropId = 'arena' | 'ward' | 'shop-front' | 'shop' | 'rainy-night' | 'warm-night';
+
+export interface StoryLine {
+  /** null이면 해설 */
+  readonly speaker: SpeakerId | null;
+  readonly text: string;
+}
+
+/** 같은 배경에 같은 사람들이 서 있는 한 장면 */
+export interface StoryCut {
+  readonly backdrop: BackdropId;
+  readonly cast: readonly PersonId[];
+  /** 레몬 파운드 케이크가 놓여 있는지 */
+  readonly hasCake: boolean;
+  readonly lines: readonly StoryLine[];
+}
+
+export interface Story {
+  readonly title: string;
+  /** 이 날 목표를 채우면 열린다. null이면 처음부터 열려 있다 */
+  readonly afterDay: number | null;
+  readonly cuts: readonly StoryCut[];
+}
+
+/** 글자 하나가 나오는 데 걸리는 시간 */
+export const STORY_CHAR_MS = 35;
+
+const say =
+  (speaker: SpeakerId | null) =>
+  (text: string): StoryLine => ({ speaker, text });
+const narrate = say(null);
+const mingu = say('mingu');
+const saemi = say('saemi');
+const daon = say('daon');
+const stranger = say('stranger');
+
+const INTRO: Story = {
+  title: '레몬 파운드 케이크',
+  afterDay: null,
+  cuts: [
+    {
+      backdrop: 'arena',
+      cast: ['mingu'],
+      hasCake: false,
+      lines: [
+        narrate('챔피언 결정전, 마지막 라운드.'),
+        narrate('관중석이 민구의 이름으로 들썩였다.'),
+        mingu('…한 방이면 끝난다.'),
+        narrate('그때, 무릎에서 뚝 소리가 났다.'),
+      ],
+    },
+    {
+      backdrop: 'ward',
+      cast: ['mingu', 'daon'],
+      hasCake: false,
+      lines: [
+        narrate('의사는 민구가 다시는 링에 오를 수 없다고 했다.'),
+        narrate('민구는 며칠째 천장만 보고 누워 있었다.'),
+        daon('아저씨, 또 천장 봐? 거기 뭐 있어?'),
+        mingu('…아무것도 없다.'),
+        narrate('옆 침대의 다온은 이 병실에서 가장 오래 지낸 아이였다.'),
+      ],
+    },
+    {
+      backdrop: 'ward',
+      cast: ['saemi', 'mingu', 'daon'],
+      hasCake: true,
+      lines: [
+        narrate('그날 오후, 소꿉친구 새미가 병문안을 왔다.'),
+        saemi('민구야, 나 왔어! …얼굴이 그게 뭐야.'),
+        mingu('왔냐.'),
+        saemi('자, 레몬 파운드 케이크. 이거 줄 서서 사 온 거다?'),
+        mingu('단 거 안 먹는다.'),
+        saemi('한 입만 먹어 봐. 옆자리 친구도 같이 먹을래?'),
+        daon('응! 먹을래!'),
+      ],
+    },
+    {
+      backdrop: 'ward',
+      cast: ['saemi', 'mingu', 'daon'],
+      hasCake: true,
+      lines: [
+        narrate('새콤하고, 달고, 폭신했다.'),
+        mingu('…….'),
+        saemi('어? 너 울어?'),
+        mingu('…레몬이 셔서 그래.'),
+        daon('진짜 맛있다…. 있잖아, 아저씨.'),
+        daon('언젠가 공주님처럼 예쁜 곳에서 케이크를 먹고 싶어.'),
+        mingu('공주님처럼 예쁜 곳….'),
+      ],
+    },
+    {
+      backdrop: 'ward',
+      cast: ['saemi', 'mingu', 'daon'],
+      hasCake: false,
+      lines: [
+        narrate('다음 날, 민구는 오랜만에 천장이 아닌 곳을 보고 있었다.'),
+        mingu('새미야. 나 케이크 가게 할 거다.'),
+        saemi('뭐? 네가? …케이크를?'),
+        mingu('다온아. 다 지으면 너를 제일 먼저 부를게. 약속이다.'),
+        daon('진짜? 약속!'),
+      ],
+    },
+    {
+      backdrop: 'shop-front',
+      cast: ['mingu', 'saemi'],
+      hasCake: false,
+      lines: [
+        narrate('그리고 몇 달 뒤, 먼저 퇴원한 민구가 가게 문을 열었다.'),
+        saemi('분홍 벽에, 프릴에, 왕관까지…. 너랑 진짜 안 어울린다.'),
+        mingu('나한테 어울리라고 만든 거 아니다.'),
+        saemi('알아. 그래서 나도 도와주러 왔잖아.'),
+        mingu('다온이가 병원에서 나오면 바로 부를 거다. 그때까지 제대로 배워 둬야지.'),
+        saemi('좋아, 그럼 시트 굽는 것부터! 오늘 첫 손님 온다!'),
+      ],
+    },
+  ],
+};
+
+const AFTER_DAY_5: Story = {
+  title: '앞치마',
+  afterDay: 5,
+  cuts: [
+    {
+      backdrop: 'shop',
+      cast: ['mingu', 'saemi'],
+      hasCake: false,
+      lines: [
+        saemi('벌써 닷새째네. 이제 앞치마가 좀 어울린다?'),
+        mingu('놀리지 마라. …그보다 병원에는 다녀왔냐. 다온이는 어때.'),
+        saemi('아, 다온이? 음….'),
+        saemi('그보다 오븐부터 닦자! 내일은 손님이 더 많을 거야.'),
+        mingu('…….'),
+      ],
+    },
+  ],
+};
+
+const AFTER_DAY_10: Story = {
+  title: '병문안',
+  afterDay: 10,
+  cuts: [
+    {
+      backdrop: 'shop',
+      cast: ['mingu', 'saemi'],
+      hasCake: true,
+      lines: [
+        mingu('내일은 일찍 닫고 병원에 가 보려고. 다온이 줄 케이크도 구웠다.'),
+        saemi('…안 가도 돼, 민구야.'),
+        saemi('다온이… 이제 그 병실에 없어.'),
+        mingu('…….'),
+        saemi('미안. 더는 말 못 하겠어.'),
+      ],
+    },
+  ],
+};
+
+const ENDING: Story = {
+  title: '약속',
+  afterDay: LAST_DAY,
+  cuts: [
+    {
+      backdrop: 'rainy-night',
+      cast: ['mingu'],
+      hasCake: true,
+      lines: [
+        narrate('영업이 끝난 밤. 창밖에는 비가 내렸다.'),
+        narrate('민구는 창가 빈자리에 레몬 파운드 케이크 한 조각을 내려놓았다.'),
+        mingu('제일 먼저 부르겠다고 약속했잖아.'),
+        mingu('공주님처럼 예쁜 곳…. 다 만들었는데.'),
+        mingu('…보여 주고 싶었다.'),
+      ],
+    },
+    {
+      backdrop: 'rainy-night',
+      cast: ['mingu'],
+      hasCake: true,
+      lines: [narrate('딸랑.'), stranger('아저씨, 그거 내 케이크야?')],
+    },
+    {
+      backdrop: 'warm-night',
+      cast: ['mingu', 'daon'],
+      hasCake: true,
+      lines: [
+        narrate('환자복이 아니었다. 노란 원피스를 입은 다온이 문 앞에 서 있었다.'),
+        mingu('다, 다온…? 너, 병실에 없다고….'),
+        daon('응! 다 나아서 퇴원했어!'),
+        narrate('쿵. 민구가 의자째로 넘어갔다.'),
+        daon('아저씨 울어? 레몬이 셔서 그래?'),
+        mingu('…그래. 아주 셔서 그렇다.'),
+      ],
+    },
+    {
+      backdrop: 'warm-night',
+      cast: ['daon', 'mingu'],
+      hasCake: true,
+      lines: [
+        narrate('다온은 창가 자리에 앉아 두 손으로 접시를 끌어당겼다.'),
+        daon('진짜 공주님이 된 것 같아…. 잘 먹겠습니다!'),
+        narrate('한 입 먹은 다온의 볼이 동그래졌다.'),
+        daon('그때보다 더 맛있어!'),
+        mingu('…많이 먹어라. 너는 평생 공짜다.'),
+      ],
+    },
+    {
+      backdrop: 'warm-night',
+      cast: ['daon', 'mingu', 'saemi'],
+      hasCake: true,
+      lines: [
+        saemi('민구야, 놀랐지?'),
+        mingu('새미 너…. 알고 있었냐.'),
+        saemi('거짓말은 안 했다? 그 병실에 없다고만 했지. 다온이가 꼭 비밀로 해 달랬거든.'),
+        narrate('어느새 비가 그쳐 있었다.'),
+        saemi('서프라이즈 성공!'),
+      ],
+    },
+  ],
+};
+
+export const STORIES: Readonly<Record<StoryId, Story>> = {
+  intro: INTRO,
+  'day-5': AFTER_DAY_5,
+  'day-10': AFTER_DAY_10,
+  ending: ENDING,
+};
