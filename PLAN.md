@@ -240,6 +240,7 @@ src/
 │   ├── guide.ts           # 새미가 문 열기 전에 할 말(설명·힌트)과 상점에서 할 말 고르기
 │   ├── tutorial.ts        # 가게 상태를 보고 지금 짚어 줄 단계 고르기, 그동안 시간 멈추기
 │   ├── save.ts            # 진행 기록의 모양과 버전, 하루 결과 반영, 깨진 기록 거르기
+│   ├── soundSettings.ts   # 배경음·효과음 크기 단계와 실제 음량, 깨진 설정 거르기
 │   ├── validate.ts        # 저장 파일처럼 믿을 수 없는 값 확인
 │   └── rng.ts             # 시드 넣는 랜덤
 ├── data/                  # 밸런스 수치 (여기만 고쳐서 조정)
@@ -252,10 +253,11 @@ src/
 │   ├── guide.ts           # 새로 나오는 것 설명, 여러 번 실패했을 때 힌트
 │   ├── tutorial.ts        # 1~2일차에 새미가 짚어 주며 하는 말
 │   ├── bigWords.ts        # "READY..."처럼 크게 띄우는 말 목록. 그림(art/)과 화면이 같이 쓴다
+│   ├── sfx.ts             # 효과음 악보, 사람마다 다른 말소리, 콤보가 높아지는 폭
 │   ├── people.ts          # 민구·새미·다온의 자세, 표정, 옷 목록. 그림(art/)과 화면이 같이 쓴다
 │   └── story.ts           # 스토리 장면과 대사
 ├── scenes/                # 화면
-│   ├── PreloadScene.ts    # 그림을 다 불러온 뒤 첫 화면으로 (소리는 M6)
+│   ├── PreloadScene.ts    # 그림을 다 불러온 뒤 첫 화면으로 (소리는 파일 없이 합성해서 불러올 것이 없다)
 │   ├── TitleScene.ts
 │   ├── StoryScene.ts      # 인트로, 주차 사이 대화, 엔딩
 │   ├── story/             # 이야기 장면 무대: 자리 배치(stageLayout.ts), 배경과 사람 놓기(StoryStage.ts), 색 빼기(colorDrain.ts)
@@ -268,16 +270,21 @@ src/
 │   ├── GalleryScene.ts    # 개발용: 그림 모아보기 (?scene=gallery)
 │   ├── JukeboxScene.ts    # 개발용: 음악 듣기 (?scene=jukebox)
 │   ├── ShopScene.ts       # 업그레이드
+│   ├── SoundSettingsScene.ts # 소리 크기. 하던 화면을 멈춰 두고 그 위에 뜬다. 여는 버튼은 soundButton.ts
 │   └── navigation.ts      # 화면 옮기기. 화면끼리 넘기는 값도 여기서 정한다
 ├── storage/
-│   └── saveStore.ts       # 진행 기록을 localStorage에 넣고 꺼내기. 저장이 막힌 브라우저에서도 게임은 돌아간다
+│   ├── safeStorage.ts     # localStorage를 감싼 것. 저장이 막힌 브라우저에서도 게임은 돌아간다
+│   ├── saveStore.ts       # 진행 기록을 넣고 꺼내기
+│   └── settingsStore.ts   # 소리 크기를 넣고 꺼내기
 ├── ui/                    # 버튼, 하트 게이지, 말풍선, 대화창 같은 공용 화면 조각
 ├── audio/                 # 칩튠 소리 엔진
 │   ├── notation.ts        # 트래커 방식 악보 읽기 (테스트 대상)
 │   ├── synth.ts           # 펄스파·삼각파·노이즈 소리 만들기
 │   ├── songPlayer.ts      # 악보를 박자에 맞춰 재생, 템포 바꾸기, 반복
-│   ├── measure.ts         # 곡을 미리 그려 보고 소리 크기 재기 (npm run check:music)
-│   └── sfx.ts             # 효과음 (M6)
+│   ├── sfx.ts             # 효과음 악보를 한 번 재생
+│   ├── gameAudio.ts       # 게임의 모든 소리를 내는 곳. 곡 틀기·바꾸기, 효과음, 소리 크기, 안 보일 때 멈추기
+│   ├── dayCues.ts         # 장사 중에 일어난 일마다 낼 효과음 고르기
+│   └── measure.ts         # 곡과 효과음을 미리 그려 보고 소리 크기 재기 (npm run check:music)
 ├── data/music/            # 곡 악보 (shopDay.ts …)
 └── debug/                 # 개발용: 주소 옵션(?seed·?debug·?scene), 배속·마감 버튼, 상점 돈 넣기
 art/                       # 픽셀 아트 원본 (글자 격자 + 팔레트). Node가 바로 읽는다
@@ -294,7 +301,7 @@ art/                       # 픽셀 아트 원본 (글자 격자 + 팔레트). N
 scripts/
 ├── build-art.ts           # art/ → src/assets/generated/*.png + screenshots/art/ 4배 미리보기
 ├── png.ts                 # 외부 라이브러리 없이 PNG 쓰기
-├── check-music.ts         # 곡 소리 크기 점검
+├── check-music.ts         # 곡과 효과음 소리 크기 점검
 └── screenshot.ts          # 헤드리스 Chromium으로 게임 화면 찍기
 tests/                     # core/·data/·storage/·audio/·art/·ui/·scripts/ 테스트. support/에 자동 플레이어(밸런스 확인용)
 src/assets/generated/      # npm run art가 만드는 PNG (git에 안 올림, dev·build·screenshot 전에 자동 생성)
@@ -335,8 +342,9 @@ interface SaveData {
 }
 ```
 
-아직 없는 항목은 쓰는 화면이 생길 때 `version`을 올리며 더한다.
-- M6: `settings`(효과음·배경음 크기)
+새 항목은 쓰는 화면이 생길 때 `version`을 올리며 더한다.
+
+소리 크기는 진행 기록에 넣지 않고 따로 저장한다(`cake-tycoon/settings`). 같이 두면 소리만 바꿔도 "이어하기"가 생기고, "처음부터 하기"를 누를 때 설정까지 지워진다.
 
 ---
 
@@ -436,7 +444,9 @@ interface SaveData {
 
 **M6 — 사운드·다듬기**
 - [ ] 배경음 6곡 완성 (6-2장 참고)
-- [ ] 효과음: 클릭, 굽기 완료, 탐, 내주기, 돈, 손님 화남, 콤보, 대화창 글자 소리
+- [x] 효과음: 클릭, 손님이 들어오는 문 종소리, 굽기 완료, 탐, 내주기, 돈, 손님 화남, 거절, 콤보, 대화창 글자 소리 (콤보 소리는 이어질수록 높아진다. 글자 소리는 말하는 사람마다 다르다. 듣기 좋은지는 `?scene=jukebox`에서 사용자 확인이 남음)
+- [x] 소리 크기: 배경음과 효과음을 따로 0~5단계로. 타이틀·메뉴·장사 화면 오른쪽 위 스피커 버튼으로 연다 (장사 중에 열면 가게 시간도 멈춘다)
+- [x] 장사 중에 곡이 나오고 마감 30초 전부터 빨라지기 (곡은 아직 앞부분 8마디)
 - [ ] 연출: 케이크 날아가기, 돈 튀어 오르기, 하트 깨지기, 콤보 표시, 화면 흔들기
 - [ ] 엔딩 연출: 화면 색이 서서히 빠지게 하기 (지금은 비 오는 밤 내내 회색이고, 다온이 들어오는 순간 한 번에 돌아온다), 움직이는 창밖 비, 문 종소리와 함께 음악 끊기
 - [ ] 직접 해 보고 별 1개 기준과 러시아워 난이도 정하기 (지금 수치는 자동 플레이어 결과로만 맞춤)
