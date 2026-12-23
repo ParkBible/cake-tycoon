@@ -17,6 +17,7 @@ import { addHitZone } from '../../ui/hitZone';
 import { rectCenterX, type Rect } from '../../ui/rect';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../../ui/theme';
+import { MinguView } from './MinguView';
 import { OvenView } from './OvenView';
 import { PlateView } from './PlateView';
 import { SeatView } from './SeatView';
@@ -83,6 +84,7 @@ export class KitchenView {
   private readonly seats: readonly SeatView[];
   private readonly plates: readonly PlateView[];
   private readonly ovens: readonly OvenView[];
+  private readonly mingu: MinguView;
   private readonly trash: Phaser.GameObjects.Image;
   private readonly moneyText: PixelText;
   private readonly comboText: PixelText;
@@ -109,6 +111,7 @@ export class KitchenView {
     this.ovens = day.ovens.map((_, index) =>
       scene.add.existing(new OvenView(scene, ovenRect(index))),
     );
+    this.mingu = scene.add.existing(new MinguView(scene));
     this.trash = scene.add.image(TRASH.left, TRASH.top, SPRITE_KEYS.trash).setOrigin(0);
 
     this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.accent);
@@ -149,7 +152,11 @@ export class KitchenView {
   }
 
   render(events: readonly DayEvent[]): void {
-    for (const event of events) this.playEvent(event);
+    for (const event of events) {
+      this.playEvent(event);
+      this.mingu.react(event);
+    }
+    this.mingu.show(this.day.ovens.some((oven) => oven.status === 'baking'));
 
     this.seats.forEach((view, seat) => view.show(this.day.seats[seat] ?? null));
     this.plates.forEach((view, index) =>
