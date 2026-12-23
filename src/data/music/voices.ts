@@ -28,6 +28,18 @@ export const DUET_VOICE: Voice = { kind: 'tone', label: '둘째 목소리', wave
 
 export const CHORD_VOICE: Voice = { kind: 'tone', label: '화음', wave: 'pulse12', pan: -0.45 };
 
+/** 느린 곡에 길게 까는 화음. 반대쪽에 살짝 어긋난 음을 겹쳐서, 옛날 게임의 현악기처럼 여럿이 켜는 소리로 만든다 */
+export function padVoice(label: string, pan: number): Voice {
+  return {
+    kind: 'tone',
+    label,
+    wave: 'pulse25',
+    pan,
+    articulation: 'swell',
+    layers: [{ delaySteps: 0, semitones: 0.08, level: 0.7, pan: -pan }],
+  };
+}
+
 /** 한 옥타브 위를 작게 겹친다. 휴대폰처럼 작은 스피커는 낮은 베이스를 거의 못 낸다 */
 export const BASS_VOICE: Voice = {
   kind: 'tone',

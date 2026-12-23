@@ -6,7 +6,8 @@ import { BASS_VOICE, CHORD_VOICE, DUET_VOICE, echoOf } from './voices';
 // 엔딩에서 다온이 돌아온 뒤. 타이틀의 멜로디와 화음 진행을 그대로 쓰고 반주만 바꾼다.
 // 드럼을 빼고, 둥근 펄스 50% 멜로디 사이로 셋잇단음을 오르골처럼 작게 흘리고, 베이스는 길게 눌러 따뜻하게 만든다.
 
-const FLOWING_BARS: Readonly<Record<ThemeChord, string>> = {
+/** lonely.ts는 타이틀 멜로디가 스치는 동안 이 오르골을 미리 들려준다 */
+export const FLOWING_BARS: Readonly<Record<ThemeChord, string>> = {
   G: 'G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 D5 B4',
   D: 'F#4 A4 D5 F#5 D5 A4 F#4 A4 D5 F#5 D5 A4',
   Em: 'E4 G4 B4 E5 B4 G4 E4 G4 B4 E5 B4 G4',
