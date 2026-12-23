@@ -44,9 +44,6 @@ export interface Story {
   readonly cuts: readonly StoryCut[];
 }
 
-/** 글자 하나가 나오는 데 걸리는 시간 */
-export const STORY_CHAR_MS = 35;
-
 const say =
   (speaker: SpeakerId | null) =>
   (text: string): StoryLine => ({ speaker, text });

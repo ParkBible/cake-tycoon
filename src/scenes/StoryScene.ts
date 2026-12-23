@@ -1,19 +1,11 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
-import { Dialogue } from '../core/dialogue';
 import { fillShopName } from '../core/shopName';
 import { markStorySeen } from '../core/story';
-import {
-  SPEAKER_NAMES,
-  STORIES,
-  STORY_CHAR_MS,
-  type StoryCut,
-  type StoryLine,
-} from '../data/story';
+import { SPEAKER_NAMES, STORIES, type StoryCut } from '../data/story';
 import { saveStore } from '../storage/saveStore';
-import { DialogBox } from '../ui/DialogBox';
+import { Talk } from '../ui/Talk';
 import { TextButton } from '../ui/TextButton';
-import { addPressAnywhere } from '../ui/pressAnywhere';
 import type { Rect } from '../ui/rect';
 import { goToDaySelect, goToShopName, goToTitle, readStory, type StoryRequest } from './navigation';
 import { drawStage } from './story/placeholderStage';
@@ -22,15 +14,10 @@ const SKIP: Rect = { left: GAME_WIDTH - 92, top: 12, width: 80, height: 24 };
 const SKIP_HIT_PADDING = { horizontal: 12, vertical: 10 } as const;
 const LEAVE_FADE_MS = 300;
 
-/** 대사 한 줄과 그때의 장면 */
-interface Page extends StoryLine {
-  readonly cut: StoryCut;
-}
-
 interface Show {
-  readonly pages: readonly Page[];
-  readonly dialogue: Dialogue;
-  readonly box: DialogBox;
+  readonly talk: Talk;
+  /** 대사마다 그때의 장면 */
+  readonly cuts: readonly StoryCut[];
   readonly stage: Phaser.GameObjects.Graphics;
 }
 
@@ -59,17 +46,18 @@ export class StoryScene extends Phaser.Scene {
       return;
     }
     const stage = this.add.graphics();
-    const box = this.add.existing(new DialogBox(this));
     const pages = STORIES[this.request.story].cuts.flatMap((cut) =>
-      cut.lines.map((line) => ({ ...line, cut })),
+      cut.lines.map((line) => ({ cut, line })),
     );
-    const dialogue = new Dialogue(
-      pages.map(({ text }) => box.wrap(fillShopName(text, saveStore.data.shopName))),
-      STORY_CHAR_MS,
+    const talk = new Talk(
+      this,
+      pages.map(({ line }) => ({
+        name: line.speaker && SPEAKER_NAMES[line.speaker],
+        text: fillShopName(line.text, saveStore.data.shopName),
+      })),
     );
-    this.show = { pages, dialogue, box, stage };
+    this.show = { talk, cuts: pages.map(({ cut }) => cut), stage };
 
-    addPressAnywhere(this, () => dialogue.press());
     this.add.existing(
       new TextButton(this, {
         rect: SKIP,
@@ -82,23 +70,18 @@ export class StoryScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.show || this.isLeaving) return;
-    const { pages, dialogue, box, stage } = this.show;
-    dialogue.update(deltaMs);
+    const { talk, cuts, stage } = this.show;
+    talk.update(deltaMs);
 
-    const page = pages[dialogue.lineIndex];
-    if (!page) {
+    const cut = cuts[talk.lineIndex];
+    if (!cut) {
       this.leave();
       return;
     }
-    if (page.cut !== this.drawnCut) {
-      drawStage(stage, page.cut);
-      this.drawnCut = page.cut;
+    if (cut !== this.drawnCut) {
+      drawStage(stage, cut);
+      this.drawnCut = cut;
     }
-    box.render({
-      name: page.speaker && SPEAKER_NAMES[page.speaker],
-      text: dialogue.visibleText,
-      isWaiting: !dialogue.isTyping,
-    });
   }
 
   /** 대사를 빠르게 넘기던 손이 다음 화면의 버튼까지 누르지 않게, 입력을 막고 잠깐 어두워진 뒤에 옮긴다 */

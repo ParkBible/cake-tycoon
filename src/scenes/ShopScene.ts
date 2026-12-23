@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { addCoins, buyUpgrade, canBuyUpgrade, nextUpgradeStep } from '../core/economy';
-import { shopLine, shownUpgradeStep } from '../core/guide';
+import { shopLine } from '../core/guide';
 import { UPGRADES, UPGRADE_IDS, type UpgradeId } from '../data/upgrades';
 import { attachShopDebug } from '../debug/shopDebug';
 import { isDebugMode } from '../debug/urlOptions';
@@ -146,13 +146,15 @@ function drawSelection(g: Phaser.GameObjects.Graphics, index: number): void {
   frameRect(g, rowRect(index), UI_COLORS.accent);
 }
 
+/** 다음에 살 단계를 보여 준다. 다 샀으면 마지막으로 산 단계를 그대로 둔다 */
 function refreshRow({ id, name, description, level, buy }: UpgradeRow): void {
   const wallet = saveStore.data;
+  const steps = UPGRADES[id];
   const next = nextUpgradeStep(id, wallet.upgrades);
-  const shown = shownUpgradeStep(wallet, id);
+  const shown = next ?? steps.at(-1);
   name.setText(shown?.name ?? '');
   description.setText(shown?.description ?? '');
-  level.setText(`${wallet.upgrades[id]}/${UPGRADES[id].length}`);
+  level.setText(`${wallet.upgrades[id]}/${steps.length}`);
   buy.setLabel(next ? `사기 ${next.cost}` : '완료');
   buy.setDimmed(!canBuyUpgrade(wallet, id));
 }

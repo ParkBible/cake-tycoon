@@ -7,12 +7,14 @@ import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
 import { DAYS } from '../data/days';
+import { SPEAKER_NAMES } from '../data/story';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
 import { saveStore } from '../storage/saveStore';
+import { Talk } from '../ui/Talk';
 import { KitchenView } from './game/KitchenView';
-import { OpeningTalk } from './game/OpeningTalk';
 import { TutorialView } from './game/TutorialView';
+import { OPENING_TALK_TOP } from './game/layout';
 import { goToDaySelect, goToResult, readDay, readIsRestart, restartGame } from './navigation';
 
 /** 문을 닫고 정산 화면으로 넘어가기 전에 마지막 연출을 보여 주는 시간 */
@@ -24,7 +26,7 @@ interface Session {
   /** 새미가 짚어 주지 않는 날은 null */
   readonly tutorial: TutorialView | null;
   /** 문 열기 전에 새미가 하는 말. 다 듣고 나면 null이 되고 장사를 시작한다 */
-  talk: OpeningTalk | null;
+  talk: Talk | null;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -65,7 +67,8 @@ export class GameScene extends Phaser.Scene {
     const lines = tutorialFor(saveStore.data, this.dayNumber);
     const tutorial = lines && new TutorialView(this, view, lines);
     const opening = this.isRestart ? [] : openingLines(saveStore.data, this.dayNumber);
-    const talk = opening.length > 0 ? new OpeningTalk(this, opening) : null;
+    const talkLines = opening.map((text) => ({ name: SPEAKER_NAMES.saemi, text }));
+    const talk = talkLines.length > 0 ? new Talk(this, talkLines, OPENING_TALK_TOP) : null;
     this.session = { day, view, tutorial, talk };
 
     this.input.keyboard?.on('keydown-R', restart);
@@ -79,12 +82,23 @@ export class GameScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.session) return;
-    const { day, view, tutorial, talk } = this.session;
-    const isTalking = talk?.update(deltaMs) ?? false;
-    if (!isTalking) this.session.talk = null;
+    // 새미의 말이 끝나야 하루를 시작한다
+    if (this.session.talk) this.updateTalk(this.session, this.session.talk, deltaMs);
+    else this.updateDay(this.session, deltaMs);
+  }
 
-    const step = tutorial && !isTalking ? tutorialStep(day, view.selectedPlate) : null;
-    if (!isTalking && !isTimeStopped(day, step)) day.update(deltaMs * this.speed);
+  private updateTalk(session: Session, talk: Talk, deltaMs: number): void {
+    talk.update(deltaMs);
+    session.view.render([]);
+    session.tutorial?.render(null);
+    if (!talk.isFinished) return;
+    talk.destroy();
+    session.talk = null;
+  }
+
+  private updateDay({ day, view, tutorial }: Session, deltaMs: number): void {
+    const step = tutorial && tutorialStep(day, view.selectedPlate);
+    if (!isTimeStopped(day, step)) day.update(deltaMs * this.speed);
 
     const events = day.drainEvents();
     view.render(events);
