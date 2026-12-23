@@ -78,17 +78,21 @@ describe('pickCustomerKind', () => {
 
 describe('customerLooks', () => {
   it('종류마다 겉모습이 달라서 보통 손님과 헷갈리지 않는다', () => {
-    const normalLooks = [1, 2, 3, 4].flatMap((id) => customerLooks({ id, kind: 'normal' }));
-    expect(new Set(normalLooks).size).toBe(4);
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8];
+    const normalLooks = ids.flatMap((id) => customerLooks({ id, kind: 'normal' }));
+    expect(new Set(normalLooks).size).toBe(8);
     expect(normalLooks).not.toContain(customerLooks({ id: 1, kind: 'hasty' })[0]);
     expect(normalLooks).not.toContain(customerLooks({ id: 1, kind: 'vip' })[0]);
   });
 
-  it('단체 손님은 서로 다른 두 사람이고, 바로 다음에 온 손님과도 다르다', () => {
-    for (const id of [1, 2, 3, 4]) {
-      const group = customerLooks({ id, kind: 'group' });
-      const next = customerLooks({ id: id + 1, kind: 'normal' });
-      expect(new Set([...group, ...next]).size).toBe(3);
+  it('연달아 온 손님 셋은 단체가 섞여 있어도 모두 다른 사람이다', () => {
+    for (const id of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const people = [
+        ...customerLooks({ id, kind: 'group' }),
+        ...customerLooks({ id: id + 1, kind: 'group' }),
+        ...customerLooks({ id: id + 2, kind: 'group' }),
+      ];
+      expect(new Set(people).size).toBe(6);
     }
   });
 });

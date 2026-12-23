@@ -32,11 +32,16 @@ export const BUBBLE_CAKE_STEP = 40;
 export const HEART = { width: 7, gap: 1 } as const;
 /** 단체 손님의 넓은 말풍선(88px)까지 덮는다 */
 const SEAT_HIT = { top: 44, width: 96, height: 94 } as const;
+const SEAT_MARK_TOP = BUBBLE.top - 4;
 /**
  * 튜토리얼이 손님을 두르는 테두리. 말풍선부터 손님까지 감싸고,
  * 폭은 오른쪽 아래를 짚는 손가락이 손님을 가리지 않을 만큼 넓다
  */
-const SEAT_MARK = { top: 50, width: 80, height: COUNTER.top - 50 } as const;
+const SEAT_MARK = {
+  top: SEAT_MARK_TOP,
+  width: 80,
+  height: COUNTER.top - SEAT_MARK_TOP,
+} as const;
 /** 말풍선 위로 떠오르는 글자가 시작하는 높이 (아래쪽 기준) */
 export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 16 } as const;
 /** 러시아워를 알리는 큰 글자가 시작하는 높이 (아래쪽 기준) */

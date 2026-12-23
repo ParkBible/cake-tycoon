@@ -1,4 +1,9 @@
-import type { CustomerLook, CustomerMood } from '../../src/data/customers.ts';
+import {
+  CUSTOMER_LOOKS,
+  CUSTOMER_MOODS,
+  type CustomerLook,
+  type CustomerMood,
+} from '../../src/data/customers.ts';
 import { PixelCanvas } from '../canvas.ts';
 import { mirrorRows, outlined, recolor, type ColorSwap, type SpriteSource } from '../sprite.ts';
 
@@ -44,7 +49,7 @@ const HEAD = mirrored(4, [
   '.............SSS',
 ]);
 
-/** 눈·볼·입. 찡그리면 눈썹이 서고 입꼬리가 내려간다 */
+/** 눈·볼·입. 찡그리면 눈썹이 서고 입꼬리가 내려간다. 눈썹이 앞머리에 묻히지 않게 머리 위에 겹친다 */
 const FACES: Readonly<Record<CustomerMood, Part>> = {
   calm: mirrored(9, [
     '...........dd...',
@@ -53,11 +58,11 @@ const FACES: Readonly<Record<CustomerMood, Part>> = {
     '.........bb..O..',
     '..............OO',
   ]),
-  upset: mirrored(7, [
+  upset: mirrored(8, [
     '..........dd....',
-    '............dd..',
+    '...........ddd..',
     '...........dd...',
-    '...........dd...',
+    '................',
     '................',
     '.........bb...OO',
     '.............O..',
@@ -182,7 +187,7 @@ const PIGTAIL_HAIR = mirrored(1, [
   '....y...........',
 ]);
 
-/** 위로 틀어 올린 머리와 동그란 안경 */
+/** 위로 틀어 올린 머리 */
 const BUN_HAIR = mirrored(1, [
   '.............YYY',
   '............YYYY',
@@ -196,6 +201,10 @@ const BUN_HAIR = mirrored(1, [
   '......YYy.......',
   '.......y........',
 ]);
+/** 콧수염. 입 바로 위를 덮는다 */
+const MUSTACHE = mirrored(12, ['.............AAA', '............AAA.']);
+
+/** 동그란 안경 */
 const GLASSES = mirrored(9, ['..........aaaa..', '.........a....aa', '..........aaaa..']);
 
 const MESSY_HAIR = mirrored(1, [
@@ -239,11 +248,15 @@ const CROWN = mirrored(1, [
 ]);
 
 const SWEAT_DROP: Part = {
-  top: 4,
+  top: 2,
   rows: [
-    '...........................B....',
-    '..........................BBB...',
-    '..........................BCB...',
+    '............................B...',
+    '............................B...',
+    '...........................BBB..',
+    '..........................BBBBB.',
+    '..........................BCBBB.',
+    '..........................BCBBB.',
+    '...........................BBB..',
   ],
 };
 /** 화난 표시. 원래 크기에서는 얼굴만으로 표정이 잘 안 보여서, 찡그릴 때 왼쪽 위에 붙인다 */
@@ -254,38 +267,59 @@ const ANGER_MARK: Part = {
 
 // ── 손님 ──
 
-/** 아래에 깔리는 것부터 적는다. 얼굴은 'face' 자리에 표정에 맞춰 들어간다 */
+/** 아래에 깔리는 것부터 적는다. 'face' 자리에는 표정에 맞는 얼굴이 들어간다 */
 const LOOKS: Readonly<Record<CustomerLook, readonly (Part | 'face')[]>> = {
-  bob: [SWEATER, COLLAR, HEAD, 'face', colored(BOB_HAIR, { Y: 'D', y: 'd', L: 'Y' })],
+  bob: [SWEATER, COLLAR, HEAD, colored(BOB_HAIR, { Y: 'D', y: 'd', L: 'Y' }), 'face'],
   short: [
     colored(SWEATER, { M: 'V', m: 'v' }),
     HEAD,
-    'face',
     colored(SHORT_HAIR, { Y: 'H', y: 'H', L: 'G' }),
+    'face',
   ],
-  student: [colored(SWEATER, { M: 'C', m: 'c' }), SAILOR, HEAD, 'face', PIGTAIL_HAIR],
+  student: [colored(SWEATER, { M: 'C', m: 'c' }), SAILOR, HEAD, PIGTAIL_HAIR, 'face'],
   granny: [
     colored(SWEATER, { M: 'p', m: 'O' }),
     SHAWL,
     HEAD,
-    'face',
     colored(BUN_HAIR, { Y: 'A', y: 'a', L: 'C' }),
+    'face',
     GLASSES,
+  ],
+  curly: [colored(SWEATER, { M: 'F', m: 'f' }), COLLAR, HEAD, RINGLET_HAIR, 'face'],
+  messy: [
+    colored(SWEATER, { M: 'B', m: 'U' }),
+    HEAD,
+    colored(MESSY_HAIR, { Y: 'L', y: 'Y', L: 'V' }),
+    'face',
+  ],
+  bun: [
+    colored(SWEATER, { M: 'U', m: 'u' }),
+    HEAD,
+    colored(BUN_HAIR, { Y: 'H', y: 'H', L: 'G' }),
+    'face',
+  ],
+  grandpa: [
+    colored(SWEATER, { M: 'Y', m: 'y' }),
+    SHIRT_AND_TIE,
+    HEAD,
+    colored(SHORT_HAIR, { Y: 'A', y: 'a', L: 'C' }),
+    'face',
+    MUSTACHE,
   ],
   hurried: [
     colored(SWEATER, { M: 'Q', m: 'q' }),
     SHIRT_AND_TIE,
     HEAD,
-    'face',
     colored(MESSY_HAIR, { Y: 'D', y: 'd', L: 'Y' }),
+    'face',
     SWEAT_DROP,
   ],
   noble: [
-    colored(SWEATER, { M: 'u', m: 'n' }),
+    colored(SWEATER, { M: 'u', m: 'H' }),
     HEAD,
     NOBLE_TRIM,
+    colored(RINGLET_HAIR, { Y: 'H', y: 'G', L: 'G' }),
     'face',
-    colored(RINGLET_HAIR, { Y: 'H', y: 'K', L: 'G' }),
     CROWN,
   ],
 };
@@ -300,6 +334,6 @@ function drawCustomer(look: CustomerLook, mood: CustomerMood): SpriteSource {
   return outlined(`customer-${look}-${mood}`, canvas.toRows());
 }
 
-export const CUSTOMERS: readonly SpriteSource[] = (
-  ['bob', 'short', 'student', 'granny', 'hurried', 'noble'] as const
-).flatMap((look) => [drawCustomer(look, 'calm'), drawCustomer(look, 'upset')]);
+export const CUSTOMERS: readonly SpriteSource[] = CUSTOMER_LOOKS.flatMap((look) =>
+  CUSTOMER_MOODS.map((mood) => drawCustomer(look, mood)),
+);

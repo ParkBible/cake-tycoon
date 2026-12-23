@@ -20,9 +20,9 @@ export class SeatView extends Phaser.GameObjects.Container {
   ) {
     super(scene, 0, 0);
     this.bubble = this.addImage(centerX, BUBBLE.top).setOrigin(0.5, 0);
-    const heartsLeftX = centeredRowLeft(centerX, maxHearts, HEART.width, HEART.gap);
+    const rowLeft = centeredRowLeft(centerX, maxHearts, HEART.width, HEART.gap);
     this.hearts = Array.from({ length: maxHearts }, (_, i) =>
-      this.addImage(heartsLeftX + i * (HEART.width + HEART.gap), BUBBLE.heartsTop).setOrigin(0),
+      this.addImage(rowLeft + i * (HEART.width + HEART.gap), BUBBLE.heartsTop).setOrigin(0),
     );
   }
 

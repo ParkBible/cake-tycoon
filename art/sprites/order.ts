@@ -5,15 +5,14 @@ import { recolor, type SpriteSource } from '../sprite.ts';
 
 const BUBBLE_HEIGHT = 38;
 
-const TAIL = ['pppppppp', '.pCCCCp.', '..pCCp..', '...pp...'];
+const TAIL = ['pCCCCCCp', '.pCCCCp.', '..pCCp..', '...pp...'];
 
-/** 꼬리가 아래로 난 말풍선. 꼬리 첫 줄이 말풍선 아래 테두리를 덮어서 둘이 이어진다 */
+/** 꼬리가 아래로 난 말풍선. 꼬리 첫 줄이 말풍선 아래 테두리를 열어서 둘이 이어진다 */
 function drawBubble(name: string, width: number): SpriteSource {
   const rows = new PixelCanvas(width, BUBBLE_HEIGHT + TAIL.length - 1)
     .roundRect(0, 0, width, BUBBLE_HEIGHT, 'p', 2)
     .roundRect(1, 1, width - 2, BUBBLE_HEIGHT - 2, 'C', 2)
     .stamp(TAIL, width / 2 - 4, BUBBLE_HEIGHT - 1)
-    .rect(width / 2 - 3, BUBBLE_HEIGHT - 1, 6, 1, 'C')
     .toRows();
   return { name, outline: false, rows };
 }

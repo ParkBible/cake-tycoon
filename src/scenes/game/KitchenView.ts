@@ -170,7 +170,6 @@ export class KitchenView {
     const [goal] = this.day.config.goals;
     this.moneyText.setText(`돈 ${this.day.money} / 목표 ${goal}`);
     const { comboStreak, comboMultiplier } = this.day;
-    // 왼쪽 자리 단체 손님의 말풍선에 닿지 않게 짧게 쓴다
     this.comboText.setText(
       comboStreak > 0 ? `콤보 ${comboStreak} 팁×${comboMultiplier.toFixed(1)}` : '',
     );

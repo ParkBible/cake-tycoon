@@ -60,7 +60,7 @@ export const PALETTE = {
   // 파랑·보라: 하늘·땀방울(B), 블루베리 윤기(U), 블루베리·VIP 옷(u)
   B: '#a8d8f4',
   U: '#b9a0ec',
-  u: '#5b57b8',
+  u: '#6a4fae',
 
   // 쇠: 오븐, 쓰레기통
   A: '#bcb6cc',

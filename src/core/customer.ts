@@ -47,13 +47,16 @@ export function heartsLeft(customer: Customer): number {
 
 /**
  * 자리에 앉은 사람들의 겉모습. 번호로 정해서 앉아 있는 동안 바뀌지 않는다.
- * 일행은 하나씩 건너뛰어 골라서, 서로도 다르고 바로 다음에 온 손님(번호가 하나 큰)과도 다르다
+ * 일행은 목록에서 멀리 떨어진 사람끼리 골라서, 비슷한 때 온 다른 손님과 되도록 겹치지 않게 한다
  */
 export function customerLooks({ id, kind }: Pick<Customer, 'id' | 'kind'>): CustomerLook[] {
   const { peopleCount, looks } = CUSTOMER_PARTIES[kind];
-  return Array.from({ length: peopleCount }, (_, i) => looks[(id + i * 2) % looks.length]).filter(
-    (look) => look !== undefined,
+  const step = Math.floor(looks.length / peopleCount);
+  const picked = Array.from(
+    { length: peopleCount },
+    (_, i) => looks[(id + i * step) % looks.length],
   );
+  return picked.filter((look) => look !== undefined);
 }
 
 export function customerMood(customer: Customer): CustomerMood {
