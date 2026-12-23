@@ -87,6 +87,7 @@ describe('isDay', () => {
 describe('parseSave', () => {
   const played: SaveData = {
     ...recordDay(recordDay(NEW_SAVE, 1, dayResult(2)), 2, dayResult(0)),
+    shopName: '민구네',
     seenStories: ['intro'],
     upgrades: { ...NEW_SAVE.upgrades, 'oven-speed': 2, decor: 1 },
   };
@@ -101,8 +102,19 @@ describe('parseSave', () => {
   });
 
   it('이야기가 없던 1버전 저장은 진행 기록을 지키고 아직 안 본 것으로 읽는다', () => {
-    const text = JSON.stringify({ ...played, version: 1, seenStories: undefined });
-    expect(parseSave(text)).toEqual({ ...played, seenStories: [] });
+    const old = { ...played, version: 1, seenStories: undefined, shopName: undefined };
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...played, seenStories: [], shopName: null });
+  });
+
+  it('가게 이름이 없던 2버전 저장은 나머지를 지키고 아직 안 지은 것으로 읽는다', () => {
+    const text = JSON.stringify({ ...played, version: 2, shopName: undefined });
+    expect(parseSave(text)).toEqual({ ...played, shopName: null });
+  });
+
+  it('가게 이름이 이상해도 진행 기록은 지킨다', () => {
+    const read = (shopName: unknown) => parseSave(JSON.stringify({ ...played, shopName }));
+    expect(read(7)).toEqual({ ...played, shopName: null });
+    expect(read('공주님의케이크집입니다')).toEqual({ ...played, shopName: '공주님의케이크집' });
   });
 
   it('지금은 없는 이야기를 본 저장은 그 이야기만 빼고 읽는다', () => {
@@ -115,7 +127,7 @@ describe('parseSave', () => {
   });
 
   it.each([
-    ['글자가 깨짐', '{"version":2,'],
+    ['글자가 깨짐', '{"version":3,'],
     ['객체가 아님', '[]'],
     ['null', 'null'],
     ['모르는 버전', JSON.stringify({ ...played, version: 99 })],

@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import type { BackdropId, PersonId, StoryCut } from '../../data/story';
-import { centeredRowLeft } from '../../ui/rect';
-import { CROWN_PIXELS, HEART_PIXELS, drawPixelPattern, fillRect } from '../../ui/shapes';
+import { centeredRowLeft, type Rect } from '../../ui/rect';
+import { CROWN_PIXELS, HEART_PIXELS, drawPanel, drawPixelPattern, fillRect } from '../../ui/shapes';
 
 // 이야기 장면 임시 그림. 네모와 색만으로 어디이고 누가 있는지만 알 수 있게 그린다.
 // M5에서 배경 그림과 캐릭터 그림으로 바꾼다.
@@ -132,12 +132,18 @@ const PILLOW = { width: 24, height: 16, rise: 12 } as const;
 const ROPES = { tops: [120, 146, 172], height: 4 } as const;
 const RING_POSTS = { lefts: [72, 556], top: 104, width: 12 } as const;
 
-const SHOP_FRONT = { left: 160, top: 44, width: 320 } as const;
+const SHOP_FRONT = { left: 160, top: 28, width: 320 } as const;
 const AWNING = { top: 68, height: 20, stripeWidth: 32 } as const;
-const SIGN_CROWN = { top: 24, pixelSize: 5 } as const;
+const SIGN_CROWN = { top: 12, pixelSize: 4 } as const;
+/**
+ * 가게 이름을 적는 간판. 24px 글자로 한글 8자나 영문 16자가 들어간다.
+ * W만 이어 쓴 것처럼 넓은 글자뿐인 이름은 끝이 잘린다.
+ * 휴대폰 키보드가 화면 아래 절반을 가려도 보이게 위쪽에 둔다
+ */
+export const SIGN_BOARD: Rect = { left: 176, top: 34, width: 288, height: 30 };
 
 /** 장면을 처음부터 다시 그린다 */
-export function drawStage(g: Graphics, { backdrop, cast, hasCake }: StoryCut): void {
+export function drawStage(g: Graphics, { backdrop, cast, hasCake }: Omit<StoryCut, 'lines'>): void {
   const place = PLACES[backdrop];
   g.clear();
   fillRect(g, { left: 0, top: 0, width: GAME_WIDTH, height: FLOOR_Y }, place.wall);
@@ -270,4 +276,5 @@ function drawShopFront(g: Graphics): void {
   const crownWidth = CROWN_PIXELS[0].length * SIGN_CROWN.pixelSize;
   const crownLeft = Math.round((GAME_WIDTH - crownWidth) / 2);
   drawPixelPattern(g, CROWN_PIXELS, crownLeft, SIGN_CROWN.top, 0xffc845, SIGN_CROWN.pixelSize);
+  drawPanel(g, SIGN_BOARD, true);
 }

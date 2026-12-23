@@ -9,6 +9,7 @@
 //
 // --steps로 누르고 기다리고 찍는 순서를 줄 수 있다. 좌표는 640×360 게임 좌표.
 //   npm run screenshot -- --steps "click:320,180 wait:2000 shot:screenshots/game.png key:R"
+// type:은 입력창에 글자를 넣는다. 단계를 빈칸으로 나누니 글자 속 빈칸은 %20으로 쓴다.
 //
 // --save로 진행 기록을 정해 두고 시작할 수 있다 (SaveData JSON). reload: 는 새로고침이다.
 import { mkdir } from 'node:fs/promises';
@@ -69,6 +70,9 @@ async function runStep(page: Page, canvas: Locator, step: string): Promise<void>
       return;
     case 'key':
       await page.keyboard.press(arg);
+      return;
+    case 'type':
+      await page.keyboard.insertText(decodeURIComponent(arg));
       return;
     case 'reload':
       await page.reload();

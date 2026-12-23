@@ -58,6 +58,9 @@ export interface ButtonRow {
   readonly gap: number;
 }
 
+/** 줄에 놓는 버튼 하나. 자리와 크기는 줄이 정한다 */
+export type RowButton = Pick<TextButtonOptions, 'label' | 'onPress'>;
+
 /** 메뉴 화면 아래쪽 버튼 크기. 누르는 범위까지 더하면 높이 36px이고, M5에서 44px로 키운다 */
 export const MENU_BUTTON = { width: 112, height: 28, gap: 16 } as const;
 
@@ -67,7 +70,7 @@ const ROW_HIT_PADDING = 4;
 export function addButtonRow(
   scene: Phaser.Scene,
   row: ButtonRow,
-  buttons: readonly Pick<TextButtonOptions, 'label' | 'onPress'>[],
+  buttons: readonly RowButton[],
 ): TextButton[] {
   const rowLeft = centeredRowLeft(GAME_WIDTH / 2, buttons.length, row.width, row.gap);
   const hitPadding: Padding = {
