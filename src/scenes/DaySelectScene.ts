@@ -9,7 +9,8 @@ import { MENU } from '../data/music/menu';
 import { STORY_IDS } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
-import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
+import { MENU_BUTTON, TextButton, addButtonRow } from '../ui/TextButton';
+import { CORNER_BUTTON } from '../ui/cornerButton';
 import { addHitZone } from '../ui/hitZone';
 import { addMenuHeader } from '../ui/menuHeader';
 import { centeredRowLeft, rectCenterX, type Rect } from '../ui/rect';
@@ -17,7 +18,7 @@ import { drawHighlight, drawPanel } from '../ui/shapes';
 import { addStarRow } from '../ui/starRow';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../ui/theme';
 import { withClick } from '../ui/withClick';
-import { goToGame, goToShop, goToStoryList, goToTitle } from './navigation';
+import { goToGame, goToShop, goToShopName, goToStoryList, goToTitle } from './navigation';
 import { addSoundButton } from './soundButton';
 import { addStorageNotice } from './storageNotice';
 
@@ -31,6 +32,10 @@ const CARD_LOCKED_Y = 32;
 /** 주차 이름은 카드 줄 왼쪽에 둔다 */
 const WEEK_LABEL_GAP = 10;
 const BUTTONS = { ...MENU_BUTTON, top: 284 } as const;
+/** 천장 띠 왼쪽 끝. 오른쪽 끝의 스피커 버튼과 높이를 맞춘다 */
+const RENAME_BUTTON: Rect = { ...CORNER_BUTTON, left: 8, width: 112 };
+/** 천장 띠 높이까지 넓게 눌리게 한다. 아래 날짜 카드와는 겹치지 않는다 */
+const RENAME_HIT_PADDING = { horizontal: 8, vertical: 10 } as const;
 
 export class DaySelectScene extends Phaser.Scene {
   constructor() {
@@ -55,6 +60,14 @@ export class DaySelectScene extends Phaser.Scene {
       { label: '상점', onPress: () => goToShop(this, latest) },
       { label: `${latest}일차 시작`, onPress: () => goToGame(this, latest), isPrimary: true },
     ]);
+    this.add.existing(
+      new TextButton(this, {
+        rect: RENAME_BUTTON,
+        label: '가게 이름 바꾸기',
+        onPress: () => goToShopName(this, { isNewGame: false }),
+        hitPadding: RENAME_HIT_PADDING,
+      }),
+    );
     addStorageNotice(this);
   }
 

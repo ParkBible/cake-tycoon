@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { clipShopName, fillShopName, finishShopName, nameShop } from '../core/shopName';
 import { LEMON_CAKE } from '../data/music/lemonCake';
+import { MENU } from '../data/music/menu';
 import type { SaemiMood } from '../data/people';
 import { DEFAULT_SHOP_NAME, NAMING_LINES } from '../data/shopName';
 import { SPEAKER_NAMES } from '../data/story';
@@ -19,7 +20,10 @@ import { SIGN_BOARD } from './story/stageLayout';
 const BUTTONS = { ...MENU_BUTTON, top: 226 } as const;
 const FIRST_DAY = 1;
 
-/** 새미가 빈 간판을 보고 가게 이름을 물어보는 화면. 이름은 나중에 못 바꾸니 간판을 달기 전에 한 번 더 묻는다 */
+/**
+ * 새미가 가게 이름을 물어보는 화면. 처음 지을 때도, 날짜 고르기에서 이름을 바꿀 때도 쓴다.
+ * 휴대폰 키보드의 완료를 잘못 눌러도 고칠 수 있게 간판을 달기 전에 한 번 더 묻는다
+ */
 export class ShopNameScene extends Phaser.Scene {
   private isNewGame = false;
   private buttons: TextButton[] = [];
@@ -34,8 +38,10 @@ export class ShopNameScene extends Phaser.Scene {
   }
 
   create(): void {
-    // 인트로 마지막 장면과 같은 가게 앞이라 같은 곡을 튼다
-    gameAudio.playMusic(LEMON_CAKE);
+    const { shopName } = saveStore.data;
+    const isRenaming = shopName !== null;
+    // 처음 지을 때는 인트로 마지막 장면과 같은 가게 앞이라 같은 곡을, 바꿀 때는 메뉴에서 듣던 곡을 이어서 튼다
+    gameAudio.playMusic(isRenaming ? MENU : LEMON_CAKE);
     this.add.existing(new StoryStage(this, saveStore.data.upgrades.decor)).show({
       backdrop: 'shop-front',
       actors: [
@@ -56,8 +62,13 @@ export class ShopNameScene extends Phaser.Scene {
     };
 
     const askName = () => {
-      say(NAMING_LINES.ask, 'calm');
-      this.replaceButtons([{ label: '정하기', onPress: confirmName, isPrimary: true }]);
+      say(isRenaming ? NAMING_LINES.askAgain : NAMING_LINES.ask, 'calm');
+      // 처음 지을 때는 이름 없이 장사를 시작할 수 없으니 취소가 없다
+      const cancel = { label: '취소', onPress: () => goToDaySelect(this) };
+      this.replaceButtons([
+        ...(isRenaming ? [cancel] : []),
+        { label: '정하기', onPress: confirmName, isPrimary: true },
+      ]);
       sign.unlock();
       // 휴대폰에서는 키보드가 갑자기 올라와 새미의 말을 가리지 않게, 간판을 누를 때까지 기다린다
       if (!touchQuery.matches) sign.focus();
@@ -75,10 +86,13 @@ export class ShopNameScene extends Phaser.Scene {
       rect: SIGN_BOARD,
       label: '가게 이름',
       placeholder: DEFAULT_SHOP_NAME.sign,
+      value: shopName ?? '',
       clip: clipShopName,
       onSubmit: confirmName,
     });
     askName();
+    // 바꾸러 왔으면 새 이름을 바로 칠 수 있게 한다. '다시 짓기'로 돌아왔을 때는 오타만 고칠 수 있게 골라 두지 않는다
+    if (!touchQuery.matches) sign.selectAll();
   }
 
   private hangSign(name: string): void {
