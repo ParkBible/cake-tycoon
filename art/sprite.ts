@@ -109,7 +109,7 @@ export function recolor(rows: readonly string[], swaps: ColorSwap): string[] {
   return rows.map((row) => [...row].map((pixel) => swaps[pixel] ?? pixel).join(''));
 }
 
-/** 펼친 그림의 일부 칸만 바꾼다. 좌우가 다른 부분(머리핀, 흉터)을 덧그릴 때 쓴다 */
+/** 펼친 그림의 일부 칸만 바꾼다. 좌우가 다른 부분(반짝이는 점, 그늘)을 덧그릴 때 쓴다 */
 export function patchRows(
   rows: readonly string[],
   patches: readonly { readonly x: number; readonly y: number; readonly pixels: string }[],

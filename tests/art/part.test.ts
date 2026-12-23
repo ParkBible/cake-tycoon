@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colored, mirrored, moved, stackParts, type Part } from '../../art/part.ts';
+import { colored, flipped, mirrored, moved, stackParts, type Part } from '../../art/part.ts';
 
 const DOT: Part = { left: 0, top: 0, rows: ['A'] };
 const CANVAS = { width: 3, height: 2, left: 0, top: 0 };
@@ -7,6 +7,21 @@ const CANVAS = { width: 3, height: 2, left: 0, top: 0 };
 describe('mirrored', () => {
   it('왼쪽 반을 좌우로 펼쳐서 주어진 높이에 놓는다', () => {
     expect(mirrored(4, ['.A', 'AB'])).toEqual({ left: 0, top: 4, rows: ['.AA.', 'ABBA'] });
+  });
+});
+
+describe('flipped', () => {
+  it('모양을 뒤집어 몸 반대편의 같은 자리에 놓는다', () => {
+    expect(flipped({ left: 1, top: 5, rows: ['AAB'] })).toEqual({
+      left: 28,
+      top: 5,
+      rows: ['BAA'],
+    });
+  });
+
+  it('두 번 뒤집으면 원래대로 돌아온다', () => {
+    const arm: Part = { left: 6, top: 28, rows: ['MM.', 'MMm'] };
+    expect(flipped(flipped(arm))).toEqual(arm);
   });
 });
 

@@ -1,5 +1,5 @@
 import { SAEMI_POSES, type SaemiPose } from '../../src/data/people.ts';
-import { mirrored, stackParts, type Part, type PartCanvas } from '../part.ts';
+import { flipped, mirrored, stackParts, type Part, type PartCanvas } from '../part.ts';
 import { outlined, type SpriteSource } from '../sprite.ts';
 
 // 새미: 밝은 갈색 머리, 선한 눈매(동그란 눈, 눈동자 빛, 위 눈꺼풀이 바깥으로 갈수록 한 칸 처짐), 민트 카디건.
@@ -82,11 +82,6 @@ const LEFT_ARM: Part = {
   top: 28,
   rows: ['MM.', 'MMm', 'MMm', 'MMm', 'MMm', 'SSs', 'SSs'],
 };
-const RIGHT_ARM: Part = {
-  left: 23,
-  top: 28,
-  rows: ['.MM', 'mMM', 'mMM', 'mMM', 'mMM', 'sSS', 'sSS'],
-};
 /** 검지를 세운 팔. "여기 보세요" 하는 손짓 */
 const POINTING_ARM: Part = {
   left: 23,
@@ -114,7 +109,7 @@ const POINTING_ARM: Part = {
 };
 
 const POSES: Readonly<Record<SaemiPose, readonly Part[]>> = {
-  stand: [BODY, LEFT_ARM, RIGHT_ARM, HEAD, HAIRPIN, GENTLE_FACE],
+  stand: [BODY, LEFT_ARM, flipped(LEFT_ARM), HEAD, HAIRPIN, GENTLE_FACE],
   explain: [BODY, LEFT_ARM, POINTING_ARM, HEAD, HAIRPIN, TALKING_FACE],
 };
 

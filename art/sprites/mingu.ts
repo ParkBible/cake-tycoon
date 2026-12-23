@@ -1,5 +1,5 @@
 import { MINGU_POSES, type MinguPose } from '../../src/data/people.ts';
-import { mirrored, moved, stackParts, type Part, type PartCanvas } from '../part.ts';
+import { flipped, mirrored, moved, stackParts, type Part, type PartCanvas } from '../part.ts';
 import { outlined, type SpriteSource } from '../sprite.ts';
 
 // 민구: 덩치 큰 전직 격투기 선수. 새미보다 키가 크고 어깨가 넓다.
@@ -104,17 +104,7 @@ const LEFT_ARM: Part = {
   top: 22,
   rows: ['SSSs', 'SSSs', 'SSSs', 'SsSs', 'SSSs', 'SSSs', 'CCCc', 'CCCc', 'CCcc'],
 };
-const ARMS_DOWN = mirrored(22, [
-  '.SSSs...........',
-  '.SSSs...........',
-  '.SSSs...........',
-  '.SsSs...........',
-  '.SSSs...........',
-  '.SSSs...........',
-  '.CCCc...........',
-  '.CCCc...........',
-  '.CCcc...........',
-]);
+const ARMS_DOWN: readonly Part[] = [LEFT_ARM, flipped(LEFT_ARM)];
 
 // ── 반죽 젓기 ──
 
@@ -193,21 +183,20 @@ const GLOOM_CLOUD: Part = {
     '.aaa..aaaa..aaa.',
   ],
 };
-/** 고개와 어깨가 내려앉는 만큼 */
-const SLUMP = 3;
+/** 풀이 죽어 내려앉는 만큼. 어깨보다 고개가 더 처진다 */
+const SLUMP = { body: 1, head: 3 } as const;
 
 // ── 자세 ──
 
 const POSES: Readonly<Record<MinguPose, readonly Part[]>> = {
-  stand: [LEGS, APRON_BODY, ARMS_DOWN, ...face(FIRM_FACE)],
+  stand: [LEGS, APRON_BODY, ...ARMS_DOWN, ...face(FIRM_FACE)],
   'stir-1': stirring('stir-1'),
   'stir-2': stirring('stir-2'),
   serve: [LEGS, APRON_BODY, LEFT_ARM, SERVING_ARM, ...face(PROUD_FACE)],
   sulk: [
     LEGS,
-    moved(ARMS_DOWN, 0, 1),
-    moved(APRON_BODY, 0, 1),
-    ...face(GLOOMY_FACE).map((part) => moved(part, 0, SLUMP)),
+    ...[APRON_BODY, ...ARMS_DOWN].map((part) => moved(part, 0, SLUMP.body)),
+    ...face(GLOOMY_FACE).map((part) => moved(part, 0, SLUMP.head)),
     GLOOM_CLOUD,
   ],
 };

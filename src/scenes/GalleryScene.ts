@@ -221,8 +221,11 @@ const PAGES: readonly GalleryPage[] = [
   },
   {
     title: '케이크 한 판',
-    // 아직 게임 화면에 안 나와서 원래 크기도 같이 본다
-    rows: [{ bottom: 228, scale: 4, items: [single('케이크', SPRITE_KEYS.cake)] }],
+    rows: [
+      { bottom: 228, scale: 4, items: [single('케이크', SPRITE_KEYS.cake)] },
+      // 아직 게임 화면에 안 나와서 원래 크기도 여기서 본다. 스토리 장면(M5)에 나오면 뺀다
+      { bottom: 308, scale: 1, items: [single('원래 크기', SPRITE_KEYS.cake)] },
+    ],
   },
 ];
 
