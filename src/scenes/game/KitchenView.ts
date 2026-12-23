@@ -3,14 +3,7 @@ import { cuesFor } from '../../audio/dayCues';
 import { gameAudio } from '../../audio/gameAudio';
 import type { Day, DayEvent } from '../../core/day';
 import type { TutorialTarget } from '../../core/tutorial';
-import {
-  CREAM_NAMES,
-  SHEET_NAMES,
-  TOPPING_NAMES,
-  type CreamId,
-  type SheetId,
-  type ToppingId,
-} from '../../data/recipes';
+import { CREAM_NAMES, SHEET_NAMES, TOPPING_NAMES, type Ingredient } from '../../data/recipes';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
 import { TextButton, type TextButtonOptions } from '../../ui/TextButton';
 import { isBlinkOn } from '../../ui/blink';
@@ -45,13 +38,8 @@ import { addShopBackdrop, addShopSign } from './shopBackdrop';
 /** 타기 직전 오븐이 켜졌다 꺼지는 간격 */
 const BURN_WARNING_BLINK_MS = 250;
 
-type Station =
-  | { readonly kind: 'sheet'; readonly id: SheetId }
-  | { readonly kind: 'cream'; readonly id: CreamId }
-  | { readonly kind: 'topping'; readonly id: ToppingId };
-
 interface StationButton {
-  readonly station: Station;
+  readonly station: Ingredient;
   readonly rect: Rect;
   readonly view: TextButton;
 }
@@ -292,7 +280,7 @@ export class KitchenView {
     this.selectedPlateIndex = null;
   }
 
-  private onStation(station: Station): void {
+  private onStation(station: Ingredient): void {
     switch (station.kind) {
       case 'sheet':
         this.day.bake(station.id);
@@ -308,7 +296,7 @@ export class KitchenView {
     }
   }
 
-  private isStationEnabled(station: Station): boolean {
+  private isStationEnabled(station: Ingredient): boolean {
     switch (station.kind) {
       case 'sheet':
         return this.day.canBake();
@@ -326,7 +314,7 @@ export class KitchenView {
   }
 
   private addButton(
-    station: Station,
+    station: Ingredient,
     row: number,
     look: Pick<TextButtonOptions, 'label' | 'icon' | 'badge'>,
   ): StationButton {

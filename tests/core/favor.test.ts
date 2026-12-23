@@ -3,7 +3,7 @@ import {
   NEW_FAVOR,
   advanceFavor,
   favorLabel,
-  favorStatus,
+  favorStatusText,
   isFavorResult,
   type FavorGoal,
   type FavorNews,
@@ -13,22 +13,21 @@ import {
 const cake = { sheet: 'matcha', cream: 'choco', topping: 'cherry' } as const;
 
 function served(extra: Partial<Extract<FavorNews, { type: 'served' }>> = {}): FavorNews {
-  return { type: 'served', cake, streak: 1, isRushHour: false, finished: 'normal', ...extra };
+  return { type: 'served', cake, isRushHour: false, finished: 'normal', ...extra };
 }
 
-/** 부탁을 받은 뒤 이런 일들이 차례로 일어났을 때 */
+/** 부탁을 받은 뒤 이런 일들이 차례로 일어났을 때. 콤보는 이어지지 않는다 */
 function after(goal: FavorGoal, ...news: readonly FavorNews[]): FavorProgress {
-  return news.reduce((progress, item) => advanceFavor(goal, progress, item), NEW_FAVOR);
+  return news.reduce((progress, item) => advanceFavor(goal, progress, item, 0), NEW_FAVOR);
 }
 
 describe('advanceFavor', () => {
-  it('콤보 부탁은 지금 이어지는 수를 따라가고, 끊기면 0부터 다시 센다', () => {
+  it('콤보 부탁은 지금 이어지는 콤보를 따라가고, 끊기면 0으로 돌아간다', () => {
     const goal = { kind: 'combo', count: 3 } as const;
-    expect(after(goal, served({ streak: 1 }), served({ streak: 2 })).count).toBe(2);
-    expect(after(goal, served({ streak: 2 }), { type: 'rejected' }).count).toBe(0);
-    expect(after(goal, served({ streak: 2 }), { type: 'lost' }).count).toBe(0);
-    expect(after(goal, served({ streak: 2 }), { type: 'burnt' }).count).toBe(2);
-    expect(after(goal, served({ streak: 3 }))).toEqual({ count: 3, status: 'done' });
+    const two = advanceFavor(goal, NEW_FAVOR, served(), 2);
+    expect(two).toEqual({ count: 2, status: 'ongoing' });
+    expect(advanceFavor(goal, two, { type: 'rejected' }, 0).count).toBe(0);
+    expect(advanceFavor(goal, two, served(), 3)).toEqual({ count: 3, status: 'done' });
   });
 
   it('러시아워 부탁은 몰려온 동안 내준 것만 센다', () => {
@@ -41,13 +40,13 @@ describe('advanceFavor', () => {
   it('재료 부탁은 그 층에 그 재료가 든 케이크만 센다', () => {
     const matcha = {
       kind: 'sell',
-      ingredient: { layer: 'sheet', id: 'matcha' },
+      ingredient: { kind: 'sheet', id: 'matcha' },
       count: 5,
     } as const;
     const vanilla = served({ cake: { ...cake, sheet: 'vanilla' } });
     expect(after(matcha, served(), vanilla, served()).count).toBe(2);
 
-    const chocoSheet = { ...matcha, ingredient: { layer: 'sheet', id: 'choco' } } as const;
+    const chocoSheet = { ...matcha, ingredient: { kind: 'sheet', id: 'choco' } } as const;
     expect(after(chocoSheet, served()).count).toBe(0);
   });
 
@@ -72,7 +71,8 @@ describe('advanceFavor', () => {
   });
 
   it('한 번 정해진 결과는 그 뒤에 무슨 일이 있어도 바뀌지 않는다', () => {
-    const done = after({ kind: 'combo', count: 1 }, served(), { type: 'lost' }, { type: 'closed' });
+    const goal = { kind: 'guest', guest: 'normal', count: 1 } as const;
+    const done = after(goal, served(), { type: 'lost' }, { type: 'closed' });
     expect(done.status).toBe('done');
     const failed = after({ kind: 'no-loss' }, { type: 'lost' }, { type: 'closed' });
     expect(failed.status).toBe('failed');
@@ -85,7 +85,7 @@ describe('부탁 쪽지', () => {
   it('무엇을 얼마나 해야 하는지 이름과 수로 적는다', () => {
     const sell = {
       kind: 'sell',
-      ingredient: { layer: 'cream', id: 'strawberry' },
+      ingredient: { kind: 'cream', id: 'strawberry' },
       count: 12,
     } as const;
     expect(favorLabel(sell).join(' ')).toBe('딸기크림 케이크 12개');
@@ -93,11 +93,11 @@ describe('부탁 쪽지', () => {
   });
 
   it('하는 동안에는 어디까지 했는지와 받을 돈을, 끝나면 결과를 보여 준다', () => {
-    expect(favorStatus(combo, { count: 3, status: 'ongoing' })).toBe('3/8 · +50');
-    expect(favorStatus(combo, { count: 8, status: 'done' })).toBe('성공! +50');
-    expect(favorStatus(combo, { count: 3, status: 'failed' })).toBe('다음엔 꼭!');
+    expect(favorStatusText(combo, { count: 3, status: 'ongoing' })).toBe('3/8 · +50');
+    expect(favorStatusText(combo, { count: 8, status: 'done' })).toBe('성공! +50');
+    expect(favorStatusText(combo, { count: 3, status: 'failed' })).toBe('다음엔 꼭!');
     const noLoss = { goal: { kind: 'no-loss' }, reward: 120 } as const;
-    expect(favorStatus(noLoss, NEW_FAVOR)).toBe('지키면 +120');
+    expect(favorStatusText(noLoss, NEW_FAVOR)).toBe('지키면 +120');
   });
 });
 

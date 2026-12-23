@@ -86,7 +86,10 @@ interface DayRow {
   readonly rushes?: readonly RushRow[];
   readonly popular?: PopularIngredients;
   readonly goals: StarGoals;
-  /** 해낼 때 주는 돈은 별 1개 목표의 1~3할. 못 해도 별을 따는 데는 지장이 없다 */
+  /**
+   * 이웃한 날끼리는 종류까지 다르게 한다.
+   * 부탁 돈을 받아야만 닿는 별은 없어야 하고, 부탁 돈 덕에 별 3개가 너무 쉬워져도 안 된다
+   */
   readonly favor?: Favor;
 }
 
@@ -108,8 +111,8 @@ const DAY_ROWS: readonly DayRow[] = [
     mix: NORMAL_ONLY,
     openSec: 120,
     everySec: [9, 12],
-    goals: [290, 400, 570],
-    favor: { goal: { kind: 'combo', count: 5 }, reward: 40 },
+    goals: [290, 400, 530],
+    favor: { goal: { kind: 'combo', count: 5 }, reward: 20 },
   },
   {
     menu: TWO_TOPPINGS,
@@ -148,7 +151,7 @@ const DAY_ROWS: readonly DayRow[] = [
     popular: { sheet: 'matcha' },
     goals: [350, 580, 810],
     favor: {
-      goal: { kind: 'sell', ingredient: { layer: 'sheet', id: 'matcha' }, count: 9 },
+      goal: { kind: 'sell', ingredient: { kind: 'sheet', id: 'matcha' }, count: 9 },
       reward: 60,
     },
   },
@@ -186,7 +189,7 @@ const DAY_ROWS: readonly DayRow[] = [
     popular: { cream: 'strawberry', topping: 'strawberry' },
     goals: [395, 650, 1000],
     favor: {
-      goal: { kind: 'sell', ingredient: { layer: 'cream', id: 'strawberry' }, count: 12 },
+      goal: { kind: 'sell', ingredient: { kind: 'cream', id: 'strawberry' }, count: 12 },
       reward: 80,
     },
   },
@@ -202,10 +205,7 @@ const DAY_ROWS: readonly DayRow[] = [
     ],
     popular: { topping: 'blueberry' },
     goals: [400, 670, 1040],
-    favor: {
-      goal: { kind: 'sell', ingredient: { layer: 'topping', id: 'blueberry' }, count: 10 },
-      reward: 80,
-    },
+    favor: { goal: { kind: 'rush', count: 5 }, reward: 80 },
   },
   {
     menu: FULL_MENU,
@@ -239,7 +239,10 @@ const DAY_ROWS: readonly DayRow[] = [
     ],
     popular: { sheet: 'matcha', topping: 'blueberry' },
     goals: [415, 740, 1220],
-    favor: { goal: { kind: 'rush', count: 8 }, reward: 100 },
+    favor: {
+      goal: { kind: 'sell', ingredient: { kind: 'topping', id: 'blueberry' }, count: 12 },
+      reward: 100,
+    },
   },
   {
     menu: FULL_MENU,

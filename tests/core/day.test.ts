@@ -690,6 +690,34 @@ describe('Day', () => {
       expect(day.result()).toMatchObject({ money: 0, favor: { isDone: false, reward: 50 } });
     });
 
+    it('시트를 태우면 태우지 말라는 부탁은 바로 실패한다', () => {
+      const day = openDay({ favor: { goal: { kind: 'no-burn' }, reward: 50 }, burnMs: 500 });
+      day.bake('vanilla');
+      day.update(config.bakeMs + 500);
+      expect(day.favorProgress.status).toBe('failed');
+    });
+
+    it('거절당하거나 손님을 놓치면 콤보 부탁도 바로 0으로 돌아간다', () => {
+      const favor = { goal: { kind: 'combo', count: 9 }, reward: 50 } as const;
+      const openWithCombo = () => {
+        const day = openDay({ favor, seatCount: 1 });
+        day.update(500);
+        serveFirstCustomer(day);
+        day.update(config.arrivalIntervalMs[1]);
+        expect(day.favorProgress.count).toBe(1);
+        return day;
+      };
+
+      const rejected = openWithCombo();
+      expect(rejected.serve(0, bakeOntoPlate(rejected))).toBe('rejected');
+      expect(rejected.favorProgress.count).toBe(0);
+
+      const lost = openWithCombo();
+      lost.update(3000);
+      expect(lost.lostCount).toBe(1);
+      expect(lost.favorProgress.count).toBe(0);
+    });
+
     it('러시아워에 내준 것과 주문을 다 받은 손님을 가려서 알린다', () => {
       const rush = {
         startMs: 0,

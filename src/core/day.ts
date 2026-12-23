@@ -362,7 +362,6 @@ export class Day {
     this.reportToFavor({
       type: 'served',
       cake: plate,
-      streak: this.streak,
       isRushHour: this.isRushHour,
       finished: isDone ? customer.kind : null,
     });
@@ -436,7 +435,7 @@ export class Day {
     const { favor } = this.config;
     if (!favor) return;
     const { status } = this.currentFavor;
-    this.currentFavor = advanceFavor(favor.goal, this.currentFavor, news);
+    this.currentFavor = advanceFavor(favor.goal, this.currentFavor, news, this.streak);
     if (this.currentFavor.status === status) return;
     if (this.currentFavor.status === 'failed') {
       this.pendingEvents.push({ type: 'favor-failed' });

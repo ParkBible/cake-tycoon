@@ -95,10 +95,10 @@ describe('DAYS', () => {
     expect(DAYS.filter(closesInRush).map(({ day }) => day)).toEqual([LAST_DAY]);
   });
 
-  it('부탁은 배우는 날이 지난 3일차부터 날마다 하나씩 있고, 어제와 다르다', () => {
+  it('부탁은 배우는 날이 지난 3일차부터 날마다 하나씩 있고, 어제와 다른 종류다', () => {
     for (const { day, favor } of DAYS) expect(favor !== null).toBe(day >= 3);
     DAYS.slice(1).forEach(({ favor }, index) => {
-      if (favor) expect(favor.goal).not.toEqual(DAYS[index]?.favor?.goal);
+      if (favor) expect(favor.goal.kind).not.toBe(DAYS[index]?.favor?.goal.kind);
     });
   });
 
