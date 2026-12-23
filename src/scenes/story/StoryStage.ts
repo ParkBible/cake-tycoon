@@ -1,11 +1,21 @@
 import Phaser from 'phaser';
-import { STORY_STAGE_SCALE } from '../../config';
+import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../../config';
 import { RAIN_FRAMES } from '../../data/rain';
-import type { Actor, BackdropId, StoryCut } from '../../data/story';
+import type { Actor, BackdropId, SpeakerId } from '../../data/story';
 import { decorationsAt } from '../../data/upgrades';
+import type { Rect } from '../../ui/rect';
+import { screenShapeOf, screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { DECOR_PLACES, FURNITURE, SPOTS, type Place } from './stageLayout';
+import { cutViewLeft, speakerViewLeft, type StageCut } from './stageView';
 
+/** 무대 좌표 0이 놓이는 화면 높이. 세로 화면에서는 배경 그림의 맨 위부터 보인다 */
+const STAGE_Y: Readonly<Record<ScreenShape, number>> = {
+  wide: 0,
+  tall: STORY_STAGE_HEADROOM * STORY_STAGE_SCALE,
+};
+/** 말하는 사람 쪽으로 무대를 미는 시간. 대사 첫머리를 읽는 동안 끝난다 */
+const PAN_MS = 400;
 /** 1초에 넘기는 비 그림 수 */
 const RAIN_FRAME_RATE = 15;
 
@@ -27,7 +37,10 @@ export class StoryStage extends Phaser.GameObjects.Container {
   private readonly scenery: Phaser.GameObjects.Container;
   /** 배경 앞의 사람과 물건. 장면이 바뀔 때마다 통째로 다시 놓는다 */
   private readonly props: Phaser.GameObjects.Container;
-  private shownBackdrop: BackdropId | null = null;
+  private shownCut: StageCut | null = null;
+  /** 화면에 보이는 폭과 그 왼쪽 끝. 무대 좌표로 적는다 */
+  private readonly viewWidth: number;
+  private viewLeft = 0;
 
   /** decorLevel은 지금까지 산 꾸미기 단계. 이야기 속 가게에도 산 만큼 놓인다 */
   constructor(scene: Phaser.Scene, decorLevel: number) {
@@ -37,15 +50,56 @@ export class StoryStage extends Phaser.GameObjects.Container {
     this.props = new Phaser.GameObjects.Container(scene);
     this.add([this.scenery, this.props]);
     this.setScale(STORY_STAGE_SCALE);
+    this.setY(STAGE_Y[screenShapeOf(scene)]);
+    this.viewWidth = screenSizeOf(scene).width / STORY_STAGE_SCALE;
   }
 
-  show({ backdrop, actors, cake }: Pick<StoryCut, 'backdrop' | 'actors' | 'cake'>): void {
+  /** 대사가 바뀔 때마다 부른다. 장면이 그대로면 말하는 사람이 보이게 옆으로 밀기만 한다 */
+  show(cut: StageCut, speaker: SpeakerId | null): void {
+    const isNewBackdrop = cut.backdrop !== this.shownCut?.backdrop;
+    if (isNewBackdrop) this.showBackdrop(cut.backdrop);
+    if (cut !== this.shownCut) {
+      this.putProps(cut);
+      this.viewLeft = cutViewLeft(cut, this.viewWidth);
+      this.shownCut = cut;
+    }
+    this.viewLeft = speakerViewLeft(this.viewLeft, cut, speaker, this.viewWidth);
+    this.moveToView(isNewBackdrop ? 0 : PAN_MS);
+  }
+
+  /** 무대 위의 네모가 지금 화면 어디에 있는지 */
+  screenRectOf({ left, top, width, height }: Rect): Rect {
+    return {
+      left: (left - this.viewLeft) * STORY_STAGE_SCALE,
+      top: this.y + top * STORY_STAGE_SCALE,
+      width: width * STORY_STAGE_SCALE,
+      height: height * STORY_STAGE_SCALE,
+    };
+  }
+
+  private moveToView(durationMs: number): void {
+    const x = -this.viewLeft * STORY_STAGE_SCALE;
+    this.scene.tweens.killTweensOf(this);
+    if (durationMs === 0) {
+      this.setX(x);
+      return;
+    }
+    if (x === this.x) return;
+    this.scene.tweens.add({
+      targets: this,
+      x,
+      duration: durationMs,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => this.setX(Math.round(this.x)),
+    });
+  }
+
+  private putProps({ backdrop, actors, cake }: StageCut): void {
     const { table, cakePlace, isDecorated } = FURNITURE[backdrop];
     const people = actors.map((actor) => ({ key: spriteOf(actor), spot: SPOTS[actor.spot] }));
     const seated = people.filter(({ spot }) => spot.isBehindTable);
     const standing = people.filter(({ spot }) => !spot.isBehindTable);
 
-    if (backdrop !== this.shownBackdrop) this.showBackdrop(backdrop);
     this.props.removeAll(true);
 
     // 뒤에 있는 것부터 놓는다
@@ -63,15 +117,17 @@ export class StoryStage extends Phaser.GameObjects.Container {
   private showBackdrop(backdrop: BackdropId): void {
     const key = SPRITE_KEYS.stageBackdrop(backdrop);
     this.scenery.removeAll(true);
-    this.scenery.add(new Phaser.GameObjects.Image(this.scene, 0, 0, key).setOrigin(0));
+    this.scenery.add(
+      new Phaser.GameObjects.Image(this.scene, 0, -STORY_STAGE_HEADROOM, key).setOrigin(0),
+    );
     if (backdrop === 'rainy-night') this.addRain();
-    this.shownBackdrop = backdrop;
   }
 
   /** 배경 창밖에 내리는 비. 창 앞에 있는 것에 가리게 배경 바로 위에 얹는다 */
   private addRain(): void {
     const frames = RAIN_FRAMES.map((frame) => ({ key: SPRITE_KEYS.stageRain(frame) }));
-    const rain = new Phaser.GameObjects.Sprite(this.scene, 0, 0, SPRITE_KEYS.stageRain(1));
+    const firstKey = SPRITE_KEYS.stageRain(1);
+    const rain = new Phaser.GameObjects.Sprite(this.scene, 0, -STORY_STAGE_HEADROOM, firstKey);
     this.scenery.add(rain.setOrigin(0));
     rain.anims.create({ key: 'fall', frames, frameRate: RAIN_FRAME_RATE, repeat: -1 });
     rain.play('fall');
