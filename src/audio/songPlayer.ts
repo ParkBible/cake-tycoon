@@ -71,7 +71,7 @@ export class SongScore {
     return stepDurationSec(bpm, this.song.stepsPerBar);
   }
 
-  /** step번째 칸에서 시작하는 소리를 timeSec에 예약한다. 꺼 둔 채널은 건너뛴다 */
+  /** step번째 칸에서 시작하는 소리를 timeSec에 예약한다. 메아리처럼 늦은 겹은 그 뒤에 이어진다. 꺼 둔 채널은 건너뛴다 */
   scheduleStep(
     synth: NotePlayer,
     step: number,
@@ -117,7 +117,7 @@ export class SongPlayer {
   private timer: ReturnType<typeof setInterval> | null = null;
   private nextStep = 0;
   private nextTimeSec = 0;
-  /** 이때부터는 새 음을 울리지 않는다 */
+  /** 이때부터는 새 음을 울리지 않는다. 먼저 울린 음의 메아리는 조금 더 이어진다 */
   private endSec = Infinity;
   private currentBpm: number;
   private readonly muted = new Set<string>();

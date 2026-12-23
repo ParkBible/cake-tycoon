@@ -1,6 +1,6 @@
 import type { Song } from '../../audio/notation';
 import { harmonyBelow } from './harmony';
-import { BASS_LAYERS, CHORD_PAN, leadLayers, SECOND_VOICE } from './voices';
+import { BASS_VOICE, CHORD_VOICE, DUET_VOICE, leadVoice } from './voices';
 
 // D와 A는 셋째 박에 맨 아래 음을 치면 멜로디와 장7도·단9도로 부딪혀서 위에서 내려온다
 const CHORD_BARS = {
@@ -45,6 +45,8 @@ const CHORDS: readonly Chord[] = [
   ...(['D', 'G', 'D', 'A', 'Bm', 'G', 'A', 'D'] as const),
   ...(['G', 'A', 'F#m', 'Bm', 'Em', 'A', 'D', 'A'] as const),
 ];
+const CHORD_PART = CHORDS.map((chord) => CHORD_BARS[chord]);
+const STEPS_PER_BAR = 16;
 const BEAT = 'K . h . S . h . K . h . S . h .';
 
 /**
@@ -54,38 +56,26 @@ const BEAT = 'K . h . S . h . K . h . S . h .';
 export const LEMON_CAKE: Song = {
   name: '레몬 파운드 케이크',
   bpm: 112,
-  stepsPerBar: 16,
+  stepsPerBar: STEPS_PER_BAR,
   channels: {
     melody: {
-      kind: 'tone',
-      label: '멜로디',
-      wave: 'pulse25',
+      ...leadVoice(STEPS_PER_BAR),
       volume: 0.12,
-      layers: leadLayers(3),
       bars: MELODY,
     },
-    second: {
-      ...SECOND_VOICE,
-      volume: 0.08,
-      bars: harmonyBelow(
-        MELODY,
-        CHORDS.map((chord) => CHORD_BARS[chord]),
-      ),
+    duet: {
+      ...DUET_VOICE,
+      volume: 0.07,
+      bars: harmonyBelow(MELODY, CHORD_PART),
     },
     chords: {
-      kind: 'tone',
-      label: '화음',
-      wave: 'pulse12',
+      ...CHORD_VOICE,
       volume: 0.1,
-      pan: CHORD_PAN,
-      bars: CHORDS.map((chord) => CHORD_BARS[chord]),
+      bars: CHORD_PART,
     },
     bass: {
-      kind: 'tone',
-      label: '베이스',
-      wave: 'triangle',
+      ...BASS_VOICE,
       volume: 0.28,
-      layers: BASS_LAYERS,
       bars: CHORDS.map((chord) => BASS_BARS[chord]),
     },
     drums: {

@@ -9,8 +9,8 @@ import { ChipSynth } from './synth';
 const SAMPLE_RATE = 44_100;
 /** 반복 이음새까지 보려고, 한 바퀴를 돈 뒤 첫 마디를 한 번 더 그린다 */
 const BARS_AFTER_LOOP = 1;
-/** 마지막 음의 꼬리까지 담으려고 조금 더 그린다 */
-const TAIL_SEC = 0.5;
+/** 마지막 음의 메아리까지 담으려고 조금 더 그린다 */
+const TAIL_SEC = 1;
 /** 첫 바퀴가 끝나는 곳 앞뒤로 이만큼을 이음새로 본다 */
 const SEAM_HALF_WINDOW_SEC = 0.2;
 /**
@@ -19,20 +19,31 @@ const SEAM_HALF_WINDOW_SEC = 0.2;
  */
 const SHRILL_FROM_HZ = 1000;
 
-/** 왼쪽과 오른쪽 소리. 한쪽만 깨져도 잡히게 합치지 않고 따로 둔다 */
+/** 왼쪽과 오른쪽 소리 */
 type Stereo = readonly Float32Array<ArrayBuffer>[];
 
-function rmsOf(sides: Stereo): number {
+function rmsOf(samples: Float32Array): number {
   let sumOfSquares = 0;
-  for (const side of sides) for (const sample of side) sumOfSquares += sample * sample;
-  const count = sides.reduce((total, side) => total + side.length, 0);
-  return Math.sqrt(sumOfSquares / Math.max(1, count));
+  for (const sample of samples) sumOfSquares += sample * sample;
+  return Math.sqrt(sumOfSquares / Math.max(1, samples.length));
 }
 
-function peakOf(sides: Stereo): number {
+function peakOf(samples: Float32Array): number {
   let peak = 0;
-  for (const side of sides) for (const sample of side) peak = Math.max(peak, Math.abs(sample));
+  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
   return peak;
+}
+
+/** 좌우 가운데 더 큰 쪽. 한쪽 귀에서만 깨지거나 따가워도 잡는다 */
+function louderSide(sides: Stereo, measure: (samples: Float32Array) => number): number {
+  return Math.max(...sides.map(measure));
+}
+
+/** 스피커가 하나인 휴대폰처럼 좌우를 합친다. 합치면서 지워지는 소리가 있으면 평균 크기가 작아진다 */
+function mixDown(sides: Stereo): Float32Array {
+  const mixed = new Float32Array(sides[0]?.length ?? 0);
+  for (const side of sides) side.forEach((sample, i) => (mixed[i] = (mixed[i] ?? 0) + sample));
+  return mixed.map((sample) => sample / sides.length);
 }
 
 function cut(sides: Stereo, startSec: number, endSec: number): Stereo {
@@ -114,10 +125,12 @@ export async function measureSong(song: Song, bpm: number, label: string): Promi
   return {
     label,
     loopSec,
-    peak: peakOf(sound),
-    rms: rmsOf(loop),
-    seamRms: rmsOf(cut(sound, loopSec - SEAM_HALF_WINDOW_SEC, loopSec + SEAM_HALF_WINDOW_SEC)),
-    shrillRms: rmsOf(await keepShrill(loop)),
+    peak: louderSide(sound, peakOf),
+    rms: rmsOf(mixDown(loop)),
+    seamRms: rmsOf(
+      mixDown(cut(sound, loopSec - SEAM_HALF_WINDOW_SEC, loopSec + SEAM_HALF_WINDOW_SEC)),
+    ),
+    shrillRms: louderSide(await keepShrill(loop), rmsOf),
   };
 }
 
@@ -139,7 +152,7 @@ async function measureSfx(sfx: Sfx, semitones: number): Promise<SfxLevels> {
     { atSec: 0, schedule: (synth) => scheduleSfx(synth, sfx, 0, semitones) },
   ]);
   const label = semitones === 0 ? sfx.label : `${sfx.label} +${semitones}`;
-  return { label, peak: peakOf(sound) };
+  return { label, peak: louderSide(sound, peakOf) };
 }
 
 /** 모든 효과음을 게임에서 쓰는 높낮이마다 잰다 */

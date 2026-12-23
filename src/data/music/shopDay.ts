@@ -1,6 +1,6 @@
 import type { Song } from '../../audio/notation';
 import { harmonyBelow } from './harmony';
-import { BASS_LAYERS, CHORD_PAN, leadLayers, SECOND_VOICE } from './voices';
+import { BASS_VOICE, CHORD_VOICE, DUET_VOICE, leadVoice } from './voices';
 
 // 장사 중. PLAN.md 6-2: 슈퍼헥사곤처럼 몰아치되 밝고 귀엽게.
 // 하루 종일 들어도 덜 질리게, 8마디짜리 토막들을 이어 붙여 80마디(150 BPM에서 2분 8초)를 돈다.
@@ -163,43 +163,33 @@ const SECTIONS: readonly Section[] = [
   ...[HOOK, HOP, ANSWER, SOAR, CHASE],
 ];
 
+const STEPS_PER_BAR = 16;
+const MELODY_BARS = SECTIONS.flatMap(({ melody }) => melody);
+const ARPEGGIO_BARS = SECTIONS.flatMap(({ chords }) => chords.map((chord) => ARPEGGIO[chord]));
+
 export const SHOP_DAY: Song = {
   name: '장사 중',
   bpm: 150,
-  stepsPerBar: 16,
+  stepsPerBar: STEPS_PER_BAR,
   channels: {
     melody: {
-      kind: 'tone',
-      label: '멜로디',
-      wave: 'pulse25',
+      ...leadVoice(STEPS_PER_BAR),
       volume: 0.135,
-      layers: leadLayers(3),
-      bars: SECTIONS.flatMap(({ melody }) => melody),
+      bars: MELODY_BARS,
     },
-    second: {
-      ...SECOND_VOICE,
-      volume: 0.085,
-      bars: SECTIONS.flatMap(({ melody, chords }) =>
-        harmonyBelow(
-          melody,
-          chords.map((chord) => ARPEGGIO[chord]),
-        ),
-      ),
+    duet: {
+      ...DUET_VOICE,
+      volume: 0.08,
+      bars: harmonyBelow(MELODY_BARS, ARPEGGIO_BARS),
     },
     arpeggio: {
-      kind: 'tone',
-      label: '화음',
-      wave: 'pulse12',
+      ...CHORD_VOICE,
       volume: 0.08,
-      pan: CHORD_PAN,
-      bars: SECTIONS.flatMap(({ chords }) => chords.map((chord) => ARPEGGIO[chord])),
+      bars: ARPEGGIO_BARS,
     },
     bass: {
-      kind: 'tone',
-      label: '베이스',
-      wave: 'triangle',
-      volume: 0.24,
-      layers: BASS_LAYERS,
+      ...BASS_VOICE,
+      volume: 0.26,
       bars: SECTIONS.flatMap(({ bass }) => bass),
     },
     drums: {

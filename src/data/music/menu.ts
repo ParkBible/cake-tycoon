@@ -1,6 +1,6 @@
 import type { Song } from '../../audio/notation';
 import { harmonyBelow } from './harmony';
-import { BASS_LAYERS, CHORD_PAN, leadLayers, SECOND_VOICE } from './voices';
+import { BASS_VOICE, CHORD_VOICE, DUET_VOICE, leadVoice } from './voices';
 
 const CHORD_BARS = {
   Fmaj7: 'F4 - A4 - C5 - E5 - C5 - A4 - C5 - A4 -',
@@ -49,6 +49,8 @@ const CHORDS: readonly Chord[] = [
   ...(['Fmaj7', 'Em7', 'Dm7–G7', 'Cmaj7', 'Fmaj7', 'Em7', 'Dm7–G7', 'C'] as const),
   ...(['Am7', 'Em7', 'Fmaj7', 'C', 'Am7', 'Em7', 'Dm7', 'G7'] as const),
 ];
+const CHORD_PART = CHORDS.map((chord) => CHORD_BARS[chord]);
+const STEPS_PER_BAR = 16;
 const BEAT = 'K . h . h . K . h . h . S . h .';
 
 /**
@@ -58,38 +60,26 @@ const BEAT = 'K . h . h . K . h . h . S . h .';
 export const MENU: Song = {
   name: '정산·상점',
   bpm: 92,
-  stepsPerBar: 16,
+  stepsPerBar: STEPS_PER_BAR,
   channels: {
     melody: {
-      kind: 'tone',
-      label: '멜로디',
-      wave: 'pulse25',
+      ...leadVoice(STEPS_PER_BAR),
       volume: 0.11,
-      layers: leadLayers(3),
       bars: MELODY,
     },
-    second: {
-      ...SECOND_VOICE,
-      volume: 0.07,
-      bars: harmonyBelow(
-        MELODY,
-        CHORDS.map((chord) => CHORD_BARS[chord]),
-      ),
+    duet: {
+      ...DUET_VOICE,
+      volume: 0.065,
+      bars: harmonyBelow(MELODY, CHORD_PART),
     },
     chords: {
-      kind: 'tone',
-      label: '화음',
-      wave: 'pulse12',
+      ...CHORD_VOICE,
       volume: 0.09,
-      pan: CHORD_PAN,
-      bars: CHORDS.map((chord) => CHORD_BARS[chord]),
+      bars: CHORD_PART,
     },
     bass: {
-      kind: 'tone',
-      label: '베이스',
-      wave: 'triangle',
+      ...BASS_VOICE,
       volume: 0.28,
-      layers: BASS_LAYERS,
       bars: CHORDS.map((chord) => BASS_BARS[chord]),
     },
     drums: {

@@ -121,6 +121,7 @@ export class ChipSynth {
   }
 
   private toneOutputAt(pan: number): AudioNode {
+    // 패너는 가운데에 둬도 소리를 3dB쯤 줄인다. 효과음과 멜로디까지 작아지지 않게 가운데는 거치지 않는다
     if (pan === 0) return this.toneOutput;
     const cached = this.panners.get(pan);
     if (cached) return cached;

@@ -7,7 +7,7 @@ export type Drum = 'K' | 'S' | 'h' | 'H';
 
 /** 채널의 음마다 조금 다르게 겹쳐 울리는 소리. 음을 살짝 어긋내면 두꺼워지고, 늦추면 메아리가 된다 */
 export interface Layer {
-  /** 원래 음보다 늦게 울리는 칸 수. 칸으로 세서 템포를 바꿔도 박자에 맞는다 */
+  /** 원래 음보다 늦게 울리는 칸 수. 칸으로 세서 템포를 바꾸면 같이 빨라진다 */
   readonly delaySteps: number;
   /** 원래 음보다 높은 만큼(반음). 0.1처럼 반음보다 작아도 된다 */
   readonly semitones: number;
@@ -23,7 +23,7 @@ export interface ToneChannel {
   readonly wave: Wave;
   /** 0~1. 채널끼리 소리 크기를 맞추는 값 */
   readonly volume: number;
-  /** 소리가 나는 쪽. 왼쪽 끝이 -1, 오른쪽 끝이 1. 없으면 가운데 */
+  /** 소리가 나는 쪽. 왼쪽 끝이 -1, 오른쪽 끝이 1. 없으면 가운데. 옆으로 옮기면 같은 volume이라도 조금 작아진다 */
   readonly pan?: number;
   readonly layers?: readonly Layer[];
   readonly bars: readonly string[];

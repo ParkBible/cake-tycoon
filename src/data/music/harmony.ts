@@ -9,13 +9,14 @@ const OCTAVE = 12;
  * 음마다 그때 울리는 화음에서 멜로디 바로 아래 음을 고른다. 한 마디에 화음이 둘일 수 있어서 반 마디씩 본다
  */
 export function harmonyBelow(melody: readonly string[], chords: readonly string[]): string[] {
+  if (melody.length !== chords.length) throw new Error('멜로디와 화음의 마디 수가 다르다');
   return melody.map((bar, index) => {
     const chordSteps = splitSteps(chords[index] ?? '');
     const half = chordSteps.length / 2;
-    const [first, second] = [chordSteps.slice(0, half), chordSteps.slice(half)];
+    const [firstHalf, secondHalf] = [chordSteps.slice(0, half), chordSteps.slice(half)];
     return splitSteps(bar)
       .map((token, step) =>
-        isNoteStart(token) ? noteBelow(token, step < half ? first : second) : token,
+        isNoteStart(token) ? noteBelow(token, step < half ? firstHalf : secondHalf) : token,
       )
       .join(' ');
   });
