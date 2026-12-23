@@ -83,7 +83,7 @@ const SITTING_RISE = 8;
 const HEAD_PARTS: readonly Part[] = [TUFT, HEAD, HAIR_SHINE, FACE, ...EYE_LIGHTS];
 
 const POSES: Readonly<Record<DaonPose, readonly Part[]>> = {
-  patient: [...[GOWN, ...HEAD_PARTS].map((part) => moved(part, 0, -SITTING_RISE)), ...BED_FOOT],
+  patient: [...[GOWN, ...HEAD_PARTS].map((part) => moved(part, 0, -SITTING_RISE)), BED_FOOT],
   dress: [DRESS, LEFT_ARM, flipped(LEFT_ARM), ...HEAD_PARTS],
 };
 

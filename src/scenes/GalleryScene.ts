@@ -117,6 +117,7 @@ const MINGU_POSE_LABELS: Readonly<Record<MinguPose, string>> = {
   serve: '내주기',
   sulk: '시무룩',
   fighter: '선수',
+  lying: '누운 환자',
   patient: '환자',
   sad: '슬픔',
   surprised: '놀람',
@@ -134,7 +135,11 @@ const DAON_POSE_LABELS: Readonly<Record<DaonPose, string>> = {
 const MINGU_ITEMS: readonly GalleryItem[] = MINGU_POSES.map((pose) =>
   single(MINGU_POSE_LABELS[pose], SPRITE_KEYS.mingu(pose)),
 );
-const POSES_PER_ROW = 5;
+/** 여기부터는 이야기 장면에서만 쓰는 자세 (data/people.ts) */
+const FIRST_STORY_POSE = MINGU_POSES.indexOf('fighter');
+const KITCHEN_POSE_ITEMS = MINGU_ITEMS.slice(0, FIRST_STORY_POSE);
+const STORY_POSE_ITEMS = MINGU_ITEMS.slice(FIRST_STORY_POSE);
+const STORY_POSES_PER_ROW = 3;
 
 const BACKDROP_LABELS: Readonly<Record<BackdropId, string>> = {
   arena: '경기장',
@@ -279,10 +284,14 @@ const PAGES: readonly GalleryPage[] = [
     ],
   },
   {
-    title: '민구',
+    title: '민구 (주방)',
+    rows: [{ bottom: 220, scale: 2, items: KITCHEN_POSE_ITEMS }],
+  },
+  {
+    title: '민구 (이야기)',
     rows: [
-      { bottom: 156, scale: 2, items: MINGU_ITEMS.slice(0, POSES_PER_ROW) },
-      { bottom: 300, scale: 2, items: MINGU_ITEMS.slice(POSES_PER_ROW) },
+      { bottom: 156, scale: 2, items: STORY_POSE_ITEMS.slice(0, STORY_POSES_PER_ROW) },
+      { bottom: 300, scale: 2, items: STORY_POSE_ITEMS.slice(STORY_POSES_PER_ROW) },
     ],
   },
   {
@@ -315,6 +324,7 @@ const PAGES: readonly GalleryPage[] = [
           single('딸기 케이크', SPRITE_KEYS.cake),
           single('레몬 파운드 케이크', SPRITE_KEYS.lemonCake('loaf')),
           single('한 조각', SPRITE_KEYS.lemonCake('slice')),
+          single('한 입 먹은 조각', SPRITE_KEYS.lemonCake('bitten')),
         ],
       },
       { bottom: 280, scale: 2, items: [single('창가 탁자', SPRITE_KEYS.stageTable)] },

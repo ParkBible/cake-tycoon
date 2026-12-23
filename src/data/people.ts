@@ -8,6 +8,7 @@ export const MINGU_POSES = [
   'serve',
   'sulk',
   'fighter',
+  'lying',
   'patient',
   'sad',
   'surprised',

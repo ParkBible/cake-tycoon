@@ -18,7 +18,7 @@ import type {
 export const STORY_IDS = ['intro', 'day-5', 'day-10', 'ending'] as const;
 export type StoryId = (typeof STORY_IDS)[number];
 
-export type PersonId = 'mingu' | 'saemi' | 'daon';
+type PersonId = 'mingu' | 'saemi' | 'daon';
 /** stranger는 아직 누구인지 보여 주지 않을 때 쓴다 */
 export type SpeakerId = PersonId | 'stranger';
 
@@ -86,11 +86,11 @@ export type Actor =
   | { readonly person: 'saemi'; readonly pose: SaemiPose; readonly spot: SpotId }
   | { readonly person: 'daon'; readonly pose: DaonPose; readonly spot: SpotId };
 
-/** 레몬 파운드 케이크. loaf는 통째로, slice는 접시에 담은 한 조각 */
-export const LEMON_CAKES = ['loaf', 'slice'] as const;
+/** 레몬 파운드 케이크. loaf는 통째로, slice는 접시에 담은 한 조각, bitten은 그 조각을 한 입 먹은 것 */
+export const LEMON_CAKES = ['loaf', 'slice', 'bitten'] as const;
 export type LemonCake = (typeof LEMON_CAKES)[number];
 
-/** 배경과 사람이 그대로인 한 장면. 자세나 자리가 바뀌면 장면을 나눈다 */
+/** 그림이 그대로인 한 장면. 자세나 자리나 케이크가 바뀌면 장면을 나눈다 */
 export interface StoryCut {
   readonly backdrop: BackdropId;
   readonly actors: readonly Actor[];
@@ -124,13 +124,15 @@ const daon = (text: string, mood: DaonMood = 'calm'): StoryLine => ({
   text,
 });
 
-const WARD_FRIENDS: readonly Actor[] = [
-  { person: 'mingu', pose: 'patient', spot: 'left-bed' },
-  { person: 'daon', pose: 'patient', spot: 'right-bed' },
-];
+const DAON_IN_BED: Actor = { person: 'daon', pose: 'patient', spot: 'right-bed' };
 const WARD_VISIT: readonly Actor[] = [
   { person: 'saemi', pose: 'stand', spot: 'bedside' },
-  ...WARD_FRIENDS,
+  { person: 'mingu', pose: 'patient', spot: 'left-bed' },
+  DAON_IN_BED,
+];
+const SHOP_TALK: readonly Actor[] = [
+  { person: 'mingu', pose: 'stand', spot: 'left' },
+  { person: 'saemi', pose: 'stand', spot: 'right' },
 ];
 const MINGU_ALONE: readonly Actor[] = [{ person: 'mingu', pose: 'sad', spot: 'opposite-seat' }];
 const EATING: readonly Actor[] = [
@@ -155,7 +157,7 @@ const INTRO: Story = {
     },
     {
       backdrop: 'ward',
-      actors: WARD_FRIENDS,
+      actors: [{ person: 'mingu', pose: 'lying', spot: 'left-bed' }, DAON_IN_BED],
       cake: null,
       lines: [
         narrate('의사는 민구가 다시는 링에 오를 수 없다고 했다.'),
@@ -238,6 +240,13 @@ const AFTER_DAY_5: Story = {
       lines: [
         saemi('{shop} 연 지도 벌써 닷새째네. 이제 앞치마가 좀 어울린다?', 'laugh'),
         mingu('놀리지 마라. …그보다 병원에는 다녀왔냐. 다온이는 어때.'),
+      ],
+    },
+    {
+      backdrop: 'shop',
+      actors: SHOP_TALK,
+      cake: null,
+      lines: [
         saemi('아, 다온이? 음….', 'worried'),
         saemi('그보다 오븐부터 닦자! 내일은 손님이 더 많을 거야.'),
         mingu('…….'),
@@ -252,10 +261,7 @@ const AFTER_DAY_10: Story = {
   cuts: [
     {
       backdrop: 'shop',
-      actors: [
-        { person: 'mingu', pose: 'stand', spot: 'left' },
-        { person: 'saemi', pose: 'stand', spot: 'right' },
-      ],
+      actors: SHOP_TALK,
       cake: 'loaf',
       lines: [
         mingu('내일은 일찍 닫고 병원에 가 보려고. 다온이 줄 케이크도 구웠다.'),
@@ -324,6 +330,13 @@ const ENDING: Story = {
         narrate('다온은 창가 자리에 앉아 두 손으로 접시를 끌어당겼다.'),
         daon('{shop}…. 이름도 진짜 예쁘다. 공주님이 된 것 같아!', 'laugh'),
         daon('잘 먹겠습니다!', 'laugh'),
+      ],
+    },
+    {
+      backdrop: 'warm-night',
+      actors: EATING,
+      cake: 'bitten',
+      lines: [
         narrate('한 입 먹은 다온의 볼이 동그래졌다.'),
         daon('그때보다 더 맛있어!', 'laugh'),
         mingu('…많이 먹어라. 너는 평생 공짜다.'),
@@ -332,7 +345,7 @@ const ENDING: Story = {
     {
       backdrop: 'warm-night',
       actors: [...EATING, { person: 'saemi', pose: 'laugh', spot: 'door' }],
-      cake: 'slice',
+      cake: 'bitten',
       lines: [
         saemi('민구야, 놀랐지?', 'laugh'),
         mingu('새미 너…. 알고 있었냐.', 'surprised'),

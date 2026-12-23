@@ -41,6 +41,24 @@ const LEMON_CAKE_SLICE = outlined('lemon-cake-slice', [
   '........................',
 ]);
 
+/** 다온이 한 입 먹은 조각 */
+const LEMON_CAKE_BITTEN = outlined('lemon-cake-bitten', [
+  '........................',
+  '..........vvvv..........',
+  '.........vVCCVv.........',
+  '......CCCvCVVCv.........',
+  '.....CCCCvVCCv..........',
+  '.....CCVCCvvv...........',
+  '.....LVVVVVVy...........',
+  '.....LVVVVVVVy..........',
+  '.....LVVvVVVVVyy........',
+  '.....LVVVVVVVVVVyy......',
+  '.....YLLLLLLLLLLLYy.....',
+  '..CCCCCCCCCCCCCCCCCCCC..',
+  '....cccccccccccccccc....',
+  '........................',
+]);
+
 const TABLE = { width: 88, height: 36, topHeight: 7 } as const;
 const LACE = ['CCCCCCC', 'CCcCcCC', '.CCCCC.', '...C...'];
 
@@ -65,5 +83,6 @@ function drawTable(): string[] {
 export const STAGE_PROPS: readonly SpriteSource[] = [
   LEMON_CAKE_LOAF,
   LEMON_CAKE_SLICE,
+  LEMON_CAKE_BITTEN,
   outlined('stage-table', drawTable()),
 ];

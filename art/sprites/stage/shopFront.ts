@@ -1,6 +1,6 @@
 import { PixelCanvas } from '../../canvas.ts';
-import { HEART_MOTIF } from '../../motifs.ts';
-import { flipRows, mirrorRows, type SpriteSource } from '../../sprite.ts';
+import { GOLD_CROWN, HEART_MOTIF } from '../../motifs.ts';
+import { flipRows, type SpriteSource } from '../../sprite.ts';
 import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
 
 // 새로 문을 연 가게 앞. 평범한 회색 건물 사이에 분홍 성 하나가 서 있다
@@ -17,15 +17,6 @@ const CLOUD = [
   'CCCCCCCCCCCCCCCCC',
   '.ccccccccccccccc.',
 ];
-const CROWN = mirrorRows([
-  '........V',
-  'V......VV',
-  'VV....VVV',
-  'VVV..VVVV',
-  'VVVVVVVVp',
-  'VVVVVVVVp',
-  'vvvvvvvvv',
-]);
 
 function drawNeighbour(canvas: PixelCanvas, left: number, top: number, width: number): void {
   canvas
@@ -138,7 +129,7 @@ export function drawShopFront(): SpriteSource {
     .rect(SIGN.left - 3, SIGN.top - 3, SIGN.width + 6, SIGN.height + 6, 'v')
     .rect(SIGN.left - 2, SIGN.top - 2, SIGN.width + 4, SIGN.height + 4, 'V')
     .rect(SIGN.left, SIGN.top, SIGN.width, SIGN.height, 'C')
-    .stamp(CROWN, CENTER_X - 9, SIGN.top - 10);
+    .stamp(GOLD_CROWN, CENTER_X - 9, SIGN.top - 10);
   drawAwning(canvas, SHOP.left + 4, SHOP.width - 8);
   drawDisplayWindow(canvas, 92);
   drawDisplayWindow(canvas, 192);

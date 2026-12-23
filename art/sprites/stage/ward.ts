@@ -1,5 +1,5 @@
 import { PixelCanvas } from '../../canvas.ts';
-import { CASTLE_DRAWING } from '../../motifs.ts';
+import { CASTLE_DRAWING, SMALL_CLOUD } from '../../motifs.ts';
 import { flipRows, type SpriteSource } from '../../sprite.ts';
 import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
 
@@ -23,7 +23,6 @@ const CURTAIN = [
   'MMmMMMmM.',
   'MMmMMMmM.',
 ];
-const CLOUD = ['...CCC....', '.CCCCCCC..', 'CCCCCCCCCC'];
 
 function drawWindow(canvas: PixelCanvas): void {
   const { left, top, width, height } = WINDOW;
@@ -31,8 +30,8 @@ function drawWindow(canvas: PixelCanvas): void {
     .rect(left - 3, top - 3, width + 6, height + 6, 'c')
     .rect(left - 2, top - 2, width + 4, height + 4, 'C')
     .rect(left, top, width, height, 'B')
-    .stamp(CLOUD, left + 11, top + 10)
-    .stamp(CLOUD, left + 30, top + 19)
+    .stamp(SMALL_CLOUD, left + 11, top + 10)
+    .stamp(SMALL_CLOUD, left + 30, top + 19)
     .rect(left, top + height - 8, width, 8, 'F')
     .rect(left, top + height - 3, width, 3, 'f')
     .rect(left + width / 2 - 1, top, 2, height, 'C')
@@ -55,7 +54,7 @@ function drawHeadboard(canvas: PixelCanvas, centerX: number): void {
     .roundRect(centerX - 17, 64, 34, 20, 'I', 2);
 }
 
-/** 침대 사이 협탁. 케이크를 여기에 올린다 */
+/** 침대 사이 협탁. 케이크를 여기에 올린다. 옮기면 stageLayout.ts의 병실 cakePlace도 같이 옮긴다 */
 function drawBedsideTable(canvas: PixelCanvas): void {
   const left = 155;
   const top = 82;

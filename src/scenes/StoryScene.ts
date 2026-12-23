@@ -9,6 +9,7 @@ import { TextButton } from '../ui/TextButton';
 import { faceOf } from '../ui/faces';
 import type { Rect } from '../ui/rect';
 import { goToDaySelect, goToShopName, goToTitle, readStory, type StoryRequest } from './navigation';
+import { addColorDrain } from './story/colorDrain';
 import { StoryStage } from './story/StoryStage';
 
 const SKIP: Rect = { left: GAME_WIDTH - 92, top: 12, width: 80, height: 24 };
@@ -20,6 +21,7 @@ interface Show {
   /** 대사마다 그때의 장면 */
   readonly cuts: readonly StoryCut[];
   readonly stage: StoryStage;
+  readonly colorDrain: Phaser.Filters.ColorMatrix;
 }
 
 export class StoryScene extends Phaser.Scene {
@@ -58,7 +60,12 @@ export class StoryScene extends Phaser.Scene {
         text: fillShopName(line.text, saveStore.data.shopName),
       })),
     );
-    this.show = { talk, cuts: pages.map(({ cut }) => cut), stage };
+    this.show = {
+      talk,
+      cuts: pages.map(({ cut }) => cut),
+      stage,
+      colorDrain: addColorDrain(this.cameras.main),
+    };
 
     this.add.existing(
       new TextButton(this, {
@@ -72,7 +79,7 @@ export class StoryScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.show || this.isLeaving) return;
-    const { talk, cuts, stage } = this.show;
+    const { talk, cuts, stage, colorDrain } = this.show;
     talk.update(deltaMs);
 
     const cut = cuts[talk.lineIndex];
@@ -82,6 +89,7 @@ export class StoryScene extends Phaser.Scene {
     }
     if (cut !== this.shownCut) {
       stage.show(cut);
+      colorDrain.setActive(cut.backdrop === 'rainy-night');
       this.shownCut = cut;
     }
   }

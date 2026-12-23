@@ -6,6 +6,7 @@ const CUTS = STORY_IDS.flatMap((id) => STORIES[id].cuts.map((cut) => ({ id, ...c
 /** 서 있는 그림이 입은 옷 */
 function outfitOf(actor: Exclude<Actor, { person: 'saemi' }>): string {
   if (actor.person === 'daon') return actor.pose;
+  if (actor.pose === 'lying') return 'patient';
   return actor.pose === 'fighter' || actor.pose === 'patient' ? actor.pose : 'apron';
 }
 

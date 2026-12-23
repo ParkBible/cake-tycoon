@@ -35,6 +35,9 @@ export const NO_UPGRADES: UpgradeLevels = {
 export const DECORATIONS = ['heart-pot', 'chandelier'] as const;
 export type Decoration = (typeof DECORATIONS)[number];
 
+/** decor가 level 단계일 때 가게에 놓여 있는 것 */
+export const decorationsAt = (level: number): readonly Decoration[] => DECORATIONS.slice(0, level);
+
 /** 업그레이드마다 앞에서부터 차례로 산다. 가격과 효과는 초기값이고 해 보면서 조정한다 */
 export const UPGRADES: Readonly<Record<UpgradeId, readonly UpgradeStep[]>> = {
   'oven-speed': [

@@ -1,9 +1,9 @@
 import { PixelCanvas } from '../../canvas.ts';
-import { CASTLE_DRAWING } from '../../motifs.ts';
+import { CASTLE_DRAWING, GOLD_CROWN, SMALL_CLOUD } from '../../motifs.ts';
 import { flipRows, mirrorRows, recolor, type SpriteSource } from '../../sprite.ts';
 import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
 
-// 가게 안쪽 창가 자리와 문. 낮, 비 오는 밤, 따뜻한 밤은 창밖과 색만 다르다
+// 가게 안쪽 창가 자리와 문. 낮, 비 오는 밤, 따뜻한 밤은 창밖과 불빛만 다르다
 
 const VALANCE_HEIGHT = 8;
 const WAINSCOT_TOP = 62;
@@ -46,13 +46,11 @@ function drawFloor(canvas: PixelCanvas): void {
 type DrawSky = (canvas: PixelCanvas) => void;
 const WINDOW = { left: 38, top: 24, width: 80, height: 48 } as const;
 
-const CLOUD = ['...CCC....', '.CCCCCCC..', 'CCCCCCCCCC'];
-
 const drawDaySky: DrawSky = (canvas) => {
   const { left, top, width, height } = WINDOW;
   canvas
-    .stamp(CLOUD, left + 22, top + 15)
-    .stamp(CLOUD, left + 48, top + 22)
+    .stamp(SMALL_CLOUD, left + 22, top + 15)
+    .stamp(SMALL_CLOUD, left + 48, top + 22)
     .rect(left, top + height - 14, width, 14, 'F')
     .rect(left, top + height - 6, width, 6, 'f');
 };
@@ -139,7 +137,10 @@ function drawWindow(canvas: PixelCanvas, sky: string, drawSky: DrawSky): void {
     .rect(CURTAIN_ROD.left + CURTAIN_ROD.width - 1, CURTAIN_ROD.top - 1, 3, 4, 'V');
 }
 
-/** 창가 자리 의자. 하트 모양 등받이만 탁자 위로 보인다 */
+/**
+ * 창가 자리 의자. 하트 모양 등받이만 탁자 위로 보인다.
+ * 옮기면 src/scenes/story/stageLayout.ts의 window-seat도 같이 옮긴다
+ */
 const CHAIR_BACK = mirrorRows([
   '....KKKKKK......',
   '..KKVVVVVVKK....',
@@ -194,7 +195,8 @@ function drawFrame(canvas: PixelCanvas): void {
     .rect(left - 2, top - 2, width + 4, height + 4, 'v')
     .rect(left - 1, top - 1, width + 2, height + 2, 'V')
     .rect(left, top, width, height, 'C')
-    .stamp(CASTLE_DRAWING, left + 4, top + 4);
+    .stamp(CASTLE_DRAWING, left + 4, top + 4)
+    .stamp(GOLD_CROWN, left + 5, top - 9);
 }
 
 function drawInside(sky: string, drawSky: DrawSky): string[] {
@@ -208,18 +210,6 @@ function drawInside(sky: string, drawSky: DrawSky): string[] {
   return canvas.toRows();
 }
 
-/** 불을 끈 밤. 분홍과 크림색을 회보라로 가라앉힌다 */
-const LIGHTS_OFF = {
-  I: 'a',
-  C: 'A',
-  c: 'a',
-  P: 'G',
-  p: 'G',
-  V: 'c',
-  v: 'G',
-  O: 'H',
-  q: 'H',
-} as const;
 /** 등불을 켠 밤. 벽과 바닥이 노르스름해진다 */
 const LAMP_LIT = { I: 'S' } as const;
 
@@ -231,6 +221,7 @@ const insideSprite = (name: string, rows: readonly string[]): SpriteSource => ({
 
 export const SHOP_INSIDES: readonly SpriteSource[] = [
   insideSprite('shop', drawInside('B', drawDaySky)),
-  insideSprite('rainy-night', recolor(drawInside('n', drawRain), LIGHTS_OFF)),
+  // 색은 화면 전체에서 한꺼번에 뺀다 (src/scenes/story/colorDrain.ts)
+  insideSprite('rainy-night', drawInside('n', drawRain)),
   insideSprite('warm-night', recolor(drawInside('n', drawStars), LAMP_LIT)),
 ];

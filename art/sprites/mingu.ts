@@ -1,7 +1,7 @@
 import { MINGU_POSES, type MinguPose } from '../../src/data/people.ts';
 import { flipped, mirrored, moved, stackParts, type Part, type PartCanvas } from '../part.ts';
 import { drawOutline, outlined, type SpriteSource } from '../sprite.ts';
-import { BED_FOOT } from './stage/bed.ts';
+import { BED_FOOT, BED_FOOT_TUCKED_IN } from './stage/bed.ts';
 
 // 민구: 덩치 큰 전직 격투기 선수. 새미보다 키가 크고 어깨가 넓다.
 // 짧은 머리, 굵은 눈썹, 남색 티셔츠 위에 분홍 프릴 앞치마, 흰 테이핑을 감은 손.
@@ -233,7 +233,7 @@ const BARE_BODY = mirrored(17, [
   '......SSSSs.....',
   '......sssss.....',
 ]);
-/** 가슴 앞으로 올린 주먹 */
+/** 가슴 앞으로 올린 주먹. 빛은 왼쪽 위에서 오니, 반대쪽도 뒤집지 않고 똑같이 옮겨 그린다 */
 const LEFT_GLOVE: Part = {
   left: 1,
   top: 17,
@@ -247,32 +247,13 @@ const LEFT_GLOVE: Part = {
     '..qqqqq..',
     '..CCCCc..',
     '..CCCCc..',
-    '.SSSSSs..',
-    'SSSSSs...',
-    'SSSSs....',
-    '.sss.....',
   ],
 };
-/** 빛은 왼쪽 위에서 오니, 뒤집지 않고 똑같은 글러브를 반대편에도 그린다 */
-const RIGHT_GLOVE: Part = {
-  left: 22,
-  top: 17,
-  rows: [
-    '..QQQQQ..',
-    '.QCCQQQQ.',
-    'QQCQQQQQq',
-    'QQQQQQQQq',
-    'QQQQQQQqq',
-    '.QQQQQqq.',
-    '..qqqqq..',
-    '..CCCCc..',
-    '..CCCCc..',
-    '..SSSSSs.',
-    '...SSSSSs',
-    '....SSSSs',
-    '.....sss.',
-  ],
-};
+const GLOVES: readonly Part[] = [LEFT_GLOVE, moved(LEFT_GLOVE, 21, 0)];
+const FOREARMS: readonly Part[] = [
+  { left: 1, top: 26, rows: ['.SSSSSs..', 'SSSSSs...', 'SSSSs....', '.sss.....'] },
+  { left: 22, top: 26, rows: ['..SSSSSs.', '...SSSSSs', '....SSSSs', '.....sss.'] },
+];
 
 // ── 환자 시절 (인트로). 침대를 발치에서 보고 그린다 ──
 
@@ -313,7 +294,23 @@ const LEG_CAST: Part = {
   ),
 };
 
-// ── 넘어짐 (엔딩). 탁자 뒤로 넘어가서 두 발만 보인다 ──
+/** 베개에 파묻힌 머리 */
+const LYING_HEAD = [...face(FIRM_FACE), NOSE_PLASTER].map((part) => moved(part, 0, 1));
+
+// ── 넘어짐 (엔딩). 의자째로 탁자 뒤로 넘어가서 두 발과 의자 다리만 보인다 ──
+
+/** 뒤로 넘어가 하늘을 보는 의자의 앉는 판과 앞다리 */
+const TIPPED_CHAIR = mirrored(14, [
+  'VV..............',
+  'VV..............',
+  'VV..............',
+  'VV..............',
+  'VV..............',
+  'VVpppppppppppppp',
+  'VVpppppppppppppp',
+  'VVVVVVVVVVVVVVVV',
+  'vvvvvvvvvvvvvvvv',
+]);
 
 const LEFT_LEG_UP: Part = {
   left: 4,
@@ -392,11 +389,12 @@ const POSES: Readonly<Record<MinguPose, readonly Part[]>> = {
   'stir-2': stirring('stir-2'),
   serve: [LEGS, APRON_BODY, LEFT_ARM, SERVING_ARM, ...face(PROUD_FACE)],
   sulk: [...SLUMPED, GLOOM_CLOUD],
-  fighter: [BARE_BODY, LEFT_GLOVE, RIGHT_GLOVE, ...face(FIRM_FACE)],
-  patient: [...face(FIRM_FACE), GOWN_BODY, NOSE_PLASTER, ...BED_FOOT, LEG_CAST],
+  fighter: [BARE_BODY, ...GLOVES, ...FOREARMS, ...face(FIRM_FACE)],
+  lying: [...LYING_HEAD, BED_FOOT_TUCKED_IN, LEG_CAST],
+  patient: [...face(FIRM_FACE), GOWN_BODY, NOSE_PLASTER, BED_FOOT, LEG_CAST],
   sad: SLUMPED,
   surprised: [LEGS, APRON_BODY, RAISED_ARM, flipped(RAISED_ARM), ...face(SHOCKED_FACE)],
-  fallen: [LEFT_LEG_UP, flipped(LEFT_LEG_UP), FLIPPED_APRON, ...IMPACT_STARS],
+  fallen: [TIPPED_CHAIR, LEFT_LEG_UP, flipped(LEFT_LEG_UP), FLIPPED_APRON, ...IMPACT_STARS],
 };
 
 export const MINGU: readonly SpriteSource[] = MINGU_POSES.map((pose) =>

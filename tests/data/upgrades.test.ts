@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_KITCHEN } from '../../src/data/kitchen';
-import { DECORATIONS, UPGRADES } from '../../src/data/upgrades';
+import { DECORATIONS, decorationsAt, UPGRADES } from '../../src/data/upgrades';
 
 describe('UPGRADES', () => {
   it('오븐 속도 설명에 적힌 시간이 실제 굽는 시간과 같다', () => {
@@ -21,5 +21,11 @@ describe('UPGRADES', () => {
 
   it('꾸미기 단계마다 가게에 놓이는 것이 하나씩 있다', () => {
     expect(DECORATIONS).toHaveLength(UPGRADES.decor.length);
+  });
+
+  it('꾸미기는 산 단계만큼 순서대로 놓인다', () => {
+    expect(decorationsAt(0)).toEqual([]);
+    expect(decorationsAt(1)).toEqual(['heart-pot']);
+    expect(decorationsAt(2)).toEqual(['heart-pot', 'chandelier']);
   });
 });

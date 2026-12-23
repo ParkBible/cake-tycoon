@@ -1,13 +1,9 @@
 import Phaser from 'phaser';
 import { STORY_STAGE_SCALE } from '../../config';
 import type { Actor, StoryCut } from '../../data/story';
-import { DECORATIONS } from '../../data/upgrades';
+import { decorationsAt } from '../../data/upgrades';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { DECOR_PLACES, FURNITURE, SPOTS, type Place } from './stageLayout';
-
-/** 불 꺼진 가게에서 사람과 물건에 덮는 색. 배경은 처음부터 어둡게 그려져 있다 */
-const LIGHTS_OFF_TINT = 0x9a94b0;
-const NO_TINT = 0xffffff;
 
 function spriteOf(actor: Actor): string {
   switch (actor.person) {
@@ -44,21 +40,20 @@ export class StoryStage extends Phaser.GameObjects.Container {
       ),
     );
 
-    const tint = backdrop === 'rainy-night' ? LIGHTS_OFF_TINT : NO_TINT;
     // 뒤에 있는 것부터 놓는다
     if (isDecorated) {
-      for (const decoration of DECORATIONS.slice(0, this.decorLevel)) {
-        this.put(SPRITE_KEYS.decoration(decoration), DECOR_PLACES[decoration], tint);
+      for (const decoration of decorationsAt(this.decorLevel)) {
+        this.put(SPRITE_KEYS.decoration(decoration), DECOR_PLACES[decoration]);
       }
     }
-    for (const { key, spot } of seated) this.put(key, spot, tint);
-    if (table) this.put(SPRITE_KEYS.stageTable, table, tint);
-    if (cake && cakePlace) this.put(SPRITE_KEYS.lemonCake(cake), cakePlace, tint);
-    for (const { key, spot } of standing) this.put(key, spot, tint);
+    for (const { key, spot } of seated) this.put(key, spot);
+    if (table) this.put(SPRITE_KEYS.stageTable, table);
+    if (cake && cakePlace) this.put(SPRITE_KEYS.lemonCake(cake), cakePlace);
+    for (const { key, spot } of standing) this.put(key, spot);
   }
 
-  private put(key: string, { centerX, bottom }: Place, tint: number): void {
+  private put(key: string, { centerX, bottom }: Place): void {
     const image = new Phaser.GameObjects.Image(this.scene, centerX, bottom, key);
-    this.add(image.setOrigin(0.5, 1).setTint(tint));
+    this.add(image.setOrigin(0.5, 1));
   }
 }
