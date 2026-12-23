@@ -1,5 +1,13 @@
 import type { CustomerLook, CustomerMood } from '../data/customers';
-import type { MinguPose, SaemiPose } from '../data/people';
+import type {
+  DaonMood,
+  DaonOutfit,
+  MinguMood,
+  MinguOutfit,
+  MinguPose,
+  SaemiMood,
+  SaemiPose,
+} from '../data/people';
 import type { CreamId, SheetId, ToppingId } from '../data/recipes';
 import type { Decoration } from '../data/upgrades';
 
@@ -37,5 +45,8 @@ export const SPRITE_KEYS = {
 
   mingu: (pose: MinguPose) => `mingu-${pose}`,
   saemi: (pose: SaemiPose) => `saemi-${pose}`,
+  minguFace: (outfit: MinguOutfit, mood: MinguMood) => `face-mingu-${outfit}-${mood}`,
+  saemiFace: (mood: SaemiMood) => `face-saemi-${mood}`,
+  daonFace: (outfit: DaonOutfit, mood: DaonMood) => `face-daon-${outfit}-${mood}`,
   cake: 'cake',
 } as const;

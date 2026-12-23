@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { SPRITES } from '../../art/index.ts';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
-import { MINGU_POSES, SAEMI_POSES } from '../../src/data/people';
+import {
+  DAON_MOODS,
+  DAON_OUTFITS,
+  MINGU_MOODS,
+  MINGU_OUTFITS,
+  MINGU_POSES,
+  SAEMI_MOODS,
+  SAEMI_POSES,
+} from '../../src/data/people';
 import { CREAM_IDS, SHEET_IDS, TOPPING_IDS } from '../../src/data/recipes';
 import { DECORATIONS } from '../../src/data/upgrades';
 import { SPRITE_KEYS } from '../../src/ui/sprites';
@@ -21,6 +29,13 @@ const USED_NAMES = Object.entries({
   ),
   mingu: MINGU_POSES.map(SPRITE_KEYS.mingu),
   saemi: SAEMI_POSES.map(SPRITE_KEYS.saemi),
+  minguFace: MINGU_OUTFITS.flatMap((outfit) =>
+    MINGU_MOODS.map((mood) => SPRITE_KEYS.minguFace(outfit, mood)),
+  ),
+  saemiFace: SAEMI_MOODS.map(SPRITE_KEYS.saemiFace),
+  daonFace: DAON_OUTFITS.flatMap((outfit) =>
+    DAON_MOODS.map((mood) => SPRITE_KEYS.daonFace(outfit, mood)),
+  ),
 }).flatMap(([, names]) => names);
 
 describe('SPRITE_KEYS', () => {

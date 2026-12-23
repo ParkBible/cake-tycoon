@@ -6,6 +6,7 @@ import { SPEAKER_NAMES, STORIES, type StoryCut } from '../data/story';
 import { saveStore } from '../storage/saveStore';
 import { Talk } from '../ui/Talk';
 import { TextButton } from '../ui/TextButton';
+import { faceOf } from '../ui/faces';
 import type { Rect } from '../ui/rect';
 import { goToDaySelect, goToShopName, goToTitle, readStory, type StoryRequest } from './navigation';
 import { drawStage } from './story/placeholderStage';
@@ -51,8 +52,9 @@ export class StoryScene extends Phaser.Scene {
     );
     const talk = new Talk(
       this,
-      pages.map(({ line }) => ({
+      pages.map(({ cut, line }) => ({
         name: line.speaker && SPEAKER_NAMES[line.speaker],
+        face: faceOf(line, cut.backdrop),
         text: fillShopName(line.text, saveStore.data.shopName),
       })),
     );

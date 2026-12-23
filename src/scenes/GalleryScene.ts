@@ -6,7 +6,22 @@ import {
   type CustomerLook,
   type CustomerMood,
 } from '../data/customers';
-import { MINGU_POSES, SAEMI_POSES, type MinguPose, type SaemiPose } from '../data/people';
+import {
+  DAON_MOODS,
+  DAON_OUTFITS,
+  MINGU_MOODS,
+  MINGU_OUTFITS,
+  MINGU_POSES,
+  SAEMI_MOODS,
+  SAEMI_POSES,
+  type DaonMood,
+  type DaonOutfit,
+  type MinguMood,
+  type MinguOutfit,
+  type MinguPose,
+  type SaemiMood,
+  type SaemiPose,
+} from '../data/people';
 import {
   CREAM_IDS,
   CREAM_NAMES,
@@ -103,6 +118,39 @@ const SAEMI_POSE_LABELS: Readonly<Record<SaemiPose, string>> = {
   stand: '서 있기',
   explain: '설명',
 };
+
+const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = {
+  calm: '평소',
+  laugh: '웃음',
+  worried: '걱정',
+  sad: '울음',
+  surprised: '놀람',
+};
+const OUTFIT_LABELS: Readonly<Record<MinguOutfit | DaonOutfit, string>> = {
+  fighter: '선수',
+  patient: '환자',
+  apron: '앞치마',
+  dress: '원피스',
+};
+/** 원래 크기 얼굴 세 줄이 한 장에 들어간다 */
+const FACE_ROWS = { firstBottom: 104, step: 92 } as const;
+
+function facePage(title: string, rows: readonly (readonly GalleryItem[])[]): GalleryPage {
+  const { firstBottom, step } = FACE_ROWS;
+  return {
+    title,
+    rows: rows.map((items, i) => ({ bottom: firstBottom + i * step, scale: 1, items })),
+  };
+}
+
+const minguFaces = (outfit: MinguOutfit): readonly GalleryItem[] =>
+  MINGU_MOODS.map((mood) =>
+    single(`${OUTFIT_LABELS[outfit]} ${MOOD_LABELS[mood]}`, SPRITE_KEYS.minguFace(outfit, mood)),
+  );
+const daonFaces = (outfit: DaonOutfit): readonly GalleryItem[] =>
+  DAON_MOODS.map((mood) =>
+    single(`${OUTFIT_LABELS[outfit]} ${MOOD_LABELS[mood]}`, SPRITE_KEYS.daonFace(outfit, mood)),
+  );
 
 const PAGES: readonly GalleryPage[] = [
   {
@@ -219,6 +267,11 @@ const PAGES: readonly GalleryPage[] = [
       },
     ],
   },
+  facePage('민구 얼굴', MINGU_OUTFITS.map(minguFaces)),
+  facePage('새미·다온 얼굴', [
+    SAEMI_MOODS.map((mood) => single(`새미 ${MOOD_LABELS[mood]}`, SPRITE_KEYS.saemiFace(mood))),
+    ...DAON_OUTFITS.map(daonFaces),
+  ]),
   {
     title: '케이크 한 판',
     rows: [

@@ -9,6 +9,8 @@ const CHAR_MS = 35;
 export interface TalkLine {
   /** 말하는 사람 이름. null이면 해설 */
   readonly name: string | null;
+  /** 말하는 사람 얼굴 그림. 보여 주지 않으면 null */
+  readonly face: string | null;
   readonly text: string;
 }
 
@@ -26,7 +28,7 @@ export class Talk {
   ) {
     this.box = scene.add.existing(new DialogBox(scene, boxTop));
     this.dialogue = new Dialogue(
-      lines.map(({ text }) => this.box.wrap(text)),
+      lines.map(({ text, face }) => this.box.wrap(text, face)),
       CHAR_MS,
     );
     this.stopPress = addPressAnywhere(scene, () => this.dialogue.press());
@@ -48,6 +50,7 @@ export class Talk {
     if (!line) return;
     this.box.render({
       name: line.name,
+      face: line.face,
       text: this.dialogue.visibleText,
       isWaiting: !this.dialogue.isTyping,
     });
