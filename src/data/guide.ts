@@ -23,7 +23,7 @@ export const BRIEFINGS: Readonly<Partial<Record<number, readonly string[]>>> = {
   11: ['블루베리 토핑이 들어왔어. 이제 재료는 다 모였네!'],
   12: [
     '오늘은 둘이 같이 오는 손님도 있어. 케이크를 두 개 시킬 거야.',
-    '하나씩 내줘도 괜찮아. 두 개를 다 받아야 돌아가니까 잊지 말고!',
+    '하나씩 내줘도 괜찮아. 그래도 두 개를 다 받기 전에 가 버리면 놓친 손님이 돼!',
   ],
   13: [
     '왕관을 쓴 손님이 보이면 VIP야. 팁을 아주 많이 줘!',
@@ -35,40 +35,32 @@ export const BRIEFINGS: Readonly<Partial<Record<number, readonly string[]>>> = {
   ],
 };
 
-/**
- * 힌트가 쓸모 있는 때.
- * can-buy는 상점에서 살 수 있는 것이 있을 때, two-ovens는 오븐이 두 개일 때
- */
-export type HintCondition = 'always' | 'can-buy' | 'two-ovens';
-
-export interface Hint {
-  readonly when: HintCondition;
-  readonly text: string;
-}
-
 /** 같은 날을 연달아 이만큼 못 채우면 힌트를 주기 시작한다 */
 export const HINT_AFTER_FAILS = 2;
 
-/** 실패할 때마다 앞에서부터 하나씩 돌아가며 말한다. 도움이 큰 것부터 둔다 */
-export const HINTS: readonly Hint[] = [
+/** 언제나 맞는 힌트. 실패할 때마다 앞에서부터 하나씩 돌아가며 말한다 */
+export const HINTS: readonly string[] = [
+  '손님이 없을 때 시트를 미리 구워서 접시에 올려 둬. 그것만 해도 훨씬 빨라져.',
+  '하트가 적게 남은 손님부터 챙겨 봐. 화나서 가 버리면 콤보도 끊기거든.',
+  '실수 없이 계속 내주면 콤보가 쌓여서 팁이 늘어. 서두르다 틀리는 것보다 나아!',
+];
+
+/** can-buy는 상점에서 그날 도움이 될 것을 살 수 있을 때, two-ovens는 오븐이 두 개일 때 */
+export type HintCondition = 'can-buy' | 'two-ovens';
+
+/** 때가 맞을 때만 하는 힌트. 더 도움이 되니 때가 맞으면 먼저 말한다 */
+export const SITUATIONAL_HINTS: readonly {
+  readonly when: HintCondition;
+  readonly text: string;
+}[] = [
   {
     when: 'can-buy',
-    text: '모은 돈으로 살 수 있는 게 있어! 그만하기를 누르고 상점에 들러 봐.',
+    text: '모은 돈으로 살 수 있는 게 있어! 그만하기로 나가서 상점부터 들러 보는 건 어때?',
   },
   { when: 'two-ovens', text: '오븐을 두 개 같이 돌려 봐. 시트가 모자랄 일이 없을 거야!' },
-  {
-    when: 'always',
-    text: '손님이 없을 때 시트를 미리 구워서 접시에 올려 둬. 그것만 해도 훨씬 빨라져.',
-  },
-  {
-    when: 'always',
-    text: '하트가 적게 남은 손님부터 챙겨 봐. 화나서 가 버리면 콤보도 끊기거든.',
-  },
-  {
-    when: 'always',
-    text: '실수 없이 계속 내주면 콤보가 쌓여서 팁이 늘어. 서두르다 틀리는 것보다 나아!',
-  },
 ];
 
 /** 상점에 들어왔을 때 하는 말. 업그레이드별 설명은 upgrades.ts에 있다 */
 export const SHOP_GREETING = '뭘 살지 고민돼? 궁금한 걸 누르면 내가 설명해 줄게!';
+/** 마지막 단계까지 산 업그레이드를 눌렀을 때 하는 말 */
+export const SHOP_ALL_BOUGHT = '이건 더 살 게 없어. 잘 샀다! 벌써 든든한데?';

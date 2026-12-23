@@ -75,7 +75,7 @@ export const UPGRADES: Readonly<Record<UpgradeId, readonly UpgradeStep[]>> = {
       name: '타이머 경고',
       description: '시트가 타기 전에 오븐이 깜빡여요',
       explanation:
-        '바쁘면 오븐을 깜빡하기 쉽잖아. 타기 직전에 오븐이 빨갛게 깜빡여서 알려 줄 거야.',
+        '5일차부터는 시트를 오븐에 오래 두면 타 버리거든. 타기 직전에 빨갛게 깜빡여서 알려 줄 거야.',
       cost: 200,
       effect: { burnWarningMs: 2500 },
     },
