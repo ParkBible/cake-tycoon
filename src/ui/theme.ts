@@ -6,7 +6,7 @@ export function paletteColor(pixel: keyof typeof PALETTE): number {
 }
 
 // 여러 화면이 같이 쓰는 색. 모두 그림과 같은 32색에서 고른다.
-// index.html의 이름 적는 칸과 화면 돌리기 안내도 같은 색을 쓰니, 바꾸면 거기도 같이 바꾼다
+// index.html의 이름 적는 칸도 같은 색을 쓰니, 바꾸면 거기도 같이 바꾼다
 
 export const UI_COLORS = {
   background: paletteColor('I'),

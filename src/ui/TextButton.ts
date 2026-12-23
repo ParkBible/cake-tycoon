@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { PixelText } from './PixelText';
+import { isTypingInto } from './TextInput';
 import { addHitZone } from './hitZone';
 import { centeredRowLeft, expandRect, type Padding, type Rect } from './rect';
 import { screenSizeOf } from './screen';
@@ -121,10 +122,6 @@ export class TextButton extends Phaser.GameObjects.Container {
     this.panel.clear();
     drawPanel(this.panel, this.face, this.isDimmed ? 'disabledButton' : enabledStyle);
   }
-}
-
-function isTypingInto(target: EventTarget | null): boolean {
-  return target instanceof HTMLInputElement && !target.readOnly;
 }
 
 export interface ButtonRow {
