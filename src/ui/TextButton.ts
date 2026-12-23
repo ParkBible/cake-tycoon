@@ -3,9 +3,9 @@ import { GAME_WIDTH } from '../config';
 import { PixelText } from './PixelText';
 import { addHitZone } from './hitZone';
 import { centeredRowLeft, expandRect, type Padding, type Rect } from './rect';
-import { drawPanel } from './shapes';
+import { drawPanel, fillRect } from './shapes';
 import { centeredTextY } from './textLayout';
-import { DISABLED_ALPHA, TEXT_COLORS } from './theme';
+import { DISABLED_ALPHA, TEXT_COLORS, UI_COLORS } from './theme';
 
 export interface TextButtonOptions {
   readonly rect: Rect;
@@ -25,6 +25,10 @@ const ICON = { left: 8, labelLeft: 38 } as const;
 /** 네모 안에 글자가 든 버튼. scene.add.existing으로 화면에 올린다 */
 export class TextButton extends Phaser.GameObjects.Container {
   private readonly label: PixelText;
+  /** 누를 수 없을 때 흐려지는 것들 */
+  private readonly fading: readonly (
+    Phaser.GameObjects.Graphics | PixelText | Phaser.GameObjects.Image
+  )[];
 
   constructor(
     scene: Phaser.Scene,
@@ -34,6 +38,9 @@ export class TextButton extends Phaser.GameObjects.Container {
     const { width, height } = rect;
     const face: Rect = { left: 0, top: 0, width, height };
 
+    // 버튼이 흐려져도 뒤에 있는 바닥 무늬가 비쳐 글자를 가리지 않게 밑에 한 겹 깐다
+    const backing = new Phaser.GameObjects.Graphics(scene);
+    fillRect(backing, face, UI_COLORS.background);
     const panel = new Phaser.GameObjects.Graphics(scene);
     drawPanel(panel, face, true);
     this.label = new PixelText(scene, {
@@ -43,11 +50,12 @@ export class TextButton extends Phaser.GameObjects.Container {
       color: TEXT_COLORS.normal,
       align: icon ? 'left' : 'center',
     });
-    this.add([panel, this.label]);
-    if (icon) {
-      const image = new Phaser.GameObjects.Image(scene, ICON.left, 0, icon).setOrigin(0);
-      this.add(image.setY(Math.round((height - image.height) / 2)));
+    const images = icon ? [new Phaser.GameObjects.Image(scene, ICON.left, 0, icon)] : [];
+    for (const image of images) {
+      image.setOrigin(0).setY(Math.round((height - image.height) / 2));
     }
+    this.fading = [panel, this.label, ...images];
+    this.add([backing, ...this.fading]);
     this.add(addHitZone(scene, expandRect(face, hitPadding), onPress));
   }
 
@@ -58,7 +66,8 @@ export class TextButton extends Phaser.GameObjects.Container {
 
   /** 흐리게 그리기만 하고 눌리는 것은 그대로다. 눌러도 되는지는 onPress가 부르는 core/가 정한다 */
   setDimmed(dimmed: boolean): this {
-    return this.setAlpha(dimmed ? DISABLED_ALPHA : 1);
+    for (const part of this.fading) part.setAlpha(dimmed ? DISABLED_ALPHA : 1);
+    return this;
   }
 }
 

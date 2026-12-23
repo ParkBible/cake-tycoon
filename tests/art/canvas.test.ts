@@ -21,6 +21,17 @@ describe('PixelCanvas', () => {
     ]);
   });
 
+  it('아치는 위쪽만 반원으로 둥글다', () => {
+    expect(new PixelCanvas(8, 6).arch(0, 0, 8, 6, 'A').toRows()).toEqual([
+      '..AAAA..',
+      '.AAAAAA.',
+      'AAAAAAAA',
+      'AAAAAAAA',
+      'AAAAAAAA',
+      'AAAAAAAA',
+    ]);
+  });
+
   it('얹은 그림의 투명한 칸은 뒤 그림을 지우지 않는다', () => {
     const canvas = new PixelCanvas(3, 2, 'A').stamp(['B.', '.B'], 1, 0);
     expect(canvas.toRows()).toEqual(['ABA', 'AAB']);

@@ -35,6 +35,17 @@ export class PixelCanvas {
     return this;
   }
 
+  /** 위쪽이 반원으로 둥근 네모. 성에 있는 창과 문 모양이다. width는 짝수여야 좌우가 맞는다 */
+  arch(x: number, y: number, width: number, height: number, pixel: string): this {
+    const radius = width / 2;
+    for (let row = 0; row < height; row++) {
+      const fromCenter = Math.max(0, radius - row - 0.5);
+      const inset = radius - Math.round(Math.sqrt(radius ** 2 - fromCenter ** 2));
+      this.rect(x + inset, y + row, width - inset * 2, 1, pixel);
+    }
+    return this;
+  }
+
   /** 글자 격자 그림을 얹는다. 투명한 칸은 뒤 그림을 그대로 둔다 */
   stamp(rows: readonly string[], x: number, y: number): this {
     rows.forEach((row, dy) => {
