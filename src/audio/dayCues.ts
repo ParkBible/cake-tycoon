@@ -1,9 +1,10 @@
 import type { DayEvent } from '../core/day';
+import { CAKE_FLIGHT_MS } from '../data/effects';
 import { COMBO_SEMITONES, type SfxId } from '../data/sfx';
 import type { SfxOptions } from './gameAudio';
 
-/** 돈 소리를 내주기 소리 뒤로 미루는 시간. 같이 나면 뭉개져서 하나로 들린다 */
-const COIN_DELAY_SEC = 0.12;
+/** 돈은 케이크가 손님에게 닿아야 나온다. 내주기 소리와 같이 나면 뭉개져서 하나로 들리기도 한다 */
+const COIN_DELAY_SEC = CAKE_FLIGHT_MS / 1000;
 
 export interface SfxCue extends SfxOptions {
   readonly id: SfxId;

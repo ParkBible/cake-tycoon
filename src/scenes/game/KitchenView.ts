@@ -14,13 +14,13 @@ import {
 } from '../../data/recipes';
 import { addPixelText, type PixelText, type PixelTextOptions } from '../../ui/PixelText';
 import { TextButton, type TextButtonOptions } from '../../ui/TextButton';
-import { showBigWord } from '../../ui/bigWord';
 import { isBlinkOn } from '../../ui/blink';
 import { TOP_LINE_RIGHT } from '../../ui/cornerButton';
 import { addHitZone } from '../../ui/hitZone';
 import { rectCenterX, type Rect } from '../../ui/rect';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../../ui/theme';
+import { EventEffects } from './EventEffects';
 import { MinguView } from './MinguView';
 import { OvenView } from './OvenView';
 import { PlateView } from './PlateView';
@@ -28,13 +28,11 @@ import { SeatView } from './SeatView';
 import {
   BUTTON_HIT_PADDING,
   CREAM_COLUMN_X,
-  FLOATING_TEXT,
   HUD_MARGIN_X,
   HUD_SECOND_LINE_Y,
   HUD_Y,
   QUIT,
   RESTART,
-  RUSH_WORD_BOTTOM,
   SHEET_COLUMN_X,
   SIDE_BUTTON_HIT_PADDING,
   STATION_LABEL_Y,
@@ -52,8 +50,6 @@ import {
 } from './layout';
 import { addShopBackdrop, addShopSign } from './shopBackdrop';
 
-const FLOATING_TEXT_MS = 700;
-const RUSH_WORD = { bottom: RUSH_WORD_BOTTOM, durationMs: 1800 } as const;
 /** 타기 직전 오븐이 켜졌다 꺼지는 간격 */
 const BURN_WARNING_BLINK_MS = 250;
 
@@ -81,7 +77,8 @@ export interface KitchenViewOptions {
 /**
  * 하루 장사 화면. Day의 상태를 그리고, 누른 곳을 Day의 동작으로 바꿔 전달한다.
  * 어느 접시를 골랐는지(selectedPlate)만 화면이 직접 가진다.
- * 손님·접시·오븐을 어떻게 그리는지는 각 View에, 어디에 놓는지는 layout.ts에 있다.
+ * 손님·접시·오븐을 어떻게 그리는지는 각 View에, 일어난 일을 보여 주는 움직임은 EventEffects에,
+ * 어디에 놓는지는 layout.ts에 있다.
  */
 export class KitchenView {
   private readonly seats: readonly SeatView[];
@@ -94,8 +91,7 @@ export class KitchenView {
   private readonly timerText: PixelText;
   private readonly statsText: PixelText;
   private readonly buttons: readonly StationButton[];
-  /** 손님 자리마다 지금 떠 있는 글자 */
-  private readonly seatFloats = new Map<number, PixelText>();
+  private readonly effects: EventEffects;
   private selectedPlateIndex: number | null = null;
 
   constructor(
@@ -151,11 +147,13 @@ export class KitchenView {
     ];
 
     this.addHitZones();
+    this.effects = new EventEffects(scene, { seats: this.seats, moneyText: this.moneyText });
   }
 
   render(events: readonly DayEvent[]): void {
     for (const event of events) {
-      this.playEvent(event);
+      this.effects.play(event);
+      this.colorTimer(event);
       for (const { id, ...options } of cuesFor(event)) gameAudio.playSfx(id, options);
       this.mingu.react(event);
     }
@@ -176,7 +174,7 @@ export class KitchenView {
     for (const { station, view } of this.buttons) view.setDimmed(!this.isStationEnabled(station));
 
     const [goal] = this.day.config.goals;
-    this.moneyText.setText(`돈 ${this.day.money} / 목표 ${goal}`);
+    this.moneyText.setText(`돈 ${this.day.money - this.effects.moneyInFlight} / 목표 ${goal}`);
     const { comboStreak, comboMultiplier } = this.day;
     this.comboText.setText(
       comboStreak > 0 ? `콤보 ${comboStreak} 팁×${comboMultiplier.toFixed(1)}` : '',
@@ -188,6 +186,12 @@ export class KitchenView {
         : '마감! 남은 손님만 받아요';
     this.timerText.setText(`${this.options.title} · ${clock}`);
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
+  }
+
+  /** 글자색을 바꾸면 글자를 새로 그려서, 매 프레임이 아니라 바뀌는 순간에만 부른다 */
+  private colorTimer(event: DayEvent): void {
+    if (event.type === 'rush-started') this.timerText.setColor(TEXT_COLORS.angry);
+    if (event.type === 'closing') this.timerText.setColor(TEXT_COLORS.normal);
   }
 
   /** 고른 접시 번호. 없으면 null */
@@ -288,64 +292,6 @@ export class KitchenView {
       case 'topping':
         return this.day.canAddTopping(this.selectedPlateIndex);
     }
-  }
-
-  // ── 연출 ────────────────────────────────────────────
-
-  private playEvent(event: DayEvent): void {
-    const { seatCount } = this.day.config;
-    switch (event.type) {
-      case 'served':
-        this.floatOverSeat(event.seat, seatCount, `+${event.earned}`, TEXT_COLORS.earned);
-        return;
-      case 'rejected':
-        this.floatOverSeat(event.seat, seatCount, '이게 아니야!', TEXT_COLORS.angry);
-        return;
-      case 'customer-left':
-        this.floatOverSeat(event.seat, seatCount, '흥!', TEXT_COLORS.angry);
-        return;
-      case 'burnt': {
-        const rect = ovenRect(event.oven);
-        this.showFloatingText(rectCenterX(rect), rect.top, '탔다!', TEXT_COLORS.angry);
-        return;
-      }
-      case 'rush-started':
-        this.timerText.setColor(TEXT_COLORS.angry);
-        showBigWord(this.scene, 'rush-hour', RUSH_WORD);
-        return;
-      case 'closing':
-        this.timerText.setColor(TEXT_COLORS.normal);
-        return;
-      case 'baked':
-      case 'customer-arrived':
-      case 'closed':
-        return;
-    }
-  }
-
-  /** 잘못 냈다가 바로 맞게 내면 두 글자가 겹쳐 읽을 수 없다. 자리마다 마지막 것만 남긴다 */
-  private floatOverSeat(seat: number, seatCount: number, text: string, color: string): void {
-    this.seatFloats.get(seat)?.setVisible(false);
-    const centerX = seatCenterX(seat, seatCount);
-    this.seatFloats.set(seat, this.showFloatingText(centerX, FLOATING_TEXT.bottom, text, color));
-  }
-
-  /** 글자가 잠깐 떠올랐다가 사라진다. bottom은 글자 아래쪽이 시작하는 높이 */
-  private showFloatingText(
-    centerX: number,
-    bottom: number,
-    text: string,
-    color: string,
-  ): PixelText {
-    const label = this.addText(centerX, bottom, text, color).setOrigin(0.5, 1);
-    this.scene.tweens.add({
-      targets: label,
-      y: bottom - FLOATING_TEXT.rise,
-      duration: FLOATING_TEXT_MS,
-      ease: 'Quad.easeOut',
-      onComplete: () => label.destroy(),
-    });
-    return label;
   }
 
   // ── 만들기 도우미 ────────────────────────────────────
