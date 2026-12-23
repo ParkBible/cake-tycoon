@@ -11,7 +11,9 @@ import {
 } from '../../data/recipes';
 import { PixelText } from '../../ui/PixelText';
 import { addHitZone } from '../../ui/hitZone';
+import { expandRect } from '../../ui/rect';
 import {
+  BUTTON_HIT_PADDING,
   BUTTON_LABEL,
   CREAM_COLUMN_X,
   FLOATING_TEXT,
@@ -193,8 +195,9 @@ export class KitchenView {
       this.addZone(ovenRect(oven), () => this.onOven(oven));
     });
     this.addZone(TRASH, () => this.onTrash());
+    const { x, y } = BUTTON_HIT_PADDING;
     for (const button of this.buttons) {
-      this.addZone(button.rect, () => this.onStation(button.station));
+      this.addZone(expandRect(button.rect, x, y), () => this.onStation(button.station));
     }
     this.addZone(RESTART, this.onRestart);
   }

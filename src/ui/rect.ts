@@ -9,3 +9,13 @@ export interface Rect {
 export function rectCenterX(rect: Rect): number {
   return rect.left + rect.width / 2;
 }
+
+/** 누르는 범위를 그림보다 넓힐 때 쓴다. 좌우로 x, 위아래로 y만큼 늘린다 */
+export function expandRect(rect: Rect, x: number, y: number): Rect {
+  return {
+    left: rect.left - x,
+    top: rect.top - y,
+    width: rect.width + x * 2,
+    height: rect.height + y * 2,
+  };
+}

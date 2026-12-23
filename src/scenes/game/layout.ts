@@ -38,6 +38,11 @@ const OVEN_ROW = { left: 12, top: 246, gap: 8 } as const;
 const OVEN_SIZE = { width: 88, height: 64 } as const;
 export const OVEN_STATUS_GAP = 2;
 const BUTTON = { width: 100, height: 28, gap: 4, top: 246 } as const;
+/**
+ * 재료 버튼을 누르는 범위는 그림보다 넓게 잡아 버튼 사이 틈까지 덮는다.
+ * 휴대폰에서 손가락이 조금 빗나가도 눌리게 하려는 것. 이웃 버튼과 겹치지는 않는다
+ */
+export const BUTTON_HIT_PADDING = { x: 4, y: BUTTON.gap / 2 } as const;
 /** 버튼 안에서 재료 이름이 시작하는 자리 (색 칸 오른쪽) */
 export const BUTTON_LABEL = { x: 28, y: 8 } as const;
 export const SHEET_COLUMN_X = 212;
