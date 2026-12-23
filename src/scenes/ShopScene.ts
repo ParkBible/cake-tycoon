@@ -9,7 +9,7 @@ import { addPixelText, type PixelText } from '../ui/PixelText';
 import { SaemiBubble } from '../ui/SaemiBubble';
 import { MENU_BUTTON, TextButton, addButtonRow } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
-import { addMenuBackdrop, addMenuHeader } from '../ui/menuHeader';
+import { addMenuHeader } from '../ui/menuHeader';
 import type { Rect } from '../ui/rect';
 import { drawHighlight, drawPanel } from '../ui/shapes';
 import { TEXT_COLORS } from '../ui/theme';
@@ -57,7 +57,6 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create(): void {
-    addMenuBackdrop(this);
     const header = addMenuHeader(this, '상점', saveStore.data.coins);
 
     const refresh = () => {
@@ -85,12 +84,14 @@ export class ShopScene extends Phaser.Scene {
     const bubble = this.add.existing(new SaemiBubble(this, BUBBLE));
     refresh();
 
-    const start = () => goToGame(this, this.startDay);
     addButtonRow(this, BUTTONS, [
       { label: '날짜 고르기', onPress: () => goToDaySelect(this) },
-      { label: `${this.startDay}일차 시작`, onPress: start, isPrimary: true },
+      {
+        label: `${this.startDay}일차 시작`,
+        onPress: () => goToGame(this, this.startDay),
+        isPrimary: true,
+      },
     ]);
-    this.input.keyboard?.once('keydown-ENTER', start);
 
     if (isDebugMode()) {
       attachShopDebug(this, (amount) => {

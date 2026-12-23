@@ -10,7 +10,7 @@ import { LAST_DAY } from '../data/days';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
-import { addMenuBackdrop, addMenuTitle } from '../ui/menuHeader';
+import { addMenuBackdrop } from '../ui/menuHeader';
 import type { Rect } from '../ui/rect';
 import { drawPanel, fillRect } from '../ui/shapes';
 import { SPRITE_KEYS } from '../ui/sprites';
@@ -63,8 +63,7 @@ export class ResultScene extends Phaser.Scene {
     const save = saveStore.data;
 
     const cleared = isCleared(result.stars);
-    addMenuBackdrop(this);
-    addMenuTitle(this, `${signName(save.shopName)} ${day}일차 영업 끝!`);
+    addMenuBackdrop(this, `${signName(save.shopName)} ${day}일차 영업 끝!`);
     this.addPeople(cleared);
     const g = this.add.graphics();
     drawPanel(g, RECEIPT, 'card');
@@ -92,24 +91,21 @@ export class ResultScene extends Phaser.Scene {
     // 다시 하기와 상점은 이야기가 끝나고 가는 날짜 고르기에서 할 수 있다
     const story = newStoryAfter(save, day, result.stars);
     if (story) {
-      const watch = () => goToStory(this, story);
-      addButtonRow(this, BUTTONS, [{ label: '이어서', onPress: watch, isPrimary: true }]);
-      this.input.keyboard?.once('keydown-ENTER', watch);
+      addButtonRow(this, BUTTONS, [
+        { label: '이어서', onPress: () => goToStory(this, story), isPrimary: true },
+      ]);
       return;
     }
 
     const nextDay = nextOpenDay(save, day);
-    const retry = () => goToGame(this, day);
-    const goNext = nextDay === null ? null : () => goToGame(this, nextDay);
     addButtonRow(this, BUTTONS, [
-      { label: '다시 하기', onPress: retry, isPrimary: goNext === null },
+      { label: '다시 하기', onPress: () => goToGame(this, day), isPrimary: nextDay === null },
       { label: '상점', onPress: () => goToShop(this, nextDay ?? day) },
       // 다음 날이 안 열렸거나 마지막 날이면 대신 날짜 고르기로 보낸다
-      goNext
-        ? { label: '다음 날', onPress: goNext, isPrimary: true }
-        : { label: '날짜 고르기', onPress: () => goToDaySelect(this) },
+      nextDay === null
+        ? { label: '날짜 고르기', onPress: () => goToDaySelect(this) }
+        : { label: '다음 날', onPress: () => goToGame(this, nextDay), isPrimary: true },
     ]);
-    this.input.keyboard?.once('keydown-ENTER', goNext ?? retry);
   }
 
   private addPeople(cleared: boolean): void {

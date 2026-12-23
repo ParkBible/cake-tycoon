@@ -15,7 +15,7 @@ export const BUTTON_LIP = 3;
 interface PanelColors {
   readonly border: number;
   readonly face: number;
-  /** 눌리는 것에만 있는 아래쪽 그늘 */
+  /** 버튼에만 있는 아래쪽 그늘. 지금은 못 눌러도 곧 다시 눌릴 버튼에는 남긴다 */
   readonly lip: number | null;
 }
 

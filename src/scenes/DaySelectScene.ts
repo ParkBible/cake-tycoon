@@ -9,7 +9,7 @@ import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
-import { addMenuBackdrop, addMenuHeader } from '../ui/menuHeader';
+import { addMenuHeader } from '../ui/menuHeader';
 import { centeredRowLeft, rectCenterX, type Rect } from '../ui/rect';
 import { drawHighlight, drawPanel } from '../ui/shapes';
 import { addStarRow } from '../ui/starRow';
@@ -35,7 +35,6 @@ export class DaySelectScene extends Phaser.Scene {
 
   create(): void {
     const save = saveStore.data;
-    addMenuBackdrop(this);
     addMenuHeader(this, '날짜 고르기', save.coins);
 
     const g = this.add.graphics();
@@ -50,7 +49,6 @@ export class DaySelectScene extends Phaser.Scene {
       { label: '상점', onPress: () => goToShop(this, latest) },
       { label: `${latest}일차 시작`, onPress: () => goToGame(this, latest), isPrimary: true },
     ]);
-    this.input.keyboard?.once('keydown-ENTER', () => goToGame(this, latest));
     addStorageNotice(this);
   }
 

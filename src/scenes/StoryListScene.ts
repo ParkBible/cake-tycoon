@@ -4,8 +4,13 @@ import type { SaveData } from '../core/save';
 import { isStoryNew, isStoryOpen } from '../core/story';
 import { STORIES, STORY_IDS, type StoryId } from '../data/story';
 import { saveStore } from '../storage/saveStore';
+import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, TextButton, addButtonRow } from '../ui/TextButton';
-import { addMenuBackdrop, addMenuHeader } from '../ui/menuHeader';
+import { addMenuHeader } from '../ui/menuHeader';
+import { rectCenterX, type Rect } from '../ui/rect';
+import { drawPanel } from '../ui/shapes';
+import { centeredTextY } from '../ui/textLayout';
+import { DISABLED_ALPHA, TEXT_COLORS } from '../ui/theme';
 import { goToDaySelect, goToStory } from './navigation';
 
 // 이야기 다시 보기 화면 배치 (640×360)
@@ -20,30 +25,40 @@ export class StoryListScene extends Phaser.Scene {
 
   create(): void {
     const save = saveStore.data;
-    addMenuBackdrop(this);
     addMenuHeader(this, '이야기', save.coins);
 
     STORY_IDS.forEach((id, index) => {
-      const isOpen = isStoryOpen(save, id);
-      const button = new TextButton(this, {
-        rect: {
-          left: (GAME_WIDTH - ROW.width) / 2,
-          top: ROW.top + index * (ROW.height + ROW.gap),
-          width: ROW.width,
-          height: ROW.height,
-        },
-        label: storyLabel(save, id),
-        onPress: () => {
-          if (isOpen) goToStory(this, id);
-        },
-        hitPadding: ROW_HIT_PADDING,
-      });
-      this.add.existing(button).setDimmed(!isOpen);
+      const rect: Rect = {
+        left: (GAME_WIDTH - ROW.width) / 2,
+        top: ROW.top + index * (ROW.height + ROW.gap),
+        width: ROW.width,
+        height: ROW.height,
+      };
+      const label = storyLabel(save, id);
+      if (!isStoryOpen(save, id)) {
+        this.addLockedRow(rect, label);
+        return;
+      }
+      const onPress = () => goToStory(this, id);
+      this.add.existing(
+        new TextButton(this, { rect, label, onPress, hitPadding: ROW_HIT_PADDING }),
+      );
     });
 
-    const back = () => goToDaySelect(this);
-    addButtonRow(this, BUTTONS, [{ label: '날짜 고르기', onPress: back, isPrimary: true }]);
-    this.input.keyboard?.once('keydown-ENTER', back);
+    addButtonRow(this, BUTTONS, [
+      { label: '날짜 고르기', onPress: () => goToDaySelect(this), isPrimary: true },
+    ]);
+  }
+
+  private addLockedRow(rect: Rect, label: string): void {
+    drawPanel(this.add.graphics(), rect, 'disabledCard');
+    addPixelText(this, {
+      x: rectCenterX(rect),
+      y: centeredTextY(rect.top, rect.height),
+      text: label,
+      color: TEXT_COLORS.normal,
+      align: 'center',
+    }).setAlpha(DISABLED_ALPHA);
   }
 }
 

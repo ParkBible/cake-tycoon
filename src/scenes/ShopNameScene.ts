@@ -21,8 +21,6 @@ const FIRST_DAY = 1;
 export class ShopNameScene extends Phaser.Scene {
   private isNewGame = false;
   private buttons: TextButton[] = [];
-  /** 간판에 달기 전에 확인받는 이름. 아직 치는 중이면 null */
-  private chosenName: string | null = null;
 
   constructor() {
     super('ShopName');
@@ -31,7 +29,6 @@ export class ShopNameScene extends Phaser.Scene {
   init(data: unknown): void {
     this.isNewGame = readIsNewGame(data);
     this.buttons = [];
-    this.chosenName = null;
   }
 
   create(): void {
@@ -55,7 +52,6 @@ export class ShopNameScene extends Phaser.Scene {
     };
 
     const askName = () => {
-      this.chosenName = null;
       say(NAMING_LINES.ask, 'calm');
       this.replaceButtons([{ label: '정하기', onPress: confirmName, isPrimary: true }]);
       sign.unlock();
@@ -64,7 +60,6 @@ export class ShopNameScene extends Phaser.Scene {
     };
     const confirmName = () => {
       const name = finishShopName(sign.value);
-      this.chosenName = name;
       sign.lock(name);
       say(fillShopName(NAMING_LINES.confirm, name), 'laugh');
       this.replaceButtons([
@@ -80,11 +75,6 @@ export class ShopNameScene extends Phaser.Scene {
       onSubmit: confirmName,
     });
     askName();
-
-    // 이름을 정한 엔터를 떼지 않고 있어도 간판이 저절로 달리지 않게, 꾹 눌러 반복되는 입력은 버린다
-    this.input.keyboard?.on('keydown-ENTER', (event: KeyboardEvent) => {
-      if (this.chosenName !== null && !event.repeat) this.hangSign(this.chosenName);
-    });
   }
 
   private hangSign(name: string): void {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PixelCanvas } from '../../art/canvas.ts';
 import type { Rect } from '../../src/ui/rect';
 import { roundFrameSpans, roundRectSpans } from '../../src/ui/roundRect';
 
@@ -27,6 +28,12 @@ describe('roundRectSpans', () => {
       '.111111.',
       '..1111..',
     ]);
+  });
+
+  it.each([0, 1, 2, 3])('귀퉁이를 %i만큼 깎아도 그림의 둥근 네모와 모양이 같다', (corner) => {
+    const rect = { left: 1, top: 1, width: 12, height: 9 };
+    const drawn = new PixelCanvas(14, 11).roundRect(1, 1, 12, 9, '1', corner).toRows();
+    expect(paint(roundRectSpans(rect, corner), 14, 11)).toEqual(drawn);
   });
 
   it('깎지 않으면 그냥 네모다', () => {

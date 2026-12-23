@@ -14,7 +14,7 @@ export interface TextButtonOptions {
   /** 글자 왼쪽에 붙는 그림 이름. 있으면 글자를 가운데가 아니라 그림 옆에 맞춘다 */
   readonly icon?: string;
   readonly onPress: () => void;
-  /** 그 화면에서 가장 많이 누를 버튼. 색이 진하다 */
+  /** 그 화면에서 가장 많이 누를 버튼. 색이 진하고 엔터로도 눌린다. 한 화면에 하나만 둔다 */
   readonly isPrimary?: boolean;
   /** 손가락으로 누르기 쉽게 그림보다 넓게 눌리게 하는 폭. 이웃 버튼과 겹치지 않게 틈의 절반까지만 준다 */
   readonly hitPadding?: Padding;
@@ -61,6 +61,7 @@ export class TextButton extends Phaser.GameObjects.Container {
     }
     this.add([this.panel, ...this.contents]);
     this.add(addHitZone(scene, expandRect(this.face, hitPadding), onPress));
+    if (isPrimary) this.pressWithEnter(onPress);
   }
 
   setLabel(label: string): this {
@@ -80,11 +81,26 @@ export class TextButton extends Phaser.GameObjects.Container {
     return this;
   }
 
+  private pressWithEnter(onPress: () => void): void {
+    const { keyboard } = this.scene.input;
+    const pressByKey = ({ repeat, target }: KeyboardEvent) => {
+      // 앞 화면에서 누른 엔터를 떼지 않고 있어도 저절로 눌리지 않게, 꾹 눌러 반복되는 입력은 버린다.
+      // 글자를 치는 중의 엔터는 입력창(TextInput)이 맡는다
+      if (!repeat && !isTypingInto(target)) onPress();
+    };
+    keyboard?.on('keydown-ENTER', pressByKey);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => keyboard?.off('keydown-ENTER', pressByKey));
+  }
+
   private drawFace(): void {
     const enabledStyle = this.isPrimary ? 'primary' : 'button';
     this.panel.clear();
     drawPanel(this.panel, this.face, this.isDimmed ? 'disabledButton' : enabledStyle);
   }
+}
+
+function isTypingInto(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && !target.readOnly;
 }
 
 export interface ButtonRow {
