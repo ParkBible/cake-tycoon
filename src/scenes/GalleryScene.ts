@@ -164,7 +164,7 @@ const COMBO_WORD_ITEMS = COMBO_WORD_IDS.map((id) => single('', SPRITE_KEYS.bigWo
 /** 2배로 키우면 한 줄에 다 들어가지 않는다 */
 const PLAIN_WORDS_PER_ROW = 2;
 const COMBO_WORDS_PER_ROW = 3;
-/** 원래 크기로 한 줄에 셋씩 놓는다 */
+/** 2배로 키우면 한 줄에 하나밖에 못 들어가서, 한눈에 견줘 보게 원래 크기로 놓는다 */
 const COMBO_ROWS = { firstBottom: 120, step: 60 } as const;
 
 const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = {
@@ -184,11 +184,15 @@ const OUTFIT_LABELS: Readonly<Record<MinguOutfit | DaonOutfit, string>> = {
 const FACE_ROWS = { firstBottom: 104, step: 92 } as const;
 
 function facePage(title: string, rows: readonly (readonly GalleryItem[])[]): GalleryPage {
-  const { firstBottom, step } = FACE_ROWS;
-  return {
-    title,
-    rows: rows.map((items, i) => ({ bottom: firstBottom + i * step, scale: 1, items })),
-  };
+  return { title, rows: stackRows(rows, FACE_ROWS) };
+}
+
+/** 원래 크기 그림을 같은 간격으로 여러 줄 쌓는다 */
+function stackRows(
+  rows: readonly (readonly GalleryItem[])[],
+  { firstBottom, step }: { readonly firstBottom: number; readonly step: number },
+): GalleryRow[] {
+  return rows.map((items, i) => ({ bottom: firstBottom + i * step, scale: 1, items }));
 }
 
 const minguFaces = (outfit: MinguOutfit): readonly GalleryItem[] =>
@@ -398,13 +402,11 @@ const PAGES: readonly GalleryPage[] = [
   },
   {
     title: '콤보',
-    rows: Array.from(
-      { length: Math.ceil(COMBO_WORD_ITEMS.length / COMBO_WORDS_PER_ROW) },
-      (_, i) => ({
-        bottom: COMBO_ROWS.firstBottom + i * COMBO_ROWS.step,
-        scale: 1,
-        items: COMBO_WORD_ITEMS.slice(i * COMBO_WORDS_PER_ROW, (i + 1) * COMBO_WORDS_PER_ROW),
-      }),
+    rows: stackRows(
+      Array.from({ length: Math.ceil(COMBO_WORD_ITEMS.length / COMBO_WORDS_PER_ROW) }, (_, i) =>
+        COMBO_WORD_ITEMS.slice(i * COMBO_WORDS_PER_ROW, (i + 1) * COMBO_WORDS_PER_ROW),
+      ),
+      COMBO_ROWS,
     ),
   },
   {

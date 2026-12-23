@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { DayEvent } from '../../core/day';
-import { comboWord, type BigWordId } from '../../data/bigWords';
+import { comboWord } from '../../data/bigWords';
 import { CAKE_FLIGHT_MS } from '../../data/effects';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
 import { showBigWord } from '../../ui/bigWord';
@@ -11,11 +11,12 @@ import { TEXT_COLORS } from '../../ui/theme';
 import { CakeView } from './CakeView';
 import type { SeatView } from './SeatView';
 import {
-  BUSY_WORD,
+  COMBO_WORD,
   FLOATING_TEXT,
   HUD_MONEY_CENTER,
   HUD_Y,
   PLATE_CAKE_BOTTOM,
+  RUSH_WORD,
   SERVED_CAKE_BOTTOM,
   ovenRect,
   plateCenterX,
@@ -31,8 +32,9 @@ const CAKE_ARC_HEIGHT = 24;
 
 /** 동전은 손님 앞에서 튀어 올랐다가 왼쪽 위 돈 글자로 날아간다 */
 const COIN = {
-  /** 번 돈이 이만큼 늘 때마다 하나 더. 팁을 많이 주는 손님은 한눈에 티가 난다 */
+  /** 번 돈이 이만큼 늘 때마다 하나 더. 숫자를 읽지 않아도 많이 벌었는지 보인다 */
   moneyPerCoin: 10,
+  /** 더 많으면 손님을 가린다 */
   maxCount: 6,
   gap: 12,
   /** 튀어 올랐을 때의 높이 */
@@ -47,6 +49,8 @@ const COIN = {
 /** 동전이 들어올 때 돈 글자가 살짝 뛴다 */
 const MONEY_HOP = { height: 2, durationMs: 60 } as const;
 
+type ServedEvent = Extract<DayEvent, { readonly type: 'served' }>;
+
 export interface EventEffectsOptions {
   readonly seats: readonly SeatView[];
   /** 동전이 날아가 들어가는 글자 */
@@ -60,7 +64,8 @@ export interface EventEffectsOptions {
 export class EventEffects {
   /** 손님 자리마다 지금 떠 있는 글자 */
   private readonly seatFloats = new Map<number, PixelText>();
-  private bigWord: Phaser.GameObjects.Image | null = null;
+  private rushWord: Phaser.GameObjects.Image | null = null;
+  private comboWord: Phaser.GameObjects.Image | null = null;
   private flyingMoney = 0;
 
   constructor(
@@ -93,7 +98,7 @@ export class EventEffects {
         return;
       }
       case 'rush-started':
-        this.showWord('rush-hour', RUSH_WORD_MS);
+        this.announceRush();
         return;
       case 'baked':
       case 'customer-arrived':
@@ -108,7 +113,7 @@ export class EventEffects {
     const flyingCake = this.scene.add.existing(new CakeView(this.scene, 0, 0));
     flyingCake.show(cake);
     this.flyingMoney += earned;
-    // 규칙에서는 이미 떠난 손님이지만, 케이크가 닿을 때까지는 받을 사람이 보여야 한다
+    // 규칙에서는 이미 받은 케이크지만, 닿을 때까지는 받을 손님과 주문이 그대로 보여야 한다
     seatView?.hold();
     fly(this.scene, flyingCake, {
       from: { x: plateCenterX(plate), y: PLATE_CAKE_BOTTOM },
@@ -120,8 +125,7 @@ export class EventEffects {
         seatView?.release();
         this.floatOverSeat(seat, `+${earned}`, TEXT_COLORS.earned);
         this.throwCoins(seat, earned);
-        const word = comboWord(streak);
-        if (word) this.showWord(word, COMBO_WORD_MS);
+        this.announceCombo(streak);
       },
     });
   }
@@ -162,10 +166,20 @@ export class EventEffects {
     this.scene.time.delayedCall(MONEY_HOP.durationMs, () => moneyText.setY(HUD_Y));
   }
 
-  /** 같은 자리에 뜨는 말이라 겹치면 읽을 수 없다. 나중 것만 남긴다 */
-  private showWord(word: BigWordId, durationMs: number): void {
-    this.bigWord?.setVisible(false);
-    this.bigWord = showBigWord(this.scene, word, { ...BUSY_WORD, durationMs });
+  // 두 말은 같은 높이에 떠서 겹치면 읽을 수 없다. 콤보는 왼쪽 위 글자와 소리로도 알 수 있으니 러시아워에 양보한다
+
+  private announceRush(): void {
+    this.comboWord?.setVisible(false);
+    this.rushWord = showBigWord(this.scene, 'rush-hour', {
+      ...RUSH_WORD,
+      durationMs: RUSH_WORD_MS,
+    });
+  }
+
+  private announceCombo(streak: number): void {
+    const word = comboWord(streak);
+    if (!word || this.rushWord?.active) return;
+    this.comboWord = showBigWord(this.scene, word, { ...COMBO_WORD, durationMs: COMBO_WORD_MS });
   }
 
   /** 잘못 냈다가 바로 맞게 내면 두 글자가 겹쳐 읽을 수 없다. 자리마다 마지막 것만 남긴다 */
@@ -192,5 +206,3 @@ export class EventEffects {
     return seatCenterX(seat, this.options.seats.length);
   }
 }
-
-type ServedEvent = Extract<DayEvent, { readonly type: 'served' }>;

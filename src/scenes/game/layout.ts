@@ -72,13 +72,13 @@ export const PLATE_TOP = 192;
 /** 케이크 바닥 테두리가 접시 윗면에 2px 걸친다 */
 export const PLATE_CAKE_BOTTOM = PLATE_TOP + 2;
 const PLATE_ROW = { firstCenterX: 168, gap: 96 } as const;
-/**
- * 장사 중에 뜨는 큰 말(러시아워, 콤보). 바쁠 때 뜨니 손님 얼굴과 접시 위 케이크를 가리지 않게 그 사이에 띄운다.
- * 화면 가운데에 두면 긴 콤보 글자가 민구 얼굴을 덮어서 작업대 가운데에 맞춘다
- */
-export const BUSY_WORD = {
+/** 장사 중에 뜨는 큰 말의 아래쪽. 바쁠 때 뜨니 손님 얼굴과 접시 위 케이크를 가리지 않게 그 사이에 띄운다 */
+const BUSY_WORD_BOTTOM = 168;
+export const RUSH_WORD = { centerX: GAME_WIDTH / 2, bottom: BUSY_WORD_BOTTOM } as const;
+/** 러시아워 글자보다 길어서 화면 가운데에 두면 민구 얼굴을 덮는다. 작업대 가운데에 맞춘다 */
+export const COMBO_WORD = {
   centerX: PLATE_ROW.firstCenterX + PLATE_ROW.gap,
-  bottom: 168,
+  bottom: BUSY_WORD_BOTTOM,
 } as const;
 const PLATE_HIT = { top: 146, width: 64, height: 60 } as const;
 /** 작업대 오른쪽 바닥. bottom은 발끝 높이이고, 아래 '토핑' 글자와 닿지 않는다 */

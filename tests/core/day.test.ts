@@ -387,6 +387,9 @@ describe('Day', () => {
       expect(day.serve(seat, null)).toBe('served');
       expect(day.plates[second]).toBeNull();
       expect(day.plates[0]).not.toBeNull();
+      expect(day.drainEvents()).toContainEqual(
+        expect.objectContaining({ type: 'served', plate: second }),
+      );
     });
 
     it('맞는 케이크가 없고 고른 접시도 없으면 아무 일도 없다', () => {

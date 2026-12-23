@@ -76,7 +76,7 @@
 - 로고는 획마다 크림을 얹고, 큰 말은 글자가 작아서 맨 위에만 얹는다
 - 색: 시작과 칭찬은 금색(`V`)이나 분홍(`p`), 급한 것은 빨강(`Q`)
 - 새 말을 더할 때는 `src/data/bigWords.ts`에 이름을, `art/sprites/bigWords.ts`에 글과 색을, `src/scenes/GalleryScene.ts`에 이름표를 적는다. 빠뜨리면 타입 검사가 알려 준다. 아직 그리지 않은 글자를 쓰면 `npm run art`가 어떤 글자인지 알려 준다
-- 콤보 말은 `src/data/bigWords.ts`의 `COMBO_CALLOUTS`에 숫자만 더하면 그림과 이름표까지 따라 생긴다. 숫자는 0~5만 그려 두었다
+- 콤보 말은 `src/data/bigWords.ts`의 `COMBO_CALLOUTS`에 숫자만 더하면 그림과 그림 모아보기 칸까지 따라 생긴다. 숫자는 0~5만 그려 두었다
 - 화면의 다른 글은 모두 한글 픽셀 폰트로 쓰고, 큰 말만 오락실 게임처럼 영어로 쓴다
 
 ## 버튼과 창

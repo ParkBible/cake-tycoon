@@ -1,5 +1,5 @@
-/** 콤보가 여기 적은 수에 닿을 때마다 띄운다. 가장 바쁜 날에 한 번도 실수하지 않으면 마흔 개쯤 내준다 */
-export const COMBO_CALLOUTS = [5, 10, 15, 20, 25, 30, 35, 40] as const;
+/** 콤보가 여기 적은 수에 닿을 때마다 띄운다. 가장 바쁜 날에 한 번도 실수하지 않으면 마흔 개 넘게 내준다 */
+export const COMBO_CALLOUTS = [5, 10, 15, 20, 25, 30, 35, 40, 45] as const;
 type ComboWordId = `combo-${(typeof COMBO_CALLOUTS)[number]}`;
 
 export const PLAIN_WORD_IDS = ['ready', 'open', 'rush-hour', 'perfect'] as const;
