@@ -2,14 +2,16 @@ import Phaser from 'phaser';
 import { FONT_SIZE, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { PixelText } from './PixelText';
 import { isBlinkOn } from './blink';
-import type { Rect } from './rect';
+import { rectCenterX, type Rect } from './rect';
 import { drawPanel } from './shapes';
 import { TEXT_COLORS } from './theme';
 
-// 화면 아래쪽 대화창 배치 (640×360). 임시 그림이라 M5에서 얼굴 그림 자리와 함께 다시 맞춘다
-const BOX: Rect = { left: 24, top: GAME_HEIGHT - 96, width: GAME_WIDTH - 48, height: 84 };
+// 대화창 배치 (640×360). 임시 그림이라 M5에서 얼굴 그림 자리와 함께 다시 맞춘다
+const BOX = { left: 24, width: GAME_WIDTH - 48, height: 84 } as const;
+/** 따로 정하지 않으면 화면 아래쪽에 둔다 */
+const DEFAULT_TOP = GAME_HEIGHT - 96;
 /** 말하는 사람 이름표. 대화창 위쪽 테두리와 한 줄 겹쳐서 붙어 보인다 */
-const NAME: Rect = { left: BOX.left + 12, top: BOX.top - 21, width: 64, height: 22 };
+const NAME = { left: BOX.left + 12, aboveBox: 21, width: 64, height: 22 } as const;
 const PADDING = { x: 16, y: 14 } as const;
 const LINE_SPACING = 8;
 /** 다 나왔으니 눌러도 된다는 표시 */
@@ -23,37 +25,40 @@ export interface DialogState {
   readonly isWaiting: boolean;
 }
 
-/** 화면 아래쪽 대화창. 글자가 언제 얼마나 나왔는지는 core/dialogue.ts가 정하고 여기서는 그리기만 한다 */
+/** 말하는 사람 이름과 대사가 나오는 대화창. 글자가 언제 얼마나 나왔는지는 core/dialogue.ts가 정하고 여기서는 그리기만 한다 */
 export class DialogBox extends Phaser.GameObjects.Container {
   private readonly lineText: PixelText;
   private readonly nextMark: PixelText;
   private readonly nameLabel: PixelText;
   private readonly nameTag: Phaser.GameObjects.Container;
 
-  constructor(scene: Phaser.Scene) {
+  /** top은 대화창 위쪽 끝. 이름표는 그 위로 조금 더 올라온다 */
+  constructor(scene: Phaser.Scene, top = DEFAULT_TOP) {
     super(scene, 0, 0);
+    const box: Rect = { ...BOX, top };
+    const nameRect: Rect = { ...NAME, top: top - NAME.aboveBox };
     const boxPanel = new Phaser.GameObjects.Graphics(scene);
-    drawPanel(boxPanel, BOX, true);
+    drawPanel(boxPanel, box, true);
     this.lineText = new PixelText(scene, {
-      x: BOX.left + PADDING.x,
-      y: BOX.top + PADDING.y,
+      x: box.left + PADDING.x,
+      y: box.top + PADDING.y,
       text: '',
       color: TEXT_COLORS.normal,
     });
-    this.lineText.setLineSpacing(LINE_SPACING).setWordWrapWidth(BOX.width - PADDING.x * 2);
+    this.lineText.setLineSpacing(LINE_SPACING).setWordWrapWidth(box.width - PADDING.x * 2);
     this.nextMark = new PixelText(scene, {
-      x: BOX.left + BOX.width - NEXT_MARK.right,
-      y: BOX.top + BOX.height - NEXT_MARK.bottom - FONT_SIZE,
+      x: box.left + box.width - NEXT_MARK.right,
+      y: box.top + box.height - NEXT_MARK.bottom - FONT_SIZE,
       text: '▼',
       color: TEXT_COLORS.accent,
       align: 'right',
     });
 
     const namePanel = new Phaser.GameObjects.Graphics(scene);
-    drawPanel(namePanel, NAME, true);
+    drawPanel(namePanel, nameRect, true);
     this.nameLabel = new PixelText(scene, {
-      x: NAME.left + NAME.width / 2,
-      y: NAME.top + (NAME.height - FONT_SIZE) / 2,
+      x: rectCenterX(nameRect),
+      y: nameRect.top + (nameRect.height - FONT_SIZE) / 2,
       text: '',
       color: TEXT_COLORS.accent,
       align: 'center',

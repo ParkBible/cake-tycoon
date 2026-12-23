@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GAME_WIDTH } from '../config';
 import { Dialogue } from '../core/dialogue';
 import { fillShopName } from '../core/shopName';
 import { markStorySeen } from '../core/story';
@@ -13,12 +13,11 @@ import {
 import { saveStore } from '../storage/saveStore';
 import { DialogBox } from '../ui/DialogBox';
 import { TextButton } from '../ui/TextButton';
-import { addHitZone } from '../ui/hitZone';
+import { addPressAnywhere } from '../ui/pressAnywhere';
 import type { Rect } from '../ui/rect';
 import { goToDaySelect, goToShopName, goToTitle, readStory, type StoryRequest } from './navigation';
 import { drawStage } from './story/placeholderStage';
 
-const SCREEN: Rect = { left: 0, top: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
 const SKIP: Rect = { left: GAME_WIDTH - 92, top: 12, width: 80, height: 24 };
 const SKIP_HIT_PADDING = { horizontal: 12, vertical: 10 } as const;
 const LEAVE_FADE_MS = 300;
@@ -70,7 +69,7 @@ export class StoryScene extends Phaser.Scene {
     );
     this.show = { pages, dialogue, box, stage };
 
-    addHitZone(this, SCREEN, () => dialogue.press());
+    addPressAnywhere(this, () => dialogue.press());
     this.add.existing(
       new TextButton(this, {
         rect: SKIP,
@@ -79,12 +78,6 @@ export class StoryScene extends Phaser.Scene {
         hitPadding: SKIP_HIT_PADDING,
       }),
     );
-    // 앞 화면에서 누른 엔터를 떼지 않고 있어도 대사가 저절로 넘어가지 않게, 꾹 눌러 반복되는 입력은 버린다
-    const pressByKey = (event: KeyboardEvent) => {
-      if (!event.repeat) dialogue.press();
-    };
-    this.input.keyboard?.on('keydown-SPACE', pressByKey);
-    this.input.keyboard?.on('keydown-ENTER', pressByKey);
   }
 
   override update(_time: number, deltaMs: number): void {

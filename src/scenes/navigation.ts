@@ -26,6 +26,11 @@ export function goToGame({ scene }: Phaser.Scene, day: number): void {
   scene.start('Game', { day });
 }
 
+/** 하던 날을 처음부터 다시 한다. 방금 들은 새미의 설명은 건너뛴다 */
+export function restartGame({ scene }: Phaser.Scene, day: number): void {
+  scene.start('Game', { day, isRestart: true });
+}
+
 export function goToResult({ scene }: Phaser.Scene, day: number, result: DayResult): void {
   scene.start('Result', { day, result });
 }
@@ -60,6 +65,11 @@ export function goToShop({ scene }: Phaser.Scene, startDay: number): void {
 /** 넘어온 값에서 날짜를 꺼낸다. 주소의 ?scene= 으로 바로 열면 넘어온 값이 없어서 null이다 */
 export function readDay(data: unknown): number | null {
   return isRecord(data) && isDay(data.day) ? data.day : null;
+}
+
+/** 하던 날을 다시 시작한 것인지. 넘어온 값이 없으면 새로 들어온 것으로 본다 */
+export function readIsRestart(data: unknown): boolean {
+  return isRecord(data) && data.isRestart === true;
 }
 
 /** 새 게임을 시작하는 중인지. 넘어온 값이 없으면 하던 게임으로 본다 */
