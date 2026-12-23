@@ -77,6 +77,19 @@ export function closeSoundSettings({ scene }: Phaser.Scene, opener: string): voi
   if (scene.isPaused(opener)) scene.resume(opener);
 }
 
+/**
+ * 떠 있는 화면을 지금 화면 모양에 맞춰 새로 만든다. 처음 열 때 넘겨받은 값은 Phaser가 기억했다가 다시 넘겨준다.
+ * 소리 크기 화면에 덮여 멈춰 있던 화면은 새로 만든 뒤 다시 멈춘다
+ */
+export function rebuildScenes({ scene: scenes }: Phaser.Game): void {
+  for (const { scene } of scenes.getScenes(false)) {
+    const wasPaused = scene.isPaused();
+    if (!wasPaused && !scene.isActive()) continue;
+    scenes.start(scene.key);
+    if (wasPaused) scenes.pause(scene.key);
+  }
+}
+
 /** 넘어온 값에서 소리 크기 화면을 연 화면의 이름을 꺼낸다 */
 export function readOpener(data: unknown): string | null {
   return isRecord(data) && typeof data.opener === 'string' ? data.opener : null;

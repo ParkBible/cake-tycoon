@@ -5,9 +5,11 @@ import { TRANSPARENT } from './sprite.ts';
  * 결과는 손으로 적은 그림과 똑같은 글자 격자라, 둘을 섞어 써도 된다.
  */
 export class PixelCanvas {
+  readonly width: number;
   private readonly cells: string[][];
 
   constructor(width: number, height: number, background: string = TRANSPARENT) {
+    this.width = width;
     this.cells = Array.from({ length: height }, () => Array<string>(width).fill(background));
   }
 

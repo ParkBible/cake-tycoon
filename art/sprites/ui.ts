@@ -1,7 +1,7 @@
-import { GAME_HEIGHT, GAME_WIDTH } from '../../src/config.ts';
+import { SCREEN_SIZES, type ScreenShape } from '../../src/config.ts';
 import { PixelCanvas } from '../canvas.ts';
 import { mirrorRows, outlined, patchRows, recolor, type SpriteSource } from '../sprite.ts';
-import { drawTiles, drawWallpaper } from './shopWalls.ts';
+import { drawTiles, drawWallpaper, type WallLayout } from './shopWalls.ts';
 
 // 메뉴와 튜토리얼에 쓰는 조각. 버튼과 대화창처럼 크기가 바뀌는 네모는 src/ui/shapes.ts가 그린다
 
@@ -184,20 +184,22 @@ const HAND_ROWS = [
 
 // ── 메뉴 화면 뒤에 깔리는 가게 안 ──
 
-/** 화면 이름과 모은 돈이 들어가는 천장 띠. src/ui/menuHeader.ts의 HEADER_HEIGHT와 맞춘다 */
-const HEADER_HEIGHT = 40;
-const WAINSCOT_TOP = 232;
-const FLOOR_TOP = 272;
+/**
+ * valanceHeight는 화면 이름과 모은 돈이 들어가는 천장 띠의 높이. src/ui/menuHeader.ts가 여기에 글자를 놓는다.
+ * bottom은 벽이 끝나고 바닥이 시작하는 높이
+ */
+const MENU_WALLS: Readonly<Record<ScreenShape, WallLayout>> = {
+  wide: { valanceHeight: 40, wainscotTop: 232, bottom: 272 },
+  tall: { valanceHeight: 72, wainscotTop: 440, bottom: 480 },
+};
 
-function drawMenuBackdrop(): string[] {
-  const canvas = new PixelCanvas(GAME_WIDTH, GAME_HEIGHT, 'I');
-  drawWallpaper(canvas, {
-    valanceHeight: HEADER_HEIGHT,
-    wainscotTop: WAINSCOT_TOP,
-    bottom: FLOOR_TOP,
-  });
-  drawTiles(canvas, FLOOR_TOP, GAME_HEIGHT);
-  return canvas.toRows();
+function menuBackdrop(shape: ScreenShape): SpriteSource {
+  const { width, height } = SCREEN_SIZES[shape];
+  const wall = MENU_WALLS[shape];
+  const canvas = new PixelCanvas(width, height, 'I');
+  drawWallpaper(canvas, wall);
+  drawTiles(canvas, wall.bottom, height);
+  return { name: `menu-backdrop-${shape}`, outline: false, rows: canvas.toRows() };
 }
 
 export const UI_SPRITES: readonly SpriteSource[] = [
@@ -209,5 +211,6 @@ export const UI_SPRITES: readonly SpriteSource[] = [
   { name: 'speaker', outline: false, rows: SPEAKER_ROWS },
   { name: 'speaker-muted', outline: false, rows: SPEAKER_MUTED_ROWS },
   outlined('hand', HAND_ROWS),
-  { name: 'menu-backdrop', outline: false, rows: drawMenuBackdrop() },
+  menuBackdrop('wide'),
+  menuBackdrop('tall'),
 ];

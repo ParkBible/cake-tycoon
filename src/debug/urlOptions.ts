@@ -14,6 +14,15 @@ export function isDebugMode(): boolean {
   return params().get('debug') === '1';
 }
 
+/**
+ * 주소 뒤에 ?tall=1 을 붙이면 창이 세로로 길 때 세로 배치로 보여 준다.
+ * 모든 화면에 세로 배치가 생길 때까지만 쓰는 임시 옵션이다. 다 만들면 이 옵션과
+ * index.html의 화면 돌리기 안내를 함께 없애고 누구에게나 세로 배치를 보여 준다
+ */
+export function isTallAllowed(): boolean {
+  return params().get('tall') === '1';
+}
+
 /** 주소 뒤에 ?scene=gallery 처럼 붙인 장면 이름. 어떤 장면이 있는지는 main.ts가 안다 */
 export function readStartScene(): string | null {
   return params().get('scene');

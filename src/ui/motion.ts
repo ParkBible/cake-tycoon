@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { arcPoint, type Point } from './arc';
+import { screenSizeOf } from './screen';
 
 /** 짧고 작게. 흔들리는 동안에도 주문을 읽고 버튼을 누를 수 있어야 한다 */
 const SHAKE = { durationMs: 160, distance: 2 } as const;
@@ -40,9 +40,7 @@ export function fly(
 /** 화면 전체를 잠깐 흔든다 */
 export function shakeScreen(scene: Phaser.Scene): void {
   // Phaser는 흔드는 폭을 화면 크기에 대한 비율로 받는다
-  const intensity = new Phaser.Math.Vector2(
-    SHAKE.distance / GAME_WIDTH,
-    SHAKE.distance / GAME_HEIGHT,
-  );
+  const { width, height } = screenSizeOf(scene);
+  const intensity = new Phaser.Math.Vector2(SHAKE.distance / width, SHAKE.distance / height);
   scene.cameras.main.shake(SHAKE.durationMs, intensity);
 }
