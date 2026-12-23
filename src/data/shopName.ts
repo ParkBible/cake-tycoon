@@ -8,5 +8,5 @@ export const MAX_SHOP_NAME_WIDTH = 16;
 export const NAMING_LINES = {
   ask: `잠깐, 간판이 비어 있잖아! 가게 이름은 뭐로 할래?\n간판에 바로 적어 줘. 비워 두면 ${DEFAULT_SHOP_NAME.spoken}로 할게!`,
   askAgain: `간판 바꿔 달게? 좋아!\n간판에 새 이름을 적어 줘. 비워 두면 ${DEFAULT_SHOP_NAME.spoken}로 할게!`,
-  confirm: '{shop}! 이 이름으로 간판 달까?\n마음이 바뀌면 나중에 또 바꿔도 돼.',
+  confirm: '{shop}! 이 이름으로 간판 달까?\n이름은 날짜 고르기에서 언제든 바꿀 수 있어.',
 } as const;

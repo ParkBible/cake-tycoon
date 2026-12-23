@@ -75,9 +75,12 @@ export class TextInput {
     this.input.readOnly = false;
   }
 
-  /** 적혀 있던 글자를 모두 골라 둔다. 지우지 않고 바로 쳐도 새 글자로 바뀐다 */
   focus(): void {
     this.input.focus();
+  }
+
+  /** 적힌 글자를 모두 골라 둔다. 지우지 않고 바로 쳐도 새 글자로 바뀐다 */
+  selectAll(): void {
     this.input.select();
   }
 }

@@ -91,6 +91,8 @@ export class ShopNameScene extends Phaser.Scene {
       onSubmit: confirmName,
     });
     askName();
+    // 바꾸러 왔으면 새 이름을 바로 칠 수 있게 한다. '다시 짓기'로 돌아왔을 때는 오타만 고칠 수 있게 골라 두지 않는다
+    if (!touchQuery.matches) sign.selectAll();
   }
 
   private hangSign(name: string): void {
