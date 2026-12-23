@@ -29,7 +29,7 @@ npm run check:music # 곡과 효과음이 깨지거나 안 들리는지 소리 �
 - 둘 다 쓰려면 `?seed=1&debug=1`
 - `?scene=dayselect`, `?scene=shop`, `?scene=storylist`, `?scene=shopname`: 날짜 고르기, 상점, 이야기 목록, 가게 이름 짓기를 바로 열기
 - `?scene=gallery`: 그림 모아보기 (누르면 다음 장)
-- `?scene=jukebox`: 음악 듣기
+- `?scene=jukebox`: 음악과 효과음 듣기 (콤보와 말소리는 누를 때마다 높이가 바뀐다)
 
 ## 배포
 

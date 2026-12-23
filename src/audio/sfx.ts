@@ -22,6 +22,8 @@ export interface Sfx {
   readonly label: string;
   /** 칸 하나의 길이(초) */
   readonly stepSec: number;
+  /** 게임에서 골라 쓰는 높낮이(반음). 없으면 늘 악보 그대로 낸다 */
+  readonly semitones?: readonly number[];
   readonly tracks: readonly SfxTrack[];
 }
 

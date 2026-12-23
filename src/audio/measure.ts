@@ -1,5 +1,6 @@
 import { PLAYLIST } from '../data/music/playlist';
 import { SFX } from '../data/sfx';
+import type { SfxLevels, SongLevels } from './levels';
 import type { Song } from './notation';
 import { scheduleSfx, sfxDurationSec, type Sfx } from './sfx';
 import { createMasterOutput, SongScore } from './songPlayer';
@@ -12,21 +13,6 @@ const LOOPS = 2;
 const TAIL_SEC = 0.5;
 /** 첫 바퀴가 끝나는 곳 앞뒤로 이만큼을 이음새로 본다 */
 const SEAM_HALF_WINDOW_SEC = 0.2;
-
-export interface SfxLevels {
-  readonly label: string;
-  /** 가장 큰 순간의 크기. 1을 넘으면 소리가 깨진다 */
-  readonly peak: number;
-}
-
-export interface SongLevels extends SfxLevels {
-  /** 한 바퀴 길이 */
-  readonly loopSec: number;
-  /** 평균 크기. 너무 작으면 거의 안 들린다 */
-  readonly rms: number;
-  /** 끝에서 처음으로 넘어가는 이음새의 평균 크기. 평소보다 훨씬 작으면 이음새에서 소리가 끊긴다 */
-  readonly seamRms: number;
-}
 
 function rmsOf(samples: Float32Array): number {
   let sumOfSquares = 0;
@@ -89,15 +75,20 @@ export async function measurePlaylist(): Promise<SongLevels[]> {
   return results;
 }
 
-export async function measureSfx(sfx: Sfx): Promise<SfxLevels> {
+async function measureSfx(sfx: Sfx, semitones: number): Promise<SfxLevels> {
   const samples = await renderSamples(sfxDurationSec(sfx) + TAIL_SEC, (synth) =>
-    scheduleSfx(synth, sfx, 0),
+    scheduleSfx(synth, sfx, 0, semitones),
   );
-  return { label: sfx.label, peak: peakOf(samples) };
+  const label = semitones === 0 ? sfx.label : `${sfx.label} +${semitones}`;
+  return { label, peak: peakOf(samples) };
 }
 
+/** 모든 효과음을 게임에서 쓰는 높낮이마다 잰다 */
 export async function measureAllSfx(): Promise<SfxLevels[]> {
   const results: SfxLevels[] = [];
-  for (const sfx of Object.values(SFX)) results.push(await measureSfx(sfx));
+  const sounds: readonly Sfx[] = Object.values(SFX);
+  for (const sfx of sounds) {
+    for (const semitones of sfx.semitones ?? [0]) results.push(await measureSfx(sfx, semitones));
+  }
   return results;
 }

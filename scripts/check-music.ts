@@ -6,6 +6,7 @@
 //   npm run check:music
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import type { SfxLevels, SongLevels } from '../src/audio/levels.ts';
 
 const LIMITS = {
   maxPeak: 0.98,
@@ -15,17 +16,6 @@ const LIMITS = {
   minSeamRatio: 0.5,
   minSfxPeak: 0.03,
 } as const;
-
-interface SfxLevels {
-  readonly label: string;
-  readonly peak: number;
-}
-
-interface SongLevels extends SfxLevels {
-  readonly loopSec: number;
-  readonly rms: number;
-  readonly seamRms: number;
-}
 
 function isSfxLevels(value: unknown): value is SfxLevels {
   if (typeof value !== 'object' || value === null) return false;

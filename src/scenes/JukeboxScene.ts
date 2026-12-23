@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { scheduleSfx } from '../audio/sfx';
+import { scheduleSfx, type Sfx } from '../audio/sfx';
 import { createMasterOutput, SongPlayer, SongScore } from '../audio/songPlayer';
 import { ChipSynth } from '../audio/synth';
 import { GAME_WIDTH } from '../config';
@@ -118,14 +118,21 @@ export class JukeboxScene extends Phaser.Scene {
   }
 
   private sfxRows(score: SongScore): { row: ButtonRow; buttons: Button[] }[] {
-    const buttons = Object.values(SFX).map((sfx) => ({
-      label: sfx.label,
-      active: () => true,
-      onPress: () => {
-        const { context, sfxSynth } = this.ensureAudio(score);
-        scheduleSfx(sfxSynth, sfx, context.currentTime);
-      },
-    }));
+    const sounds: readonly Sfx[] = Object.values(SFX);
+    const buttons = sounds.map((sfx) => {
+      let presses = 0;
+      return {
+        label: sfx.label,
+        active: () => true,
+        onPress: () => {
+          const { context, sfxSynth } = this.ensureAudio(score);
+          // 콤보나 말소리처럼 높낮이가 바뀌는 소리는 누를 때마다 다음 높이로 들려준다
+          const { semitones = [0] } = sfx;
+          scheduleSfx(sfxSynth, sfx, context.currentTime, semitones[presses % semitones.length]);
+          presses += 1;
+        },
+      };
+    });
     return Array.from({ length: Math.ceil(buttons.length / SFX_PER_ROW) }, (_, index) => ({
       row: { ...SFX_ROW, top: SFX_ROW.top + index * SFX_ROW_STEP },
       buttons: buttons.slice(index * SFX_PER_ROW, (index + 1) * SFX_PER_ROW),
