@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCount, isRecord } from '../../src/core/validate';
+import { isCount, isRecord, parseJson } from '../../src/core/validate';
 
 describe('isRecord', () => {
   it('배열과 null은 객체로 치지 않는다', () => {
@@ -15,5 +15,15 @@ describe('isCount', () => {
     expect(isCount(0)).toBe(true);
     expect(isCount(120)).toBe(true);
     for (const value of [-1, 1.5, NaN, Infinity, '1', null]) expect(isCount(value)).toBe(false);
+  });
+});
+
+describe('parseJson', () => {
+  it('글자를 값으로 바꾼다', () => {
+    expect(parseJson('{"coins":1}')).toEqual({ coins: 1 });
+  });
+
+  it('없거나 깨진 글자는 오류 대신 null이 된다', () => {
+    for (const text of [null, '', '{"coins":', 'undefined']) expect(parseJson(text)).toBeNull();
   });
 });
