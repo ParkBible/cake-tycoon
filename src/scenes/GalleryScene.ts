@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { GALLERY, SPRITES, type GalleryItem } from '../../art/index.ts';
 import { GAME_WIDTH } from '../config';
-import { PixelText } from '../ui/PixelText';
-import { COLORS, TEXT_COLORS } from './game/placeholderArt';
+import { addPixelText } from '../ui/PixelText';
+import { TEXT_COLORS, UI_COLORS } from '../ui/theme';
+import { COLORS } from './game/placeholderArt';
 
 // 그림 모아보기: 주소에 ?scene=gallery 를 붙이면 열린다.
 // 위 줄은 3배로 키워서 자세히, 아래 줄은 실제 게임 크기(1배)로 작업대 위에 놓고 본다.
@@ -26,7 +27,7 @@ export class GalleryScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor(COLORS.background);
+    this.cameras.main.setBackgroundColor(UI_COLORS.background);
     this.add
       .graphics()
       .fillStyle(COLORS.worktable)
@@ -62,8 +63,6 @@ export class GalleryScene extends Phaser.Scene {
   }
 
   private addLabel(centerX: number, top: number, text: string): void {
-    this.add
-      .existing(new PixelText(this, { x: centerX, y: top, text, color: TEXT_COLORS.normal }))
-      .setOrigin(0.5, 0);
+    addPixelText(this, { x: centerX, y: top, text, color: TEXT_COLORS.normal, align: 'center' });
   }
 }

@@ -9,9 +9,11 @@ import {
   type SheetId,
   type ToppingId,
 } from '../../data/recipes';
-import { PixelText } from '../../ui/PixelText';
+import { addPixelText, type PixelText, type PixelTextOptions } from '../../ui/PixelText';
+import { TextButton } from '../../ui/TextButton';
 import { addHitZone } from '../../ui/hitZone';
 import { expandRect, rectCenterX, type Rect } from '../../ui/rect';
+import { DISABLED_ALPHA, TEXT_COLORS, UI_COLORS } from '../../ui/theme';
 import {
   BUTTON_HIT_PADDING,
   BUTTON_LABEL,
@@ -21,10 +23,10 @@ import {
   HUD_SECOND_LINE_Y,
   HUD_Y,
   OVEN_STATUS_GAP,
+  QUIT,
   RESTART,
-  RESTART_HIT_PADDING,
-  RESTART_LABEL_Y,
   SHEET_COLUMN_X,
+  SIDE_BUTTON_HIT_PADDING,
   STATION_LABEL_Y,
   TOPPING_COLUMN_X,
   TRASH,
@@ -37,21 +39,20 @@ import {
   stationButtonRect,
 } from './layout';
 import {
-  COLORS,
   CREAM_COLORS,
-  DISABLED_ALPHA,
   SHEET_COLORS,
-  TEXT_COLORS,
   TOPPING_COLORS,
   drawBackdrop,
-  drawButton,
   drawCustomer,
   drawOven,
   drawPlate,
+  drawStationButton,
   drawTrash,
 } from './placeholderArt';
 
 const FLOATING_TEXT_MS = 700;
+/** 타기 직전 오븐이 켜졌다 꺼지는 간격 */
+const BURN_WARNING_BLINK_MS = 250;
 
 type Station =
   | { readonly kind: 'sheet'; readonly id: SheetId }
@@ -62,6 +63,13 @@ interface StationButton {
   readonly station: Station;
   readonly rect: Rect;
   readonly label: PixelText;
+}
+
+export interface KitchenViewOptions {
+  /** 위쪽 남은 시간 앞에 붙는 이름 (3일차) */
+  readonly title: string;
+  readonly onRestart: () => void;
+  readonly onQuit: () => void;
 }
 
 /**
@@ -77,44 +85,46 @@ export class KitchenView {
   private readonly statsText: PixelText;
   private readonly ovenStatusTexts: PixelText[];
   private readonly buttons: StationButton[];
+  /** 손님 자리마다 지금 떠 있는 글자 */
+  private readonly seatFloats = new Map<number, PixelText>();
   private selectedPlate: number | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly day: Day,
-    private readonly onRestart: () => void,
+    private readonly options: KitchenViewOptions,
   ) {
-    scene.cameras.main.setBackgroundColor(COLORS.background);
+    scene.cameras.main.setBackgroundColor(UI_COLORS.background);
     drawBackdrop(scene.add.graphics());
     this.graphics = scene.add.graphics();
 
-    this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.money);
+    this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.accent);
     this.comboText = this.addText(HUD_MARGIN_X, HUD_SECOND_LINE_Y, '', TEXT_COLORS.earned);
-    this.timerText = this.addText(GAME_WIDTH / 2, HUD_Y, '', TEXT_COLORS.normal).setOrigin(0.5, 0);
-    this.statsText = this.addText(GAME_WIDTH - HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.normal);
-    this.statsText.setOrigin(1, 0);
+    this.timerText = this.addText(GAME_WIDTH / 2, HUD_Y, '', TEXT_COLORS.normal, 'center');
+    const statsRight = GAME_WIDTH - HUD_MARGIN_X;
+    this.statsText = this.addText(statsRight, HUD_Y, '', TEXT_COLORS.normal, 'right');
 
     this.addText(ovenRect(0).left, STATION_LABEL_Y, '오븐', TEXT_COLORS.normal);
     this.addText(SHEET_COLUMN_X, STATION_LABEL_Y, '시트', TEXT_COLORS.normal);
     this.addText(CREAM_COLUMN_X, STATION_LABEL_Y, '크림', TEXT_COLORS.normal);
-    this.addText(TOPPING_COLUMN_X, STATION_LABEL_Y, '토핑', TEXT_COLORS.normal);
+    const { menu } = day.config;
+    // 1~2일차는 토핑이 없다
+    if (menu.toppings.length > 0) {
+      this.addText(TOPPING_COLUMN_X, STATION_LABEL_Y, '토핑', TEXT_COLORS.normal);
+    }
 
     const trashLabelTop = TRASH.top + TRASH.height + TRASH_LABEL_GAP;
-    this.addText(rectCenterX(TRASH), trashLabelTop, '버리기', TEXT_COLORS.normal).setOrigin(0.5, 0);
+    this.addText(rectCenterX(TRASH), trashLabelTop, '버리기', TEXT_COLORS.normal, 'center');
 
-    const restartLabelTop = RESTART.top + RESTART_LABEL_Y;
-    this.addText(rectCenterX(RESTART), restartLabelTop, '다시 시작', TEXT_COLORS.normal).setOrigin(
-      0.5,
-      0,
-    );
+    this.addSideButton(QUIT, '그만하기', options.onQuit);
+    this.addSideButton(RESTART, '다시 시작', options.onRestart);
 
     this.ovenStatusTexts = day.ovens.map((_, index) => {
       const rect = ovenRect(index);
       const top = rect.top + rect.height + OVEN_STATUS_GAP;
-      return this.addText(rectCenterX(rect), top, '', TEXT_COLORS.normal).setOrigin(0.5, 0);
+      return this.addText(rectCenterX(rect), top, '', TEXT_COLORS.normal, 'center');
     });
 
-    const { menu } = day.config;
     this.buttons = [
       ...menu.sheets.map((id, row) =>
         this.addButton({ kind: 'sheet', id }, SHEET_COLUMN_X, row, SHEET_NAMES[id]),
@@ -150,21 +160,24 @@ export class KitchenView {
 
     drawTrash(g, TRASH, this.selectedPlate !== null);
 
+    const isBlinkOn = Math.floor(this.scene.time.now / BURN_WARNING_BLINK_MS) % 2 === 0;
     this.day.ovens.forEach((oven, index) => {
-      drawOven(g, ovenRect(index), oven);
-      const status = { empty: '', baking: '굽는 중', done: '완성!', burnt: '눌러서 버리기' }[
-        oven.status
-      ];
+      const isAboutToBurn = this.day.isAboutToBurn(index);
+      drawOven(g, ovenRect(index), oven, isAboutToBurn && isBlinkOn);
+      const status = {
+        empty: '',
+        baking: '굽는 중',
+        done: isAboutToBurn ? '타기 직전!' : '완성!',
+        burnt: '눌러서 버리기',
+      }[oven.status];
       this.ovenStatusTexts[index]?.setText(status);
     });
 
     for (const button of this.buttons) {
       const enabled = this.isStationEnabled(button.station);
-      drawButton(g, button.rect, enabled, stationColor(button.station));
+      drawStationButton(g, button.rect, enabled, stationColor(button.station));
       button.label.setAlpha(enabled ? 1 : DISABLED_ALPHA);
     }
-
-    drawButton(g, RESTART, true, null);
 
     const [goal] = this.day.config.goals;
     this.moneyText.setText(`돈 ${this.day.money} / 목표 ${goal}`);
@@ -172,11 +185,11 @@ export class KitchenView {
     this.comboText.setText(
       comboStreak > 0 ? `콤보 ${comboStreak} · 팁 ×${comboMultiplier.toFixed(1)}` : '',
     );
-    this.timerText.setText(
+    const clock =
       this.day.phase === 'open'
         ? `남은 시간 ${formatClock(this.day.remainingMs)}`
-        : '마감! 남은 손님만 받아요',
-    );
+        : '마감! 남은 손님만 받아요';
+    this.timerText.setText(`${this.options.title} · ${clock}`);
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
   }
 
@@ -199,7 +212,6 @@ export class KitchenView {
         this.onStation(button.station),
       );
     }
-    this.addZone(expandRect(RESTART, RESTART_HIT_PADDING), this.onRestart);
   }
 
   private onSeat(seat: number): void {
@@ -282,12 +294,20 @@ export class KitchenView {
     }
   }
 
+  /** 잘못 냈다가 바로 맞게 내면 두 글자가 겹쳐 읽을 수 없다. 자리마다 마지막 것만 남긴다 */
   private floatOverSeat(seat: number, seatCount: number, text: string, color: string): void {
-    this.showFloatingText(seatCenterX(seat, seatCount), FLOATING_TEXT.bottom, text, color);
+    this.seatFloats.get(seat)?.setVisible(false);
+    const centerX = seatCenterX(seat, seatCount);
+    this.seatFloats.set(seat, this.showFloatingText(centerX, FLOATING_TEXT.bottom, text, color));
   }
 
   /** 글자가 잠깐 떠올랐다가 사라진다. bottom은 글자 아래쪽이 시작하는 높이 */
-  private showFloatingText(centerX: number, bottom: number, text: string, color: string): void {
+  private showFloatingText(
+    centerX: number,
+    bottom: number,
+    text: string,
+    color: string,
+  ): PixelText {
     const label = this.addText(centerX, bottom, text, color).setOrigin(0.5, 1);
     this.scene.tweens.add({
       targets: label,
@@ -296,12 +316,19 @@ export class KitchenView {
       ease: 'Quad.easeOut',
       onComplete: () => label.destroy(),
     });
+    return label;
   }
 
   // ── 만들기 도우미 ────────────────────────────────────
 
-  private addText(x: number, y: number, text: string, color: string): PixelText {
-    return this.scene.add.existing(new PixelText(this.scene, { x, y, text, color }));
+  private addText(
+    x: number,
+    y: number,
+    text: string,
+    color: string,
+    align?: PixelTextOptions['align'],
+  ): PixelText {
+    return addPixelText(this.scene, { x, y, text, color, align });
   }
 
   private addButton(station: Station, column: number, row: number, name: string): StationButton {
@@ -313,6 +340,11 @@ export class KitchenView {
       TEXT_COLORS.normal,
     );
     return { station, rect, label };
+  }
+
+  private addSideButton(rect: Rect, label: string, onPress: () => void): void {
+    const hitPadding = SIDE_BUTTON_HIT_PADDING;
+    this.scene.add.existing(new TextButton(this.scene, { rect, label, onPress, hitPadding }));
   }
 
   private addZone(rect: Rect, onPress: () => void): void {

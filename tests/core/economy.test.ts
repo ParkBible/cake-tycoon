@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addCoins,
   buyUpgrade,
   canBuyUpgrade,
   dayConfigFor,
@@ -14,6 +15,13 @@ import { NO_UPGRADES, UPGRADES } from '../../src/data/upgrades';
 const [firstOven, secondOven] = UPGRADES['oven-speed'];
 const firstCost = firstOven?.cost ?? 0;
 const secondCost = secondOven?.cost ?? 0;
+
+describe('addCoins', () => {
+  it('돈만 늘고 산 업그레이드는 그대로다', () => {
+    const wallet: Wallet = { coins: 50, upgrades: { ...NO_UPGRADES, decor: 1 } };
+    expect(addCoins(wallet, 500)).toEqual({ ...wallet, coins: 550 });
+  });
+});
 
 describe('buyUpgrade', () => {
   it('값을 내고 한 단계 올린다', () => {

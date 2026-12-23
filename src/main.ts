@@ -3,10 +3,12 @@ import Phaser from 'phaser';
 import { FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { readStartScene } from './debug/urlOptions';
 import { computeZoom } from './display/zoom';
+import { DaySelectScene } from './scenes/DaySelectScene';
 import { GalleryScene } from './scenes/GalleryScene';
 import { GameScene } from './scenes/GameScene';
 import { JukeboxScene } from './scenes/JukeboxScene';
 import { ResultScene } from './scenes/ResultScene';
+import { ShopScene } from './scenes/ShopScene';
 import { TitleScene } from './scenes/TitleScene';
 
 // Phaser는 글자를 캔버스에 한 번 그려 두고 쓰기 때문에, 폰트를 다 받은 뒤에 게임을 시작해야 한다
@@ -16,8 +18,10 @@ document.fonts.add(await font.load());
 /** 장면 이름 → 장면. 개발용 화면을 늘릴 때는 여기에만 더하면 ?scene=이름 으로 열 수 있다 */
 const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   Title: TitleScene,
+  DaySelect: DaySelectScene,
   Game: GameScene,
   Result: ResultScene,
+  Shop: ShopScene,
   Gallery: GalleryScene,
   Jukebox: JukeboxScene,
 };

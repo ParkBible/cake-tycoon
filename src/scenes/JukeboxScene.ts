@@ -3,22 +3,20 @@ import { createMasterOutput, SongPlayer, SongScore } from '../audio/songPlayer';
 import { ChipSynth } from '../audio/synth';
 import { GAME_WIDTH } from '../config';
 import { PLAYLIST, type PlaylistEntry } from '../data/music/playlist';
-import { PixelText } from '../ui/PixelText';
-import { addHitZone } from '../ui/hitZone';
-import { rectCenterX, type Rect } from '../ui/rect';
-import { COLORS, TEXT_COLORS, drawButton } from './game/placeholderArt';
+import { addPixelText, type PixelText } from '../ui/PixelText';
+import { addButtonRow, type TextButton } from '../ui/TextButton';
+import { TEXT_COLORS, UI_COLORS } from '../ui/theme';
 
 // 음악 듣기: 주소에 ?scene=jukebox 를 붙이면 열린다.
 // 곡을 틀고, 템포를 바꾸고, 채널을 하나씩 꺼 보면서 어디가 거슬리는지 찾는다.
 const TITLE_Y = 24;
 const SONG_Y = 64;
-const PLAY = { top: 96, width: 120, height: 28 } as const;
+const PLAY = { top: 96, width: 120, height: 28, gap: 0 } as const;
 const TEMPO = { top: 146, width: 140, height: 24, gap: 16 } as const;
 const CHANNEL_LABEL_Y = 198;
 const CHANNEL = { top: 216, width: 76, height: 24, gap: 8 } as const;
 const HINTS_TOP = 280;
 const HINT_LINE_HEIGHT = 16;
-const BUTTON_LABEL_Y = 6;
 
 const HINTS = [
   '느낌을 편하게 알려 주세요.',
@@ -27,9 +25,10 @@ const HINTS = [
 ] as const;
 
 interface Button {
-  readonly rect: Rect;
+  readonly label: string;
   /** 진하게(켜짐) 그릴지 */
   readonly active: () => boolean;
+  readonly onPress: () => void;
 }
 
 export class JukeboxScene extends Phaser.Scene {
@@ -45,26 +44,25 @@ export class JukeboxScene extends Phaser.Scene {
     if (!entry) return;
     this.player = null;
     this.context = null;
-    this.cameras.main.setBackgroundColor(COLORS.background);
+    this.cameras.main.setBackgroundColor(UI_COLORS.background);
 
-    const g = this.add.graphics();
     const score = new SongScore(entry.song);
     const centerX = GAME_WIDTH / 2;
-    this.addText(centerX, TITLE_Y, '음악 듣기 · 시험판', TEXT_COLORS.money, 2);
+    this.addText(centerX, TITLE_Y, '음악 듣기 · 시험판', TEXT_COLORS.accent, 2);
     const songText = this.addText(centerX, SONG_Y, '', TEXT_COLORS.normal);
 
-    const buttons = [
-      ...this.addPlayButton(score),
-      ...this.addTempoButtons(score, entry),
-      ...this.addChannelButtons(score),
-    ];
+    this.addText(centerX, CHANNEL_LABEL_Y, '눌러서 채널 켜고 끄기', TEXT_COLORS.normal);
+    const rows = [
+      { row: PLAY, buttons: [this.playButton(score)] },
+      { row: TEMPO, buttons: this.tempoButtons(score, entry) },
+      { row: CHANNEL, buttons: this.channelButtons(score) },
+    ].map(({ row, buttons }) => ({ buttons, views: addButtonRow(this, row, buttons) }));
     HINTS.forEach((hint, index) =>
       this.addText(centerX, HINTS_TOP + index * HINT_LINE_HEIGHT, hint, TEXT_COLORS.normal),
     );
 
     const redraw = () => {
-      g.clear();
-      for (const button of buttons) drawButton(g, button.rect, button.active(), null);
+      for (const { buttons, views } of rows) dimInactive(buttons, views);
       const bpm = this.player?.bpm ?? entry.song.bpm;
       const state = this.player?.playing ? '재생 중' : '멈춤';
       songText.setText(`${entry.song.name} · ${bpm} BPM · ${state}`);
@@ -74,42 +72,32 @@ export class JukeboxScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.closeAudio());
   }
 
-  private addPlayButton(score: SongScore): Button[] {
-    const rect: Rect = { ...PLAY, left: GAME_WIDTH / 2 - PLAY.width / 2 };
-    return [
-      this.addButton(
-        rect,
-        '재생 / 정지',
-        () => true,
-        () => {
-          const player = this.ensurePlayer(score);
-          if (player.playing) player.stop();
-          else player.start();
-        },
-      ),
-    ];
+  private playButton(score: SongScore): Button {
+    return {
+      label: '재생 / 정지',
+      active: () => true,
+      onPress: () => {
+        const player = this.ensurePlayer(score);
+        if (player.playing) player.stop();
+        else player.start();
+      },
+    };
   }
 
-  private addTempoButtons(score: SongScore, entry: PlaylistEntry): Button[] {
-    const rowLeft = rowStart(entry.tempos.length, TEMPO.width, TEMPO.gap);
-    return entry.tempos.map(({ label, bpm }, index) => {
-      const rect: Rect = { ...TEMPO, left: rowLeft + index * (TEMPO.width + TEMPO.gap) };
-      const isCurrent = () => (this.player?.bpm ?? entry.song.bpm) === bpm;
-      return this.addButton(rect, `${label} ${bpm}`, isCurrent, () =>
-        this.ensurePlayer(score).setBpm(bpm),
-      );
-    });
+  private tempoButtons(score: SongScore, entry: PlaylistEntry): Button[] {
+    return entry.tempos.map(({ label, bpm }) => ({
+      label: `${label} ${bpm}`,
+      active: () => (this.player?.bpm ?? entry.song.bpm) === bpm,
+      onPress: () => this.ensurePlayer(score).setBpm(bpm),
+    }));
   }
 
-  private addChannelButtons(score: SongScore): Button[] {
-    this.addText(GAME_WIDTH / 2, CHANNEL_LABEL_Y, '눌러서 채널 켜고 끄기', TEXT_COLORS.normal);
-    const channels = score.channelLabels;
-    const rowLeft = rowStart(channels.length, CHANNEL.width, CHANNEL.gap);
-    return channels.map(({ id, label }, index) => {
-      const rect: Rect = { ...CHANNEL, left: rowLeft + index * (CHANNEL.width + CHANNEL.gap) };
-      const isOn = () => !this.player?.isMuted(id);
-      return this.addButton(rect, label, isOn, () => this.ensurePlayer(score).toggleMute(id));
-    });
+  private channelButtons(score: SongScore): Button[] {
+    return score.channelLabels.map(({ id, label }) => ({
+      label,
+      active: () => !this.player?.isMuted(id),
+      onPress: () => this.ensurePlayer(score).toggleMute(id),
+    }));
   }
 
   /**
@@ -135,18 +123,11 @@ export class JukeboxScene extends Phaser.Scene {
     this.context = null;
   }
 
-  private addButton(rect: Rect, label: string, active: () => boolean, onPress: () => void): Button {
-    this.addText(rectCenterX(rect), rect.top + BUTTON_LABEL_Y, label, TEXT_COLORS.normal);
-    addHitZone(this, rect, onPress);
-    return { rect, active };
-  }
-
   private addText(x: number, y: number, text: string, color: string, scale = 1): PixelText {
-    return this.add.existing(new PixelText(this, { x, y, text, color, scale })).setOrigin(0.5, 0);
+    return addPixelText(this, { x, y, text, color, scale, align: 'center' });
   }
 }
 
-/** 버튼 count개를 가운데 정렬할 때 첫 버튼의 왼쪽 위치 */
-function rowStart(count: number, width: number, gap: number): number {
-  return Math.round(GAME_WIDTH / 2 - (width * count + gap * (count - 1)) / 2);
+function dimInactive(buttons: readonly Button[], views: readonly TextButton[]): void {
+  views.forEach((view, index) => view.setDimmed(!buttons[index]?.active()));
 }

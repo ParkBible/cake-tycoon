@@ -48,6 +48,11 @@ export function starsFor(money: number, goals: StarGoals): Stars {
   return 0;
 }
 
+/** 그날을 깼는지. 별을 하나라도 따면 다음 날이 열린다 */
+export function isCleared(stars: Stars): boolean {
+  return stars > 0;
+}
+
 export function isStars(value: unknown): value is Stars {
   return value === 0 || value === 1 || value === 2 || value === 3;
 }

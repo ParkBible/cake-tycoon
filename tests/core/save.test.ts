@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { DayResult } from '../../src/core/day';
-import { NEW_SAVE, parseSave, recordDay, serializeSave, type SaveData } from '../../src/core/save';
+import {
+  NEW_SAVE,
+  isDay,
+  isDayOpen,
+  nextOpenDay,
+  parseSave,
+  recordDay,
+  serializeSave,
+  type SaveData,
+} from '../../src/core/save';
 import type { Stars } from '../../src/core/scoring';
 import { LAST_DAY } from '../../src/data/days';
 
@@ -36,6 +45,42 @@ describe('recordDay', () => {
   it('마지막 날을 깨도 없는 날짜는 열리지 않는다', () => {
     const save: SaveData = { ...NEW_SAVE, unlockedDay: LAST_DAY };
     expect(recordDay(save, LAST_DAY, dayResult(3)).unlockedDay).toBe(LAST_DAY);
+  });
+});
+
+describe('isDayOpen', () => {
+  const save: SaveData = { ...NEW_SAVE, unlockedDay: 5 };
+
+  it('열린 날짜까지만 할 수 있다', () => {
+    expect([1, 5].every((day) => isDayOpen(save, day))).toBe(true);
+    expect(isDayOpen(save, 6)).toBe(false);
+  });
+
+  it('없는 날짜는 열려 있지 않다', () => {
+    expect(isDayOpen(save, 0)).toBe(false);
+  });
+});
+
+describe('nextOpenDay', () => {
+  const save: SaveData = { ...NEW_SAVE, unlockedDay: 5 };
+
+  it('다음 날이 열려 있으면 그 날을 알려 준다', () => {
+    expect(nextOpenDay(save, 4)).toBe(5);
+  });
+
+  it('다음 날이 아직 안 열렸으면 없다', () => {
+    expect(nextOpenDay(save, 5)).toBeNull();
+  });
+
+  it('마지막 날 다음은 없다', () => {
+    expect(nextOpenDay({ ...NEW_SAVE, unlockedDay: LAST_DAY }, LAST_DAY)).toBeNull();
+  });
+});
+
+describe('isDay', () => {
+  it('1일차부터 마지막 날까지만 날짜로 본다', () => {
+    expect([1, LAST_DAY].every(isDay)).toBe(true);
+    expect([0, LAST_DAY + 1, 1.5, '1', null, undefined].some(isDay)).toBe(false);
   });
 });
 
