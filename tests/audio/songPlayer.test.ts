@@ -104,7 +104,7 @@ describe('SongPlayer', () => {
 });
 
 describe('SongScore', () => {
-  it('겹을 준 채널은 원래 음에 이어 늦고 작고 어긋난 음을 더 울린다', () => {
+  it('겹을 준 채널은 원래 음에 이어 늦고 작고 어긋난 음을 같은 방법으로 더 울린다', () => {
     const layered: Song = {
       ...SONG,
       channels: {
@@ -113,6 +113,7 @@ describe('SongScore', () => {
           label: '멜로디',
           wave: 'pulse25',
           volume: 0.2,
+          articulation: 'swell',
           layers: [{ delaySteps: 3, semitones: 12, level: 0.5, pan: -0.6 }],
           bars: ['A4 - . . . . . . . . . . . . . .'],
         },
@@ -127,7 +128,14 @@ describe('SongScore', () => {
     new SongScore(layered).scheduleStep(synth, 0, 2, 150);
 
     expect(played).toEqual([
-      { wave: 'pulse25', frequencyHz: 440, startSec: 2, durationSec: 0.2, volume: 0.2 },
+      {
+        wave: 'pulse25',
+        frequencyHz: 440,
+        startSec: 2,
+        durationSec: 0.2,
+        volume: 0.2,
+        articulation: 'swell',
+      },
       {
         wave: 'pulse25',
         frequencyHz: 880,
@@ -135,6 +143,7 @@ describe('SongScore', () => {
         durationSec: 0.2,
         volume: 0.1,
         pan: -0.6,
+        articulation: 'swell',
       },
     ]);
   });

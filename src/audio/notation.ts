@@ -4,6 +4,13 @@
 
 export type Wave = 'pulse12' | 'pulse25' | 'pulse50' | 'triangle';
 export type Drum = 'K' | 'S' | 'h' | 'H';
+/**
+ * 음을 내는 방법.
+ *   pluck = 톡 치고 조금 줄어든 채로 버틴다
+ *   sing  = pluck처럼 치고, 길게 끌면 노래하듯 끝을 떤다
+ *   swell = 서서히 커졌다가 다음 음에 겹치며 서서히 사라진다. 길게 까는 화음에 쓴다
+ */
+export type Articulation = 'pluck' | 'sing' | 'swell';
 
 /** 채널의 음마다 조금 다르게 겹쳐 울리는 소리. 음을 살짝 어긋내면 두꺼워지고, 늦추면 메아리가 된다 */
 export interface Layer {
@@ -25,6 +32,8 @@ export interface ToneChannel {
   readonly volume: number;
   /** 소리가 나는 쪽. 왼쪽 끝이 -1, 오른쪽 끝이 1. 없으면 가운데. 옆으로 옮기면 같은 volume이라도 조금 작아진다 */
   readonly pan?: number;
+  /** 없으면 pluck */
+  readonly articulation?: Articulation;
   readonly layers?: readonly Layer[];
   readonly bars: readonly string[];
 }

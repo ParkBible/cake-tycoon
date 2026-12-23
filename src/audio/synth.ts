@@ -1,4 +1,4 @@
-import type { Drum, Wave } from './notation';
+import type { Articulation, Drum, Wave } from './notation';
 
 // 옛날 게임기 소리 칩(PSG)처럼 펄스파·삼각파·노이즈로 소리를 만든다.
 // 실시간(AudioContext)과 미리 그려 보기(OfflineAudioContext) 둘 다에서 돌도록 BaseAudioContext만 쓴다.
@@ -17,6 +17,10 @@ const RELEASE_SEC = 0.03;
 /** 음이 울리는 동안 처음 크기의 이만큼으로 줄어든다. 통통 튀는 느낌을 준다 */
 const SUSTAIN_LEVEL = 0.6;
 const DECAY_SEC = 0.08;
+/** swell이 다 커질 때까지, 그리고 끝난 뒤 다 사라질 때까지. 둘이 같아야 이어지는 두 음이 엇갈리며 자연스럽게 바뀐다 */
+const SWELL_SEC = 0.7;
+/** sing의 떨림. 짧은 음은 떨기 전에 끝난다. 처음부터 떨면 음이 틀린 것처럼 들린다 */
+const VIBRATO = { delaySec: 0.5, growSec: 0.6, rateHz: 5, depthCents: 12 } as const;
 const NOISE_BUFFER_SEC = 1;
 /** 지수 곡선은 0까지 못 내려가서 이 값을 끝으로 삼는다 */
 const SILENT_GAIN = 0.001;
@@ -45,6 +49,8 @@ export interface Tone {
   readonly volume: number;
   /** -1(왼쪽 끝)~1(오른쪽 끝). 없으면 가운데 */
   readonly pan?: number;
+  /** 없으면 pluck */
+  readonly articulation?: Articulation;
 }
 
 /** 악보를 읽어 소리를 예약하는 쪽에서 쓰는 만큼. 테스트에서는 언제 무엇을 울렸는지만 적는 가짜를 넣는다 */
@@ -74,7 +80,8 @@ export class ChipSynth {
     this.toneOutput.connect(output);
   }
 
-  playTone({ wave, frequencyHz, startSec, durationSec, volume, pan = 0 }: Tone): void {
+  playTone(tone: Tone): void {
+    const { wave, frequencyHz, startSec, durationSec, pan = 0, articulation = 'pluck' } = tone;
     const oscillator = this.context.createOscillator();
     if (wave === 'triangle') {
       oscillator.type = 'triangle';
@@ -83,10 +90,15 @@ export class ChipSynth {
     }
     oscillator.frequency.setValueAtTime(frequencyHz, startSec);
 
-    const gain = this.envelope(startSec, durationSec, volume);
+    const isSwell = articulation === 'swell';
+    const gain = isSwell ? this.swellEnvelope(tone) : this.pluckEnvelope(tone);
+    const stopSec = startSec + durationSec + (isSwell ? SWELL_SEC : RELEASE_SEC);
     oscillator.connect(gain).connect(this.toneOutputAt(pan));
     oscillator.start(startSec);
-    oscillator.stop(startSec + durationSec + RELEASE_SEC);
+    oscillator.stop(stopSec);
+    if (articulation === 'sing' && durationSec > VIBRATO.delaySec) {
+      this.addVibrato(oscillator, startSec + VIBRATO.delaySec, stopSec);
+    }
   }
 
   playDrum(drum: Drum, startSec: number, volume: number): void {
@@ -136,7 +148,7 @@ export class ChipSynth {
   }
 
   /** 짧게 올라갔다가 조금 줄어서 버티다가, 끝에서 딸깍 소리 없이 내려간다 */
-  private envelope(startSec: number, durationSec: number, volume: number): GainNode {
+  private pluckEnvelope({ startSec, durationSec, volume }: Tone): GainNode {
     const gain = this.silentGain();
     const endSec = startSec + durationSec;
     gain.gain.setValueAtTime(0, startSec);
@@ -145,6 +157,28 @@ export class ChipSynth {
     gain.gain.setValueAtTime(volume * SUSTAIN_LEVEL, endSec);
     gain.gain.linearRampToValueAtTime(0, endSec + RELEASE_SEC);
     return gain;
+  }
+
+  private swellEnvelope({ startSec, durationSec, volume }: Tone): GainNode {
+    const gain = this.silentGain();
+    const endSec = startSec + durationSec;
+    gain.gain.setValueAtTime(0, startSec);
+    gain.gain.linearRampToValueAtTime(volume, startSec + Math.min(SWELL_SEC, durationSec));
+    gain.gain.setValueAtTime(volume, endSec);
+    gain.gain.linearRampToValueAtTime(0, endSec + SWELL_SEC);
+    return gain;
+  }
+
+  /** 음높이를 아주 조금 오르내린다. 폭을 서서히 넓혀서 언제 떨기 시작했는지 티가 안 나게 한다 */
+  private addVibrato(oscillator: OscillatorNode, fromSec: number, stopSec: number): void {
+    const wobble = this.context.createOscillator();
+    wobble.frequency.value = VIBRATO.rateHz;
+    const depth = this.silentGain();
+    depth.gain.setValueAtTime(0, fromSec);
+    depth.gain.linearRampToValueAtTime(VIBRATO.depthCents, fromSec + VIBRATO.growSec);
+    wobble.connect(depth).connect(oscillator.detune);
+    wobble.start(fromSec);
+    wobble.stop(stopSec);
   }
 
   /** 음량은 처음에 1이라서, 그대로 두면 예약한 음량으로 바뀌기 직전의 소리가 새어 "틱" 하고 튄다 */

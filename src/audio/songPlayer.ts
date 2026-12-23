@@ -86,7 +86,7 @@ export class SongScore {
       if (scheduled.kind === 'tone') {
         const event = scheduled.byStep.get(loopStep);
         if (!event) continue;
-        const { wave, volume, pan, layers = [] } = scheduled.channel;
+        const { wave, volume, pan, articulation, layers = [] } = scheduled.channel;
         const tone: Tone = {
           wave,
           frequencyHz: event.frequency,
@@ -94,6 +94,7 @@ export class SongScore {
           durationSec: event.length * stepSec,
           volume,
           pan,
+          articulation,
         };
         synth.playTone(tone);
         for (const { delaySteps, semitones, level, pan: layerPan } of layers) {
