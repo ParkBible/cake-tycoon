@@ -10,7 +10,8 @@ import { TextInput } from '../ui/TextInput';
 import { MENU_BUTTON, addButtonRow, type RowButton, type TextButton } from '../ui/TextButton';
 import { SPRITE_KEYS } from '../ui/sprites';
 import { goToDaySelect, goToGame, readIsNewGame } from './navigation';
-import { SIGN_BOARD, drawStage } from './story/placeholderStage';
+import { StoryStage } from './story/StoryStage';
+import { SIGN_BOARD } from './story/stageLayout';
 
 /** 대화창 바로 위. 휴대폰 키보드에 가려져도 키보드의 완료 버튼으로 정할 수 있다 */
 const BUTTONS = { ...MENU_BUTTON, top: 224 } as const;
@@ -34,10 +35,13 @@ export class ShopNameScene extends Phaser.Scene {
   }
 
   create(): void {
-    drawStage(this.add.graphics(), {
+    this.add.existing(new StoryStage(this, saveStore.data.upgrades.decor)).show({
       backdrop: 'shop-front',
-      cast: ['mingu', 'saemi'],
-      hasCake: false,
+      actors: [
+        { person: 'mingu', pose: 'stand', spot: 'left' },
+        { person: 'saemi', pose: 'explain', spot: 'right' },
+      ],
+      cake: null,
     });
     const box = this.add.existing(new DialogBox(this));
     const say = (text: string, mood: SaemiMood) => {

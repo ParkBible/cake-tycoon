@@ -25,7 +25,7 @@ export const TEXT_COLORS = {
   angry: '#d0304a',
 } as const;
 
-/** 사람 살색. 얼굴과 짚어 주는 손이 같이 쓴다 */
+/** 짚어 주는 손의 살색 */
 export const SKIN_COLOR = 0xf5d0b0;
 
 /** 누를 수 없는 것을 흐리게 그리는 정도 */

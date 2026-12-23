@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { DECORATIONS, type Decoration } from '../../data/upgrades';
+import { decorationsAt, type Decoration } from '../../data/upgrades';
 import { addPixelText } from '../../ui/PixelText';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { centeredTextY } from '../../ui/textLayout';
@@ -17,7 +17,7 @@ const DECOR_PLACES: Readonly<Record<Decoration, { readonly y: number; readonly o
 export function addShopBackdrop(scene: Phaser.Scene, decorLevel: number): void {
   scene.add.image(0, 0, SPRITE_KEYS.shopWall).setOrigin(0);
   scene.add.image(0, COUNTER_TOP, SPRITE_KEYS.shopKitchen).setOrigin(0);
-  for (const decoration of DECORATIONS.slice(0, decorLevel)) {
+  for (const decoration of decorationsAt(decorLevel)) {
     const { y, originY } = DECOR_PLACES[decoration];
     for (const centerX of DECOR_CENTER_XS) {
       scene.add.image(centerX, y, SPRITE_KEYS.decoration(decoration)).setOrigin(0.5, originY);

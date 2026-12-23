@@ -1,6 +1,7 @@
 import { MINGU_POSES, type MinguPose } from '../../src/data/people.ts';
 import { flipped, mirrored, moved, stackParts, type Part, type PartCanvas } from '../part.ts';
-import { outlined, type SpriteSource } from '../sprite.ts';
+import { drawOutline, outlined, type SpriteSource } from '../sprite.ts';
+import { BED_FOOT, BED_FOOT_TUCKED_IN } from './stage/bed.ts';
 
 // 민구: 덩치 큰 전직 격투기 선수. 새미보다 키가 크고 어깨가 넓다.
 // 짧은 머리, 굵은 눈썹, 남색 티셔츠 위에 분홍 프릴 앞치마, 흰 테이핑을 감은 손.
@@ -56,6 +57,18 @@ const GLOOMY_FACE = mirrored(8, [
   '................',
   '..............KK',
   '.............K..',
+]);
+/** 눈이 휘둥그레지고 입이 벌어진다 */
+const SHOCKED_FACE = mirrored(7, [
+  '..........KKK...',
+  '................',
+  '.........CCCC...',
+  '.........CddC...',
+  '.........CddC...',
+  '..........CC....',
+  '..............KK',
+  '..............qq',
+  '..............KK',
 ]);
 
 const face = (expression: Part): readonly Part[] => [HEAD, expression, SCAR];
@@ -186,19 +199,202 @@ const GLOOM_CLOUD: Part = {
 /** 풀이 죽어 내려앉는 만큼. 어깨보다 고개가 더 처진다 */
 const SLUMP = { body: 1, head: 3 } as const;
 
+// ── 선수 시절 (인트로) ──
+
+/** 맨몸에 금색 허리띠를 두른 빨간 반바지 */
+const BARE_BODY = mirrored(17, [
+  '...SSSSSSSSssSSS',
+  '..SSSSSSSSSSSSSS',
+  '.SSSSSSSSSSSSSSs',
+  '.SSSSSSSSSSSSSSs',
+  '.SSSSSsSSSSSSSss',
+  '.SSSs.ssssssssSs',
+  '.SSSs.sSSSSSSSSs',
+  '.SSSs.sSSSSSssSs',
+  '.SSSs.sSSSSSSSSs',
+  '.SSSs.sSSSSSssSs',
+  '.SSSs.sSSSSSSSSs',
+  '......VVVVVVVVVV',
+  '......vvvvvvvvvv',
+  '......QQQQQQQQQQ',
+  '......QCQQQQQQQQ',
+  '......QCQQQQQQQQ',
+  '.....QQCQQQQQQQQ',
+  '.....QQCQQQQQQQQ',
+  '.....QQCQQQQQQqq',
+  '.....QQCQQQQQQq.',
+  '.....qqqqqqqqqq.',
+  '.......SSSSs....',
+  '.......SSSSs....',
+  '.......SSSSs....',
+  '.......SSSs.....',
+  '.......CCCc.....',
+  '.......CCCc.....',
+  '......SSSSs.....',
+  '......sssss.....',
+]);
+/** 가슴 앞으로 올린 주먹. 빛은 왼쪽 위에서 오니, 반대쪽도 뒤집지 않고 똑같이 옮겨 그린다 */
+const LEFT_GLOVE: Part = {
+  left: 1,
+  top: 17,
+  rows: [
+    '..QQQQQ..',
+    '.QCCQQQQ.',
+    'QQCQQQQQq',
+    'QQQQQQQQq',
+    'QQQQQQQqq',
+    '.QQQQQqq.',
+    '..qqqqq..',
+    '..CCCCc..',
+    '..CCCCc..',
+  ],
+};
+const GLOVES: readonly Part[] = [LEFT_GLOVE, moved(LEFT_GLOVE, 21, 0)];
+const FOREARMS: readonly Part[] = [
+  { left: 1, top: 26, rows: ['.SSSSSs..', 'SSSSSs...', 'SSSSs....', '.sss.....'] },
+  { left: 22, top: 26, rows: ['..SSSSSs.', '...SSSSSs', '....SSSSs', '.....sss.'] },
+];
+
+// ── 환자 시절 (인트로). 침대를 발치에서 보고 그린다 ──
+
+const GOWN_BODY = mirrored(17, [
+  '...CCCCCCCCMsSSS',
+  '..CCCCCCCCCCMsSS',
+  '.CCCMCCCMCCCCMSS',
+  '.CCCMCCCMCCCCCMS',
+  '.CCCMCCCMCCCCCCM',
+  '.CCcMCCCMCCCCCCM',
+  '.CCcMcCCMCCCCCCM',
+  '.CCcMcCCMCCCCCCM',
+  '.CCcMcCCMCCCCCCM',
+  '.CCcMcCCMCCCCCCM',
+  '.CCCMCCCMCCCCCCM',
+  '.SSSSSCCMCCCCCCM',
+]);
+const NOSE_PLASTER: Part = { left: 14, top: 10, rows: ['CCCC', 'cCCc'] };
+/** 이불 밖으로 나온, 석고를 감은 발. 이불과 둘 다 밝은 색이라 안쪽에도 테두리를 둘러야 보인다 */
+const LEG_CAST: Part = {
+  left: 15,
+  top: 25,
+  rows: drawOutline(
+    [
+      '.............',
+      '....SSSSS....',
+      '..SSsSsSsS...',
+      '..CCCCCCCCc..',
+      '.CCCCCCCCCcc.',
+      '.CCCCCCCCCcc.',
+      '.CcccccccCcc.',
+      '.CCCCCCCCCcc.',
+      '.CCCCCCCCccc.',
+      '..CCCCCcccc..',
+      '.............',
+    ],
+    'K',
+  ),
+};
+
+/** 베개에 파묻힌 머리 */
+const LYING_HEAD = [...face(FIRM_FACE), NOSE_PLASTER].map((part) => moved(part, 0, 1));
+
+// ── 넘어짐 (엔딩). 의자째로 탁자 뒤로 넘어가서 두 발과 의자 다리만 보인다 ──
+
+/** 뒤로 넘어가 하늘을 보는 의자의 앉는 판과 앞다리 */
+const TIPPED_CHAIR = mirrored(14, [
+  'VV..............',
+  'VV..............',
+  'VV..............',
+  'VV..............',
+  'VV..............',
+  'VVpppppppppppppp',
+  'VVpppppppppppppp',
+  'VVVVVVVVVVVVVVVV',
+  'vvvvvvvvvvvvvvvv',
+]);
+
+const LEFT_LEG_UP: Part = {
+  left: 4,
+  top: 6,
+  rows: [
+    '.dddddd...',
+    '.DDDDDDD..',
+    '.DDDDDDDD.',
+    '...DDDDD..',
+    '...GGGGG..',
+    '...GGGGG..',
+    '...GGGGH..',
+    '....GGGGH.',
+    '....GGGGH.',
+    '....GGGGH.',
+    '.....GGGGH',
+    '.....GGGGH',
+    '.....GGGGH',
+    '.....GGGGH',
+    '.....GGGGH',
+    '.....GGGGH',
+    '.....GGGGH',
+    '.....GGGGH',
+  ],
+};
+/** 다리를 따라 뒤집힌 앞치마 */
+const FLIPPED_APRON = mirrored(18, [
+  '...........C.C.C',
+  '.........CCCCCCC',
+  '........CPPPPPPP',
+  '.......CPPPPPPPP',
+  '.......PPPPPPPPP',
+  '......PPPPPPPPPP',
+  '......pPPPPPPPPP',
+]);
+/** 쿵 하고 튀는 별 */
+const IMPACT_STARS: readonly Part[] = [
+  { left: -5, top: 9, rows: ['..V..', '..V..', 'VVCVV', '..V..', '..V..'] },
+  { left: 33, top: 5, rows: ['.V.', 'VCV', '.V.'] },
+];
+
+// ── 놀람 (엔딩) ──
+
+const RAISED_ARM: Part = {
+  left: -2,
+  top: 7,
+  rows: [
+    '.SS.S...',
+    'SSSSS...',
+    'SSSSs...',
+    '.CCCc...',
+    '.CCCc...',
+    '.SSSs...',
+    '.SSSs...',
+    '.SSSSs..',
+    '..SSSs..',
+    '..SSSNN.',
+    '..NNNNN.',
+    '..NNNNN.',
+    '...NNNN.',
+  ],
+};
+
 // ── 자세 ──
+
+/** 어깨와 고개가 처진 몸 */
+const SLUMPED: readonly Part[] = [
+  LEGS,
+  ...[APRON_BODY, ...ARMS_DOWN].map((part) => moved(part, 0, SLUMP.body)),
+  ...face(GLOOMY_FACE).map((part) => moved(part, 0, SLUMP.head)),
+];
 
 const POSES: Readonly<Record<MinguPose, readonly Part[]>> = {
   stand: [LEGS, APRON_BODY, ...ARMS_DOWN, ...face(FIRM_FACE)],
   'stir-1': stirring('stir-1'),
   'stir-2': stirring('stir-2'),
   serve: [LEGS, APRON_BODY, LEFT_ARM, SERVING_ARM, ...face(PROUD_FACE)],
-  sulk: [
-    LEGS,
-    ...[APRON_BODY, ...ARMS_DOWN].map((part) => moved(part, 0, SLUMP.body)),
-    ...face(GLOOMY_FACE).map((part) => moved(part, 0, SLUMP.head)),
-    GLOOM_CLOUD,
-  ],
+  sulk: [...SLUMPED, GLOOM_CLOUD],
+  fighter: [BARE_BODY, ...GLOVES, ...FOREARMS, ...face(FIRM_FACE)],
+  lying: [...LYING_HEAD, BED_FOOT_TUCKED_IN, LEG_CAST],
+  patient: [...face(FIRM_FACE), GOWN_BODY, NOSE_PLASTER, BED_FOOT, LEG_CAST],
+  sad: SLUMPED,
+  surprised: [LEGS, APRON_BODY, RAISED_ARM, flipped(RAISED_ARM), ...face(SHOCKED_FACE)],
+  fallen: [TIPPED_CHAIR, LEFT_LEG_UP, flipped(LEFT_LEG_UP), FLIPPED_APRON, ...IMPACT_STARS],
 };
 
 export const MINGU: readonly SpriteSource[] = MINGU_POSES.map((pose) =>

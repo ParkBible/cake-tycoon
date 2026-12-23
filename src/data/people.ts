@@ -1,11 +1,27 @@
 // 민구·새미·다온의 그림 종류. art/도 이 목록을 보고 그림을 만든다.
 
-/** stir-1, stir-2를 번갈아 보여 주면 반죽을 젓는다 */
-export const MINGU_POSES = ['stand', 'stir-1', 'stir-2', 'serve', 'sulk'] as const;
+/** stir-1, stir-2를 번갈아 보여 주면 반죽을 젓는다. fighter부터는 이야기 장면에서 쓴다 */
+export const MINGU_POSES = [
+  'stand',
+  'stir-1',
+  'stir-2',
+  'serve',
+  'sulk',
+  'fighter',
+  'lying',
+  'patient',
+  'sad',
+  'surprised',
+  'fallen',
+] as const;
 export type MinguPose = (typeof MINGU_POSES)[number];
 
-export const SAEMI_POSES = ['stand', 'explain'] as const;
+export const SAEMI_POSES = ['stand', 'explain', 'laugh'] as const;
 export type SaemiPose = (typeof SAEMI_POSES)[number];
+
+/** patient는 침대에 앉은 모습, dress는 원피스를 입고 선 모습 */
+export const DAON_POSES = ['patient', 'dress'] as const;
+export type DaonPose = (typeof DAON_POSES)[number];
 
 // ── 대화창 얼굴. 옷은 장소가 정하고, 표정은 대사마다 고른다 ──
 

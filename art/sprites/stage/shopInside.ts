@@ -1,0 +1,227 @@
+import { PixelCanvas } from '../../canvas.ts';
+import { CASTLE_DRAWING, GOLD_CROWN, SMALL_CLOUD } from '../../motifs.ts';
+import { flipRows, mirrorRows, recolor, type SpriteSource } from '../../sprite.ts';
+import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
+
+// 가게 안쪽 창가 자리와 문. 낮, 비 오는 밤, 따뜻한 밤은 창밖과 불빛만 다르다
+
+const VALANCE_HEIGHT = 8;
+const WAINSCOT_TOP = 62;
+const CENTER_X = STAGE_WIDTH / 2;
+
+const HEART = ['.P.P.', 'PPPPP', 'PPPPP', '.PPP.', '..P..'];
+const FRILL = mirrorRows(['vvvvvvvv', 'PPPPPPPP', 'pPPPPPPP', '.pPPPPPP', '...ppppp']);
+
+function drawWall(canvas: PixelCanvas): void {
+  const stripe = 16;
+  for (let x = 0; x < STAGE_WIDTH; x += stripe * 2) {
+    canvas.rect(x, 0, stripe, WAINSCOT_TOP, 'C');
+    for (const y of [22, 40]) canvas.stamp(HEART, x + stripe + 5, y);
+  }
+  canvas.rect(0, 0, STAGE_WIDTH, VALANCE_HEIGHT, 'C');
+  for (let x = 0; x < STAGE_WIDTH; x += stripe) canvas.stamp(FRILL, x, VALANCE_HEIGHT);
+  canvas
+    .rect(0, WAINSCOT_TOP, STAGE_WIDTH, FLOOR_TOP - WAINSCOT_TOP, 'C')
+    .rect(0, WAINSCOT_TOP, STAGE_WIDTH, 1, 'P');
+  for (let x = 0; x < STAGE_WIDTH; x += 32) {
+    canvas.rect(x + 4, WAINSCOT_TOP + 4, 24, 14, 'c').rect(x + 5, WAINSCOT_TOP + 5, 22, 12, 'C');
+  }
+  canvas.rect(0, FLOOR_TOP - 2, STAGE_WIDTH, 2, 'c');
+}
+
+/** 멀리 갈수록 좁아지는 분홍 바둑판 바닥 */
+function drawFloor(canvas: PixelCanvas): void {
+  const horizon = 40;
+  for (let y = FLOOR_TOP; y < STAGE_HEIGHT; y++) {
+    const depth = y - horizon;
+    const row = Math.floor(1600 / depth);
+    const tileWidth = depth * 0.55;
+    for (let x = 0; x < STAGE_WIDTH; x++) {
+      const column = Math.floor((x + 0.5 - CENTER_X) / tileWidth);
+      canvas.rect(x, y, 1, 1, (((row >> 2) + column) & 1) === 0 ? 'P' : 'I');
+    }
+  }
+}
+
+type DrawSky = (canvas: PixelCanvas) => void;
+const WINDOW = { left: 38, top: 24, width: 80, height: 48 } as const;
+
+const drawDaySky: DrawSky = (canvas) => {
+  const { left, top, width, height } = WINDOW;
+  canvas
+    .stamp(SMALL_CLOUD, left + 22, top + 15)
+    .stamp(SMALL_CLOUD, left + 48, top + 22)
+    .rect(left, top + height - 14, width, 14, 'F')
+    .rect(left, top + height - 6, width, 6, 'f');
+};
+
+/** 창에 맺힌 빗줄기. 움직이는 비는 M6 연출에서 넣는다 */
+const drawRain: DrawSky = (canvas) => {
+  const { left, top, width, height } = WINDOW;
+  const drops = 26;
+  for (let i = 0; i < drops; i++) {
+    const x = left + 14 + ((i * 23) % (width - 28));
+    const y = top + 14 + ((i * 17) % (height - 22));
+    canvas.rect(x, y, 1, 5, i % 3 === 0 ? 'A' : 'a');
+  }
+};
+
+const MOON = ['..VVV.', '.VVV..', 'VVV...', 'VVV...', '.VVV..', '..VVV.'];
+const drawStars: DrawSky = (canvas) => {
+  const { left, top } = WINDOW;
+  canvas.stamp(MOON, left + 50, top + 13);
+  for (const [x, y] of [
+    [22, 14],
+    [30, 24],
+    [36, 12],
+    [46, 30],
+    [58, 26],
+    [26, 36],
+  ] as const) {
+    canvas.rect(left + x, top + y, 1, 1, 'C');
+  }
+  // 비가 갠 마을의 창문 불빛
+  for (const x of [20, 34, 52]) {
+    canvas.rect(left + x, top + 42, 12, 8, 'H').rect(left + x + 3, top + 45, 2, 2, 'V');
+  }
+};
+
+/** 가운데를 금색 끈으로 묶은 긴 커튼. 창 바깥쪽에 걸린다 */
+const CURTAIN = [
+  ...Array<string>(12).fill('PPPpPPPPpPPPPpPPP'),
+  'PPPpPPPPpPPPPpPP.',
+  'PPPpPPPPpPPPPpPP.',
+  'PPPpPPPPpPPPPpP..',
+  'PPPpPPPPpPPPPpP..',
+  'PPPpPPPPpPPPPp...',
+  'PPPpPPPPpPPPPp...',
+  'PPPpPPPPpPPPP....',
+  'PPPpPPPPpPPP.....',
+  'PPPpPPPPpPPP.....',
+  'PPPpPPPpPPP......',
+  'PPPpPPPpPP.......',
+  'PPpPPPpPP........',
+  'PPpPPpPP.........',
+  'VVVVVVVV.........',
+  'VVVVVVVV.........',
+  'vvvvvvvv.........',
+  'PPpPPpPP.........',
+  'PPpPPPpPP........',
+  'PPPpPPPpPP.......',
+  'PPPpPPPpPPP......',
+  'PPPpPPPPpPP......',
+  'PPPpPPPPpPPP.....',
+  'PPPpPPPPpPPP.....',
+  ...Array<string>(18).fill('PPPpPPPPpPPPP....'),
+];
+const CURTAIN_ROD = { left: WINDOW.left - 16, top: 16, width: WINDOW.width + 32 } as const;
+
+/** 창가 자리 뒤의 커다란 아치 창 */
+function drawWindow(canvas: PixelCanvas, sky: string, drawSky: DrawSky): void {
+  const { left, top, width, height } = WINDOW;
+  canvas
+    .arch(left - 4, top - 4, width + 8, height + 4, 'v')
+    .arch(left - 3, top - 3, width + 6, height + 3, 'C')
+    .arch(left, top, width, height, sky);
+  drawSky(canvas);
+  canvas
+    .rect(left + width / 2 - 1, top, 2, height, 'C')
+    .rect(left, top + 32, width, 1, 'C')
+    .rect(left - 6, top + height, width + 12, 3, 'C')
+    .rect(left - 6, top + height + 3, width + 12, 1, 'c')
+    .stamp(CURTAIN, left - 14, CURTAIN_ROD.top + 1)
+    .stamp(flipRows(CURTAIN), left + width - 3, CURTAIN_ROD.top + 1)
+    .rect(CURTAIN_ROD.left, CURTAIN_ROD.top, CURTAIN_ROD.width, 1, 'V')
+    .rect(CURTAIN_ROD.left, CURTAIN_ROD.top + 1, CURTAIN_ROD.width, 1, 'v')
+    .rect(CURTAIN_ROD.left - 2, CURTAIN_ROD.top - 1, 3, 4, 'V')
+    .rect(CURTAIN_ROD.left + CURTAIN_ROD.width - 1, CURTAIN_ROD.top - 1, 3, 4, 'V');
+}
+
+/**
+ * 창가 자리 의자. 하트 모양 등받이만 탁자 위로 보인다.
+ * 옮기면 src/scenes/story/stageLayout.ts의 window-seat도 같이 옮긴다
+ */
+const CHAIR_BACK = mirrorRows([
+  '....KKKKKK......',
+  '..KKVVVVVVKK....',
+  '.KVVppppppVVKK..',
+  'KVVppppppppVVVKK',
+  'KVppppppppppVVVV',
+  'KVppppppppppppVV',
+  'KVpppppppppppppp',
+  'KVpppppppppppppp',
+  'KVpppppppppppppp',
+  '.KVppppppppppppp',
+  '.KVppppppppppppp',
+  '..KVpppppppppppp',
+  '..KVpppppppppppp',
+  '...KVppppppppppp',
+  '....KVpppppppppp',
+  '.....KVVpppppppp',
+  '......KVVppppppp',
+  '......KVVppppppp',
+  '......KVVppppppp',
+  '......KVVppppppp',
+]);
+
+/** 종이 달린 가게 문 */
+function drawDoor(canvas: PixelCanvas, glass: string): void {
+  const width = 40;
+  const left = 254;
+  const top = 26;
+  const height = FLOOR_TOP - top;
+  canvas
+    .arch(left - 5, top - 5, width + 10, height + 5, 'v')
+    .arch(left - 4, top - 4, width + 8, height + 4, 'C')
+    .arch(left, top, width, height, 'O')
+    .arch(left + 6, top + 6, width - 12, 28, 'V')
+    .arch(left + 7, top + 7, width - 14, 26, glass)
+    .rect(left + width / 2 - 1, top + 7, 2, 26, 'V')
+    .rect(left + 6, top + 40, width - 12, 12, 'q')
+    .rect(left + 7, top + 41, width - 14, 10, 'p')
+    .rect(left + 3, top + 34, 3, 4, 'V');
+  canvas
+    .rect(left + width / 2, top - 4, 1, 4, 'v')
+    .rect(left + width / 2 - 1, top, 3, 2, 'V')
+    .rect(left + width / 2 - 2, top + 2, 5, 2, 'V')
+    .rect(left + width / 2, top + 4, 1, 1, 'v');
+}
+
+const FRAME = { left: 172, top: 28, width: 28, height: 18 } as const;
+
+function drawFrame(canvas: PixelCanvas): void {
+  const { left, top, width, height } = FRAME;
+  canvas
+    .rect(left - 2, top - 2, width + 4, height + 4, 'v')
+    .rect(left - 1, top - 1, width + 2, height + 2, 'V')
+    .rect(left, top, width, height, 'C')
+    .stamp(CASTLE_DRAWING, left + 4, top + 4)
+    .stamp(GOLD_CROWN, left + 5, top - 9);
+}
+
+function drawInside(sky: string, drawSky: DrawSky): string[] {
+  const canvas = new PixelCanvas(STAGE_WIDTH, STAGE_HEIGHT, 'I');
+  drawWall(canvas);
+  drawFloor(canvas);
+  drawWindow(canvas, sky, drawSky);
+  drawFrame(canvas);
+  drawDoor(canvas, sky);
+  canvas.stamp(CHAIR_BACK, 62, 66);
+  return canvas.toRows();
+}
+
+/** 등불을 켠 밤. 벽과 바닥이 노르스름해진다 */
+const LAMP_LIT = { I: 'S' } as const;
+
+const insideSprite = (name: string, rows: readonly string[]): SpriteSource => ({
+  name: `stage-${name}`,
+  outline: false,
+  rows,
+});
+
+export const SHOP_INSIDES: readonly SpriteSource[] = [
+  insideSprite('shop', drawInside('B', drawDaySky)),
+  // 색은 화면 전체에서 한꺼번에 뺀다 (src/scenes/story/colorDrain.ts)
+  insideSprite('rainy-night', drawInside('n', drawRain)),
+  insideSprite('warm-night', recolor(drawInside('n', drawStars), LAMP_LIT)),
+];
