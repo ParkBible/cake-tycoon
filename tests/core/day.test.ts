@@ -14,6 +14,7 @@ const config: DayConfig = {
   seatCount: 2,
   bakeMs: 1000,
   burnMs: null,
+  burnWarningMs: null,
   patienceHearts: 3,
   msPerHeart: 1000,
   firstArrivalMs: 500,
@@ -362,6 +363,18 @@ describe('Day', () => {
       expect(day.clearBurnt(0)).toBe(true);
       expect(day.canBake()).toBe(true);
       expect(day.clearBurnt(0)).toBe(false);
+    });
+
+    it('타이머 경고를 샀으면 타기 직전에만 알려 준다', () => {
+      const day = openDay({ burnMs: 500, burnWarningMs: 200 });
+      day.bake('vanilla');
+      day.update(config.bakeMs + 299);
+      expect(day.isAboutToBurn(0)).toBe(false);
+      day.update(1);
+      expect(day.isAboutToBurn(0)).toBe(true);
+      day.update(200);
+      expect(day.isAboutToBurn(0)).toBe(false);
+      expect(day.isAboutToBurn(99)).toBe(false);
     });
   });
 

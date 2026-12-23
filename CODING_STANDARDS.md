@@ -63,7 +63,7 @@
 | Scene 파일과 클래스 | PascalCase + `Scene` | `GameScene.ts` → `class GameScene` |
 | 상수 (그림·곡 데이터 포함) | UPPER_SNAKE_CASE | `GAME_WIDTH`, `BLINK_MS`, `SAEMI`, `SHOP_DAY` |
 | 데이터 ID | 소문자 kebab 또는 한 단어 | `'vanilla'`, `'hasty'`, `'shop-day'` |
-| 테스트 | 대상 경로를 `tests/` 아래에 그대로 | `src/core/oven.ts` → `tests/core/oven.test.ts` |
+| 테스트 | 대상 경로를 `tests/` 아래에 그대로. 여러 파일을 묶어 보는 시뮬레이션은 확인하려는 쪽 폴더에 둔다 | `src/core/oven.ts` → `tests/core/oven.test.ts`, 날짜별 밸런스 → `tests/data/balance.test.ts` |
 
 ---
 

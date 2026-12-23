@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bakeProgress, EMPTY_OVEN, startBaking, tickOven } from '../../src/core/oven';
+import {
+  bakeProgress,
+  EMPTY_OVEN,
+  isAboutToBurn,
+  startBaking,
+  tickOven,
+} from '../../src/core/oven';
 
 const BURN_MS = 6000;
 
@@ -42,5 +48,27 @@ describe('oven', () => {
     const burnt = tickOven(startBaking('vanilla', 100), 100 + BURN_MS, BURN_MS);
     expect(tickOven(EMPTY_OVEN, 5000, BURN_MS)).toBe(EMPTY_OVEN);
     expect(tickOven(burnt, 5000, BURN_MS)).toBe(burnt);
+  });
+});
+
+describe('isAboutToBurn', () => {
+  const WARNING_MS = 2500;
+  const restingFor = (ms: number) => tickOven(startBaking('vanilla', 4000), 4000 + ms, BURN_MS);
+
+  it('타기까지 남은 시간이 경고 시간 이하가 되면 알린다', () => {
+    expect(isAboutToBurn(restingFor(3499), BURN_MS, WARNING_MS)).toBe(false);
+    expect(isAboutToBurn(restingFor(3500), BURN_MS, WARNING_MS)).toBe(true);
+    expect(isAboutToBurn(restingFor(5999), BURN_MS, WARNING_MS)).toBe(true);
+  });
+
+  it('굽는 중이거나 비었거나 이미 탔으면 알리지 않는다', () => {
+    expect(isAboutToBurn(EMPTY_OVEN, BURN_MS, WARNING_MS)).toBe(false);
+    expect(isAboutToBurn(startBaking('vanilla', 4000), BURN_MS, WARNING_MS)).toBe(false);
+    expect(isAboutToBurn(restingFor(BURN_MS), BURN_MS, WARNING_MS)).toBe(false);
+  });
+
+  it('경고를 안 샀거나 타지 않는 날이면 알리지 않는다', () => {
+    expect(isAboutToBurn(restingFor(5999), BURN_MS, null)).toBe(false);
+    expect(isAboutToBurn(restingFor(5999), null, WARNING_MS)).toBe(false);
   });
 });
