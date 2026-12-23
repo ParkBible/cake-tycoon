@@ -1,7 +1,11 @@
 import {
   CUSTOMER_KINDS,
+  CUSTOMER_PARTIES,
+  UPSET_HEARTS,
   type CustomerKind,
+  type CustomerLook,
   type CustomerMix,
+  type CustomerMood,
   type CustomerTraits,
 } from '../data/customers';
 import { isSameCake, type Cake } from './order';
@@ -39,6 +43,24 @@ export function tickCustomer(customer: Customer, dtMs: number): Customer {
 /** 남은 하트 수. 하트 하나가 조금이라도 남아 있으면 하나로 센다 */
 export function heartsLeft(customer: Customer): number {
   return Math.ceil(customer.patienceMs / customer.msPerHeart);
+}
+
+/**
+ * 자리에 앉은 사람들의 겉모습. 번호로 정해서 앉아 있는 동안 바뀌지 않는다.
+ * 일행은 목록에서 멀리 떨어진 사람끼리 골라서, 비슷한 때 온 다른 손님과 되도록 겹치지 않게 한다
+ */
+export function customerLooks({ id, kind }: Pick<Customer, 'id' | 'kind'>): CustomerLook[] {
+  const { peopleCount, looks } = CUSTOMER_PARTIES[kind];
+  const step = Math.floor(looks.length / peopleCount);
+  const picked = Array.from(
+    { length: peopleCount },
+    (_, i) => looks[(id + i * step) % looks.length],
+  );
+  return picked.filter((look) => look !== undefined);
+}
+
+export function customerMood(customer: Customer): CustomerMood {
+  return heartsLeft(customer) <= UPSET_HEARTS ? 'upset' : 'calm';
 }
 
 /** 주문한 케이크를 하나 받은 뒤의 손님. 주문에 없는 케이크면 null */

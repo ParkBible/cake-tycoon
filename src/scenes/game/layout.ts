@@ -9,30 +9,45 @@ export const HUD_MARGIN_X = 12;
 /** 돈 줄 아래 콤보 줄 */
 export const HUD_SECOND_LINE_Y = HUD_Y + 14;
 
-// ── 손님 ──
-/** 단체 손님은 케이크를 두 개 주문하므로 말풍선이 케이크 하나(cakeStep)만큼 넓어진다 */
-export const BUBBLE = { top: 20, width: 48, height: 32, cakeStep: 40 } as const;
-export const HEAD = { top: 58, size: 20 } as const;
-export const BODY = { top: 78, width: 32, height: 36 } as const;
+// ── 카운터 ──
+export const COUNTER = { top: 130, height: 12 } as const;
+/** 카운터 앞에 거는 가게 이름표. 손님 발치와 접시를 누르는 영역(PLATE_HIT) 사이에 딱 들어간다 */
+export const SHOP_SIGN = {
+  centerX: GAME_WIDTH / 2,
+  top: COUNTER.top,
+  height: 16,
+  paddingX: 8,
+} as const;
+
+// ── 손님 (위에서부터 말풍선, 손님, 카운터) ──
+/** 손님은 카운터 뒤에 서서 허리 위만 보인다 */
+export const PERSON_BOTTOM = COUNTER.top;
 /** 단체 손님 두 사람의 가운데 사이 거리 */
 export const GROUP_STEP = 36;
-export const HEARTS = { top: 118, gap: 1 } as const;
+/** 말풍선 크기는 그림(art/sprites/order.ts)이 정한다. 위에 케이크, 그 아래에 하트가 들어간다 */
+export const BUBBLE = { top: 54, cakeBottom: 79, heartsTop: 82 } as const;
+/** 단체 손님이 주문한 케이크 사이 거리. 넓은 말풍선은 보통 것보다 이만큼 넓다 */
+export const BUBBLE_CAKE_STEP = 40;
+/** width는 하트 그림의 너비 */
+export const HEART = { width: 7, gap: 1 } as const;
 /** 단체 손님의 넓은 말풍선(88px)까지 덮는다 */
-const SEAT_HIT = { top: 18, width: 96, height: 110 } as const;
+const SEAT_HIT = { top: 44, width: 96, height: 94 } as const;
+const SEAT_MARK_TOP = BUBBLE.top - 4;
 /**
- * 튜토리얼이 손님을 두르는 테두리. 머리부터 하트까지만 감싸서 맨 윗줄 글자에 닿지 않고,
- * 폭은 오른쪽 아래를 짚는 손가락이 하트를 가리지 않을 만큼 넓다
+ * 튜토리얼이 손님을 두르는 테두리. 말풍선부터 손님까지 감싸고,
+ * 폭은 오른쪽 아래를 짚는 손가락이 손님을 가리지 않을 만큼 넓다
  */
-const SEAT_MARK = { top: HEAD.top, width: 80, height: 67 } as const;
-/** 떠오르는 글자가 시작하는 높이 (아래쪽 기준) */
-export const FLOATING_TEXT = { bottom: HEAD.top - 4, rise: 16 } as const;
+const SEAT_MARK = {
+  top: SEAT_MARK_TOP,
+  width: 80,
+  height: COUNTER.top - SEAT_MARK_TOP,
+} as const;
+/** 말풍선 위로 떠오르는 글자가 시작하는 높이 (아래쪽 기준) */
+export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 16 } as const;
 /** 러시아워를 알리는 큰 글자가 시작하는 높이 (아래쪽 기준) */
 export const RUSH_TEXT_BOTTOM = 196;
 
-// ── 카운터와 작업대 ──
-export const COUNTER = { top: 130, height: 12 } as const;
-/** 카운터 앞에 거는 가게 이름표. 손님 하트와 접시 사이라 어느 것도 가리지 않는다 */
-export const SHOP_SIGN = { centerX: GAME_WIDTH / 2, top: 127, height: 18, paddingX: 8 } as const;
+// ── 작업대 ──
 export const WORKTABLE = { top: 142, height: 70 } as const;
 
 // ── 접시와 쓰레기통 ──

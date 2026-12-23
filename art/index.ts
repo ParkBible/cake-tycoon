@@ -1,9 +1,11 @@
 import type { SpriteSource } from './sprite.ts';
 import { CAKE } from './sprites/cake.ts';
 import { BURNT_SHEET, CREAM_LAYERS, SHEET_LAYERS, TOPPING_LAYERS } from './sprites/cakeLayers.ts';
+import { CUSTOMERS } from './sprites/customers.ts';
 import { CREAM_ICONS, SHEET_ICONS, TOPPING_ICONS } from './sprites/ingredients.ts';
 import { CAKE_STAND, OVEN_SPRITES, TRASH } from './sprites/kitchen.ts';
 import { MINGU } from './sprites/mingu.ts';
+import { ORDER_SPRITES } from './sprites/order.ts';
 import { SAEMI } from './sprites/saemi.ts';
 
 /** 빌드할 그림 목록. 여기에 넣은 그림만 PNG로 나온다 */
@@ -21,4 +23,6 @@ export const SPRITES: readonly SpriteSource[] = [
   ...OVEN_SPRITES,
   TRASH,
   CAKE_STAND,
+  ...CUSTOMERS,
+  ...ORDER_SPRITES,
 ];

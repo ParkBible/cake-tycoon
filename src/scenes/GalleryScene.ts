@@ -1,6 +1,12 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import {
+  CUSTOMER_LOOKS,
+  CUSTOMER_MOODS,
+  type CustomerLook,
+  type CustomerMood,
+} from '../data/customers';
+import {
   CREAM_IDS,
   CREAM_NAMES,
   SHEET_IDS,
@@ -52,6 +58,38 @@ const FULL_CAKES: readonly GalleryItem[] = SHEET_IDS.map((sheet, i) => {
     ],
   };
 });
+
+const LOOK_LABELS: Readonly<Record<CustomerLook, string>> = {
+  bob: '단발',
+  short: '짧은 머리',
+  student: '학생',
+  granny: '할머니',
+  curly: '곱슬머리',
+  messy: '더벅머리',
+  bun: '올림머리',
+  grandpa: '할아버지',
+  hurried: '급한 손님',
+  noble: 'VIP',
+};
+
+const MOOD_TITLES: Readonly<Record<CustomerMood, string>> = {
+  calm: '손님',
+  upset: '화난 손님',
+};
+const CUSTOMERS_PER_ROW = 5;
+
+function customerPage(mood: CustomerMood): GalleryPage {
+  const items = CUSTOMER_LOOKS.map((look) =>
+    single(LOOK_LABELS[look], SPRITE_KEYS.customer(look, mood)),
+  );
+  return {
+    title: MOOD_TITLES[mood],
+    rows: [
+      { bottom: 156, scale: 3, items: items.slice(0, CUSTOMERS_PER_ROW) },
+      { bottom: 300, scale: 3, items: items.slice(CUSTOMERS_PER_ROW) },
+    ],
+  };
+}
 
 const PEOPLE_AND_CAKE: readonly GalleryItem[] = [
   single('민구', SPRITE_KEYS.mingu),
@@ -118,6 +156,22 @@ const PAGES: readonly GalleryPage[] = [
         bottom: 308,
         scale: 2,
         items: [single('접시', SPRITE_KEYS.cakeStand), single('쓰레기통', SPRITE_KEYS.trash)],
+      },
+    ],
+  },
+  ...CUSTOMER_MOODS.map((mood) => customerPage(mood)),
+  {
+    title: '주문',
+    rows: [
+      {
+        bottom: 212,
+        scale: 3,
+        items: [
+          single('말풍선', SPRITE_KEYS.orderBubble),
+          single('단체 말풍선', SPRITE_KEYS.orderBubbleWide),
+          single('하트', SPRITE_KEYS.heartFull),
+          single('빈 하트', SPRITE_KEYS.heartEmpty),
+        ],
       },
     ],
   },
