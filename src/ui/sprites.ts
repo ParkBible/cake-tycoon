@@ -73,6 +73,6 @@ export const SPRITE_KEYS = {
   menuBackdrop: (shape: ScreenShape) => `menu-backdrop-${shape}`,
 
   titleBackdrop: 'title-backdrop',
-  titleLogo: 'title-logo',
+  titleLogo: (shape: ScreenShape) => `title-logo-${shape}`,
   bigWord: (id: BigWordId) => `word-${id}`,
 } as const;

@@ -50,6 +50,7 @@ const USED_NAMES = Object.entries({
   shopWall: SCREEN_SHAPES.map(SPRITE_KEYS.shopWall),
   shopKitchen: SCREEN_SHAPES.map(SPRITE_KEYS.shopKitchen),
   menuBackdrop: SCREEN_SHAPES.map(SPRITE_KEYS.menuBackdrop),
+  titleLogo: SCREEN_SHAPES.map(SPRITE_KEYS.titleLogo),
 }).flatMap(([, names]) => names);
 
 describe('SPRITE_KEYS', () => {

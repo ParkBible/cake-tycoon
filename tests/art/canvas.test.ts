@@ -53,6 +53,16 @@ describe('PixelCanvas', () => {
     ]);
   });
 
+  it('맨 윗줄을 0보다 위로 잡으면 이미 쓰던 좌표를 그대로 두고 그 위로 더 그릴 수 있다', () => {
+    const canvas = new PixelCanvas(3, 3, 'A', -2);
+    expect(canvas.rect(0, -2, 3, 1, 'B').stamp(['C'], 1, 0).toRows()).toEqual([
+      'BBB',
+      'AAA',
+      'ACA',
+    ]);
+    expect(() => canvas.rect(0, 1, 1, 1, 'B')).toThrow();
+  });
+
   it('얹은 그림의 투명한 칸은 뒤 그림을 지우지 않는다', () => {
     const canvas = new PixelCanvas(3, 2, 'A').stamp(['B.', '.B'], 1, 0);
     expect(canvas.toRows()).toEqual(['ABA', 'AAB']);

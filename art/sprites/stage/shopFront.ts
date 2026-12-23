@@ -1,8 +1,8 @@
-import { PixelCanvas } from '../../canvas.ts';
+import type { PixelCanvas } from '../../canvas.ts';
 import { GOLD_CROWN, HEART_MOTIF } from '../../motifs.ts';
-import { flipRows, type SpriteSource } from '../../sprite.ts';
+import { flipRows, recolor, type SpriteSource } from '../../sprite.ts';
 import { drawConeRoof } from './roof.ts';
-import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
+import { FLOOR_TOP, STAGE_BOTTOM, STAGE_WIDTH, createStageCanvas } from './size.ts';
 
 // 새로 문을 연 가게 앞. 평범한 회색 건물 사이에 분홍 성 하나가 서 있다
 
@@ -113,8 +113,33 @@ const FLOWER_POT = [
   '...ppppp...',
 ];
 
+/** 문 여는 날 날려 보낸 하트 풍선. 세로 화면에서만 보인다 */
+const BALLOONS = [
+  { x: 92, y: -24, pixel: 'Q' },
+  { x: 108, y: -46, pixel: 'p' },
+  { x: 124, y: -30, pixel: 'V' },
+  { x: 206, y: -34, pixel: 'p' },
+  { x: 222, y: -56, pixel: 'Q' },
+] as const;
+
+function drawBalloons(canvas: PixelCanvas): void {
+  for (const { x, y, pixel } of BALLOONS) {
+    canvas
+      .stamp(recolor(HEART_MOTIF, { Q: pixel }), x, y)
+      .rect(x + 1, y + 1, 1, 2, 'C')
+      .rect(x + 3, y + 6, 1, 4, 'C')
+      .rect(x + 4, y + 10, 1, 4, 'C');
+  }
+}
+
 export function drawShopFront(): SpriteSource {
-  const canvas = new PixelCanvas(STAGE_WIDTH, STAGE_HEIGHT, 'B');
+  const canvas = createStageCanvas('B');
+  canvas
+    .stamp(CLOUD, 78, -80)
+    .stamp(flipRows(CLOUD), 150, -62)
+    .stamp(CLOUD, 226, -86)
+    .stamp(flipRows(CLOUD), 34, -50);
+  drawBalloons(canvas);
   canvas.stamp(CLOUD, 22, 6).stamp(flipRows(CLOUD), 272, 10);
   drawNeighbour(canvas, 0, 30, 62);
   drawNeighbour(canvas, 258, 24, 62);
@@ -135,9 +160,9 @@ export function drawShopFront(): SpriteSource {
   drawTower(canvas, SHOP.left + SHOP.width + 8);
   // 보도블록
   canvas
-    .rect(0, FLOOR_TOP, STAGE_WIDTH, STAGE_HEIGHT - FLOOR_TOP, 'c')
+    .rect(0, FLOOR_TOP, STAGE_WIDTH, STAGE_BOTTOM - FLOOR_TOP, 'c')
     .rect(0, FLOOR_TOP, STAGE_WIDTH, 2, 'A');
-  for (const [row, y] of [94, 106, 122].entries()) {
+  for (const [row, y] of [94, 106, 122, 142, 166, 196].entries()) {
     canvas.rect(0, y, STAGE_WIDTH, 1, 'A');
     for (let x = (row % 2) * 20 + 8; x < STAGE_WIDTH; x += 40) canvas.rect(x, y - 8, 1, 8, 'A');
   }

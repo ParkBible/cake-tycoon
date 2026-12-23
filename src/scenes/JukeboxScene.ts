@@ -8,7 +8,7 @@ import {
   type SongPlayer,
 } from '../audio/songPlayer';
 import { ChipSynth } from '../audio/synth';
-import { GAME_WIDTH } from '../config';
+import { SCREEN_SIZES } from '../config';
 import { PLAYLIST, type PlaylistEntry } from '../data/music/playlist';
 import { SFX } from '../data/sfx';
 import { addPixelText, type PixelText } from '../ui/PixelText';
@@ -80,7 +80,7 @@ export class JukeboxScene extends Phaser.Scene {
     this.selection = null;
     this.cameras.main.setBackgroundColor(UI_COLORS.background);
 
-    const centerX = GAME_WIDTH / 2;
+    const centerX = SCREEN_SIZES.wide.width / 2;
     this.addText(centerX, TITLE_Y, '음악 듣기', TEXT_COLORS.accent, 2);
     const songText = this.addText(centerX, SONG_Y, '', TEXT_COLORS.normal);
     this.addText(centerX, CHANNEL_LABEL_Y, '눌러서 채널 켜고 끄기', TEXT_COLORS.normal);

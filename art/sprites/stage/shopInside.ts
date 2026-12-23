@@ -1,8 +1,8 @@
-import { PixelCanvas } from '../../canvas.ts';
-import { CASTLE_DRAWING, GOLD_CROWN, SMALL_CLOUD } from '../../motifs.ts';
+import type { PixelCanvas } from '../../canvas.ts';
+import { CASTLE_DRAWING, GOLD_CROWN, HEART_MOTIF, SMALL_CLOUD } from '../../motifs.ts';
 import { flipRows, mirrorRows, recolor, type SpriteSource } from '../../sprite.ts';
 import { drawRain } from './rain.ts';
-import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
+import { FLOOR_TOP, STAGE_BOTTOM, STAGE_TOP, STAGE_WIDTH, createStageCanvas } from './size.ts';
 
 // 가게 안쪽 창가 자리와 문. 낮, 비 오는 밤, 따뜻한 밤은 창밖과 불빛만 다르다
 
@@ -30,10 +30,48 @@ function drawWall(canvas: PixelCanvas): void {
   canvas.rect(0, FLOOR_TOP - 2, STAGE_WIDTH, 2, 'c');
 }
 
+const UPSTAIRS_WINDOW = { top: -78, width: 30, height: 46 } as const;
+const RAILING = { top: -24, postGap: 10 } as const;
+
+/** 천장 띠 위에 보이는 2층 복도. 성처럼 난간이 둘러 있다. 세로 화면에서만 보인다 */
+function drawUpstairs(canvas: PixelCanvas, sky: string): void {
+  const stripe = 16;
+  for (let x = 0; x < STAGE_WIDTH; x += stripe * 2) {
+    canvas.rect(x, STAGE_TOP, stripe, -STAGE_TOP, 'C');
+  }
+  canvas.rect(0, STAGE_TOP, STAGE_WIDTH, 5, 'C');
+  for (let x = 0; x < STAGE_WIDTH; x += stripe) canvas.stamp(FRILL, x, STAGE_TOP + 5);
+
+  const { top, width, height } = UPSTAIRS_WINDOW;
+  for (const centerX of [78, 242]) {
+    const left = centerX - width / 2;
+    canvas
+      .arch(left - 4, top - 4, width + 8, height + 4, 'v')
+      .arch(left - 3, top - 3, width + 6, height + 3, 'C')
+      .arch(left, top, width, height, sky)
+      .rect(centerX - 1, top, 2, height, 'C')
+      .rect(left, top + 20, width, 1, 'C');
+  }
+  canvas.stamp(GOLD_CROWN, CENTER_X - 9, -66).stamp(HEART_MOTIF, CENTER_X - 4, -54);
+
+  canvas
+    .rect(0, RAILING.top, STAGE_WIDTH, -RAILING.top, 'P')
+    .rect(0, RAILING.top, STAGE_WIDTH, 3, 'V')
+    .rect(0, RAILING.top + 3, STAGE_WIDTH, 1, 'v');
+  for (let x = RAILING.postGap / 2; x < STAGE_WIDTH; x += RAILING.postGap) {
+    canvas
+      .rect(x - 1, RAILING.top + 4, 3, -RAILING.top - 4, 'C')
+      .rect(x + 1, RAILING.top + 4, 1, -RAILING.top - 4, 'c')
+      .rect(x - 2, RAILING.top + 10, 5, 5, 'C')
+      .rect(x + 2, RAILING.top + 10, 1, 5, 'c');
+  }
+  canvas.rect(0, -2, STAGE_WIDTH, 2, 'c');
+}
+
 /** 멀리 갈수록 좁아지는 분홍 바둑판 바닥 */
 function drawFloor(canvas: PixelCanvas): void {
   const horizon = 40;
-  for (let y = FLOOR_TOP; y < STAGE_HEIGHT; y++) {
+  for (let y = FLOOR_TOP; y < STAGE_BOTTOM; y++) {
     const depth = y - horizon;
     const row = Math.floor(1600 / depth);
     const tileWidth = depth * 0.55;
@@ -193,7 +231,8 @@ function drawFrame(canvas: PixelCanvas): void {
 }
 
 function drawInside(sky: string, drawSky: DrawSky): string[] {
-  const canvas = new PixelCanvas(STAGE_WIDTH, STAGE_HEIGHT, 'I');
+  const canvas = createStageCanvas('I');
+  drawUpstairs(canvas, sky);
   drawWall(canvas);
   drawFloor(canvas);
   drawWindow(canvas, sky, drawSky);

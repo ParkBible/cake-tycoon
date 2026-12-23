@@ -1,7 +1,7 @@
-import { PixelCanvas } from '../../canvas.ts';
-import { CASTLE_DRAWING, SMALL_CLOUD } from '../../motifs.ts';
-import { flipRows, type SpriteSource } from '../../sprite.ts';
-import { FLOOR_TOP, STAGE_HEIGHT, STAGE_WIDTH } from './size.ts';
+import type { PixelCanvas } from '../../canvas.ts';
+import { CASTLE_DRAWING, HEART_MOTIF, SMALL_CLOUD } from '../../motifs.ts';
+import { flipRows, recolor, type SpriteSource } from '../../sprite.ts';
+import { FLOOR_TOP, STAGE_BOTTOM, STAGE_TOP, STAGE_WIDTH, createStageCanvas } from './size.ts';
 
 // 두 사람이 함께 지낸 병실. 침대를 발치에서 본다. 이불과 발치 난간은 앉은 사람 그림(bed.ts)에 있다
 
@@ -80,14 +80,57 @@ function drawDripStand(canvas: PixelCanvas, x: number): void {
     .rect(x - 5, 100, 11, 2, 'a');
 }
 
+/** 벽이 끝나고 천장이 시작하는 높이 */
+const CEILING_BOTTOM = -62;
+
+/** 천장과 형광등. 세로 화면에서만 보인다 */
+function drawCeiling(canvas: PixelCanvas): void {
+  canvas
+    .rect(0, STAGE_TOP, STAGE_WIDTH, CEILING_BOTTOM - STAGE_TOP, 'c')
+    .rect(0, CEILING_BOTTOM, STAGE_WIDTH, 2, 'A');
+  for (const centerX of [100, 220]) {
+    // 가까운 위쪽이 넓어 보인다
+    for (let y = -90; y < -72; y++) {
+      const half = 34 - Math.round((y + 90) / 3);
+      canvas
+        .rect(centerX - half - 2, y, half * 2 + 4, 1, 'A')
+        .rect(centerX - half, y, half * 2, 1, y === -73 ? 'A' : 'C');
+    }
+  }
+}
+
+const PAPER_STAR = ['...V...', '..VVV..', 'VVVVVVV', '.VVVVV.', '.VV.VV.'];
+const PAPER_HEART = recolor(HEART_MOTIF, { Q: 'p' });
+/** 다온이 오래 지내며 접어 매단 종이 장식. 위에서부터 늘어뜨린 길이 */
+const PAPER_CHAINS = [
+  { x: 84, papers: [PAPER_HEART, PAPER_STAR] },
+  { x: 112, papers: [PAPER_STAR] },
+  { x: 140, papers: [PAPER_HEART] },
+  { x: 204, papers: [PAPER_STAR] },
+  { x: 232, papers: [PAPER_HEART, PAPER_STAR] },
+] as const;
+
+function drawPaperChains(canvas: PixelCanvas): void {
+  const string = 12;
+  const step = string + HEART_MOTIF.length;
+  for (const { x, papers } of PAPER_CHAINS) {
+    papers.forEach((paper, i) => {
+      const top = CEILING_BOTTOM + 2 + i * step;
+      canvas.rect(x, top, 1, string, 'A').stamp(paper, x - 3, top + string);
+    });
+  }
+}
+
 export function drawWard(): SpriteSource {
-  const canvas = new PixelCanvas(STAGE_WIDTH, STAGE_HEIGHT, 'C');
+  const canvas = createStageCanvas('C');
+  drawCeiling(canvas);
+  drawPaperChains(canvas);
   canvas
     .rect(0, WAINSCOT_TOP, STAGE_WIDTH, FLOOR_TOP - WAINSCOT_TOP, 'M')
     .rect(0, WAINSCOT_TOP, STAGE_WIDTH, 2, 'm')
     .rect(0, FLOOR_TOP - 3, STAGE_WIDTH, 3, 'C')
-    .rect(0, FLOOR_TOP, STAGE_WIDTH, STAGE_HEIGHT - FLOOR_TOP, 'c');
-  for (const y of [90, 99, 112, 130]) canvas.rect(0, y, STAGE_WIDTH, 1, 'C');
+    .rect(0, FLOOR_TOP, STAGE_WIDTH, STAGE_BOTTOM - FLOOR_TOP, 'c');
+  for (const y of [90, 99, 112, 130, 154, 186]) canvas.rect(0, y, STAGE_WIDTH, 1, 'C');
   drawWindow(canvas);
   // 벽시계
   canvas
