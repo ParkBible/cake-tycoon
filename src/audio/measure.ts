@@ -19,23 +19,38 @@ const SEAM_HALF_WINDOW_SEC = 0.2;
  */
 const SHRILL_FROM_HZ = 1000;
 
-function rmsOf(samples: Float32Array): number {
+/** 왼쪽과 오른쪽 소리. 한쪽만 깨져도 잡히게 합치지 않고 따로 둔다 */
+type Stereo = readonly Float32Array<ArrayBuffer>[];
+
+function rmsOf(sides: Stereo): number {
   let sumOfSquares = 0;
-  for (const sample of samples) sumOfSquares += sample * sample;
-  return Math.sqrt(sumOfSquares / Math.max(1, samples.length));
+  for (const side of sides) for (const sample of side) sumOfSquares += sample * sample;
+  const count = sides.reduce((total, side) => total + side.length, 0);
+  return Math.sqrt(sumOfSquares / Math.max(1, count));
 }
 
-function peakOf(samples: Float32Array): number {
+function peakOf(sides: Stereo): number {
   let peak = 0;
-  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+  for (const side of sides) for (const sample of side) peak = Math.max(peak, Math.abs(sample));
   return peak;
 }
 
+function cut(sides: Stereo, startSec: number, endSec: number): Stereo {
+  const [start, end] = [Math.floor(startSec * SAMPLE_RATE), Math.floor(endSec * SAMPLE_RATE)];
+  return sides.map((side) => side.subarray(start, end));
+}
+
+async function render(context: OfflineAudioContext): Promise<Stereo> {
+  const buffer = await context.startRendering();
+  return Array.from({ length: buffer.numberOfChannels }, (_, side) => buffer.getChannelData(side));
+}
+
 /** 귀를 찌르는 높은 소리만 남긴다. 필터 하나로는 아래쪽 소리가 많이 새어 들어와서 두 번 거른다 */
-async function keepShrill(samples: Float32Array<ArrayBuffer>): Promise<Float32Array> {
-  const context = new OfflineAudioContext(1, samples.length, SAMPLE_RATE);
-  const buffer = context.createBuffer(1, samples.length, SAMPLE_RATE);
-  buffer.copyToChannel(samples, 0);
+async function keepShrill(sides: Stereo): Promise<Stereo> {
+  const length = Math.max(...sides.map((side) => side.length));
+  const context = new OfflineAudioContext(sides.length, length, SAMPLE_RATE);
+  const buffer = context.createBuffer(sides.length, length, SAMPLE_RATE);
+  sides.forEach((side, index) => buffer.copyToChannel(side, index));
   const source = context.createBufferSource();
   source.buffer = buffer;
   const filters = [context.createBiquadFilter(), context.createBiquadFilter()] as const;
@@ -45,7 +60,7 @@ async function keepShrill(samples: Float32Array<ArrayBuffer>): Promise<Float32Ar
   }
   source.connect(filters[0]).connect(filters[1]).connect(context.destination);
   source.start();
-  return (await context.startRendering()).getChannelData(0);
+  return render(context);
 }
 
 /** 이때 이 소리들을 예약한다 */
@@ -59,11 +74,8 @@ interface Cue {
  * 긴 곡의 음을 처음에 다 예약하면 기다리는 음까지 매 순간 계산하느라 몇 분씩 걸린다.
  * 그래서 그리다가 잠깐씩 멈추고, 그때 울릴 음만 예약한다
  */
-async function renderSamples(
-  seconds: number,
-  cues: readonly Cue[],
-): Promise<Float32Array<ArrayBuffer>> {
-  const context = new OfflineAudioContext(1, Math.ceil(seconds * SAMPLE_RATE), SAMPLE_RATE);
+async function renderCues(seconds: number, cues: readonly Cue[]): Promise<Stereo> {
+  const context = new OfflineAudioContext(2, Math.ceil(seconds * SAMPLE_RATE), SAMPLE_RATE);
   const synth = new ChipSynth(context, createMasterOutput(context));
   for (const { atSec, schedule } of cues) {
     if (atSec <= 0) schedule(synth);
@@ -74,7 +86,7 @@ async function renderSamples(
       });
     }
   }
-  return (await context.startRendering()).getChannelData(0);
+  return render(context);
 }
 
 /**
@@ -96,17 +108,15 @@ export async function measureSong(song: Song, bpm: number, label: string): Promi
       }
     },
   }));
-  const samples = await renderSamples(barCount * barSec + TAIL_SEC, cues);
-  const loop = samples.subarray(0, Math.floor(loopSec * SAMPLE_RATE));
-  const seamStart = Math.floor((loopSec - SEAM_HALF_WINDOW_SEC) * SAMPLE_RATE);
-  const seamEnd = Math.floor((loopSec + SEAM_HALF_WINDOW_SEC) * SAMPLE_RATE);
+  const sound = await renderCues(barCount * barSec + TAIL_SEC, cues);
+  const loop = cut(sound, 0, loopSec);
 
   return {
     label,
     loopSec,
-    peak: peakOf(samples),
+    peak: peakOf(sound),
     rms: rmsOf(loop),
-    seamRms: rmsOf(samples.subarray(seamStart, seamEnd)),
+    seamRms: rmsOf(cut(sound, loopSec - SEAM_HALF_WINDOW_SEC, loopSec + SEAM_HALF_WINDOW_SEC)),
     shrillRms: rmsOf(await keepShrill(loop)),
   };
 }
@@ -125,11 +135,11 @@ export async function measurePlaylist(): Promise<SongLevels[]> {
 }
 
 async function measureSfx(sfx: Sfx, semitones: number): Promise<SfxLevels> {
-  const samples = await renderSamples(sfxDurationSec(sfx) + TAIL_SEC, [
+  const sound = await renderCues(sfxDurationSec(sfx) + TAIL_SEC, [
     { atSec: 0, schedule: (synth) => scheduleSfx(synth, sfx, 0, semitones) },
   ]);
   const label = semitones === 0 ? sfx.label : `${sfx.label} +${semitones}`;
-  return { label, peak: peakOf(samples) };
+  return { label, peak: peakOf(sound) };
 }
 
 /** 모든 효과음을 게임에서 쓰는 높낮이마다 잰다 */

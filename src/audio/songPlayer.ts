@@ -1,6 +1,7 @@
 import {
   parseDrumBars,
   parseToneBars,
+  semitoneRatio,
   songLengthSteps,
   stepDurationSec,
   type DrumChannel,
@@ -83,9 +84,16 @@ export class SongScore {
     for (const scheduled of this.channels) {
       if (muted.has(scheduled.id)) continue;
       if (scheduled.kind === 'tone') {
-        const { wave, volume } = scheduled.channel;
         const event = scheduled.byStep.get(loopStep);
-        if (event) synth.playTone(wave, event.frequency, timeSec, event.length * stepSec, volume);
+        if (!event) continue;
+        const { wave, volume, pan, layers = [] } = scheduled.channel;
+        const durationSec = event.length * stepSec;
+        synth.playTone(wave, event.frequency, timeSec, durationSec, volume, pan);
+        for (const { delaySteps, semitones, level, pan: layerPan } of layers) {
+          const hz = event.frequency * semitoneRatio(semitones);
+          const startSec = timeSec + delaySteps * stepSec;
+          synth.playTone(wave, hz, startSec, durationSec, volume * level, layerPan);
+        }
       } else {
         const event = scheduled.byStep.get(loopStep);
         for (const drum of event?.drums ?? []) {
