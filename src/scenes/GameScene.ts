@@ -61,6 +61,7 @@ export class GameScene extends Phaser.Scene {
     const view = new KitchenView(this, day, {
       title: `${this.dayNumber}일차`,
       shopName: signName(saveStore.data.shopName),
+      decorLevel: saveStore.data.upgrades.decor,
       onRestart: restart,
       onQuit: beforeClosed(() => goToDaySelect(this)),
     });

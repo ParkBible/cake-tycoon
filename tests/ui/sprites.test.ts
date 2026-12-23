@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SPRITES } from '../../art/index.ts';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
 import { CREAM_IDS, SHEET_IDS, TOPPING_IDS } from '../../src/data/recipes';
+import { DECORATIONS } from '../../src/data/upgrades';
 import { SPRITE_KEYS } from '../../src/ui/sprites';
 
 /** SPRITE_KEYS가 만들어 낼 수 있는 이름 전부 */
@@ -13,6 +14,7 @@ const USED_NAMES = Object.entries({
   sheetIcon: SHEET_IDS.map(SPRITE_KEYS.sheetIcon),
   creamIcon: CREAM_IDS.map(SPRITE_KEYS.creamIcon),
   toppingIcon: TOPPING_IDS.map(SPRITE_KEYS.toppingIcon),
+  decoration: DECORATIONS.map(SPRITE_KEYS.decoration),
   customer: CUSTOMER_LOOKS.flatMap((look) =>
     CUSTOMER_MOODS.map((mood) => SPRITE_KEYS.customer(look, mood)),
   ),

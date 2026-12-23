@@ -31,6 +31,10 @@ export const NO_UPGRADES: UpgradeLevels = {
   decor: 0,
 };
 
+/** decor를 한 단계 살 때마다 가게에 하나씩 더 놓이는 것. 단계마다 하나씩 있어야 한다 */
+export const DECORATIONS = ['heart-pot', 'chandelier'] as const;
+export type Decoration = (typeof DECORATIONS)[number];
+
 /** 업그레이드마다 앞에서부터 차례로 산다. 가격과 효과는 초기값이고 해 보면서 조정한다 */
 export const UPGRADES: Readonly<Record<UpgradeId, readonly UpgradeStep[]>> = {
   'oven-speed': [

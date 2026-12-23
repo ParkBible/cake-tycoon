@@ -90,9 +90,15 @@ export function rasterize(sprite: SpriteSource, palette: Palette, outlineColor: 
   return { width, height, rgba };
 }
 
+/** 그림의 왼쪽과 오른쪽을 뒤집는다 */
+export function flipRows(rows: readonly string[]): string[] {
+  return rows.map((row) => [...row].reverse().join(''));
+}
+
 /** 왼쪽 반만 적은 줄을 좌우 대칭으로 펼친다. 앞을 보고 선 캐릭터를 적을 때 쓴다 */
 export function mirrorRows(leftHalves: readonly string[]): string[] {
-  return leftHalves.map((half) => half + [...half].reverse().join(''));
+  const rightHalves = flipRows(leftHalves);
+  return leftHalves.map((half, y) => half + (rightHalves[y] ?? ''));
 }
 
 /** 원래 글자 → 바꿀 글자 */

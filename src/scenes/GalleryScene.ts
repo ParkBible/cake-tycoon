@@ -176,6 +176,28 @@ const PAGES: readonly GalleryPage[] = [
     ],
   },
   {
+    title: '가게',
+    rows: [
+      { bottom: 164, scale: 1, items: [single('벽', SPRITE_KEYS.shopWall)] },
+      {
+        bottom: 288,
+        scale: 3,
+        items: [
+          single('하트 화분', SPRITE_KEYS.decoration('heart-pot')),
+          single('샹들리에', SPRITE_KEYS.decoration('chandelier')),
+          single('간판 끝', SPRITE_KEYS.shopSignEnd),
+          single('간판 가운데', SPRITE_KEYS.shopSignMiddle),
+        ],
+      },
+    ],
+  },
+  {
+    title: '가게 주방',
+    rows: [
+      { bottom: 280, scale: 1, items: [single('카운터·작업대·바닥', SPRITE_KEYS.shopKitchen)] },
+    ],
+  },
+  {
     title: '민구·새미·케이크 한 판',
     rows: [
       { bottom: 228, scale: 4, items: PEOPLE_AND_CAKE },

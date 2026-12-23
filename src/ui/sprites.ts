@@ -1,5 +1,6 @@
 import type { CustomerLook, CustomerMood } from '../data/customers';
 import type { CreamId, SheetId, ToppingId } from '../data/recipes';
+import type { Decoration } from '../data/upgrades';
 
 /**
  * 화면이 쓰는 그림 이름. 원본은 art/에 있고 PreloadScene이 이 이름으로 불러온다.
@@ -26,6 +27,12 @@ export const SPRITE_KEYS = {
   orderBubbleWide: 'order-bubble-wide',
   heartFull: 'heart-full',
   heartEmpty: 'heart-empty',
+
+  shopWall: 'shop-wall',
+  shopKitchen: 'shop-kitchen',
+  decoration: (id: Decoration) => id,
+  shopSignEnd: 'shop-sign-end',
+  shopSignMiddle: 'shop-sign-middle',
 
   mingu: 'mingu',
   saemi: 'saemi',

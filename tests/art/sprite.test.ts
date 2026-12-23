@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { mirrorRows, patchRows, rasterize, recolor, validateSprite } from '../../art/sprite.ts';
+import {
+  flipRows,
+  mirrorRows,
+  patchRows,
+  rasterize,
+  recolor,
+  validateSprite,
+} from '../../art/sprite.ts';
 
 const palette = { A: '#ff0000', B: '#00ff00' };
 const OUTLINE = '#000000';
@@ -44,7 +51,11 @@ describe('rasterize', () => {
   });
 });
 
-describe('mirrorRows / patchRows', () => {
+describe('flipRows / mirrorRows / patchRows', () => {
+  it('그림의 왼쪽과 오른쪽을 뒤집는다', () => {
+    expect(flipRows(['AB.', '..C'])).toEqual(['.BA', 'C..']);
+  });
+
   it('왼쪽 반을 좌우 대칭으로 펼친다', () => {
     expect(mirrorRows(['AB.'])).toEqual(['AB..BA']);
   });

@@ -10,18 +10,30 @@ export const HUD_MARGIN_X = 12;
 export const HUD_SECOND_LINE_Y = HUD_Y + 14;
 
 // ── 카운터 ──
-export const COUNTER = { top: 130, height: 12 } as const;
-/** 카운터 앞에 거는 가게 이름표. 손님 발치와 접시를 누르는 영역(PLATE_HIT) 사이에 딱 들어간다 */
+/** 벽 그림이 끝나고 카운터부터 시작하는 주방 그림이 이어지는 높이 (art/sprites/shop.ts) */
+export const COUNTER_TOP = 130;
+/**
+ * 카운터 앞에 거는 간판. 손님 발치와 접시를 누르는 영역(PLATE_HIT) 사이에 딱 들어간다.
+ * endWidth는 양 끝 그림의 너비
+ */
 export const SHOP_SIGN = {
   centerX: GAME_WIDTH / 2,
-  top: COUNTER.top,
+  top: COUNTER_TOP,
   height: 16,
-  paddingX: 8,
+  /** 아래 금테를 뺀 높이. 글자를 여기 가운데에 놓아야 p 같은 글자의 꼬리가 금테에 닿지 않는다 */
+  faceHeight: 14,
+  endWidth: 12,
 } as const;
+
+// ── 꾸미기 ──
+/** 손님 자리 셋(seatCenterX) 사이의 한가운데. 여기 두면 손님과 말풍선에 가리지 않는다 */
+export const DECOR_CENTER_XS = [240, 400] as const;
+/** 천장 띠와 벽지가 만나는 높이. 샹들리에를 여기에 매단다 */
+export const VALANCE_BOTTOM = 32;
 
 // ── 손님 (위에서부터 말풍선, 손님, 카운터) ──
 /** 손님은 카운터 뒤에 서서 허리 위만 보인다 */
-export const PERSON_BOTTOM = COUNTER.top;
+export const PERSON_BOTTOM = COUNTER_TOP;
 /** 단체 손님 두 사람의 가운데 사이 거리 */
 export const GROUP_STEP = 36;
 /** 말풍선 크기는 그림(art/sprites/order.ts)이 정한다. 위에 케이크, 그 아래에 하트가 들어간다 */
@@ -40,17 +52,18 @@ const SEAT_MARK_TOP = BUBBLE.top - 4;
 const SEAT_MARK = {
   top: SEAT_MARK_TOP,
   width: 80,
-  height: COUNTER.top - SEAT_MARK_TOP,
+  height: COUNTER_TOP - SEAT_MARK_TOP,
 } as const;
-/** 말풍선 위로 떠오르는 글자가 시작하는 높이 (아래쪽 기준) */
-export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 16 } as const;
+/**
+ * 말풍선 위로 떠오르는 글자가 시작하는 높이(아래쪽 기준)와 올라가는 거리.
+ * 프릴과 금색 줄을 지나 무늬 없는 천장 띠 안에서 멈춰야 읽힌다. 더 올리면 맨 윗줄 글자와 겹친다
+ */
+export const FLOATING_TEXT = { bottom: BUBBLE.top - 2, rise: 20 } as const;
 /** 러시아워를 알리는 큰 글자가 시작하는 높이 (아래쪽 기준) */
 export const RUSH_TEXT_BOTTOM = 196;
 
-// ── 작업대 ──
-export const WORKTABLE = { top: 142, height: 70 } as const;
-
 // ── 접시와 쓰레기통 ──
+/** 접시는 주방 그림의 작업대(art/sprites/shop.ts의 TABLE) 위에 놓인다 */
 export const PLATE_TOP = 192;
 const PLATE_ROW = { firstCenterX: 168, gap: 96 } as const;
 const PLATE_HIT = { top: 146, width: 64, height: 60 } as const;

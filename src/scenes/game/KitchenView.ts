@@ -15,10 +15,8 @@ import { TextButton, type TextButtonOptions } from '../../ui/TextButton';
 import { isBlinkOn } from '../../ui/blink';
 import { addHitZone } from '../../ui/hitZone';
 import { rectCenterX, type Rect } from '../../ui/rect';
-import { drawPanel } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
-import { centeredTextY } from '../../ui/textLayout';
-import { DISABLED_ALPHA, TEXT_COLORS, UI_COLORS } from '../../ui/theme';
+import { DISABLED_ALPHA, TEXT_COLORS } from '../../ui/theme';
 import { OvenView } from './OvenView';
 import { PlateView } from './PlateView';
 import { SeatView } from './SeatView';
@@ -33,7 +31,6 @@ import {
   RESTART,
   RUSH_TEXT_BOTTOM,
   SHEET_COLUMN_X,
-  SHOP_SIGN,
   SIDE_BUTTON_HIT_PADDING,
   STATION_LABEL_Y,
   TOPPING_COLUMN_X,
@@ -48,7 +45,7 @@ import {
   seatMarkRect,
   stationButtonRect,
 } from './layout';
-import { drawBackdrop } from './placeholderArt';
+import { addShopBackdrop, addShopSign } from './shopBackdrop';
 
 const FLOATING_TEXT_MS = 700;
 /** 케이크를 만들다가도 눈에 들어오게 다른 글자보다 크고 오래 띄운다 */
@@ -71,6 +68,8 @@ export interface KitchenViewOptions {
   /** 위쪽 남은 시간 앞에 붙는 이름 (3일차) */
   readonly title: string;
   readonly shopName: string;
+  /** 산 꾸미기 단계. 가게 모습이 달라진다 */
+  readonly decorLevel: number;
   readonly onRestart: () => void;
   readonly onQuit: () => void;
 }
@@ -99,9 +98,8 @@ export class KitchenView {
     private readonly day: Day,
     private readonly options: KitchenViewOptions,
   ) {
-    scene.cameras.main.setBackgroundColor(UI_COLORS.background);
-    drawBackdrop(scene.add.graphics());
-    this.addShopSign(options.shopName);
+    addShopBackdrop(scene, options.decorLevel);
+    addShopSign(scene, options.shopName);
 
     const { seatCount, patienceHearts, menu } = day.config;
     this.seats = day.seats.map((_, seat) =>
@@ -354,15 +352,6 @@ export class KitchenView {
     align?: PixelTextOptions['align'],
   ): PixelText {
     return addPixelText(this.scene, { x, y, text, color, align });
-  }
-
-  private addShopSign(shopName: string): void {
-    const { centerX, top, height, paddingX } = SHOP_SIGN;
-    const panel = this.scene.add.graphics();
-    const textY = centeredTextY(top, height);
-    const label = this.addText(centerX, textY, shopName, TEXT_COLORS.accent, 'center');
-    const width = label.width + paddingX * 2;
-    drawPanel(panel, { left: Math.round(centerX - width / 2), top, width, height }, true);
   }
 
   private addButton(

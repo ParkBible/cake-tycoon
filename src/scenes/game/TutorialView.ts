@@ -5,7 +5,7 @@ import { SaemiBubble } from '../../ui/SaemiBubble';
 import { isBlinkOn } from '../../ui/blink';
 import type { KitchenView } from './KitchenView';
 import { TUTORIAL_BUBBLE } from './layout';
-import { drawPointingHand, drawSpotlight } from './placeholderArt';
+import { drawPointingHand, drawSpotlight } from './tutorialMarks';
 
 /** 손가락이 콕콕 찌르는 간격과 폭 */
 const POKE = { intervalMs: 300, distance: 3 } as const;
