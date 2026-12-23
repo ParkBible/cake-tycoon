@@ -15,6 +15,13 @@ export interface TalkLine extends Speech {
   readonly voice: SfxId | null;
 }
 
+export interface TalkOptions {
+  /** 대화창 위쪽 끝. 안 주면 화면 아래쪽에 띄운다 */
+  readonly boxTop?: number;
+  /** 처음 띄울 대사. 0부터 센다. 화면을 돌려서 새로 만들 때 듣던 데서 잇는다 */
+  readonly startIndex?: number;
+}
+
 /** 대화창에 대사를 차례로 띄우고, 화면 아무 데나 누르면 다음으로 넘긴다 */
 export class Talk {
   private readonly box: DialogBox;
@@ -22,16 +29,16 @@ export class Talk {
   private readonly stopPress: () => void;
   private readonly voice = new TalkVoice();
 
-  /** boxTop은 대화창 위쪽 끝. 안 주면 화면 아래쪽에 띄운다 */
   constructor(
     scene: Phaser.Scene,
     private readonly lines: readonly TalkLine[],
-    boxTop?: number,
+    { boxTop, startIndex }: TalkOptions = {},
   ) {
     this.box = scene.add.existing(new DialogBox(scene, boxTop));
     this.dialogue = new Dialogue(
       lines.map(({ text, face }) => this.box.wrap(text, face)),
       CHAR_MS,
+      startIndex,
     );
     this.stopPress = addPressAnywhere(scene, () => this.dialogue.press());
   }

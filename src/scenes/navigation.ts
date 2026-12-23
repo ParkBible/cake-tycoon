@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { DayResult } from '../core/day';
+import type { Day, DayResult } from '../core/day';
 import { isDay } from '../core/save';
 import { isRecord } from '../core/validate';
 import { STORY_IDS, type StoryId } from '../data/story';
@@ -21,6 +21,25 @@ export interface ShopRequest {
   readonly day: number;
   /** 처음부터 골라 둘 업그레이드 */
   readonly upgrade: UpgradeId | null;
+}
+
+/**
+ * 하던 장사. 화면을 돌려서 새로 만들 때만 장사 화면이 자기 자신에게 넘긴다.
+ * 받는 쪽이 진짜 하던 장사인지 instanceof로 확인할 수 있게 클래스로 둔다
+ */
+export class GameProgress {
+  constructor(
+    readonly day: Day,
+    readonly state: {
+      readonly selectedPlate: number | null;
+      /** 문 열기 전에 듣고 있던 새미의 말. 0부터 센다. 할 말이 없거나 다 들었으면 null */
+      readonly talkIndex: number | null;
+      /** 문을 열어서 하루의 시간이 흐르고 있었는지 */
+      readonly isRunning: boolean;
+      /** 개발용 배속 */
+      readonly speed: number;
+    },
+  ) {}
 }
 
 /** 돌려서 새로 만들어도 하던 데서 이어지는 화면. 넘긴 값은 처음 열 때처럼 init이 받는다 */
@@ -128,6 +147,11 @@ export function readUpgrade(data: unknown): UpgradeId | null {
 /** 하던 날을 다시 시작한 것인지. 넘어온 값이 없으면 새로 들어온 것으로 본다 */
 export function readIsRestart(data: unknown): boolean {
   return isRecord(data) && data.isRestart === true;
+}
+
+/** 넘어온 값에서 하던 장사를 꺼낸다. 새로 시작하는 날이면 null */
+export function readProgress(data: unknown): GameProgress | null {
+  return isRecord(data) && data.progress instanceof GameProgress ? data.progress : null;
 }
 
 /** 새 게임을 시작하는 중인지. 넘어온 값이 없으면 하던 게임으로 본다 */

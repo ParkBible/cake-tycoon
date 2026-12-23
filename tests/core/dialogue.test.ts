@@ -51,4 +51,13 @@ describe('Dialogue', () => {
     expect(dialogue.lineIndex).toBe(1);
     expect(dialogue.visibleText).toBe('');
   });
+
+  it('듣던 줄부터 이어서 들을 수 있다', () => {
+    const dialogue = new Dialogue(['안녕', '반가워', '잘 가'], CHAR_MS, 1);
+    expect(dialogue.lineIndex).toBe(1);
+    dialogue.update(CHAR_MS * 100);
+    expect(dialogue.visibleText).toBe('반가워');
+    dialogue.press();
+    expect(dialogue.lineIndex).toBe(2);
+  });
 });

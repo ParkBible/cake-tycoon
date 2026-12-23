@@ -1,11 +1,12 @@
 /** 대사를 한 줄씩 넘기고, 한 줄 안에서는 글자를 하나씩 내보낸다 */
 export class Dialogue {
-  private index = 0;
   private elapsedMs = 0;
 
+  /** index는 처음 보여 줄 줄. 듣던 말을 이어서 들을 때 준다 */
   constructor(
     private readonly texts: readonly string[],
     private readonly charMs: number,
+    private index = 0,
   ) {}
 
   /** 지금 몇 번째 줄인지. 0부터 센다 */
