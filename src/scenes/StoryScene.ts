@@ -62,13 +62,15 @@ export class StoryScene extends Phaser.Scene implements ResumableScene {
       goToTitle(this);
       return;
     }
-    const { story, startIndex } = this.request;
+    const { story, resumeIndex } = this.request;
+    const startIndex = resumeIndex ?? 0;
     const pages: readonly Page[] = STORIES[story].cuts.flatMap((cut) =>
       cut.lines.map((line) => ({ cut, line })),
     );
     const startPage = pages[startIndex];
-    // 다 보고 어두워지는 동안 화면을 돌렸다
+    // 다 보고 나가려는 참에 화면을 돌렸다
     if (!startPage) {
+      this.markSeen(this.request);
       this.goNext();
       return;
     }
@@ -84,7 +86,7 @@ export class StoryScene extends Phaser.Scene implements ResumableScene {
       { startIndex },
     );
     this.show = { talk, pages, stage, colorDrain: new ColorDrain(this) };
-    this.showPage(this.show, startPage, startIndex > 0);
+    this.showPage(this.show, startPage, resumeIndex !== null);
 
     this.add.existing(
       new TextButton(this, {
@@ -115,7 +117,7 @@ export class StoryScene extends Phaser.Scene implements ResumableScene {
     const { talk, pages } = this.show;
     const request: StoryRequest = {
       ...this.request,
-      startIndex: this.isLeaving ? pages.length : talk.lineIndex,
+      resumeIndex: this.isLeaving ? pages.length : talk.lineIndex,
     };
     return request;
   }
@@ -136,15 +138,18 @@ export class StoryScene extends Phaser.Scene implements ResumableScene {
   /** 대사를 빠르게 넘기던 손이 다음 화면의 버튼까지 누르지 않게, 입력을 막고 잠깐 어두워진 뒤에 옮긴다 */
   private leave(): void {
     if (!this.request || this.isLeaving) return;
-    const { story, isNewGame } = this.request;
     this.isLeaving = true;
     this.input.enabled = false;
-    saveStore.save(markStorySeen(saveStore.data, story));
+    this.markSeen(this.request);
 
     // 가게 이름 짓기는 인트로와 같은 곡을 쓰니, 끄지 않고 이어지게 둔다
-    if (!isNewGame) gameAudio.stopMusic(LEAVE_FADE_MS / 1000);
+    if (!this.request.isNewGame) gameAudio.stopMusic(LEAVE_FADE_MS / 1000);
     this.cameras.main.fadeOut(LEAVE_FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.goNext());
+  }
+
+  private markSeen({ story }: StoryRequest): void {
+    saveStore.save(markStorySeen(saveStore.data, story));
   }
 
   private goNext(): void {

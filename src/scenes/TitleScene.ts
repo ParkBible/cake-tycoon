@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
-import { SCREEN_SIZES, STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../config';
+import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../config';
 import { TITLE } from '../data/music/title';
 import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
@@ -12,7 +12,14 @@ import { SPRITE_KEYS } from '../ui/sprites';
 import { centeredTextY } from '../ui/textLayout';
 import { TEXT_COLORS } from '../ui/theme';
 import { withClick } from '../ui/withClick';
-import { goToDaySelect, goToShopName, startNewGame } from './navigation';
+import {
+  goToDaySelect,
+  goToShopName,
+  readIsConfirmingErase,
+  startNewGame,
+  type ResumableScene,
+  type TitleRequest,
+} from './navigation';
 import { addSoundButton } from './soundButton';
 import { addStorageNotice } from './storageNotice';
 
@@ -49,14 +56,20 @@ const HINT_SCALE = 2;
 
 const BLINK_MS = 500;
 
-export class TitleScene extends Phaser.Scene {
+export class TitleScene extends Phaser.Scene implements ResumableScene {
   /** 메뉴와 '정말 지울까요?' 중 지금 떠 있는 것 */
   private menu: Phaser.GameObjects.GameObject[] = [];
   private layout = LAYOUTS.wide;
-  private centerX = SCREEN_SIZES.wide.width / 2;
+  private centerX = 0;
+  /** '정말 지울까요?'가 떠 있는지 */
+  private isConfirmingErase = false;
 
   constructor() {
     super('Title');
+  }
+
+  init(data: unknown): void {
+    this.isConfirmingErase = readIsConfirmingErase(data);
   }
 
   create(): void {
@@ -67,9 +80,16 @@ export class TitleScene extends Phaser.Scene {
     addStorageNotice(this);
     // 한 번 누르기 전에는 소리가 안 나서 곡이 기다린다. 그래서 메뉴보다 먼저 아무 데나 누르게 한다
     gameAudio.playMusic(TITLE);
-    if (gameAudio.isUnlocked) this.showMenu();
+    if (this.isConfirmingErase) this.showEraseConfirm();
+    else if (gameAudio.isUnlocked) this.showMenu();
     else this.showPressToStart();
     addSoundButton(this);
+  }
+
+  /** 기록을 지울지 묻는 중에 화면을 돌려도 계속 묻는다 */
+  resumeData(): object {
+    const request: TitleRequest = { isConfirmingErase: this.isConfirmingErase };
+    return request;
   }
 
   private addStage(): void {
@@ -116,6 +136,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private showMenu(): void {
+    this.isConfirmingErase = false;
     if (!saveStore.hasSave) {
       const start = { label: '시작하기', onPress: () => startNewGame(this), isPrimary: true };
       this.replaceMenu(addMenuButtons(this, [start]));
@@ -133,6 +154,7 @@ export class TitleScene extends Phaser.Scene {
 
   /** '취소'를 '처음부터 하기'가 있던 자리에 두고 엔터에도 묶는다. 실수로 두 번 눌러도 기록이 지워지지 않는다 */
   private showEraseConfirm(): void {
+    this.isConfirmingErase = true;
     this.replaceMenu([
       ...this.addMessage('지금까지 한 기록이 모두 사라져요. 처음부터 할까요?', TEXT_COLORS.angry),
       ...addMenuButtons(this, [

@@ -262,7 +262,7 @@ src/
 │   ├── PreloadScene.ts    # 그림을 다 불러온 뒤 첫 화면으로 (소리는 파일 없이 합성해서 불러올 것이 없다)
 │   ├── TitleScene.ts
 │   ├── StoryScene.ts      # 인트로, 주차 사이 대화, 엔딩
-│   ├── story/             # 이야기 장면 무대: 자리 배치(stageLayout.ts), 배경·비·사람 놓기(StoryStage.ts), 색 빼기(ColorDrain.ts)
+│   ├── story/             # 이야기 장면 무대: 자리 배치(stageLayout.ts), 화면에 보일 자리 고르기(stageView.ts), 배경·비·사람 놓기(StoryStage.ts), 색 빼기(ColorDrain.ts)
 │   ├── ShopNameScene.ts   # 가게 이름 짓기·바꾸기
 │   ├── StoryListScene.ts  # 이야기 다시 보기
 │   ├── DaySelectScene.ts  # 날짜 고르기 (별 표시)
