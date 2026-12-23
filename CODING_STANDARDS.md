@@ -34,7 +34,8 @@
 
 ## 2. 픽셀 아트
 
-- 기준 해상도는 640×360. 숫자로 쓰지 말고 `GAME_WIDTH`, `GAME_HEIGHT`를 쓴다
+- 기준 해상도는 가로 화면 640×360, 세로 화면 360×640 두 가지다. 숫자로 쓰지 말고 `screenSizeOf(scene)`(`src/ui/screen.ts`)으로 얻는다. 아직 가로 배치만 있는 화면은 `GAME_WIDTH`, `GAME_HEIGHT`를 쓴다
+- 두 화면의 배치가 다르면 화면 파일 위쪽에 `LAYOUTS: Record<ScreenShape, …>`로 나란히 적고, `create`에서 `screenShapeOf(scene)`로 하나를 고른다. 화면을 돌리면 화면을 새로 만들기 때문에 떠 있는 동안 바뀌는 경우는 생각하지 않아도 된다
 - 게임 오브젝트의 위치와 크기는 **정수 픽셀**로 둔다. 반 픽셀에 놓이면 흐려지거나 떨린다
 - 글자는 **`PixelText`(`src/ui/PixelText.ts`)로만** 만든다. Phaser 기본 `Text`를 그대로 쓰면 브라우저가 가장자리를 번지게 그려서 픽셀이 흐려진다
 - 글자 크기는 12px 고정이다. 크게 쓸 때는 글자 크기를 바꾸지 않고 `scale`을 정수로 준다
