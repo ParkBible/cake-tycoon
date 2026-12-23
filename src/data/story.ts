@@ -261,7 +261,7 @@ const AFTER_DAY_5: Story = {
       backdrop: 'shop',
       actors: SHOP_TALK,
       cake: null,
-      music: null,
+      music: MENU,
       lines: [
         saemi('아, 다온이? 음….', 'worried'),
         saemi('그보다 오븐부터 닦자! 내일은 손님이 더 많을 거야.'),

@@ -107,7 +107,8 @@ export class StoryScene extends Phaser.Scene {
     this.input.enabled = false;
     saveStore.save(markStorySeen(saveStore.data, story));
 
-    gameAudio.stopMusic(LEAVE_FADE_MS / 1000);
+    // 가게 이름 짓기는 인트로와 같은 곡을 쓰니, 끄지 않고 이어지게 둔다
+    if (!isNewGame) gameAudio.stopMusic(LEAVE_FADE_MS / 1000);
     this.cameras.main.fadeOut(LEAVE_FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       if (isNewGame) goToShopName(this, { isNewGame: true });
