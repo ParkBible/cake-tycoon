@@ -13,7 +13,7 @@ const BARS_AFTER_LOOP = 1;
 const TAIL_SEC = 0.5;
 /** 첫 바퀴가 끝나는 곳 앞뒤로 이만큼을 이음새로 본다 */
 const SEAM_HALF_WINDOW_SEC = 0.2;
-/** 귀가 가장 예민한 2~6kHz에서 이 아래쪽 경계를 넘는 소리를 귀를 찌르는 소리로 본다 */
+/** 귀는 2~6kHz에 가장 예민해서, 이보다 높은 소리가 크면 귀를 찌른다고 본다 */
 const SHRILL_FROM_HZ = 2000;
 
 function rmsOf(samples: Float32Array): number {
@@ -76,7 +76,7 @@ async function renderSamples(
 
 /**
  * 곡을 실제로 듣지 않고 한 바퀴 조금 넘게 미리 그려 보고 소리 크기를 잰다.
- * Claude는 소리를 들을 수 없어서, 깨지거나 안 들리거나 이음새에서 끊기는지만이라도 숫자로 확인한다.
+ * Claude는 소리를 들을 수 없어서, 깨지거나 안 들리거나 귀를 찌르거나 이음새에서 끊기는지만이라도 숫자로 확인한다.
  */
 export async function measureSong(song: Song, bpm: number, label: string): Promise<SongLevels> {
   const score = new SongScore(song);

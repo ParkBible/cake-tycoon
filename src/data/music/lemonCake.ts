@@ -38,7 +38,7 @@ export const LEMON_CAKE: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse25',
-      volume: 0.12,
+      volume: 0.14,
       bars: [
         'F#5 . A5 . D6 - - - C#6 - D6 - A5 - - -', // D
         'B5 . D6 . G5 - - - A5 - B5 - D5 - - -', // G
@@ -69,7 +69,7 @@ export const LEMON_CAKE: Song = {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
-      volume: 0.31,
+      volume: 0.28,
       bars: CHORDS.map((chord) => BASS_BARS[chord]),
     },
     drums: {

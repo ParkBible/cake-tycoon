@@ -35,7 +35,7 @@ export const REUNION: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse50',
-      volume: 0.1,
+      volume: 0.12,
       bars: THEME_MELODY,
     },
     musicBox: {
@@ -49,7 +49,7 @@ export const REUNION: Song = {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
-      volume: 0.31,
+      volume: 0.28,
       bars: THEME_CHORDS.map((chord) => LONG_BASS_BARS[chord]),
     },
   },

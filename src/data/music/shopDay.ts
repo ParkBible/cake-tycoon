@@ -169,7 +169,7 @@ export const SHOP_DAY: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse25',
-      volume: 0.14,
+      volume: 0.16,
       bars: SECTIONS.flatMap(({ melody }) => melody),
     },
     arpeggio: {
@@ -183,7 +183,7 @@ export const SHOP_DAY: Song = {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
-      volume: 0.33,
+      volume: 0.3,
       bars: SECTIONS.flatMap(({ bass }) => bass),
     },
     drums: {

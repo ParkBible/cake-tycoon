@@ -43,7 +43,7 @@ export const MENU: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse25',
-      volume: 0.1,
+      volume: 0.12,
       bars: [
         'C6 - - A5 - - E5 - - - . . E5 - G5 -', // Fmaj7
         'B5 - - G5 - - D5 - - - . . D5 - E5 -', // Em7
@@ -74,7 +74,7 @@ export const MENU: Song = {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
-      volume: 0.31,
+      volume: 0.28,
       bars: CHORDS.map((chord) => BASS_BARS[chord]),
     },
     drums: {

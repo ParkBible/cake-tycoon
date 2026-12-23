@@ -18,7 +18,7 @@ export const LONELY: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse50',
-      volume: 0.1,
+      volume: 0.11,
       bars: [
         'B5 - - - - - G5 - - E5 - -', // Em
         'G5 - - - - - E5 - - C5 - -', // C
@@ -40,7 +40,7 @@ export const LONELY: Song = {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
-      volume: 0.28,
+      volume: 0.26,
       bars: [
         'E3 - - B3 - - G4 - - B3 - -', // Em
         'C3 - - G3 - - E4 - - G3 - -', // C

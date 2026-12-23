@@ -75,7 +75,7 @@ export const TITLE: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse25',
-      volume: 0.13,
+      volume: 0.15,
       bars: THEME_MELODY,
     },
     chords: {
@@ -89,7 +89,7 @@ export const TITLE: Song = {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
-      volume: 0.31,
+      volume: 0.28,
       bars: THEME_CHORDS.map((chord) => BASS_BARS[chord]),
     },
     drums: {

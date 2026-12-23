@@ -7,10 +7,11 @@ import type { Drum, Wave } from './notation';
 /** 펄스파를 만들 때 쓰는 배음 수. 많을수록 각진 소리가 난다 */
 const PULSE_HARMONICS = 32;
 /**
- * 음의 높은 배음을 깎는 필터. 사람 귀는 2~6kHz에 가장 예민한데, 멜로디가 높아서 펄스파의 배음이 거기에 몰리면 귀를 찌른다.
- * frequencyHz를 낮출수록 둥글고 먹먹해진다. resonanceDb가 0보다 크면 그 언저리가 도리어 튀어나와서 낮게 둔다
+ * 음을 높은 쪽으로 갈수록 깎는 필터. 사람 귀는 2~6kHz에 가장 예민한데, 멜로디가 높아서 펄스파의 배음이 거기에 몰리면 귀를 찌른다.
+ * frequencyHz를 낮출수록 둥글어지지만 멜로디의 높은 음까지 작아져서 먹먹해진다.
+ * resonanceDb는 frequencyHz에서의 크기다. 0보다 크면 그 언저리가 도리어 튀어나온다
  */
-const TONE_LOWPASS = { frequencyHz: 2000, resonanceDb: -6 } as const;
+const TONE_LOWPASS = { frequencyHz: 2200, resonanceDb: -6 } as const;
 const ATTACK_SEC = 0.004;
 const RELEASE_SEC = 0.03;
 /** 음이 울리는 동안 처음 크기의 이만큼으로 줄어든다. 통통 튀는 느낌을 준다 */
@@ -41,7 +42,7 @@ export type NotePlayer = Pick<ChipSynth, 'playTone' | 'playDrum'>;
 export class ChipSynth {
   private readonly pulseWaves = new Map<number, PeriodicWave>();
   private readonly noise: AudioBuffer;
-  /** 음이 지나는 길. 드럼은 저마다 필터가 있어서 거치지 않는다 */
+  /** 음이 지나는 길. 드럼은 거치지 않는다. 킥은 원래 낮고, 나머지는 저마다 필터가 있다 */
   private readonly toneOutput: BiquadFilterNode;
 
   constructor(
