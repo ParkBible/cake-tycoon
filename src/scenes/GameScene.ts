@@ -4,19 +4,28 @@ import { dayConfigFor } from '../core/economy';
 import { createRng } from '../core/rng';
 import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
+import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
 import { DAYS } from '../data/days';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
 import { saveStore } from '../storage/saveStore';
 import { KitchenView } from './game/KitchenView';
+import { TutorialView } from './game/TutorialView';
 import { goToDaySelect, goToGame, goToResult, readDay } from './navigation';
 
 /** 문을 닫고 정산 화면으로 넘어가기 전에 마지막 연출을 보여 주는 시간 */
 const RESULT_DELAY_MS = 1200;
 
+interface Session {
+  readonly day: Day;
+  readonly view: KitchenView;
+  /** 새미가 짚어 주지 않는 날은 null */
+  readonly tutorial: TutorialView | null;
+}
+
 export class GameScene extends Phaser.Scene {
   private dayNumber = 1;
-  private session: { day: Day; view: KitchenView } | null = null;
+  private session: Session | null = null;
   private speed = 1;
 
   constructor() {
@@ -47,7 +56,8 @@ export class GameScene extends Phaser.Scene {
       onRestart: restart,
       onQuit: beforeClosed(() => goToDaySelect(this)),
     });
-    this.session = { day, view };
+    const lines = tutorialFor(saveStore.data, this.dayNumber);
+    this.session = { day, view, tutorial: lines && new TutorialView(this, view, lines) };
 
     this.input.keyboard?.on('keydown-R', restart);
     if (isDebugMode()) {
@@ -60,11 +70,13 @@ export class GameScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.session) return;
-    const { day, view } = this.session;
-    day.update(deltaMs * this.speed);
+    const { day, view, tutorial } = this.session;
+    const step = tutorial && tutorialStep(day, view.selectedPlate);
+    if (!isTimeStopped(step)) day.update(deltaMs * this.speed);
 
     const events = day.drainEvents();
     view.render(events);
+    tutorial?.render(step);
     if (events.some((event) => event.type === 'closed')) this.finishDay(day);
   }
 

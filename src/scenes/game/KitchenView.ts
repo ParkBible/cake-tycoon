@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONT_SIZE, GAME_WIDTH } from '../../config';
 import { heartsLeft } from '../../core/customer';
 import type { Day, DayEvent } from '../../core/day';
+import type { TutorialTarget } from '../../core/tutorial';
 import {
   CREAM_NAMES,
   SHEET_NAMES,
@@ -40,6 +41,7 @@ import {
   plateHitRect,
   seatCenterX,
   seatHitRect,
+  seatMarkRect,
   stationButtonRect,
 } from './layout';
 import {
@@ -94,7 +96,7 @@ export class KitchenView {
   private readonly buttons: StationButton[];
   /** 손님 자리마다 지금 떠 있는 글자 */
   private readonly seatFloats = new Map<number, PixelText>();
-  private selectedPlate: number | null = null;
+  private selectedPlateIndex: number | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -162,11 +164,11 @@ export class KitchenView {
     });
 
     this.day.plates.forEach((plate, index) => {
-      const selection = index === this.selectedPlate ? plateHitRect(index) : null;
+      const selection = index === this.selectedPlateIndex ? plateHitRect(index) : null;
       drawPlate(g, plate, plateCenterX(index), selection);
     });
 
-    drawTrash(g, TRASH, this.selectedPlate !== null);
+    drawTrash(g, TRASH, this.selectedPlateIndex !== null);
 
     const isBlinkOn = Math.floor(this.scene.time.now / BURN_WARNING_BLINK_MS) % 2 === 0;
     this.day.ovens.forEach((oven, index) => {
@@ -203,6 +205,32 @@ export class KitchenView {
     this.statsText.setText(`내준 손님 ${this.day.servedCount} · 놓친 손님 ${this.day.lostCount}`);
   }
 
+  /** 고른 접시 번호. 없으면 null */
+  get selectedPlate(): number | null {
+    return this.selectedPlateIndex;
+  }
+
+  /** 튜토리얼이 테두리를 두르고 짚을 자리. 오늘 없는 재료면 null */
+  targetRect(target: TutorialTarget): Rect | null {
+    switch (target.kind) {
+      case 'sheet':
+      case 'cream': {
+        const button = this.buttons.find(
+          ({ station }) => station.kind === target.kind && station.id === target.id,
+        );
+        return button?.rect ?? null;
+      }
+      case 'oven':
+        return ovenRect(target.index);
+      case 'plate':
+        return plateHitRect(target.index);
+      case 'seat':
+        return seatMarkRect(target.index, this.day.config.seatCount);
+      case 'trash':
+        return TRASH;
+    }
+  }
+
   // ── 누르기 ──────────────────────────────────────────
 
   private addHitZones(): void {
@@ -225,15 +253,15 @@ export class KitchenView {
   }
 
   private onSeat(seat: number): void {
-    const result = this.day.serve(seat, this.selectedPlate);
-    if (result === 'served') this.selectedPlate = null;
+    const result = this.day.serve(seat, this.selectedPlateIndex);
+    if (result === 'served') this.selectedPlateIndex = null;
   }
 
   private onPlate(plate: number): void {
-    if (this.day.plates[plate] === null || this.selectedPlate === plate) {
-      this.selectedPlate = null;
+    if (this.day.plates[plate] === null || this.selectedPlateIndex === plate) {
+      this.selectedPlateIndex = null;
     } else {
-      this.selectedPlate = plate;
+      this.selectedPlateIndex = plate;
     }
   }
 
@@ -241,13 +269,13 @@ export class KitchenView {
     if (this.day.clearBurnt(oven)) return;
     const plate = this.day.takeFromOven(oven);
     // 방금 시트를 받은 접시를 골라 둬야 바로 크림·토핑을 이어서 올릴 수 있다
-    if (plate !== null) this.selectedPlate = plate;
+    if (plate !== null) this.selectedPlateIndex = plate;
   }
 
   private onTrash(): void {
-    if (this.selectedPlate === null) return;
-    this.day.trash(this.selectedPlate);
-    this.selectedPlate = null;
+    if (this.selectedPlateIndex === null) return;
+    this.day.trash(this.selectedPlateIndex);
+    this.selectedPlateIndex = null;
   }
 
   private onStation(station: Station): void {
@@ -256,12 +284,12 @@ export class KitchenView {
         this.day.bake(station.id);
         return;
       case 'cream':
-        this.selectedPlate =
-          this.day.addCream(station.id, this.selectedPlate) ?? this.selectedPlate;
+        this.selectedPlateIndex =
+          this.day.addCream(station.id, this.selectedPlateIndex) ?? this.selectedPlateIndex;
         return;
       case 'topping':
-        this.selectedPlate =
-          this.day.addTopping(station.id, this.selectedPlate) ?? this.selectedPlate;
+        this.selectedPlateIndex =
+          this.day.addTopping(station.id, this.selectedPlateIndex) ?? this.selectedPlateIndex;
         return;
     }
   }
@@ -271,9 +299,9 @@ export class KitchenView {
       case 'sheet':
         return this.day.canBake();
       case 'cream':
-        return this.day.canAddCream(this.selectedPlate);
+        return this.day.canAddCream(this.selectedPlateIndex);
       case 'topping':
-        return this.day.canAddTopping(this.selectedPlate);
+        return this.day.canAddTopping(this.selectedPlateIndex);
     }
   }
 

@@ -55,6 +55,8 @@ export const COLORS = {
   progressDone: 0x6ccf6c,
   progressBurnt: 0x8a2030,
   burntSheet: 0x2a1a14,
+  spotlight: 0xffa800,
+  handOutline: 0x5a3a48,
 } as const;
 
 export const SHEET_COLORS: Record<SheetId, number> = {
@@ -139,6 +141,37 @@ const OVEN_WINDOW = { inset: 12, top: 8, height: 30 } as const;
 const OVEN_SHEET = { inset: 16, top: 14, height: 12 } as const;
 const PROGRESS_BAR = { inset: 8, top: 46, height: 6 } as const;
 const SWATCH = { inset: 6, size: 16 } as const;
+const SPOTLIGHT_THICKNESS = 2;
+const HAND_PIXELS = {
+  outline: [
+    '...XX......',
+    '..X..X.....',
+    '..X..X.....',
+    '..X..XXX...',
+    '..X..X..XX.',
+    'XXX..X..X.X',
+    'X.X.......X',
+    'X.........X',
+    '.X........X',
+    '..X......X.',
+    '..XXXXXXXX.',
+  ],
+  skin: [
+    '...........',
+    '...XX......',
+    '...XX......',
+    '...XX......',
+    '...XX.XX...',
+    '...XX.XX.X.',
+    '.X.XXXXXXX.',
+    '.XXXXXXXXX.',
+    '..XXXXXXXX.',
+    '...XXXXXX..',
+    '...........',
+  ],
+} as const;
+/** tipX는 손가락 끝이 그림 왼쪽에서 몇 칸째인지, inset은 짚는 점이 모서리에서 안쪽으로 들어간 거리 */
+const HAND = { tipX: 4, inset: 14, pixelSize: 2 } as const;
 /** 케이크 층 두께. 케이크 너비를 16칸으로 나눈 단위 */
 const CAKE_LAYERS = { sheet: 6, cream: 2, topping: 2, toppingColumns: [3, 7, 11] } as const;
 
@@ -299,6 +332,22 @@ export function drawStationButton(
   fillRect(g, swatch, swatchColor, alpha);
   // 생크림처럼 밝은 색도 버튼 바탕에 묻히지 않게 테두리를 두른다
   frameRect(g, swatch, UI_COLORS.border, alpha);
+}
+
+/** 튜토리얼이 짚는 곳을 두르는 테두리. 원래 테두리를 가리지 않게 바깥에 그린다 */
+export function drawSpotlight(g: Graphics, rect: Rect): void {
+  for (let i = 1; i <= SPOTLIGHT_THICKNESS; i++) {
+    frameRect(g, insetRect(rect, -i), COLORS.spotlight);
+  }
+}
+
+/** 짚는 손. 글자와 케이크를 가리지 않게 오른쪽 아래 모서리 안쪽을 짚는다. offsetY만큼 내려 그린다 */
+export function drawPointingHand(g: Graphics, target: Rect, offsetY: number): void {
+  const { tipX, inset, pixelSize } = HAND;
+  const left = target.left + target.width - inset - tipX * pixelSize;
+  const top = target.top + target.height - inset + offsetY;
+  drawPixelPattern(g, HAND_PIXELS.skin, left, top, COLORS.head, pixelSize);
+  drawPixelPattern(g, HAND_PIXELS.outline, left, top, COLORS.handOutline, pixelSize);
 }
 
 /** 케이크를 층별로 쌓아 그린다. 크기가 CAKE_WIDTH(16의 배수)라 픽셀이 딱 떨어진다 */

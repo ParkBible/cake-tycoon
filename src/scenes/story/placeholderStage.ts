@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import type { BackdropId, PersonId, StoryCut } from '../../data/story';
 import { centeredRowLeft, type Rect } from '../../ui/rect';
+import { SAEMI_HAIR_COLOR, SKIN_COLOR } from '../../ui/saemiFace';
 import { CROWN_PIXELS, HEART_PIXELS, drawPanel, drawPixelPattern, fillRect } from '../../ui/shapes';
 
 // 이야기 장면 임시 그림. 네모와 색만으로 어디이고 누가 있는지만 알 수 있게 그린다.
@@ -17,8 +18,6 @@ const HAIR_HEIGHT = 12;
 /** 옆머리가 얼굴 옆으로 내려오는 폭 */
 const HAIR_SIDE = 4;
 
-const SKIN = 0xf5d0b0;
-
 interface PersonShape {
   readonly bodyWidth: number;
   readonly bodyHeight: number;
@@ -29,7 +28,7 @@ interface PersonShape {
 
 const PEOPLE: Record<PersonId, PersonShape> = {
   mingu: { bodyWidth: 60, bodyHeight: 84, hair: 0x2c2430, hairLength: 0 },
-  saemi: { bodyWidth: 40, bodyHeight: 72, hair: 0xc08a58, hairLength: 28 },
+  saemi: { bodyWidth: 40, bodyHeight: 72, hair: SAEMI_HAIR_COLOR, hairLength: 28 },
   daon: { bodyWidth: 30, bodyHeight: 40, hair: 0x5a3a2c, hairLength: 18 },
 };
 
@@ -183,7 +182,7 @@ function drawPerson(g: Graphics, person: PersonId, centerX: number, clothes: num
       hair,
     );
   }
-  fillRect(g, { left: headLeft, top: headTop, width: HEAD_SIZE, height: HEAD_SIZE }, SKIN);
+  fillRect(g, { left: headLeft, top: headTop, width: HEAD_SIZE, height: HEAD_SIZE }, SKIN_COLOR);
   fillRect(g, { left: headLeft, top: headTop, width: HEAD_SIZE, height: HAIR_HEIGHT }, hair);
 }
 
