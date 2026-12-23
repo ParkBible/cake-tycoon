@@ -42,7 +42,7 @@ export const REUNION: Song = {
       kind: 'tone',
       label: '오르골',
       wave: 'pulse12',
-      volume: 0.05,
+      volume: 0.07,
       bars: THEME_CHORDS.map((chord) => FLOWING_BARS[chord]),
     },
     bass: {

@@ -62,7 +62,7 @@ export const LEMON_CAKE: Song = {
       kind: 'tone',
       label: '화음',
       wave: 'pulse12',
-      volume: 0.07,
+      volume: 0.09,
       bars: CHORDS.map((chord) => CHORD_BARS[chord]),
     },
     bass: {

@@ -176,7 +176,7 @@ export const SHOP_DAY: Song = {
       kind: 'tone',
       label: '화음',
       wave: 'pulse12',
-      volume: 0.06,
+      volume: 0.08,
       bars: SECTIONS.flatMap(({ chords }) => chords.map((chord) => ARPEGGIO[chord])),
     },
     bass: {

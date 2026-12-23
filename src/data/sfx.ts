@@ -22,8 +22,8 @@ export const SFX = {
     label: '손님 옴',
     stepSec: 0.045,
     tracks: [
-      { kind: 'tone', wave: 'triangle', volume: 0.22, steps: 'E7 . C7 . E7 - - - -' },
-      { kind: 'tone', wave: 'pulse12', volume: 0.04, steps: 'E6 . C6 . E6 - - - -' },
+      { kind: 'tone', wave: 'triangle', volume: 0.3, steps: 'E7 . C7 . E7 - - - -' },
+      { kind: 'tone', wave: 'pulse12', volume: 0.05, steps: 'E6 . C6 . E6 - - - -' },
     ],
   },
   baked: {
@@ -60,7 +60,7 @@ export const SFX = {
   coin: {
     label: '돈',
     stepSec: 0.035,
-    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.1, steps: 'G6 B6 D7 - - - -' }],
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.13, steps: 'G6 B6 D7 - - - -' }],
   },
   angry: {
     label: '손님 화남',
@@ -82,13 +82,13 @@ export const SFX = {
     label: '새미 말',
     stepSec: 0.04,
     semitones: TALK_SEMITONES,
-    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.08, steps: 'C5' }],
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.09, steps: 'C5' }],
   },
   'talk-daon': {
     label: '다온 말',
     stepSec: 0.035,
     semitones: TALK_SEMITONES,
-    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.07, steps: 'A5' }],
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.09, steps: 'A5' }],
   },
   'talk-narrator': {
     label: '해설',

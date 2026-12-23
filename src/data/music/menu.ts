@@ -67,7 +67,7 @@ export const MENU: Song = {
       kind: 'tone',
       label: '화음',
       wave: 'pulse12',
-      volume: 0.06,
+      volume: 0.08,
       bars: CHORDS.map((chord) => CHORD_BARS[chord]),
     },
     bass: {

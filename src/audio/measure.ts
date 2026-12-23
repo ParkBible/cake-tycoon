@@ -13,6 +13,8 @@ const BARS_AFTER_LOOP = 1;
 const TAIL_SEC = 0.5;
 /** 첫 바퀴가 끝나는 곳 앞뒤로 이만큼을 이음새로 본다 */
 const SEAM_HALF_WINDOW_SEC = 0.2;
+/** 귀는 2~6kHz에 가장 예민해서, 이보다 높은 소리가 크면 귀를 찌른다고 본다 */
+const SHRILL_FROM_HZ = 2000;
 
 function rmsOf(samples: Float32Array): number {
   let sumOfSquares = 0;
@@ -26,6 +28,23 @@ function peakOf(samples: Float32Array): number {
   return peak;
 }
 
+/** 귀를 찌르는 높은 소리만 남긴다. 필터 하나로는 아래쪽 소리가 많이 새어 들어와서 두 번 거른다 */
+async function keepShrill(samples: Float32Array<ArrayBuffer>): Promise<Float32Array> {
+  const context = new OfflineAudioContext(1, samples.length, SAMPLE_RATE);
+  const buffer = context.createBuffer(1, samples.length, SAMPLE_RATE);
+  buffer.copyToChannel(samples, 0);
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const filters = [context.createBiquadFilter(), context.createBiquadFilter()] as const;
+  for (const filter of filters) {
+    filter.type = 'highpass';
+    filter.frequency.value = SHRILL_FROM_HZ;
+  }
+  source.connect(filters[0]).connect(filters[1]).connect(context.destination);
+  source.start();
+  return (await context.startRendering()).getChannelData(0);
+}
+
 /** 이때 이 소리들을 예약한다 */
 interface Cue {
   readonly atSec: number;
@@ -37,7 +56,10 @@ interface Cue {
  * 긴 곡의 음을 처음에 다 예약하면 기다리는 음까지 매 순간 계산하느라 몇 분씩 걸린다.
  * 그래서 그리다가 잠깐씩 멈추고, 그때 울릴 음만 예약한다
  */
-async function renderSamples(seconds: number, cues: readonly Cue[]): Promise<Float32Array> {
+async function renderSamples(
+  seconds: number,
+  cues: readonly Cue[],
+): Promise<Float32Array<ArrayBuffer>> {
   const context = new OfflineAudioContext(1, Math.ceil(seconds * SAMPLE_RATE), SAMPLE_RATE);
   const synth = new ChipSynth(context, createMasterOutput(context));
   for (const { atSec, schedule } of cues) {
@@ -54,7 +76,7 @@ async function renderSamples(seconds: number, cues: readonly Cue[]): Promise<Flo
 
 /**
  * 곡을 실제로 듣지 않고 한 바퀴 조금 넘게 미리 그려 보고 소리 크기를 잰다.
- * Claude는 소리를 들을 수 없어서, 깨지거나 안 들리거나 이음새에서 끊기는지만이라도 숫자로 확인한다.
+ * Claude는 소리를 들을 수 없어서, 깨지거나 안 들리거나 귀를 찌르거나 이음새에서 끊기는지만이라도 숫자로 확인한다.
  */
 export async function measureSong(song: Song, bpm: number, label: string): Promise<SongLevels> {
   const score = new SongScore(song);
@@ -82,6 +104,7 @@ export async function measureSong(song: Song, bpm: number, label: string): Promi
     peak: peakOf(samples),
     rms: rmsOf(loop),
     seamRms: rmsOf(samples.subarray(seamStart, seamEnd)),
+    shrillRms: rmsOf(await keepShrill(loop)),
   };
 }
 
