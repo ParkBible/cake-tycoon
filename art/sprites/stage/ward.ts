@@ -2,11 +2,12 @@ import type { Rect } from '../../../src/ui/rect.ts';
 import { both, box, ellipse, polygon } from '../../mask.ts';
 import { CASTLE_DRAWING } from '../../motifs.ts';
 import type { Painter } from '../../painter.ts';
-import { tone, type Tone } from '../../ramps.ts';
+import { tone } from '../../ramps.ts';
 import {
   SCENE_COLORS,
   castShadow,
   drawCloud,
+  drawCurtain,
   drawFoliage,
   drawGlint,
   raised,
@@ -122,25 +123,18 @@ function drawPaperChains(p: Painter): void {
 
 // ── 창 ──
 
-const CURTAIN = { width: 11, tieTop: 26, tieHeight: 2 } as const;
-const CURTAIN_FOLDS: readonly Tone[] = [3, 4, 3, 2, 3, 4, 3, 2, 3, 2, 1];
-
-/** 끈으로 묶은 세이지색 커튼. isMirrored면 오른쪽 */
-function drawCurtain(p: Painter, outerX: number, isMirrored: boolean): void {
-  const top = WINDOW.top - 4;
-  const height = WINDOW.height + 8;
-  const { tieTop, tieHeight } = CURTAIN;
-  for (let dy = 0; dy < height; dy++) {
-    const fromTie = Math.abs(dy - tieTop) / tieTop;
-    const width = Math.round(5 + (CURTAIN.width - 5) * Math.min(1, fromTie * 1.6));
-    const isTie = dy >= tieTop && dy < tieTop + tieHeight;
-    for (let dx = 0; dx < width; dx++) {
-      const fold = CURTAIN_FOLDS[Math.floor((dx * CURTAIN_FOLDS.length) / width)] ?? 3;
-      const x = isMirrored ? outerX - dx : outerX + dx;
-      p.set(x, top + dy, isTie ? tone('cream', dx < 3 ? 4 : 2) : tone('sage', fold));
-    }
-  }
-}
+const CURTAIN_TIE = { top: 26, height: 2, material: 'cream' } as const;
+/** 끈으로 묶은 세이지색 커튼. 끈에서 멀어질수록 벌어진다 */
+const CURTAIN = {
+  top: WINDOW.top - 4,
+  widths: Array.from({ length: WINDOW.height + 8 }, (_, dy) => {
+    const fromTie = Math.abs(dy - CURTAIN_TIE.top) / CURTAIN_TIE.top;
+    return Math.round(5 + 6 * Math.min(1, fromTie * 1.6));
+  }),
+  folds: [3, 4, 3, 2, 3, 4, 3, 2, 3, 2, 1],
+  tie: CURTAIN_TIE,
+  material: 'sage',
+} as const;
 
 function drawWindow(p: Painter): void {
   const { left, top, width, height } = WINDOW;
@@ -163,8 +157,8 @@ function drawWindow(p: Painter): void {
     .rect(left, top + 14, width, 1, tone('cream', 2));
   castShadow(p, { left: left - 6, top: top + height + 4, width: width + 14, height: 2 });
   raised(p, { left: left - 8, top: top + height, width: width + 16, height: 4 }, 'cream');
-  drawCurtain(p, left - 7, false);
-  drawCurtain(p, left + width + 6, true);
+  drawCurtain(p, { ...CURTAIN, outerX: left - 7 }, 'left');
+  drawCurtain(p, { ...CURTAIN, outerX: left + width + 6 }, 'right');
   p.rect(left - 9, top - 6, width + 18, 2, tone('silver', 2))
     .rect(left - 9, top - 6, width + 18, 1, tone('silver', 4))
     .rect(left - 9, top - 4, width + 18, 1, tone('silver', 0));
@@ -250,7 +244,7 @@ function drawClock(p: Painter): void {
 function drawPinnedDrawing(p: Painter): void {
   castShadow(p, { left: 250, top: 38, width: 22, height: 2 });
   p.rect(248, 26, 22, 12, tone('cream', 2))
-    .stamp(CASTLE_DRAWING, 249, 27)
+    .stamp(CASTLE_DRAWING, 249, 27, SCENE_COLORS)
     .rect(258, 25, 3, 3, tone('red', 2))
     .set(258, 25, tone('red', 4));
 }

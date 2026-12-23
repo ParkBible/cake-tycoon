@@ -89,9 +89,9 @@ const cap =
     for (const [x, y] of tips) drawParting(p, hair, [x, y], [x, y - 3], [x * 0.8, y - 7]);
   };
 const locks =
-  (points: readonly StrandPoint[], hair: Material, isShiny = false): Layer =>
+  (points: readonly StrandPoint[], hair: Material): Layer =>
   (p) =>
-    drawLockPair(p, points, { hair, base: baseOf(hair), isShiny, shadeWidth: 1 });
+    drawLockPair(p, points, { hair, base: baseOf(hair), shadeWidth: 1 });
 
 const FRINGE = shape(
   [0, 3],

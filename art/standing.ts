@@ -14,7 +14,6 @@ const CX = STANDING.centerX;
 
 export const { shape, symmetric, strand, pair, stroke, stampMirrored } = centeredOn(CX);
 export const { drawLock, drawLockPair, drawParting } = hairOn(CX);
-export { shadeOf };
 
 export function drawStanding(name: string, layers: readonly Layer[]): SpriteSource {
   const p = new Painter(STANDING.width, STANDING.height);
@@ -27,7 +26,6 @@ export function drawStanding(name: string, layers: readonly Layer[]): SpriteSour
 export const FACE_COLORS = {
   K: tone('amber', 0),
   r: tone('skin', 2),
-  s: tone('skin', 1),
   q: tone('red', 1),
   Q: tone('red', 0),
   R: tone('red', 2),
@@ -36,7 +34,6 @@ export const FACE_COLORS = {
   H: tone('rose', 4),
   b: tone('berry', 2),
   c: tone('cream', 4),
-  C: tone('cream', 2),
   t: tone('sky', 1),
   u: tone('sky', 2),
   w: tone('sky', 4),

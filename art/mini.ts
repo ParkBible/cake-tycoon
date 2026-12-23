@@ -52,7 +52,6 @@ export const MINI_COLORS = {
   m: tone('amber', 2),
   l: tone('amber', 3),
   r: tone('skin', 2),
-  s: tone('skin', 1),
   S: tone('skin', 3),
   q: tone('red', 1),
   R: tone('red', 2),

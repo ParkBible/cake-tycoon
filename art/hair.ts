@@ -1,5 +1,5 @@
 import { centeredOn } from './centered.ts';
-import { shifted, strand, without, type Mask, type Point, type StrandPoint } from './mask.ts';
+import { brushstroke, shifted, without, type Mask, type Point, type StrandPoint } from './mask.ts';
 import type { Painter } from './painter.ts';
 import { tone, type Material, type Tone } from './ramps.ts';
 
@@ -36,7 +36,7 @@ export function hairOn(centerX: number): HairBrush {
     { hair, base = 3, isShiny = false, shadeWidth },
   ) => {
     const placed = points.map(([x, y, radius]): StrandPoint => [centerX + x, y, radius]);
-    const mask = strand(...placed);
+    const mask = brushstroke(...placed);
     const shine = placed
       .slice(0, -1)
       .map(([x, y, radius]): StrandPoint => [x - radius * 0.35, y, radius * 0.22]);
@@ -44,7 +44,7 @@ export function hairOn(centerX: number): HairBrush {
       base,
       line: 1,
       shade: shadeOf(mask, shadeWidth),
-      ...(isShiny ? { light: strand(...shine) } : {}),
+      ...(isShiny ? { light: brushstroke(...shine) } : {}),
     });
   };
   return {

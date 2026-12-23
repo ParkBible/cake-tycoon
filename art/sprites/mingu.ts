@@ -318,7 +318,7 @@ const gown: Layer = (p) => {
   for (const x of [-10, -6, 5, 9]) p.fill(box(CX + x, 33, 1, 12), tone('sage', 3));
   p.stamp(['ssssss', '.ssss.', '..ss..'], CX - 3, 30, { s: tone('skin', 2) });
 };
-const nosePlaster = stamped(['cccc', 'cCCc'], CX - 2, 24);
+const NOSE_PLASTER = stamped(['cccc', 'cCCc'], CX - 2, 24);
 /** 이불 밖으로 나온 깁스한 발 */
 const legCast: Layer = (p) => {
   const cast = box(CX + 5, 37, 12, 11, 5);
@@ -370,8 +370,8 @@ const POSES: Readonly<Record<MinguPose, MiniLayers>> = {
     ...bothSides(guard),
     headWith(FIRM),
   ),
-  lying: { body: [headWith(GLOOMY), nosePlaster, bedFoot(CANVAS, 28), legCast] },
-  patient: { body: [gown, headWith(FIRM), nosePlaster, bedFoot(CANVAS, 36), legCast] },
+  lying: { body: [headWith(GLOOMY), NOSE_PLASTER, bedFoot(CANVAS, 28), legCast] },
+  patient: { body: [gown, headWith(FIRM), NOSE_PLASTER, bedFoot(CANVAS, 36), legCast] },
   sad: stand(...SLUMPED),
   surprised: stand(
     LEGS,

@@ -11,6 +11,7 @@ import {
   drawGlint,
   drawPaving,
   drawRoofTiles,
+  drawRoundWall,
   raised,
   sunken,
 } from '../../scenery.ts';
@@ -261,11 +262,13 @@ const FLOWER_BOX = [
 function drawTower(p: Painter, centerX: number): void {
   const half = 13;
   const eaves = 27;
-  // 둥근 기둥. 왼쪽 앞이 가장 밝다
-  for (let dx = -half; dx <= half; dx++) {
-    const face: Tone = dx < -9 ? 3 : dx < 3 ? 4 : dx < 9 ? 3 : 2;
-    p.rect(centerX + dx, eaves, 1, FLOOR_TOP - eaves, tone('rose', face));
-  }
+  const wall = {
+    left: centerX - half,
+    top: eaves,
+    width: half * 2 + 1,
+    height: FLOOR_TOP - eaves,
+  };
+  drawRoundWall(p, wall, 'rose');
   for (let y = FLOOR_TOP - 6; y < FLOOR_TOP; y++) {
     for (let dx = -half - 1; dx <= half + 1; dx++) {
       p.set(centerX + dx, y, tone('cream', y === FLOOR_TOP - 6 ? 4 : dx < 6 ? 3 : 2));

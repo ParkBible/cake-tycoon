@@ -1,4 +1,5 @@
 import { SAEMI_MOODS, type SaemiMood } from '../../../src/data/people.ts';
+import { shadeOf } from '../../hair.ts';
 import type { StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
@@ -17,7 +18,6 @@ import {
   mouth,
   openEyes,
   pair,
-  shadeOf,
   shape,
   strand,
   symmetric,

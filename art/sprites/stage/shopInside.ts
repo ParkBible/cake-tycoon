@@ -2,18 +2,25 @@ import type { Rect } from '../../../src/ui/rect.ts';
 import { arch, both, box, ellipse, polygon, union, type Mask } from '../../mask.ts';
 import { CASTLE_DRAWING, SMALL_CROWN, SMALL_HEART } from '../../motifs.ts';
 import type { Painter } from '../../painter.ts';
-import { stepped, tone, type Tone } from '../../ramps.ts';
+import { stepped, tone } from '../../ramps.ts';
 import {
   SCENE_COLORS,
   castShadow,
   drawCloud,
+  drawCurtain,
   drawFoliage,
   drawGlint,
   raised,
   sunken,
 } from '../../scenery.ts';
 import { mirrorRows, type SpriteSource } from '../../sprite.ts';
-import { WALLPAPER_HEART, drawDrapes, drawStripes, drawWainscot } from '../shopWalls.ts';
+import {
+  WALLPAPER_HEART,
+  drawDrapes,
+  drawStripes,
+  drawValance,
+  drawWainscot,
+} from '../shopWalls.ts';
 import { drawRain } from './rain.ts';
 import { FLOOR_TOP, STAGE_BOTTOM, STAGE_TOP, STAGE_WIDTH, createStagePainter } from './size.ts';
 
@@ -44,13 +51,8 @@ function drawWallpaper(p: Painter, top: number, bottom: number, heartYs: readonl
 
 function drawWall(p: Painter): void {
   drawWallpaper(p, 0, WAINSCOT_TOP, [22, 40]);
-  castShadow(p, { left: 0, top: VALANCE_HEIGHT, width: STAGE_WIDTH, height: 10 });
-  p.rect(0, 0, STAGE_WIDTH, VALANCE_HEIGHT, tone('cream', 4));
-  drawDrapes(p, VALANCE_HEIGHT, DRAPE);
-  p.rect(0, 0, STAGE_WIDTH, 1, tone('cream', 2))
-    .rect(0, VALANCE_HEIGHT - 2, STAGE_WIDTH, 1, tone('gold', 3))
-    .rect(0, VALANCE_HEIGHT - 1, STAGE_WIDTH, 1, tone('gold', 2))
-    .rect(0, VALANCE_HEIGHT, STAGE_WIDTH, 1, tone('gold', 1));
+  drawValance(p, VALANCE_HEIGHT, DRAPE);
+  p.rect(0, 0, STAGE_WIDTH, 1, tone('cream', 2));
   drawWainscot(p, { wainscotTop: WAINSCOT_TOP, bottom: FLOOR_TOP });
   raised(p, { left: 0, top: FLOOR_TOP - 4, width: STAGE_WIDTH, height: 4 }, 'cream');
 }
@@ -205,55 +207,18 @@ function drawStarryOutside(p: Painter, glass: Mask): void {
   drawNeighbours(p, glass, true);
 }
 
-/** 가운데를 금색 끈으로 묶은 긴 커튼. 창 바깥쪽에 걸린다. 글자는 주름의 밝기 */
-const CURTAIN_WIDTHS = [
-  ...Array<number>(9).fill(18),
-  17,
-  17,
-  17,
-  16,
-  16,
-  15,
-  15,
-  14,
-  13,
-  13,
-  12,
-  11,
-  10,
-  9,
-  8,
-  8,
-  8,
-  8,
-  9,
-  10,
-  11,
-  12,
-  12,
-  13,
-  13,
-  ...Array<number>(12).fill(14),
-];
-const CURTAIN_TIE = { top: 23, height: 3 } as const;
-const CURTAIN_FOLDS: readonly Tone[] = [3, 4, 3, 3, 2, 1, 3, 4, 3, 2, 1, 3, 4, 3, 2, 1, 2, 1];
-
-/** isMirrored면 오른쪽 커튼. 빛은 그대로 왼쪽에서 오게 주름만 뒤집는다 */
-function drawCurtain(p: Painter, outerX: number, top: number, isMirrored: boolean): void {
-  CURTAIN_WIDTHS.forEach((width, dy) => {
-    const isTie = dy >= CURTAIN_TIE.top && dy < CURTAIN_TIE.top + CURTAIN_TIE.height;
-    for (let dx = 0; dx < width; dx++) {
-      const x = isMirrored ? outerX - dx : outerX + dx;
-      // 끈으로 묶은 데로 갈수록 주름이 촘촘해진다
-      const fold = CURTAIN_FOLDS[Math.floor((dx * CURTAIN_FOLDS.length) / width)] ?? 3;
-      const step: Tone = dx === width - 1 ? 1 : fold;
-      p.set(x, top + dy, isTie ? tone('gold', dx < 3 ? 4 : dx < 6 ? 3 : 2) : tone('rose', step));
-    }
-  });
-  const bottom = top + CURTAIN_WIDTHS.length;
-  const width = CURTAIN_WIDTHS[CURTAIN_WIDTHS.length - 1] ?? 0;
-  p.rect(isMirrored ? outerX - width + 1 : outerX, bottom, width, 2, tone('cream', 4));
-}
+/** 금색 끈으로 묶은 긴 커튼. 창 바깥쪽에 걸린다 */
+const CURTAIN = {
+  widths: [
+    ...Array<number>(9).fill(18),
+    ...[17, 17, 17, 16, 16, 15, 15, 14, 13, 13, 12, 11, 10, 9],
+    ...[8, 8, 8, 8, 9, 10, 11, 12, 12, 13, 13],
+    ...Array<number>(12).fill(14),
+  ],
+  folds: [3, 4, 3, 3, 2, 1, 3, 4, 3, 2, 1, 3, 4, 3, 2, 1, 2, 1],
+  tie: { top: 23, height: 3, material: 'gold' },
+  material: 'rose',
+} as const;
 
 /** 창가 자리 뒤의 커다란 아치 창 */
 function drawWindow(p: Painter, { sky, drawOutside }: Scene): void {
@@ -269,8 +234,14 @@ function drawWindow(p: Painter, { sky, drawOutside }: Scene): void {
 
   const rod = { left: left - 18, top: 17, width: width + 36, height: 2 };
   castShadow(p, { left: rod.left + 2, top: rod.top + 2, width: rod.width - 4, height: 2 });
-  drawCurtain(p, left - 14, rod.top + 1, false);
-  drawCurtain(p, left + width + 13, rod.top + 1, true);
+  const curtainTop = rod.top + 1;
+  const hemTop = curtainTop + CURTAIN.widths.length;
+  drawCurtain(p, { ...CURTAIN, outerX: left - 14, top: curtainTop }, 'left');
+  drawCurtain(p, { ...CURTAIN, outerX: left + width + 13, top: curtainTop }, 'right');
+  // 커튼 끝의 흰 단
+  for (const hemLeft of [left - 14, left + width]) {
+    p.rect(hemLeft, hemTop, 14, 2, tone('cream', 4));
+  }
   p.rect(rod.left, rod.top, rod.width, 1, tone('gold', 3)).rect(
     rod.left,
     rod.top + 1,
@@ -321,7 +292,7 @@ function drawFrame(p: Painter): void {
   raised(p, { left: left - 3, top: top - 3, width: width + 6, height: height + 6 }, 'gold', 2);
   sunken(p, { left: left - 1, top: top - 1, width: width + 2, height: height + 2 }, 'gold', 1);
   p.rect(left, top, width, height, tone('cream', 4))
-    .stamp(CASTLE_DRAWING, left + 4, top + 4)
+    .stamp(CASTLE_DRAWING, left + 4, top + 4, SCENE_COLORS)
     .stamp(SMALL_CROWN, left + 6, top - 8, SCENE_COLORS);
 }
 
@@ -402,11 +373,13 @@ function drawInside(scene: Scene): Painter {
 }
 
 const NIGHT_SKY = tone('navy', 0);
+/** 불을 다 꺼서 빛이 닿는 데가 없다 */
+const NO_LIGHT = box(0, 0, 0, 0);
 const RAINY_NIGHT = drawInside({
   sky: NIGHT_SKY,
   // 비는 움직이는 그림으로 따로 얹으니(rain.ts) 어두운 하늘만 남긴다
   drawOutside: () => {},
-  lights: ellipse(CENTER_X, 116, 0.1),
+  lights: NO_LIGHT,
 });
 
 export const SHOP_INSIDES: readonly SpriteSource[] = [

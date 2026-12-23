@@ -75,6 +75,11 @@ export function polygon(...points: readonly Point[]): Mask {
   return { bounds, has };
 }
 
+/** 네 점 가운데 b와 c 사이를 부드럽게 잇는 곡선의 한 자리. t는 b에서 0, c에서 1 */
+const curveAt = ([a, b, c, d]: readonly [number, number, number, number], t: number): number =>
+  0.5 *
+  (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3);
+
 const CURVE_STEPS = 8;
 
 /** 점들을 부드럽게 지나는 닫힌 곡선. 사람, 머리카락, 천처럼 둥근 실루엣에 쓴다 */
@@ -84,12 +89,7 @@ export function blob(...points: readonly Point[]): Mask {
     const [a, b, c, d] = [at(index - 1), at(index), at(index + 1), at(index + 2)];
     return Array.from({ length: CURVE_STEPS }, (_step, step): Point => {
       const t = step / CURVE_STEPS;
-      const along = (axis: 0 | 1): number =>
-        0.5 *
-        (2 * b[axis] +
-          (c[axis] - a[axis]) * t +
-          (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t ** 2 +
-          (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * t ** 3);
+      const along = (axis: 0 | 1): number => curveAt([a[axis], b[axis], c[axis], d[axis]], t);
       return [along(0), along(1)];
     });
   });
@@ -99,7 +99,7 @@ export function blob(...points: readonly Point[]): Mask {
 export type StrandPoint = readonly [x: number, y: number, radius: number];
 
 /** 굵기가 변하는 붓질 한 번. 끝으로 갈수록 가늘어지는 머리카락 가닥이나 팔에 쓴다 */
-export function strand(...points: readonly StrandPoint[]): Mask {
+export function brushstroke(...points: readonly StrandPoint[]): Mask {
   const at = (index: number) =>
     points[Math.min(points.length - 1, Math.max(0, index))] ?? ([0, 0, 0] as const);
   const discs = points.slice(1).flatMap((_, index) => {
@@ -107,12 +107,7 @@ export function strand(...points: readonly StrandPoint[]): Mask {
     const steps = Math.max(4, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 2));
     return Array.from({ length: steps + 1 }, (_step, step) => {
       const t = step / steps;
-      const along = (axis: 0 | 1 | 2): number =>
-        0.5 *
-        (2 * b[axis] +
-          (c[axis] - a[axis]) * t +
-          (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t ** 2 +
-          (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * t ** 3);
+      const along = (axis: 0 | 1 | 2): number => curveAt([a[axis], b[axis], c[axis], d[axis]], t);
       return [along(0), along(1), Math.max(0.5, along(2))] as const;
     });
   });

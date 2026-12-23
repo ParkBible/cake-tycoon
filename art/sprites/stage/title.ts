@@ -2,18 +2,19 @@ import type { Rect } from '../../../src/ui/rect.ts';
 import { arch, box, ellipse, polygon, union, type Mask } from '../../mask.ts';
 import { SMALL_HEART } from '../../motifs.ts';
 import { Painter } from '../../painter.ts';
-import { tone, type Material, type Tone } from '../../ramps.ts';
+import { tone, type Material } from '../../ramps.ts';
 import {
   SCENE_COLORS,
   castShadow,
   drawCloud,
   drawFoliage,
   drawPaving,
+  drawRoundWall,
   raised,
   scatter,
 } from '../../scenery.ts';
 import type { SpriteSource } from '../../sprite.ts';
-import { STAGE_BOTTOM, STAGE_TOP, STAGE_WIDTH, createStagePainter } from './size.ts';
+import { STAGE_BOTTOM, STAGE_WIDTH, createStagePainter } from './size.ts';
 
 // 타이틀 배경. 다온이 꿈꾸던 공주님 성이 커다란 케이크로 서 있다. 사람과 로고는 화면에서 얹는다
 
@@ -76,10 +77,13 @@ const TOWER = { half: 9, roofHeight: 22 } as const;
 function drawTower(p: Painter, centerX: number, roofTop: number, bottom: number): void {
   const { half, roofHeight } = TOWER;
   const wallTop = roofTop + roofHeight;
-  for (let dx = -half; dx <= half; dx++) {
-    const face: Tone = dx < 3 ? 4 : dx < 6 ? 3 : 2;
-    p.rect(centerX + dx, wallTop, 1, bottom - wallTop, tone('cream', face));
-  }
+  const wall = {
+    left: centerX - half,
+    top: wallTop,
+    width: half * 2 + 1,
+    height: bottom - wallTop,
+  };
+  drawRoundWall(p, wall, 'cream');
   for (const x of [centerX - half, centerX + half]) {
     p.rect(x, wallTop, 1, bottom - wallTop, tone('cream', 1));
   }
@@ -286,7 +290,7 @@ const CLOUDS = [
 
 function drawTitleBackdrop(): SpriteSource {
   const p = createStagePainter(tone('sky', 2));
-  p.rect(0, STAGE_TOP, STAGE_WIDTH, 60, tone('sky', 2)).fill(
+  p.fill(
     union(ellipse(40, 96, 120, 60), ellipse(170, 96, 120, 74), ellipse(300, 96, 110, 56)),
     tone('sky', 3),
   );

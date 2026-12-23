@@ -1,12 +1,27 @@
 import { box } from '../../mask.ts';
 import { Painter } from '../../painter.ts';
 import { tone } from '../../ramps.ts';
-import { outlined, type SpriteSource } from '../../sprite.ts';
+import { outlined, recolor, type SpriteSource } from '../../sprite.ts';
 
 // 이야기 장면에 놓이는 물건. 사람처럼 배경 앞에 나와 있어서 테두리를 두른다
 
+const CAKE_COLORS = {
+  // 설탕옷과 접시
+  C: tone('cream', 4),
+  c: tone('cream', 2),
+  // 레몬과 노란 속살
+  V: tone('gold', 3),
+  v: tone('gold', 2),
+  // 구운 겉면
+  L: tone('caramel', 3),
+  Y: tone('caramel', 2),
+  y: tone('caramel', 1),
+} as const;
+const lemonCake = (name: string, rows: readonly string[]): SpriteSource =>
+  outlined(`lemon-cake-${name}`, recolor(rows, CAKE_COLORS));
+
 /** 새미가 사 온 레몬 파운드 케이크. 위에 흰 설탕옷과 레몬, 오른쪽은 자른 면이다 */
-const LEMON_CAKE_LOAF = outlined('lemon-cake-loaf', [
+const LEMON_CAKE_LOAF = lemonCake('loaf', [
   '................................',
   '.........vvvv...vvvv............',
   '........vVCCVv.vVCCVv...........',
@@ -26,7 +41,7 @@ const LEMON_CAKE_LOAF = outlined('lemon-cake-loaf', [
 ]);
 
 /** 접시에 담은 한 조각. 자른 면이 이쪽을 본다 */
-const LEMON_CAKE_SLICE = outlined('lemon-cake-slice', [
+const LEMON_CAKE_SLICE = lemonCake('slice', [
   '........................',
   '..........vvvv..........',
   '.........vVCCVv.........',
@@ -44,7 +59,7 @@ const LEMON_CAKE_SLICE = outlined('lemon-cake-slice', [
 ]);
 
 /** 다온이 한 입 먹은 조각 */
-const LEMON_CAKE_BITTEN = outlined('lemon-cake-bitten', [
+const LEMON_CAKE_BITTEN = lemonCake('bitten', [
   '........................',
   '..........vvvv..........',
   '.........vVCCVv.........',

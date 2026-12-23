@@ -1,5 +1,5 @@
 import type { Rect } from '../src/ui/rect.ts';
-import { ellipse, union, type Mask } from './mask.ts';
+import { both, box, ellipse, union, type Mask } from './mask.ts';
 import type { Painter } from './painter.ts';
 import { stepped, tone, type Material, type Tone } from './ramps.ts';
 
@@ -12,12 +12,6 @@ export function scatter(x: number, y: number, salt = 0): number {
   hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
   return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
 }
-
-const shifted = (base: Tone, steps: -2 | -1 | 1): Tone => {
-  const next = base + steps;
-  if (next <= 0) return 0;
-  return next === 1 ? 1 : next === 2 ? 2 : next === 3 ? 3 : 4;
-};
 
 function edged(
   p: Painter,
@@ -34,21 +28,64 @@ function edged(
 
 /** 앞으로 튀어나온 네모난 판. 창틀, 간판, 기둥처럼 두께가 있는 것 */
 export function raised(p: Painter, rect: Rect, material: Material, base: Tone = 3): void {
-  const colors = [tone(material, shifted(base, 1)), tone(material, shifted(base, -1))] as const;
-  edged(p, rect, tone(material, base), colors);
+  const face = tone(material, base);
+  edged(p, rect, face, [stepped(face, 1), stepped(face, -1)]);
 }
 
 /** 안으로 파인 네모난 자리. 문짝의 칸이나 벽의 나무판 */
 export function sunken(p: Painter, rect: Rect, material: Material, base: Tone = 3): void {
-  const colors = [tone(material, shifted(base, -1)), tone(material, shifted(base, 1))] as const;
-  edged(p, rect, tone(material, base), colors);
+  const face = tone(material, base);
+  edged(p, rect, face, [stepped(face, -1), stepped(face, 1)]);
 }
 
 /** 처마나 차양 밑에 드리운 그림자 */
-export function castShadow(p: Painter, { left, top, width, height }: Rect, steps = -1): void {
-  for (let y = top; y < top + height; y++) {
-    for (let x = left; x < left + width; x++) p.set(x, y, stepped(p.get(x, y), steps));
+export function castShadow(p: Painter, { left, top, width, height }: Rect): void {
+  p.tint(box(left, top, width, height), -1);
+}
+
+/** 앞으로 불룩한 둥근 탑의 벽. 왼쪽 앞이 가장 밝고 오른쪽 끝이 어둡다 */
+export function drawRoundWall(
+  p: Painter,
+  { left, top, width, height }: Rect,
+  material: Material,
+): void {
+  const columnAt = (part: number): number => Math.round(width * part);
+  for (const [from, to, step] of [
+    [0, 0.15, 3],
+    [0.15, 0.6, 4],
+    [0.6, 0.82, 3],
+    [0.82, 1, 2],
+  ] as const) {
+    const x = columnAt(from);
+    p.rect(left + x, top, columnAt(to) - x, height, tone(material, step));
   }
+}
+
+interface Curtain {
+  /** 커튼 바깥쪽 끝 */
+  readonly outerX: number;
+  readonly top: number;
+  /** 위에서부터 줄마다의 폭 */
+  readonly widths: readonly number[];
+  /** 바깥쪽부터 주름의 밝기. 끈으로 묶은 데로 갈수록 촘촘해진다 */
+  readonly folds: readonly Tone[];
+  readonly tie: { readonly top: number; readonly height: number; readonly material: Material };
+  readonly material: Material;
+}
+
+/** 끈으로 묶은 커튼 한 짝. 양쪽 커튼은 창을 가운데 두고 마주 본다 */
+export function drawCurtain(p: Painter, curtain: Curtain, side: 'left' | 'right'): void {
+  const { outerX, top, widths, folds, tie, material } = curtain;
+  widths.forEach((width, dy) => {
+    const isTie = dy >= tie.top && dy < tie.top + tie.height;
+    for (let dx = 0; dx < width; dx++) {
+      const fold = folds[Math.floor((dx * folds.length) / width)] ?? 3;
+      const pixel = isTie
+        ? tone(tie.material, dx < 3 ? 4 : dx < 6 ? 3 : 2)
+        : tone(material, dx === width - 1 ? 1 : fold);
+      p.set(side === 'left' ? outerX + dx : outerX - dx, top + dy, pixel);
+    }
+  });
 }
 
 /** 물고기 비늘처럼 겹친 기와 한 장. 줄마다 반 장씩 어긋난다 */
@@ -70,8 +107,8 @@ export function drawRoofTiles(
     for (let x = Math.floor(left); x < right; x++) {
       if (!mask.has(x, y)) continue;
       const column = (((x + (row % 2) * 3) % tileWidth) + tileWidth) % tileWidth;
-      const base = toneAt(x, y);
-      p.set(x, y, tone(material, line[column] === '.' ? base : shifted(base, -1)));
+      const base = tone(material, toneAt(x, y));
+      p.set(x, y, line[column] === '.' ? base : stepped(base, -1));
     }
   }
 }
@@ -139,7 +176,7 @@ function drawPavingStone(
   if (base === 3) p.rect(left + 1, top, width - 3, 1, tone(material, 4));
   if (scatter(i, row, 13) < 0.35) {
     const x = left + 2 + Math.floor(scatter(i, row, 17) * (width - 5));
-    p.rect(x, bottom - 1, 2, 1, tone(material, shifted(base, -1)));
+    p.rect(x, bottom - 1, 2, 1, stepped(tone(material, base), -1));
   }
   // 귀퉁이를 한 칸씩 깎아 닳은 돌처럼 보이게 한다
   for (const x of [left, right]) for (const y of [top, bottom]) p.set(x, y, tone(material, 2));
@@ -168,16 +205,11 @@ export function drawCloud(p: Painter, left: number, bottom: number, size: number
     ellipse(left + size * 1.75, bottom, size * 0.5, size * 0.42),
     ellipse(left + size * 2.2, bottom, size * 0.4, size * 0.24),
   );
-  const cloud: Mask = {
-    bounds: { ...puffs.bounds, bottom },
-    has: (x, y) => y < bottom && puffs.has(x, y),
-  };
-  p.fill(cloud, tone('silver', 4));
-  p.fill(
-    {
-      bounds: cloud.bounds,
-      has: (x, y) => cloud.has(x, y) && y >= bottom - Math.max(1, size * 0.14),
-    },
+  const { left: from, top, right } = puffs.bounds;
+  const cloud = both(puffs, box(from, top, right - from, bottom - top));
+  const shadeHeight = Math.max(1, Math.floor(size * 0.14));
+  p.fill(cloud, tone('silver', 4)).fill(
+    both(cloud, box(from, bottom - shadeHeight, right - from, shadeHeight)),
     tone('sky', 3),
   );
 }
@@ -187,7 +219,6 @@ export const SCENE_COLORS = {
   c: tone('cream', 4),
   C: tone('cream', 3),
   d: tone('cream', 2),
-  D: tone('cream', 1),
   p: tone('rose', 3),
   P: tone('rose', 2),
   o: tone('rose', 1),

@@ -161,7 +161,7 @@ const smile: Layer = (p) => void p.stamp(['q..q', '.qq.'], CX - 2, 22, MINI_COLO
 const openSmile: Layer = (p) => void p.stamp(['qqqq', '.RR.'], CX - 2, 22, MINI_COLORS);
 
 const FEET = feet(CANVAS, { apart: 1, height: 6 }, 'skin', 'berry');
-const around = [groundShadow(CANVAS, 24)];
+const AROUND = [groundShadow(CANVAS, 24)];
 
 const POSES: Readonly<Record<SaemiPose, readonly Layer[]>> = {
   stand: [armDown(-1), armDown(1), collar, face, smile, frontHair, OPEN_EYES],
@@ -170,5 +170,8 @@ const POSES: Readonly<Record<SaemiPose, readonly Layer[]>> = {
 };
 
 export const SAEMI: readonly SpriteSource[] = SAEMI_POSES.map((pose) =>
-  drawMini(`saemi-${pose}`, CANVAS, { body: [backHair, FEET, dress, ...POSES[pose]], around }),
+  drawMini(`saemi-${pose}`, CANVAS, {
+    body: [backHair, FEET, dress, ...POSES[pose]],
+    around: AROUND,
+  }),
 );

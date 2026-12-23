@@ -1,8 +1,8 @@
 import type { Rect } from '../../src/ui/rect.ts';
-import { arch, box, polygon } from '../mask.ts';
+import { arch, both, box, polygon } from '../mask.ts';
 import { SMALL_HEART } from '../motifs.ts';
 import type { Painter } from '../painter.ts';
-import { tone, type Tone } from '../ramps.ts';
+import { tone } from '../ramps.ts';
 import {
   SCENE_COLORS,
   castShadow,
@@ -10,6 +10,7 @@ import {
   drawFoliage,
   drawGlint,
   drawRoofTiles,
+  drawRoundWall,
   raised,
   sunken,
 } from '../scenery.ts';
@@ -23,10 +24,8 @@ function drawTurret(p: Painter, centerX: number, top: number, bottom: number): v
   const half = 9;
   const roofHeight = 20;
   const eaves = top + roofHeight;
-  for (let dx = -half; dx < half; dx++) {
-    const face: Tone = dx < -6 ? 3 : dx < 2 ? 4 : dx < 6 ? 3 : 2;
-    p.rect(centerX + dx, eaves, 1, bottom - eaves, tone('rose', face));
-  }
+  const wall = { left: centerX - half, top: eaves, width: half * 2, height: bottom - eaves };
+  drawRoundWall(p, wall, 'rose');
   const roof = polygon([centerX, top], [centerX + half + 3, eaves], [centerX - half - 3, eaves]);
   drawRoofTiles(p, roof, 'berry', (x) => (x < centerX - 2 ? 3 : x < centerX + 4 ? 2 : 1));
   raised(p, { left: centerX - half - 3, top: eaves, width: half * 2 + 6, height: 3 }, 'cream');
@@ -181,9 +180,7 @@ export function drawCastleWindow(p: Painter, left: number, top: number): void {
       tone('leaf', 3),
     ],
   ] as const;
-  for (const [mask, color] of scene) {
-    p.fill({ bounds: mask.bounds, has: (x, y) => glass.has(x, y) && mask.has(x, y) }, color);
-  }
+  for (const [mask, color] of scene) p.fill(both(mask, glass), color);
   drawCloud(p, left + 10, top + 20, 7);
   drawCloud(p, left + 40, top + 15, 5);
   p.stamp(FAR_CASTLE, left + 30, sillY - 25, SCENE_COLORS);

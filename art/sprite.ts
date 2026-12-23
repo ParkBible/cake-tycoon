@@ -14,7 +14,7 @@ export interface SpriteSource {
   readonly rows: readonly string[];
 }
 
-/** 테두리를 두르는 그림. 게임에 놓이는 물건과 사람은 모두 이것으로 만든다 */
+/** 테두리를 두르는 그림. 케이크, 재료, 로고처럼 글자 격자로 적는 그림에 쓴다 */
 export function outlined(name: string, rows: readonly string[]): SpriteSource {
   return { name, outline: true, rows };
 }
@@ -102,7 +102,7 @@ export function flipRows(rows: readonly string[]): string[] {
   return rows.map((row) => [...row].reverse().join(''));
 }
 
-/** 왼쪽 반만 적은 줄을 좌우 대칭으로 펼친다. 앞을 보고 선 캐릭터를 적을 때 쓴다 */
+/** 왼쪽 반만 적은 줄을 좌우 대칭으로 펼친다. 왕관이나 의자 등받이처럼 좌우가 같은 물건을 적을 때 쓴다 */
 export function mirrorRows(leftHalves: readonly string[]): string[] {
   const rightHalves = flipRows(leftHalves);
   return leftHalves.map((half, y) => half + (rightHalves[y] ?? ''));

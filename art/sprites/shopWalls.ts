@@ -1,6 +1,6 @@
 import type { Rect } from '../../src/ui/rect.ts';
 import type { Painter } from '../painter.ts';
-import { tone, type Material, type Tone } from '../ramps.ts';
+import { tone, type Tone } from '../ramps.ts';
 import { castShadow, sunken } from '../scenery.ts';
 
 // 가게 벽지와 바닥. 하루 장사 화면과 메뉴 화면이 같은 가게 안으로 보이게 같이 쓴다
@@ -39,7 +39,7 @@ export function drawWallpaper(p: Painter, wall: WallLayout): void {
       });
     }
   }
-  drawValance(p, valanceHeight);
+  drawValance(p, valanceHeight, DRAPE);
   drawWainscot(p, wall);
 }
 
@@ -61,11 +61,16 @@ export function drawStripes(
   }
 }
 
-function drawValance(p: Painter, height: number): void {
+/** 천장 띠. 금색 줄 아래로 천이 늘어지고 벽에 그림자를 드리운다 */
+export function drawValance(
+  p: Painter,
+  height: number,
+  drape: Pick<Rect, 'width' | 'height'>,
+): void {
   const { width } = p;
-  castShadow(p, { left: 0, top: height, width, height: DRAPE.height + 4 });
+  castShadow(p, { left: 0, top: height, width, height: drape.height + 4 });
   p.rect(0, 0, width, height, tone('cream', 4));
-  drawDrapes(p, height, DRAPE);
+  drawDrapes(p, height, drape);
   p.rect(0, height - 2, width, 1, tone('gold', 3))
     .rect(0, height - 1, width, 1, tone('gold', 2))
     .rect(0, height, width, 1, tone('gold', 1));
@@ -116,7 +121,6 @@ export function drawTiles(p: Painter, top: number, bottom: number): void {
   for (let y = top; y < bottom; y += TILE) {
     for (let x = 0; x < p.width; x += TILE) {
       const isPink = (x / TILE + (y - top) / TILE) % 2 === 0;
-      const material: Material = isPink ? 'rose' : 'cream';
       const face = isPink ? tone('rose', 4) : tone('cream', 3);
       p.rect(x, y, TILE, TILE, face)
         .rect(x, y + TILE - 1, TILE, 1, tone('cream', 2))
@@ -124,7 +128,7 @@ export function drawTiles(p: Painter, top: number, bottom: number): void {
         .rect(x + 1, y + 1, 4, 1, tone('cream', 4))
         .rect(x + 1, y + 1, 1, 4, tone('cream', 4));
       // 귀퉁이가 만나는 자리에 작은 마름모 타일
-      if (material === 'cream') p.set(x + TILE - 1, y + TILE - 1, tone('rose', 2));
+      if (!isPink) p.set(x + TILE - 1, y + TILE - 1, tone('rose', 2));
     }
   }
 }

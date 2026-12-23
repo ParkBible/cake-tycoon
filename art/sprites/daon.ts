@@ -79,7 +79,7 @@ const face: Layer = (p) => {
   stampMirrored(p, ['rr'], { apart: 6, top: 29 }, MINI_COLORS);
   p.stamp(['q..q', '.qq.'], CX - 2, 29, MINI_COLORS);
 };
-const eyes = miniEyes(CANVAS, {
+const EYES = miniEyes(CANVAS, {
   rows: ['.KK.', 'KKKK', 'KPPK', 'KPPK', '.ml.'],
   apart: 3,
   top: 25,
@@ -122,7 +122,7 @@ const frontHair: Layer = (p) => {
   drawParting(p, HAIR, [-7, 23], [-7, 19], [-6, 16]);
   p.cel(box(CX - 3, 8, 6, 3, 1), 'gold', { line: 1 });
 };
-const HEAD: readonly Layer[] = [face, frontHair, eyes];
+const HEAD: readonly Layer[] = [face, frontHair, EYES];
 const SHORT_LOCKS: Layer = (p) =>
   drawLockPair(
     p,
