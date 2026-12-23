@@ -9,6 +9,7 @@ import {
 import {
   DAON_MOODS,
   DAON_OUTFITS,
+  DAON_POSES,
   MINGU_MOODS,
   MINGU_OUTFITS,
   MINGU_POSES,
@@ -16,6 +17,7 @@ import {
   SAEMI_POSES,
   type DaonMood,
   type DaonOutfit,
+  type DaonPose,
   type MinguMood,
   type MinguOutfit,
   type MinguPose,
@@ -30,6 +32,7 @@ import {
   TOPPING_IDS,
   TOPPING_NAMES,
 } from '../data/recipes';
+import { BACKDROP_IDS, type BackdropId } from '../data/story';
 import { addPixelText } from '../ui/PixelText';
 import { addPressAnywhere } from '../ui/pressAnywhere';
 import { SPRITE_KEYS } from '../ui/sprites';
@@ -113,10 +116,33 @@ const MINGU_POSE_LABELS: Readonly<Record<MinguPose, string>> = {
   'stir-2': '젓기 2',
   serve: '내주기',
   sulk: '시무룩',
+  fighter: '선수',
+  patient: '환자',
+  sad: '슬픔',
+  surprised: '놀람',
+  fallen: '넘어짐',
 };
 const SAEMI_POSE_LABELS: Readonly<Record<SaemiPose, string>> = {
   stand: '서 있기',
   explain: '설명',
+  laugh: '웃음',
+};
+const DAON_POSE_LABELS: Readonly<Record<DaonPose, string>> = {
+  patient: '환자',
+  dress: '원피스',
+};
+const MINGU_ITEMS: readonly GalleryItem[] = MINGU_POSES.map((pose) =>
+  single(MINGU_POSE_LABELS[pose], SPRITE_KEYS.mingu(pose)),
+);
+const POSES_PER_ROW = 5;
+
+const BACKDROP_LABELS: Readonly<Record<BackdropId, string>> = {
+  arena: '경기장',
+  ward: '병실',
+  'shop-front': '가게 앞',
+  shop: '가게 안 (낮)',
+  'rainy-night': '가게 안 (비 오는 밤)',
+  'warm-night': '가게 안 (따뜻한 밤)',
 };
 
 const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = {
@@ -253,17 +279,24 @@ const PAGES: readonly GalleryPage[] = [
     ],
   },
   {
-    title: '민구·새미',
+    title: '민구',
+    rows: [
+      { bottom: 156, scale: 2, items: MINGU_ITEMS.slice(0, POSES_PER_ROW) },
+      { bottom: 300, scale: 2, items: MINGU_ITEMS.slice(POSES_PER_ROW) },
+    ],
+  },
+  {
+    title: '새미·다온',
     rows: [
       {
         bottom: 156,
         scale: 2,
-        items: MINGU_POSES.map((pose) => single(MINGU_POSE_LABELS[pose], SPRITE_KEYS.mingu(pose))),
+        items: SAEMI_POSES.map((pose) => single(SAEMI_POSE_LABELS[pose], SPRITE_KEYS.saemi(pose))),
       },
       {
         bottom: 296,
         scale: 2,
-        items: SAEMI_POSES.map((pose) => single(SAEMI_POSE_LABELS[pose], SPRITE_KEYS.saemi(pose))),
+        items: DAON_POSES.map((pose) => single(DAON_POSE_LABELS[pose], SPRITE_KEYS.daon(pose))),
       },
     ],
   },
@@ -273,13 +306,30 @@ const PAGES: readonly GalleryPage[] = [
     ...DAON_OUTFITS.map(daonFaces),
   ]),
   {
-    title: '케이크 한 판',
+    title: '케이크 한 판·탁자',
     rows: [
-      { bottom: 228, scale: 4, items: [single('케이크', SPRITE_KEYS.cake)] },
-      // 아직 게임 화면에 안 나와서 원래 크기도 여기서 본다. 스토리 장면(M5)에 나오면 뺀다
-      { bottom: 308, scale: 1, items: [single('원래 크기', SPRITE_KEYS.cake)] },
+      {
+        bottom: 152,
+        scale: 3,
+        items: [
+          single('딸기 케이크', SPRITE_KEYS.cake),
+          single('레몬 파운드 케이크', SPRITE_KEYS.lemonCake('loaf')),
+          single('한 조각', SPRITE_KEYS.lemonCake('slice')),
+        ],
+      },
+      { bottom: 280, scale: 2, items: [single('창가 탁자', SPRITE_KEYS.stageTable)] },
     ],
   },
+  ...BACKDROP_IDS.map((id) => ({
+    title: '이야기 배경',
+    rows: [
+      {
+        bottom: 260,
+        scale: 1,
+        items: [single(BACKDROP_LABELS[id], SPRITE_KEYS.stageBackdrop(id))],
+      },
+    ],
+  })),
 ];
 
 export class GalleryScene extends Phaser.Scene {
