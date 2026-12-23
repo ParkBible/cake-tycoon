@@ -1,6 +1,6 @@
 import type { Song } from '../../audio/notation';
 
-// D와 A는 셋째 박에 맨 아래 음을 치면 멜로디와 반음으로 부딪혀서 위에서 내려온다
+// D와 A는 셋째 박에 맨 아래 음을 치면 멜로디와 장7도·단9도로 부딪혀서 위에서 내려온다
 const CHORD_BARS = {
   D: 'D4 - F#4 - A4 - F#4 - A4 - F#4 - D4 - F#4 -',
   A: 'C#4 - E4 - A4 - E4 - A4 - E4 - C#4 - E4 -',

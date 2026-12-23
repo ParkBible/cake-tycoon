@@ -402,7 +402,7 @@ interface SaveData {
   - [x] 팔레트(31색), 민구·새미 서 있는 그림, 케이크 한 판 + 층별 케이크 조각(바닐라 시트·생크림·딸기)
   - [x] `audio/` 소리 엔진과 음악 듣기 화면(`?scene=jukebox`), 장사 중 곡 앞부분 8마디, 소리 크기·이음새 자동 점검
   - [x] 그림 사용자 확인 → 새미 머리를 밝은 갈색으로 바꿈. M5에서 이 기준으로 나머지를 만든다
-  - [ ] 음악 사용자 확인 → 피드백 반영 (원래는 확인받은 뒤에 나머지를 만들려고 했다. 사용자가 먼저 계속 진행하자고 해서 M6에서 6곡을 다 만들었다. "귀를 찌르는 느낌"이라는 말을 듣고 음색을 둥글게 깎았고, "아직 좀 따갑다"고 해서 멜로디를 한 옥타브 내렸다. 다시 들어 보는 것이 남아 있다)
+  - [ ] 음악 사용자 확인 → 피드백 반영 (원래는 확인받은 뒤에 나머지를 만들려고 했다. 사용자가 먼저 계속 진행하자고 해서 M6에서 6곡을 다 만들었다. "귀를 찌르는 느낌"이라는 말을 듣고 음색을 둥글게 깎았고, "아직 좀 따갑다"고 해서 멜로디를 한 옥타브 내리고 높던 효과음과 스네어도 낮췄다. 다시 들어 보는 것이 남아 있다)
 
 **M3 — 진행과 경제** (PR 두 개로 나눔: 규칙·수치 → 화면)
 - [x] `data/days.ts` 15일치 작성 (1~4일차는 시트가 타지 않게 `burnMs: null`, 5일차부터 탐)
@@ -527,11 +527,11 @@ export const SHOP_DAY: Song = {
   bpm: 150,
   stepsPerBar: 16,
   channels: {
-    melody: { kind: 'tone', label: '멜로디', wave: 'pulse25', volume: 0.16,
+    melody: { kind: 'tone', label: '멜로디', wave: 'pulse25', volume: 0.15,
               bars: ['E4 . G4 . C5 - G4 . E4 . G4 - A4 . G4 .', /* ... */] },
-    bass:   { kind: 'tone', label: '베이스', wave: 'triangle', volume: 0.3,
+    bass:   { kind: 'tone', label: '베이스', wave: 'triangle', volume: 0.28,
               bars: ['C2 - C3 - C2 - C3 - C2 - C3 - C2 - C3 -', /* ... */] },
-    drums:  { kind: 'drum', label: '드럼', volume: 0.35,   // K 킥, S 스네어, h 하이햇
+    drums:  { kind: 'drum', label: '드럼', volume: 0.32,   // K 킥, S 스네어, h 하이햇
               bars: ['K . h . KS . h . K . h . KS . h .', /* ... */] },
     // ...
   },

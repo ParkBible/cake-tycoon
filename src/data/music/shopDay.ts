@@ -4,7 +4,7 @@ import type { Song } from '../../audio/notation';
 // 하루 종일 들어도 덜 질리게, 8마디짜리 토막들을 이어 붙여 80마디(150 BPM에서 2분 8초)를 돈다.
 // 모든 토막이 C장조이고 C나 G로 끝나서, 어느 토막 뒤에 붙여도 자연스럽게 이어진다.
 // - 멜로디(펄스 25%): 화음 음을 따라 통통 튀는 8분·16분음표
-// - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 작게 깔아서 멜로디를 가리지 않게 한다
+// - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 멜로디와 높이가 겹쳐서 가리지 않게 작게 깐다
 // - 베이스(삼각파): 8분음표로 근음 옥타브를 오간다
 // - 드럼: 매 박 킥, 2·4박 스네어, 8분 하이햇. 토막 끝에 스네어 몰아치기
 
@@ -169,7 +169,7 @@ export const SHOP_DAY: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse25',
-      volume: 0.16,
+      volume: 0.15,
       bars: SECTIONS.flatMap(({ melody }) => melody),
     },
     arpeggio: {
@@ -183,13 +183,13 @@ export const SHOP_DAY: Song = {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
-      volume: 0.3,
+      volume: 0.28,
       bars: SECTIONS.flatMap(({ bass }) => bass),
     },
     drums: {
       kind: 'drum',
       label: '드럼',
-      volume: 0.35,
+      volume: 0.32,
       bars: SECTIONS.flatMap(({ drums }) => drums),
     },
   },
