@@ -18,7 +18,7 @@ const CAKE_HALF_WIDTH = 16;
 const HOME_VIEW_LEFT: Readonly<Record<BackdropId, number>> = {
   arena: 70,
   // 병문안 온 새미부터 민구의 침대까지. 옆 침대의 다온은 말할 때 보인다
-  ward: 34,
+  ward: 72,
   'shop-front': 70,
   // 서서 이야기하는 두 사람부터 문까지
   shop: 110,

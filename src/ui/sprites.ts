@@ -52,9 +52,9 @@ export const SPRITE_KEYS = {
   mingu: (pose: MinguPose) => `mingu-${pose}`,
   saemi: (pose: SaemiPose) => `saemi-${pose}`,
   daon: (pose: DaonPose) => `daon-${pose}`,
-  minguFace: (outfit: MinguOutfit, mood: MinguMood) => `face-mingu-${outfit}-${mood}`,
-  saemiFace: (mood: SaemiMood) => `face-saemi-${mood}`,
-  daonFace: (outfit: DaonOutfit, mood: DaonMood) => `face-daon-${outfit}-${mood}`,
+  minguStanding: (outfit: MinguOutfit, mood: MinguMood) => `standing-mingu-${outfit}-${mood}`,
+  saemiStanding: (mood: SaemiMood) => `standing-saemi-${mood}`,
+  daonStanding: (outfit: DaonOutfit, mood: DaonMood) => `standing-daon-${outfit}-${mood}`,
 
   stageBackdrop: (id: BackdropId) => `stage-${id}`,
   stageRain: (frame: RainFrame) => `stage-rain-${frame}`,

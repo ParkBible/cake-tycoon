@@ -36,12 +36,12 @@ const USED_NAMES = Object.entries({
   mingu: MINGU_POSES.map(SPRITE_KEYS.mingu),
   saemi: SAEMI_POSES.map(SPRITE_KEYS.saemi),
   daon: DAON_POSES.map(SPRITE_KEYS.daon),
-  minguFace: MINGU_OUTFITS.flatMap((outfit) =>
-    MINGU_MOODS.map((mood) => SPRITE_KEYS.minguFace(outfit, mood)),
+  minguStanding: MINGU_OUTFITS.flatMap((outfit) =>
+    MINGU_MOODS.map((mood) => SPRITE_KEYS.minguStanding(outfit, mood)),
   ),
-  saemiFace: SAEMI_MOODS.map(SPRITE_KEYS.saemiFace),
-  daonFace: DAON_OUTFITS.flatMap((outfit) =>
-    DAON_MOODS.map((mood) => SPRITE_KEYS.daonFace(outfit, mood)),
+  saemiStanding: SAEMI_MOODS.map(SPRITE_KEYS.saemiStanding),
+  daonStanding: DAON_OUTFITS.flatMap((outfit) =>
+    DAON_MOODS.map((mood) => SPRITE_KEYS.daonStanding(outfit, mood)),
   ),
   stageBackdrop: BACKDROP_IDS.map(SPRITE_KEYS.stageBackdrop),
   stageRain: RAIN_FRAMES.map(SPRITE_KEYS.stageRain),

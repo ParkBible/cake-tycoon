@@ -120,8 +120,8 @@ export interface KitchenLayout {
   readonly quit: PlacedButton;
   readonly restart: PlacedButton;
   /**
-   * 문 열기 전에 새미가 말하는 대화창의 위쪽 끝. 아직 손님이 없는 자리에 띄워서,
-   * 새로 들어온 재료 버튼과 카운터 앞 이름표가 가려지지 않는다
+   * 문 열기 전에 새미가 말하는 대화창의 위쪽 끝. 새미가 대화창 위로 크게 나와도 머리가 잘리지 않고,
+   * 새로 들어온 재료 버튼과 오늘의 부탁 쪽지가 가려지지 않는 높이다. 비어 있는 접시와 오븐만 잠깐 가린다
    */
   readonly openingTalkTop: number;
   /** 오늘의 부탁을 적은 쪽지. 부탁이 없는 1~2일차에는 뜨지 않는다 */
@@ -168,7 +168,7 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
     // 재료 버튼 맨 아랫줄과 높이를 맞춘다. 폭이 좁아서 글자를 두 줄로 쓴다
     quit: { rect: { left: 540, top: 316, width: 42, height: 40 }, label: '그만\n하기' },
     restart: { rect: { left: 586, top: 316, width: 42, height: 40 }, label: '다시\n시작' },
-    openingTalkTop: 42,
+    openingTalkTop: 146,
     // 토핑 열 오른쪽, 버리기 글자와 그만하기 버튼 사이
     favorCard: {
       rect: { left: 540, top: 228, width: 88, height: 80 },
@@ -208,7 +208,7 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
     },
     quit: { rect: { left: 176, top: 592, width: 84, height: 40 }, label: '그만하기' },
     restart: { rect: { left: 264, top: 592, width: 84, height: 40 }, label: '다시 시작' },
-    openingTalkTop: 78,
+    openingTalkTop: 350,
     // 오븐 오른쪽, 작업대와 민구 머리 사이
     favorCard: {
       rect: { left: 200, top: 307, width: 148, height: 38 },

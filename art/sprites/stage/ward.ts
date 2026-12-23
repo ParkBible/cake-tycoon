@@ -3,12 +3,13 @@ import { CASTLE_DRAWING, HEART_MOTIF, SMALL_CLOUD } from '../../motifs.ts';
 import { flipRows, recolor, type SpriteSource } from '../../sprite.ts';
 import { FLOOR_TOP, STAGE_BOTTOM, STAGE_TOP, STAGE_WIDTH, createStageCanvas } from './size.ts';
 
-// 두 사람이 함께 지낸 병실. 침대를 발치에서 본다. 이불과 발치 난간은 앉은 사람 그림(bed.ts)에 있다
+// 두 사람이 함께 지낸 병실. 침대를 발치에서 본다. 이불과 발치 난간은 앉은 사람 그림(art/mini.ts의 bedFoot)에 있다.
+// 왼쪽은 말하는 사람의 큰 그림이 서는 자리라 비워 둔다
 
 const WAINSCOT_TOP = 58;
-const WINDOW = { left: 148, top: 12, width: 48, height: 38 } as const;
+const WINDOW = { left: 178, top: 12, width: 48, height: 38 } as const;
 /** 침대가 놓이는 가운데. src/scenes/story/stageLayout.ts의 left-bed, right-bed와 맞춘다 */
-const BED_CENTER_XS = [118, 226] as const;
+const BED_CENTER_XS = [148, 256] as const;
 
 const CURTAIN = [
   ...Array<string>(28).fill('MMmMMMmMM'),
@@ -56,7 +57,7 @@ function drawHeadboard(canvas: PixelCanvas, centerX: number): void {
 
 /** 침대 사이 협탁. 케이크를 여기에 올린다. 옮기면 stageLayout.ts의 병실 cakePlace도 같이 옮긴다 */
 function drawBedsideTable(canvas: PixelCanvas): void {
-  const left = 155;
+  const left = 185;
   const top = 82;
   canvas
     .rect(left - 1, top - 1, 36, 32, 'K')
@@ -134,13 +135,13 @@ export function drawWard(): SpriteSource {
   drawWindow(canvas);
   // 벽시계
   canvas
-    .roundRect(48, 16, 16, 16, 'a', 4)
-    .roundRect(49, 17, 14, 14, 'C', 4)
-    .rect(55, 20, 1, 5, 'K')
-    .rect(55, 24, 4, 1, 'K');
-  drawDripStand(canvas, 88);
+    .roundRect(98, 16, 16, 16, 'a', 4)
+    .roundRect(99, 17, 14, 14, 'C', 4)
+    .rect(105, 20, 1, 5, 'K')
+    .rect(105, 24, 4, 1, 'K');
+  drawDripStand(canvas, 294);
   for (const centerX of BED_CENTER_XS) drawHeadboard(canvas, centerX);
-  canvas.rect(215, 26, 22, 12, 'A').stamp(CASTLE_DRAWING, 216, 27).rect(225, 25, 2, 2, 'Q');
+  canvas.rect(248, 26, 22, 12, 'A').stamp(CASTLE_DRAWING, 249, 27).rect(258, 25, 2, 2, 'Q');
   drawBedsideTable(canvas);
   return { name: 'stage-ward', outline: false, rows: canvas.toRows() };
 }

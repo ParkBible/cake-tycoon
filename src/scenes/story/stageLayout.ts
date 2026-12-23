@@ -3,7 +3,8 @@ import type { Decoration } from '../../data/upgrades';
 import type { Rect } from '../../ui/rect';
 
 // 이야기 장면 배치. 배경 그림(art/sprites/stage)과 같은 좌표로 적으면 StoryStage가 STORY_STAGE_SCALE배로 키운다.
-// 벽은 84에서 끝난다. 가로 화면에는 320×180이 보이고, 132 아래는 대화창에, 122부터는 말하는 사람 이름표에 가린다.
+// 벽은 84에서 끝난다. 가로 화면에는 320×180이 보이고, 142 아래는 대화창에 가리고,
+// 왼쪽 90까지는 말하는 사람의 큰 그림이 앞에 선다 (ui/DialogBox.ts).
 // 세로 화면에는 위아래로 더 보이고, 옆으로는 stageView.ts가 정한 만큼만 보인다
 
 /** 그림의 아래쪽 가운데를 놓는 자리 */
@@ -33,9 +34,9 @@ export const SPOTS: Readonly<Record<SpotId, Spot>> = {
   left: standing(192),
   right: standing(232),
   // 침대 둘은 병실 배경에 그려진 머리맡(ward.ts의 BED_CENTER_XS)과 맞춘다
-  'left-bed': standing(118),
-  'right-bed': standing(226),
-  bedside: standing(58),
+  'left-bed': standing(148),
+  'right-bed': standing(256),
+  bedside: standing(104),
   'window-seat': seated(78, 88),
   'opposite-seat': seated(134, 103),
   'beside-table': standing(182),
@@ -61,7 +62,7 @@ const SHOP: Furniture = {
 
 export const FURNITURE: Readonly<Record<BackdropId, Furniture>> = {
   arena: OUTDOORS,
-  ward: { table: null, cakePlace: { centerX: 172, bottom: 85 }, isDecorated: false },
+  ward: { table: null, cakePlace: { centerX: 202, bottom: 85 }, isDecorated: false },
   'shop-front': OUTDOORS,
   shop: SHOP,
   'rainy-night': SHOP,

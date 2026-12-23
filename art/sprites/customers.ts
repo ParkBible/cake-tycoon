@@ -4,338 +4,229 @@ import {
   type CustomerLook,
   type CustomerMood,
 } from '../../src/data/customers.ts';
-import { colored, mirrored, stackParts, type Part, type PartCanvas } from '../part.ts';
-import { outlined, type SpriteSource } from '../sprite.ts';
+import { centeredOn } from '../centered.ts';
+import { box, ellipse, shifted, without, type Mask } from '../mask.ts';
+import { MINI_COLORS, drawMini, stamped, type Layer, type MiniCanvas } from '../mini.ts';
+import { tone, type Material, type Tone } from '../ramps.ts';
+import type { SpriteSource } from '../sprite.ts';
 
-// 카운터 너머의 손님. 허리 아래는 카운터에 가려지니 윗몸만 32×34로 그린다.
-// 몸, 얼굴, 머리를 따로 그려 두고 겹쳐서 여러 사람을 만든다. 모두 왼쪽 반만 적고 좌우로 펼친다.
+// 카운터 너머로 윗몸만 보이는 손님. 말풍선을 보기 전에 누구인지 알 수 있게 머리 모양과 옷 색으로 나눈다.
 
-const CANVAS: PartCanvas = { width: 32, height: 34, left: 0, top: 0 };
+const CANVAS: MiniCanvas = { width: 32, height: 34, centerX: 16, groundY: 34 };
+const CX = CANVAS.centerX;
+const { shape, symmetric, pair, stampMirrored } = centeredOn(CX);
+
+/** 카운터에 가려지는 아래쪽은 도화지 밖까지 그려서, 잘린 자리에 테두리가 생기지 않게 한다 */
+const BODY = symmetric([4, 24], [9, 26], [11, 31], [11, 40]);
+
+// ── 옷 ──
+
+const top =
+  (material: Material, base: Tone = 3): Layer =>
+  (p) => {
+    p.cel(BODY, material, { base, line: base === 4 ? 1 : 0 });
+    for (const x of [-7, 6]) p.fill(box(CX + x, 31, 1, 3), tone(material, base === 4 ? 2 : 1));
+  };
+const COLLAR = stamped(['ccc..ccc', '.cccccc.'], CX - 4, 26);
+const SAILOR: Layer = (p) => {
+  for (const flap of pair(shape([0, 25], [-7, 25], [-6, 30], [-1, 30]))) p.cel(flap, 'navy');
+  p.stamp(['hh.hh', '.hhh.', 'h...h'], CX - 2, 29, MINI_COLORS);
+};
+const SHAWL: Layer = (p) => {
+  for (const side of pair(shape([1, 27], [-5, 24], [-12, 29], [-12, 33], [-6, 32], [1, 33]))) {
+    p.cel(side, 'cream', { base: 4, line: 1 });
+  }
+};
+const SHIRT_AND_TIE = stamped(['ccqqcc', '.cRRc.', '.cRRc.', '..RR..', '..qq..'], CX - 3, 26);
+const STRIPES: Layer = (p) => {
+  for (const y of [29, 32]) p.fill(box(CX - 9, y, 18, 1), tone('sage', 2));
+};
+const NOBLE_TRIM: Layer = (p) => {
+  p.stamp(['cccccccc', '.cCccCc.'], CX - 4, 26, MINI_COLORS);
+  p.stamp(['gg', 'GG'], CX - 1, 28, MINI_COLORS);
+};
+
+// ── 머리 ──
+
+const HEAD: Layer = (p) => {
+  p.cel(symmetric([8, 7], [11, 14], [10, 21], [5, 25]), 'skin', { line: 1 });
+};
+
+/** 어두운 머리는 바탕도 한 단계 어둡게 칠해야 까맣게 보인다 */
+const baseOf = (hair: Material): Tone => (hair === 'night' ? 2 : 3);
+const SHINE = ellipse(CX, 14, 9, 8);
+const hairPiece =
+  (mask: Mask, hair: Material): Layer =>
+  (p) =>
+    void p.cel(mask, hair, {
+      base: baseOf(hair),
+      light: without(SHINE, shifted(SHINE, 0, 2)),
+    });
+
+const both =
+  (mask: Mask, hair: Material): Layer =>
+  (p) => {
+    for (const side of pair(mask)) p.cel(side, hair, { base: baseOf(hair) });
+  };
+
+/** 이마를 덮는 앞머리와 정수리 */
+const FRINGE = shape(
+  [0, 3],
+  [8, 5],
+  [12, 11],
+  [12, 18],
+  [10, 13],
+  [5, 15],
+  [0, 13],
+  [-5, 15],
+  [-10, 13],
+  [-12, 18],
+  [-12, 11],
+  [-8, 5],
+);
+const BOB = shape(
+  [0, 3],
+  [8, 5],
+  [13, 12],
+  [13, 23],
+  [9, 24],
+  [10, 14],
+  [4, 15],
+  [-4, 15],
+  [-10, 14],
+  [-9, 24],
+  [-13, 23],
+  [-13, 12],
+  [-8, 5],
+);
+const CROP = shape(
+  [0, 3],
+  [8, 4],
+  [12, 10],
+  [11, 16],
+  [9, 11],
+  [3, 12],
+  [-2, 10],
+  [-9, 12],
+  [-11, 16],
+  [-12, 10],
+  [-8, 4],
+);
+const MESSY = shape(
+  [0, 2],
+  [3, 4],
+  [7, 1],
+  [8, 5],
+  [13, 5],
+  [11, 9],
+  [14, 12],
+  [11, 17],
+  [9, 12],
+  [5, 15],
+  [1, 12],
+  [-4, 15],
+  [-9, 12],
+  [-11, 17],
+  [-14, 12],
+  [-11, 9],
+  [-13, 5],
+  [-8, 5],
+  [-5, 1],
+  [-3, 4],
+);
+const BUN = ellipse(CX, 4, 5, 4);
+const PIGTAIL = shape([-11, 13], [-15, 15], [-15, 24], [-12, 26], [-11, 20]);
+const RINGLET = shape([-9, 10], [-14, 13], [-13, 18], [-15, 22], [-13, 28], [-9, 27], [-10, 20]);
+const SIDEBURN = shape([-8, 10], [-12, 12], [-12, 19], [-10, 19], [-9, 14]);
+
+const PIGTAIL_TIES = (p: Parameters<Layer>[0]): void =>
+  stampMirrored(p, ['hh', 'hh'], { apart: 11, top: 12 }, MINI_COLORS);
+const STRAW_HAT: Layer = (p) => {
+  p.cel(shape([0, 1], [7, 2], [9, 10], [-9, 10], [-7, 2]), 'gold');
+  p.fill(box(CX - 7, 7, 14, 2), tone('sage', 2));
+  p.cel(ellipse(CX, 11, 15, 3), 'gold');
+};
+const CROWN: Layer = (p) => {
+  p.stamp(
+    ['.G...GG...G.', 'GgG.GggG.GgG', 'GggGggggGggG', 'GgggghhggggG', 'GGGGGGGGGGGG'],
+    CX - 6,
+    0,
+    MINI_COLORS,
+  );
+};
 
 // ── 얼굴 ──
 
-const HEAD = mirrored(4, [
-  '..........SSSSSS',
-  '.........SSSSSSS',
-  '........SSSSSSSS',
-  '........SSSSSSSS',
-  '........SSSSSSSS',
-  '........SSSSSSSS',
-  '.......sSSSSSSSS',
-  '.......sSSSSSSSS',
-  '........SSSSSSSS',
-  '........SSSSSSSS',
-  '........sSSSSSSS',
-  '.........sSSSSSS',
-  '..........ssssSS',
-  '.............sss',
-  '.............SSS',
-]);
-
-/** 눈·볼·입. 찡그리면 눈썹이 서고 입꼬리가 내려간다. 눈썹이 앞머리에 묻히지 않게 머리 위에 겹친다 */
-const FACES: Readonly<Record<CustomerMood, Part>> = {
-  calm: mirrored(9, [
-    '...........dd...',
-    '...........dd...',
-    '................',
-    '.........bb..O..',
-    '..............OO',
-  ]),
-  upset: mirrored(8, [
-    '..........dd....',
-    '...........ddd..',
-    '...........dd...',
-    '................',
-    '................',
-    '.........bb...OO',
-    '.............O..',
-  ]),
+const FACES: Readonly<Record<CustomerMood, Layer>> = {
+  calm: (p) => {
+    stampMirrored(p, ['K', 'K', 'K'], { apart: 3, top: 16 }, MINI_COLORS);
+    stampMirrored(p, ['rr'], { apart: 5, top: 20 }, MINI_COLORS);
+    p.stamp(['q..q', '.qq.'], CX - 2, 21, MINI_COLORS);
+  },
+  upset: (p) => {
+    stampMirrored(p, ['KK..', '..KK', '.K..', '.K..', '.K..'], { apart: 1, top: 14 }, MINI_COLORS);
+    p.stamp(['.qq.', 'q..q'], CX - 2, 21, MINI_COLORS);
+  },
 };
-
-// ── 옷 (바탕 M, 그늘 m으로 그리고 색을 바꿔 쓴다) ──
-
-const SWEATER = mirrored(18, [
-  '..........MMMMsS',
-  '........MMMMMMMs',
-  '.......MMMMMMMMM',
-  '......MMMMMMMMMM',
-  '......MMMMMMMMMM',
-  '......MMMMMMMMMM',
-  '......MMmMMMMMMM',
-  '......MMmMMMMMMM',
-  '......MMmMMMMMMM',
-  '......MMmMMMMMMM',
-  '......MMmMMMMMMM',
-  '......MMmMMMMMMM',
-  '......MMmmmmmmmm',
-  '......MMmMMMMMMM',
-  '......mmmMMMMMMM',
-]);
-
-/** 둥근 옷깃 */
-const COLLAR = mirrored(18, ['..........CCCC..', '..........CCCCCC', '...........cCCC.']);
-
-/** 앞이 트인 겉옷 안의 흰 셔츠와 넥타이 */
-const SHIRT_AND_TIE = mirrored(18, [
-  '.............CCC',
-  '............CCCn',
-  '............CCCn',
-  '.............CCn',
-  '.............CCn',
-  '..............Cn',
-  '..............Cn',
-  '..............Cn',
-  '...............C',
-]);
-
-/** 세일러 옷깃과 리본 */
-const SAILOR = mirrored(18, [
-  '.........nnnn...',
-  '.........nnnnn..',
-  '..........nnnnPP',
-  '...........nnPPp',
-  '.............P.P',
-]);
-
-const SHAWL = mirrored(18, [
-  '.........CCCC...',
-  '.......CCCCCCC..',
-  '......CCCCCCCCC.',
-  '.....CCCCCCCCCCC',
-  '.....CCCCCCCCCCv',
-  '.....cCCCCCCCCCC',
-  '......c.c.c.c.c.',
-]);
-
-/** 넓은 어깨 장식과 금 목걸이 */
-const NOBLE_TRIM = mirrored(18, [
-  '..............SS',
-  '.........VSSSSSS',
-  '......CCCCVSSSSS',
-  '.....CCCCCCVVSSS',
-  '.....CCCCCCC.VVq',
-  '......cCcCc.....',
-]);
-
-// ── 머리 (바탕 Y, 그늘 y, 윤기 L로 그리고 색을 바꿔 쓴다) ──
-
-const BOB_HAIR = mirrored(1, [
-  '...........YYYYY',
-  '.........YYYYYYY',
-  '........YYYYYYYY',
-  '.......YYYLLLLYY',
-  '......YYYYYYYYYY',
-  '......YYYYYYYYYY',
-  '......YYYYYYYYYY',
-  '......YYy.YY.YYY',
-  '......YYy.......',
-  '......YYy.......',
-  '......YYy.......',
-  '......YYy.......',
-  '......YYy.......',
-  '......YYYy......',
-  '.......YYy......',
-]);
-
-const SHORT_HAIR = mirrored(1, [
-  '..........YY.YYY',
-  '.........YYYYYYY',
-  '........YYYYYYYY',
-  '.......YYYLLYYYY',
-  '.......YYYYYYYYY',
-  '.......YYYYYYYYY',
-  '.......YYy.YYy.Y',
-  '.......Yy.......',
-  '.......y........',
-]);
-
-/** 양 갈래로 묶은 머리 */
-const PIGTAIL_HAIR = mirrored(1, [
-  '...........YYYYY',
-  '.........YYYYYYY',
-  '........YYYYYYYY',
-  '.......YYYLLLLYY',
-  '.......YYYYYYYYY',
-  '.......YYYYYYYYY',
-  '...PP..YYYYYYYYy',
-  '..PPP.YYy.YYy.y.',
-  '...YPPYy........',
-  '..YYYYY.........',
-  '..YYYY..........',
-  '..YYYY..........',
-  '..YYYy..........',
-  '..YYYy..........',
-  '...YYy..........',
-  '...YYy..........',
-  '....y...........',
-]);
-
-/** 위로 틀어 올린 머리 */
-const BUN_HAIR = mirrored(1, [
-  '.............YYY',
-  '............YYYY',
-  '............yYYY',
-  '..........YYyyyy',
-  '........YYYLLLYY',
-  '.......YYYYYYYYY',
-  '.......YYYYYYYYy',
-  '......YYYYYYYy..',
-  '......YYy.......',
-  '......YYy.......',
-  '.......y........',
-]);
-/** 콧수염. 입 바로 위를 덮는다 */
-const MUSTACHE = mirrored(12, ['.............AAA', '............AAA.']);
-
-/** 동그란 안경 */
-const GLASSES = mirrored(9, ['..........aaaa..', '.........a....aa', '..........aaaa..']);
-
-const MESSY_HAIR = mirrored(1, [
-  '........Y..YY..Y',
-  '........YYYYYYYY',
-  '......YYYYYYYYYY',
-  '.......YYYLLYYYY',
-  '......YYYYYYYYYY',
-  '.......YYYYYYYYY',
-  '.......YYyYY.YYy',
-  '.......Yy.y...y.',
-  '.......y........',
-]);
-
-/** 돌돌 만 긴 머리 */
-const RINGLET_HAIR = mirrored(3, [
-  '........YYYYYYYY',
-  '.......YYYLLLYYY',
-  '......YYYYYYYYYY',
-  '.....YYYYYYYYYYY',
-  '.....YYYYYYy.yYY',
-  '.....YYYy.......',
-  '....YYYy........',
-  '....yYYy........',
-  '....YYYy........',
-  '....YYyy........',
-  '....yYYY........',
-  '....YYYy........',
-  '....YYyy........',
-  '....yYYY........',
-  '....YYYy........',
-  '....YYyy........',
-  '.....yYY........',
-  '......y.........',
-]);
-const CROWN = mirrored(1, [
-  '.........V...V.V',
-  '.........VV.VVVV',
-  '.........VVVVQVV',
-  '.........vvvvvvv',
-]);
-
-/** 챙 넓은 밀짚모자와 그 밑으로 나온 머리 */
-const STRAW_HAT = mirrored(1, [
-  '...........VVVVV',
-  '..........VVVVVV',
-  '..........VVvVVv',
-  '..........PPPPPP',
-  '....VVVVVVVVVVVV',
-  '...VVVvVVvVVvVVv',
-  '.....vvvvvvvvvvv',
-]);
-const HAIR_UNDER_HAT = mirrored(7, [
-  '.......YYYYYYYYY',
-  '.......YYy.YY.YY',
-  '.......YYy......',
-  '.......Yy.......',
-  '.......y........',
-]);
-
-/** 옷에 겹치는 가로줄 */
-const STRIPES = mirrored(20, [
-  '.......MMMMMMMMM',
-  '................',
-  '................',
-  '......MMmMMMMMMM',
-  '................',
-  '................',
-  '......MMmMMMMMMM',
-  '................',
-  '................',
-  '......MMmMMMMMMM',
-]);
-
-const SWEAT_DROP: Part = {
-  left: 26,
-  top: 2,
-  rows: ['..B..', '..B..', '.BBB.', 'BBBBB', 'BCBBB', 'BCBBB', '.BBB.'],
+const GLASSES: Layer = (p) => {
+  const rim = { x: tone('gold', 1) };
+  p.stamp(
+    ['xxxxx..xxxxx', 'x...xxxx...x', 'x...x..x...x', 'x...x..x...x', '.xxx....xxx.'],
+    CX - 6,
+    15,
+    rim,
+  );
 };
+const MUSTACHE: Layer = (p) => {
+  p.stamp(['.xxxxxx.', 'xxx..xxx'], CX - 4, 20, { x: tone('silver', 1) });
+};
+const SWEAT_DROP = stamped(['.t..', '.tt.', 'tTTt', 'tTTt', '.tt.'], CX + 11, 3);
 /** 화난 표시. 원래 크기에서는 얼굴만으로 표정이 잘 안 보여서, 찡그릴 때 왼쪽 위에 붙인다 */
-const ANGER_MARK: Part = {
-  left: 1,
-  top: 1,
-  rows: ['.Q.Q.', 'QQ.QQ', '.....', 'QQ.QQ', '.Q.Q.'],
-};
+const ANGER_MARK = stamped(['.q.q.', 'qR.Rq', '.....', 'qR.Rq', '.q.q.'], 0, 1);
 
 // ── 손님 ──
 
 /** 아래에 깔리는 것부터 적는다. 'face' 자리에는 표정에 맞는 얼굴이 들어간다 */
-const LOOKS: Readonly<Record<CustomerLook, readonly (Part | 'face')[]>> = {
-  bob: [SWEATER, COLLAR, HEAD, colored(BOB_HAIR, { Y: 'D', y: 'd', L: 'Y' }), 'face'],
-  short: [
-    colored(SWEATER, { M: 'V', m: 'v' }),
+const LOOKS: Readonly<Record<CustomerLook, readonly (Layer | 'face')[]>> = {
+  bob: [top('sage'), COLLAR, HEAD, hairPiece(BOB, 'choco'), 'face'],
+  short: [top('gold'), HEAD, hairPiece(CROP, 'night'), 'face'],
+  student: [
+    top('cream', 4),
+    SAILOR,
+    both(PIGTAIL, 'hazel'),
     HEAD,
-    colored(SHORT_HAIR, { Y: 'H', y: 'H', L: 'G' }),
+    hairPiece(FRINGE, 'hazel'),
+    PIGTAIL_TIES,
     'face',
   ],
-  student: [colored(SWEATER, { M: 'C', m: 'c' }), SAILOR, HEAD, PIGTAIL_HAIR, 'face'],
   granny: [
-    colored(SWEATER, { M: 'p', m: 'O' }),
+    top('rose'),
     SHAWL,
+    hairPiece(BUN, 'silver'),
     HEAD,
-    colored(BUN_HAIR, { Y: 'A', y: 'a', L: 'C' }),
+    hairPiece(FRINGE, 'silver'),
     'face',
     GLASSES,
   ],
-  curly: [colored(SWEATER, { M: 'F', m: 'f' }), COLLAR, HEAD, RINGLET_HAIR, 'face'],
-  messy: [
-    colored(SWEATER, { M: 'B', m: 'U' }),
+  curly: [
+    top('leaf'),
+    COLLAR,
     HEAD,
-    colored(MESSY_HAIR, { Y: 'L', y: 'Y', L: 'V' }),
+    both(RINGLET, 'caramel'),
+    hairPiece(FRINGE, 'caramel'),
     'face',
   ],
-  bun: [
-    colored(SWEATER, { M: 'U', m: 'u' }),
-    HEAD,
-    colored(BUN_HAIR, { Y: 'H', y: 'H', L: 'G' }),
-    'face',
-  ],
-  grandpa: [
-    colored(SWEATER, { M: 'Y', m: 'y' }),
-    SHIRT_AND_TIE,
-    HEAD,
-    colored(SHORT_HAIR, { Y: 'A', y: 'a', L: 'C' }),
-    'face',
-    MUSTACHE,
-  ],
-  relaxed: [
-    colored(SWEATER, { M: 'C', m: 'c' }),
-    STRIPES,
-    HEAD,
-    colored(HAIR_UNDER_HAT, { Y: 'y', y: 'd' }),
-    'face',
-    STRAW_HAT,
-  ],
-  hurried: [
-    colored(SWEATER, { M: 'Q', m: 'q' }),
-    SHIRT_AND_TIE,
-    HEAD,
-    colored(MESSY_HAIR, { Y: 'D', y: 'd', L: 'Y' }),
-    'face',
-    SWEAT_DROP,
-  ],
+  messy: [top('sky', 2), HEAD, hairPiece(MESSY, 'gold'), 'face'],
+  bun: [top('lilac'), hairPiece(BUN, 'night'), HEAD, hairPiece(FRINGE, 'night'), 'face'],
+  grandpa: [top('caramel', 2), SHIRT_AND_TIE, HEAD, hairPiece(CROP, 'silver'), 'face', MUSTACHE],
+  relaxed: [top('cream', 4), STRIPES, HEAD, both(SIDEBURN, 'choco'), 'face', STRAW_HAT],
+  hurried: [top('berry'), SHIRT_AND_TIE, HEAD, hairPiece(MESSY, 'choco'), 'face', SWEAT_DROP],
   noble: [
-    colored(SWEATER, { M: 'u', m: 'H' }),
-    HEAD,
+    top('blueberry', 2),
     NOBLE_TRIM,
-    colored(RINGLET_HAIR, { Y: 'H', y: 'G', L: 'G' }),
+    HEAD,
+    both(RINGLET, 'night'),
+    hairPiece(FRINGE, 'night'),
     'face',
     CROWN,
   ],
@@ -344,7 +235,7 @@ const LOOKS: Readonly<Record<CustomerLook, readonly (Part | 'face')[]>> = {
 function drawCustomer(look: CustomerLook, mood: CustomerMood): SpriteSource {
   const layers = LOOKS[look].map((layer) => (layer === 'face' ? FACES[mood] : layer));
   if (mood === 'upset') layers.push(ANGER_MARK);
-  return outlined(`customer-${look}-${mood}`, stackParts(CANVAS, layers));
+  return drawMini(`customer-${look}-${mood}`, CANVAS, layers);
 }
 
 export const CUSTOMERS: readonly SpriteSource[] = CUSTOMER_LOOKS.flatMap((look) =>

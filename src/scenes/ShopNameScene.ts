@@ -73,11 +73,10 @@ export class ShopNameScene extends Phaser.Scene implements ResumableScene {
     stage.show(NAMING_CUT, 'saemi');
     const box = this.add.existing(new DialogBox(this));
     const say = (text: string, mood: SaemiMood) => {
-      const face = SPRITE_KEYS.saemiFace(mood);
       box.render({
         name: SPEAKER_NAMES.saemi,
-        face,
-        text: box.wrap(text, face),
+        standing: SPRITE_KEYS.saemiStanding(mood),
+        text: box.wrap(text),
         isWaiting: false,
       });
     };

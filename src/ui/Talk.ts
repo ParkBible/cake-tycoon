@@ -36,7 +36,7 @@ export class Talk {
   ) {
     this.box = scene.add.existing(new DialogBox(scene, boxTop));
     this.dialogue = new Dialogue(
-      lines.map(({ text, face }) => this.box.wrap(text, face)),
+      lines.map(({ text }) => this.box.wrap(text)),
       CHAR_MS,
       startIndex,
     );

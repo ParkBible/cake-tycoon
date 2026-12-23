@@ -23,7 +23,7 @@ export type SaemiPose = (typeof SAEMI_POSES)[number];
 export const DAON_POSES = ['patient', 'dress'] as const;
 export type DaonPose = (typeof DAON_POSES)[number];
 
-// ── 대화창 얼굴. 옷은 장소가 정하고, 표정은 대사마다 고른다 ──
+// ── 대화할 때 나오는 큰 그림. 옷은 장소가 정하고, 표정은 대사마다 고른다 ──
 
 export const MINGU_OUTFITS = ['fighter', 'patient', 'apron'] as const;
 export type MinguOutfit = (typeof MINGU_OUTFITS)[number];

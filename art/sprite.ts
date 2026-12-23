@@ -4,7 +4,7 @@
 /** 투명 픽셀을 나타내는 글자 */
 export const TRANSPARENT = '.';
 
-/** 글자 하나 → 색('#rrggbb') */
+/** 글자 하나 → 색('#rrggbb'). 비치는 색은 '#rrggbbaa' */
 export type Palette = Readonly<Record<string, string>>;
 
 export interface SpriteSource {
@@ -25,9 +25,12 @@ export interface Raster {
   readonly rgba: Uint8Array;
 }
 
-function hexToRgb(hex: string): [number, number, number] {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
+/** '#rrggbb'나, 바닥 그림자처럼 비치는 색을 적은 '#rrggbbaa' */
+function hexToRgba(hex: string): readonly number[] {
+  const [red = 0, green = 0, blue = 0, alpha = 255] = (hex.slice(1).match(/../g) ?? []).map(
+    (part) => Number.parseInt(part, 16),
+  );
+  return [red, green, blue, alpha];
 }
 
 /** 줄 길이, 모르는 글자, 테두리 자리를 검사한다. 문제가 있으면 무엇이 틀렸는지 적어서 던진다 */
@@ -67,8 +70,7 @@ export function rasterize(sprite: SpriteSource, palette: Palette, outlineColor: 
   const width = sprite.rows[0]?.length ?? 0;
   const rgba = new Uint8Array(width * height * 4);
   const paint = (x: number, y: number, hex: string): void => {
-    const [r, g, b] = hexToRgb(hex);
-    rgba.set([r, g, b, 255], (y * width + x) * 4);
+    rgba.set(hexToRgba(hex), (y * width + x) * 4);
   };
 
   for (let y = 0; y < height; y++) {

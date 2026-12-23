@@ -164,7 +164,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
   private openTalk(boxTop: number, startIndex: number): Talk | null {
     const lines = openingLines(saveStore.data, this.dayNumber).map((text): TalkLine => ({
       name: SPEAKER_NAMES.saemi,
-      face: SPRITE_KEYS.saemiFace('calm'),
+      standing: SPRITE_KEYS.saemiStanding('calm'),
       text,
       voice: TALK_SFX.saemi,
     }));
