@@ -32,6 +32,16 @@ describe('PixelCanvas', () => {
     ]);
   });
 
+  it('아치는 너비가 홀수여도 좌우가 똑같다', () => {
+    expect(new PixelCanvas(7, 5).arch(0, 0, 7, 5, 'A').toRows()).toEqual([
+      '..AAA..',
+      '.AAAAA.',
+      'AAAAAAA',
+      'AAAAAAA',
+      'AAAAAAA',
+    ]);
+  });
+
   it('동그라미는 네모에 꽉 차고 위아래와 좌우가 똑같다', () => {
     expect(new PixelCanvas(6, 6).ellipse(0, 0, 6, 6, 'A').toRows()).toEqual([
       '.AAAA.',
@@ -53,5 +63,11 @@ describe('PixelCanvas', () => {
     expect(() => canvas.rect(1, 0, 2, 1, 'A')).toThrow('(2, 0)');
     expect(() => canvas.rect(-1, 0, 1, 1, 'A')).toThrow('(-1, 0)');
     expect(() => canvas.rect(0, 2, 1, 1, 'A')).toThrow('(0, 2)');
+  });
+
+  it('반 칸짜리 좌표에 그리면 그림이 사라지지 않고 오류가 난다', () => {
+    const canvas = new PixelCanvas(2, 2);
+    expect(() => canvas.rect(0.5, 0, 1, 1, 'A')).toThrow('(0.5, 0)');
+    expect(() => canvas.rect(0, 0.5, 1, 1, 'A')).toThrow('(0, 0.5)');
   });
 });

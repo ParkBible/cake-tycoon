@@ -35,12 +35,12 @@ export class PixelCanvas {
     return this;
   }
 
-  /** 위쪽이 반원으로 둥근 네모. 성에 있는 창과 문 모양이다. width는 짝수여야 좌우가 맞는다 */
+  /** 위쪽이 반원으로 둥근 네모. 성에 있는 창과 문 모양이다 */
   arch(x: number, y: number, width: number, height: number, pixel: string): this {
     const radius = width / 2;
     for (let row = 0; row < height; row++) {
       const fromCenter = Math.max(0, radius - row - 0.5);
-      const inset = radius - Math.round(Math.sqrt(radius ** 2 - fromCenter ** 2));
+      const inset = Math.round(radius - Math.sqrt(radius ** 2 - fromCenter ** 2));
       this.rect(x + inset, y + row, width - inset * 2, 1, pixel);
     }
     return this;
@@ -72,8 +72,8 @@ export class PixelCanvas {
 
   private set(x: number, y: number, pixel: string): void {
     const row = this.cells[y];
-    if (row === undefined || x < 0 || x >= row.length) {
-      throw new Error(`도화지 밖에 그렸다: (${x}, ${y}) '${pixel}'`);
+    if (row === undefined || !(x in row)) {
+      throw new Error(`도화지에 없는 칸에 그렸다: (${x}, ${y}) '${pixel}'`);
     }
     row[x] = pixel;
   }
