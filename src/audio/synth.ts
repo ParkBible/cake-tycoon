@@ -36,6 +36,17 @@ const NOISE_DRUMS = {
 /** 킥은 노이즈 대신 삼각파 음높이를 떨어뜨려 낸다. 옛날 게임기에서 흔히 쓰던 방법 */
 const KICK = { startHz: 160, endHz: 40, durationSec: 0.14 } as const;
 
+/** 울릴 음 하나 */
+export interface Tone {
+  readonly wave: Wave;
+  readonly frequencyHz: number;
+  readonly startSec: number;
+  readonly durationSec: number;
+  readonly volume: number;
+  /** -1(왼쪽 끝)~1(오른쪽 끝). 없으면 가운데 */
+  readonly pan?: number;
+}
+
 /** 악보를 읽어 소리를 예약하는 쪽에서 쓰는 만큼. 테스트에서는 언제 무엇을 울렸는지만 적는 가짜를 넣는다 */
 export type NotePlayer = Pick<ChipSynth, 'playTone' | 'playDrum'>;
 
@@ -63,15 +74,7 @@ export class ChipSynth {
     this.toneOutput.connect(output);
   }
 
-  /** startSec에 frequencyHz 음을 durationSec 동안 낸다. pan은 -1(왼쪽 끝)~1(오른쪽 끝) */
-  playTone(
-    wave: Wave,
-    frequencyHz: number,
-    startSec: number,
-    durationSec: number,
-    volume: number,
-    pan = 0,
-  ): void {
+  playTone({ wave, frequencyHz, startSec, durationSec, volume, pan = 0 }: Tone): void {
     const oscillator = this.context.createOscillator();
     if (wave === 'triangle') {
       oscillator.type = 'triangle';

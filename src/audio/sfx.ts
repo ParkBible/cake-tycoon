@@ -38,8 +38,13 @@ export function scheduleSfx(
     const steps = splitSteps(track.steps);
     if (track.kind === 'tone') {
       for (const { step, length, frequency } of parseToneSteps(steps)) {
-        const hz = frequency * semitoneRatio(semitones);
-        player.playTone(track.wave, hz, startSec + step * stepSec, length * stepSec, track.volume);
+        player.playTone({
+          wave: track.wave,
+          frequencyHz: frequency * semitoneRatio(semitones),
+          startSec: startSec + step * stepSec,
+          durationSec: length * stepSec,
+          volume: track.volume,
+        });
       }
     } else {
       for (const { step, drums } of parseDrumSteps(steps)) {
