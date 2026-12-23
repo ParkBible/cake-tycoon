@@ -42,6 +42,12 @@ describe('recordDay', () => {
     expect(recordDay(save, 2, dayResult(2)).unlockedDay).toBe(7);
   });
 
+  it('목표를 못 채울 때마다 그날 실패 횟수가 늘고, 깨면 처음으로 돌아간다', () => {
+    const failed = recordDay(recordDay(NEW_SAVE, 1, dayResult(0)), 1, dayResult(0));
+    expect(failed.failCounts).toEqual({ 1: 2 });
+    expect(recordDay(failed, 1, dayResult(1)).failCounts[1]).toBe(0);
+  });
+
   it('마지막 날을 깨도 없는 날짜는 열리지 않는다', () => {
     const save: SaveData = { ...NEW_SAVE, unlockedDay: LAST_DAY };
     expect(recordDay(save, LAST_DAY, dayResult(3)).unlockedDay).toBe(LAST_DAY);
@@ -102,13 +108,36 @@ describe('parseSave', () => {
   });
 
   it('이야기가 없던 1버전 저장은 진행 기록을 지키고 아직 안 본 것으로 읽는다', () => {
-    const old = { ...played, version: 1, seenStories: undefined, shopName: undefined };
-    expect(parseSave(JSON.stringify(old))).toEqual({ ...played, seenStories: [], shopName: null });
+    const text = JSON.stringify({
+      ...played,
+      version: 1,
+      seenStories: undefined,
+      shopName: undefined,
+      failCounts: undefined,
+    });
+    const added = { seenStories: [], shopName: null, failCounts: {} };
+    expect(parseSave(text)).toEqual({ ...played, ...added });
   });
 
   it('가게 이름이 없던 2버전 저장은 나머지를 지키고 아직 안 지은 것으로 읽는다', () => {
-    const text = JSON.stringify({ ...played, version: 2, shopName: undefined });
-    expect(parseSave(text)).toEqual({ ...played, shopName: null });
+    const text = JSON.stringify({
+      ...played,
+      version: 2,
+      shopName: undefined,
+      failCounts: undefined,
+    });
+    expect(parseSave(text)).toEqual({ ...played, shopName: null, failCounts: {} });
+  });
+
+  it('실패 횟수가 없던 3버전 저장은 나머지를 지키고 실패한 적 없는 것으로 읽는다', () => {
+    const text = JSON.stringify({ ...played, version: 3, failCounts: undefined });
+    expect(parseSave(text)).toEqual({ ...played, failCounts: {} });
+  });
+
+  it('실패 횟수가 이상해도 못 읽는 것만 버리고 진행 기록은 지킨다', () => {
+    const read = (failCounts: unknown) => parseSave(JSON.stringify({ ...played, failCounts }));
+    expect(read('많이')).toEqual({ ...played, failCounts: {} });
+    expect(read({ 1: 3, 2: -1, 99: 1 })).toEqual({ ...played, failCounts: { 1: 3 } });
   });
 
   it('가게 이름이 이상해도 진행 기록은 지킨다', () => {
@@ -127,7 +156,7 @@ describe('parseSave', () => {
   });
 
   it.each([
-    ['글자가 깨짐', '{"version":3,'],
+    ['글자가 깨짐', '{"version":4,'],
     ['객체가 아님', '[]'],
     ['null', 'null'],
     ['모르는 버전', JSON.stringify({ ...played, version: 99 })],
