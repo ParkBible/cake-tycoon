@@ -46,6 +46,16 @@ export function tickOven(oven: Oven, dtMs: number, burnMs: number | null): Oven 
   }
 }
 
+/** 곧 타는지. warningMs: 타기 전 이만큼 남았을 때부터 알린다. 경고가 없거나 타지 않는 날이면 항상 false */
+export function isAboutToBurn(
+  oven: Oven,
+  burnMs: number | null,
+  warningMs: number | null,
+): boolean {
+  if (oven.status !== 'done' || burnMs === null || warningMs === null) return false;
+  return burnMs - oven.restingMs <= warningMs;
+}
+
 /** 0~1. 빈 오븐은 0, 다 구웠거나 탔으면 1 */
 export function bakeProgress(oven: Oven): number {
   switch (oven.status) {

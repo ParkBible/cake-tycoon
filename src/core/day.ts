@@ -1,6 +1,6 @@
 import type { CreamId, Menu, SheetId, ToppingId } from '../data/recipes';
 import { createCustomer, heartsLeft, tickCustomer, type Customer } from './customer';
-import { EMPTY_OVEN, startBaking, tickOven, type Oven } from './oven';
+import { EMPTY_OVEN, isAboutToBurn, startBaking, tickOven, type Oven } from './oven';
 import { countSteps, createOrder, isSameCake, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
 import type { Rng } from './rng';
@@ -25,6 +25,8 @@ export interface DayConfig extends ScoringRules {
   readonly bakeMs: number;
   /** 다 구운 시트를 이만큼 더 두면 탄다. null이면 타지 않는다 */
   readonly burnMs: number | null;
+  /** 타기 전 이만큼 남았을 때부터 오븐이 깜빡인다. null이면 알려 주지 않는다 (상점에서 산다) */
+  readonly burnWarningMs: number | null;
   readonly patienceHearts: number;
   readonly msPerHeart: number;
   /** 장사를 시작하고 첫 손님이 오기까지 */
@@ -166,6 +168,13 @@ export class Day {
   /** 손님의 남은 인내심을 하트 수로 */
   heartsLeft(customer: Customer): number {
     return heartsLeft(customer, this.config.msPerHeart);
+  }
+
+  /** 오븐이 깜빡여야 하는지. 타이머 경고를 샀을 때만 true가 된다 */
+  isAboutToBurn(ovenIndex: number): boolean {
+    const oven = this.ovenSlots[ovenIndex];
+    if (!oven) return false;
+    return isAboutToBurn(oven, this.config.burnMs, this.config.burnWarningMs);
   }
 
   canBake(): boolean {

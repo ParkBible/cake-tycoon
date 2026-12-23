@@ -17,6 +17,7 @@ export const PROTOTYPE_DAY: DayConfig = {
   seatCount: 3,
   bakeMs: 4000,
   burnMs: 6000,
+  burnWarningMs: null,
   patienceHearts: 5,
   msPerHeart: 6000,
   firstArrivalMs: 1500,
