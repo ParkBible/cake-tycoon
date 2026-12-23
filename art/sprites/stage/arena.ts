@@ -148,11 +148,11 @@ const CLOCK = [
   '..V..V..V.V...V',
   '.VVV....VVV.VVV',
 ];
-const SCREEN = { left: CENTER_X - 40, top: -80, width: 80, height: 46 } as const;
+const SCOREBOARD = { left: CENTER_X - 40, top: -80, width: 80, height: 46 } as const;
 
 /** 천장에 매달린 전광판. 두 선수의 남은 힘이 비슷하게 닳아 있다 */
 function drawScoreboard(canvas: PixelCanvas): void {
-  const { left, top, width, height } = SCREEN;
+  const { left, top, width, height } = SCOREBOARD;
   for (const x of [left + 8, left + width - 10]) {
     canvas.rect(x, STAGE_TOP, 2, top - STAGE_TOP, 'G');
     canvas.rect(x, top + height, 2, TRUSS.top - top - height, 'G');

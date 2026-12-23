@@ -1,3 +1,4 @@
+import type { Rect } from '../../../src/ui/rect.ts';
 import type { PixelCanvas } from '../../canvas.ts';
 import { CASTLE_DRAWING, GOLD_CROWN, HEART_MOTIF, SMALL_CLOUD } from '../../motifs.ts';
 import { flipRows, mirrorRows, recolor, type SpriteSource } from '../../sprite.ts';
@@ -13,14 +14,34 @@ const CENTER_X = STAGE_WIDTH / 2;
 const HEART = ['.P.P.', 'PPPPP', 'PPPPP', '.PPP.', '..P..'];
 const FRILL = mirrorRows(['vvvvvvvv', 'PPPPPPPP', 'pPPPPPPP', '.pPPPPPP', '...ppppp']);
 
-function drawWall(canvas: PixelCanvas): void {
-  const stripe = 16;
-  for (let x = 0; x < STAGE_WIDTH; x += stripe * 2) {
-    canvas.rect(x, 0, stripe, WAINSCOT_TOP, 'C');
-    for (const y of [22, 40]) canvas.stamp(HEART, x + stripe + 5, y);
+const STRIPE_WIDTH = 16;
+
+/** 줄무늬 벽지와 그 위쪽에 두른 프릴 띠 */
+function drawWallpaper(canvas: PixelCanvas, top: number, height: number, bandHeight: number): void {
+  for (let x = 0; x < STAGE_WIDTH; x += STRIPE_WIDTH * 2) {
+    canvas.rect(x, top, STRIPE_WIDTH, height, 'C');
   }
-  canvas.rect(0, 0, STAGE_WIDTH, VALANCE_HEIGHT, 'C');
-  for (let x = 0; x < STAGE_WIDTH; x += stripe) canvas.stamp(FRILL, x, VALANCE_HEIGHT);
+  canvas.rect(0, top, STAGE_WIDTH, bandHeight, 'C');
+  for (let x = 0; x < STAGE_WIDTH; x += STRIPE_WIDTH) canvas.stamp(FRILL, x, top + bandHeight);
+}
+
+/** 금색 테를 두른 아치 창틀과 창밖 하늘 */
+function drawArchWindow(
+  canvas: PixelCanvas,
+  { left, top, width, height }: Rect,
+  sky: string,
+): void {
+  canvas
+    .arch(left - 4, top - 4, width + 8, height + 4, 'v')
+    .arch(left - 3, top - 3, width + 6, height + 3, 'C')
+    .arch(left, top, width, height, sky);
+}
+
+function drawWall(canvas: PixelCanvas): void {
+  drawWallpaper(canvas, 0, WAINSCOT_TOP, VALANCE_HEIGHT);
+  for (let x = STRIPE_WIDTH; x < STAGE_WIDTH; x += STRIPE_WIDTH * 2) {
+    for (const y of [22, 40]) canvas.stamp(HEART, x + 5, y);
+  }
   canvas
     .rect(0, WAINSCOT_TOP, STAGE_WIDTH, FLOOR_TOP - WAINSCOT_TOP, 'C')
     .rect(0, WAINSCOT_TOP, STAGE_WIDTH, 1, 'P');
@@ -35,22 +56,13 @@ const RAILING = { top: -24, postGap: 10 } as const;
 
 /** 천장 띠 위에 보이는 2층 복도. 성처럼 난간이 둘러 있다. 세로 화면에서만 보인다 */
 function drawUpstairs(canvas: PixelCanvas, sky: string): void {
-  const stripe = 16;
-  for (let x = 0; x < STAGE_WIDTH; x += stripe * 2) {
-    canvas.rect(x, STAGE_TOP, stripe, -STAGE_TOP, 'C');
-  }
-  canvas.rect(0, STAGE_TOP, STAGE_WIDTH, 5, 'C');
-  for (let x = 0; x < STAGE_WIDTH; x += stripe) canvas.stamp(FRILL, x, STAGE_TOP + 5);
+  drawWallpaper(canvas, STAGE_TOP, -STAGE_TOP, 5);
 
   const { top, width, height } = UPSTAIRS_WINDOW;
   for (const centerX of [78, 242]) {
     const left = centerX - width / 2;
-    canvas
-      .arch(left - 4, top - 4, width + 8, height + 4, 'v')
-      .arch(left - 3, top - 3, width + 6, height + 3, 'C')
-      .arch(left, top, width, height, sky)
-      .rect(centerX - 1, top, 2, height, 'C')
-      .rect(left, top + 20, width, 1, 'C');
+    drawArchWindow(canvas, { left, top, width, height }, sky);
+    canvas.rect(centerX - 1, top, 2, height, 'C').rect(left, top + 20, width, 1, 'C');
   }
   canvas.stamp(GOLD_CROWN, CENTER_X - 9, -66).stamp(HEART_MOTIF, CENTER_X - 4, -54);
 
@@ -150,10 +162,7 @@ const CURTAIN_ROD = { left: WINDOW.left - 16, top: 16, width: WINDOW.width + 32 
 /** 창가 자리 뒤의 커다란 아치 창 */
 function drawWindow(canvas: PixelCanvas, sky: string, drawSky: DrawSky): void {
   const { left, top, width, height } = WINDOW;
-  canvas
-    .arch(left - 4, top - 4, width + 8, height + 4, 'v')
-    .arch(left - 3, top - 3, width + 6, height + 3, 'C')
-    .arch(left, top, width, height, sky);
+  drawArchWindow(canvas, WINDOW, sky);
   drawSky(canvas);
   canvas
     .rect(left + width / 2 - 1, top, 2, height, 'C')

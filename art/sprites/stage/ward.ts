@@ -101,7 +101,7 @@ function drawCeiling(canvas: PixelCanvas): void {
 
 const PAPER_STAR = ['...V...', '..VVV..', 'VVVVVVV', '.VVVVV.', '.VV.VV.'];
 const PAPER_HEART = recolor(HEART_MOTIF, { Q: 'p' });
-/** 다온이 오래 지내며 접어 매단 종이 장식. 위에서부터 늘어뜨린 길이 */
+/** 다온이 오래 지내며 접어 매단 종이 장식. papers는 위에 매단 것부터 적는다 */
 const PAPER_CHAINS = [
   { x: 84, papers: [PAPER_HEART, PAPER_STAR] },
   { x: 112, papers: [PAPER_STAR] },
