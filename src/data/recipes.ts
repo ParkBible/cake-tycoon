@@ -24,6 +24,10 @@ export const TOPPING_NAMES: Record<ToppingId, string> = {
   blueberry: '블루베리',
 };
 
+/** 손님이 무엇이든 좋다고 한 재료 자리에 적는다 */
+export const ANYTHING = 'any' as const;
+export type Anything = typeof ANYTHING;
+
 /** 그날 유난히 많이 찾는 재료. 적지 않은 종류는 골고루 시킨다 */
 export interface PopularIngredients {
   readonly sheet?: SheetId;

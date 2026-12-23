@@ -10,7 +10,7 @@ import {
   type Customer,
 } from './customer';
 import { EMPTY_OVEN, isAboutToBurn, startBaking, tickOven, type Oven } from './oven';
-import { countSteps, createOrder, type Cake } from './order';
+import { countSteps, createOrder, fitsOrder, isWholeCake, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
 import type { Rng } from './rng';
 import { isCount, isRecord } from './validate';
@@ -290,15 +290,14 @@ export class Day {
 
   /**
    * 손님에게 케이크를 내준다.
-   * 고른 접시가 없으면 그 손님이 기다리는 케이크가 있는 접시를 찾아서 내준다.
+   * 고른 접시가 없으면 그 손님이 받아 줄 케이크를 찾아서 내준다.
    */
   serve(seatIndex: number, plateIndex: number | null): ServeResult {
     const customer = this.seatSlots[seatIndex];
     if (!customer) return 'nothing';
 
-    const index =
-      plateIndex ??
-      this.plateSlots.findIndex((plate) => plate !== null && receiveCake(customer, plate) !== null);
+    const index = plateIndex ?? this.findPlateFor(customer);
+    if (index === null) return 'nothing';
     const plate = this.plateSlots[index];
     if (!plate) return 'nothing';
 
@@ -426,13 +425,33 @@ export class Day {
     this.seatSlots[seat] = createCustomer({
       id: this.nextCustomerId++,
       kind,
-      orders: Array.from({ length: traits.cakeCount }, () => createOrder(config.menu, rng)),
+      orders: Array.from({ length: traits.cakeCount }, () =>
+        createOrder(config.menu, traits.orderStyle, rng),
+      ),
       hearts: config.patienceHearts,
       baseMsPerHeart: config.msPerHeart,
       traits,
     });
     this.pendingEvents.push({ type: 'customer-arrived', seat });
     this.arrivalInMs = rng.int(...arrivalIntervalMs);
+  }
+
+  /**
+   * 그 손님이 받아 줄 케이크가 있는 접시.
+   * 무엇이든 좋다는 손님에게 다른 손님이 시킨 케이크를 줘 버리지 않게, 달리 받을 사람이 없는 것부터 고른다
+   */
+  private findPlateFor(customer: Customer): number | null {
+    const plates = this.plateSlots.flatMap((cake, index) =>
+      cake && receiveCake(customer, cake) ? [{ cake, index }] : [],
+    );
+    const isOrderedByOther = (cake: Cake) =>
+      this.seatSlots.some(
+        (other) =>
+          other !== customer &&
+          other?.orders.some((order) => isWholeCake(order) && fitsOrder(cake, order)),
+      );
+    const spare = plates.find(({ cake }) => !isOrderedByOther(cake));
+    return (spare ?? plates[0])?.index ?? null;
   }
 
   private findPlate(

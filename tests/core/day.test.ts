@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { Day, parseDayResult, type DayConfig } from '../../src/core/day';
 import { heartsLeft } from '../../src/core/customer';
-import { createRng } from '../../src/core/rng';
+import { createRng, type Rng } from '../../src/core/rng';
 import type { CustomerTraits } from '../../src/data/customers';
 import { CLOSING_SOON_MS } from '../../src/data/days';
-import type { Menu } from '../../src/data/recipes';
+import { ANYTHING, type CreamId, type Menu } from '../../src/data/recipes';
 
-const PLAIN: CustomerTraits = { patienceScale: 1, cakeCount: 1, tipMultiplier: 1 };
+const PLAIN: CustomerTraits = {
+  patienceScale: 1,
+  cakeCount: 1,
+  tipMultiplier: 1,
+  orderStyle: 'whole-cake',
+};
 
 // 메뉴가 하나뿐이라 주문은 항상 바닐라 + 생크림 + 체리.
 // 하루는 끝나지 않고, 시트는 타지 않고, 팁·콤보는 0이라서 돈은 기본 가격만 들어온다.
@@ -25,6 +30,7 @@ const config: DayConfig = {
   customerMix: { normal: 1 },
   customerTraits: {
     normal: PLAIN,
+    easygoing: { ...PLAIN, orderStyle: 'one-ingredient' },
     hasty: { ...PLAIN, patienceScale: 0.5 },
     group: { ...PLAIN, cakeCount: 2 },
     vip: { ...PLAIN, tipMultiplier: 3 },
@@ -37,6 +43,16 @@ const config: DayConfig = {
   comboStep: 0,
   maxComboMultiplier: 1,
   goals: [30, 60, 90],
+};
+
+/** 언제나 첫 번째 것을 고른다. 누가 무엇을 시키는지까지 정해 놓고 볼 때 쓴다 */
+const ALWAYS_FIRST: Rng = {
+  next: () => 0,
+  int: (min) => min,
+  pick: ([first]) => {
+    if (first === undefined) throw new Error('빈 목록에서는 고를 수 없다');
+    return first;
+  },
 };
 
 function openDay(overrides: Partial<DayConfig> = {}): Day {
@@ -430,6 +446,72 @@ describe('Day', () => {
       expect(day.drainEvents()).toContainEqual(
         expect.objectContaining({ type: 'served', plate: second }),
       );
+    });
+
+    describe('고른 접시 없이 재료 하나만 정한 손님을 누르면', () => {
+      const ORDERED_SEAT = 0;
+      const EASYGOING_SEAT = 1;
+
+      /** 생크림 케이크를 시킨 손님이 먼저 앉고, 시트만 정한 손님이 옆에 앉은 가게 */
+      function openWithBoth(): Day {
+        const day = new Day(
+          {
+            ...config,
+            menu: { ...config.menu, creams: ['fresh', 'choco'] },
+            patienceHearts: 100,
+            rushHours: [
+              {
+                startMs: config.firstArrivalMs + 1,
+                durationMs: 99_999,
+                arrivalIntervalMs: [99_999, 99_999],
+                customerMix: { easygoing: 1 },
+                restMs: 0,
+              },
+            ],
+          },
+          ALWAYS_FIRST,
+        );
+        day.update(config.firstArrivalMs);
+        day.update(1);
+        expect(day.seats[ORDERED_SEAT]?.orders).toEqual([
+          { sheet: 'vanilla', cream: 'fresh', topping: 'cherry' },
+        ]);
+        expect(day.seats[EASYGOING_SEAT]?.orders).toEqual([
+          { sheet: 'vanilla', cream: ANYTHING, topping: ANYTHING },
+        ]);
+        return day;
+      }
+
+      function makeCake(day: Day, cream: CreamId): number {
+        const plate = bakeOntoPlate(day);
+        day.addCream(cream, plate);
+        day.addTopping('cherry', plate);
+        return plate;
+      }
+
+      it('다른 손님이 시킨 케이크는 두고 남는 케이크를 내준다', () => {
+        const day = openWithBoth();
+        const ordered = makeCake(day, 'fresh');
+        const spare = makeCake(day, 'choco');
+
+        expect(day.serve(EASYGOING_SEAT, null)).toBe('served');
+        expect(day.plates[spare]).toBeNull();
+        expect(day.plates[ordered]).not.toBeNull();
+      });
+
+      it('다른 손님이 시킨 케이크뿐이면 그것이라도 내준다', () => {
+        const day = openWithBoth();
+        const ordered = makeCake(day, 'fresh');
+
+        expect(day.serve(EASYGOING_SEAT, null)).toBe('served');
+        expect(day.plates[ordered]).toBeNull();
+      });
+
+      it('토핑까지 다 올리지 않은 케이크는 내주지 않는다', () => {
+        const day = openWithBoth();
+        day.addCream('choco', bakeOntoPlate(day));
+        expect(day.serve(EASYGOING_SEAT, null)).toBe('nothing');
+      });
     });
 
     it('맞는 케이크가 없고 고른 접시도 없으면 아무 일도 없다', () => {

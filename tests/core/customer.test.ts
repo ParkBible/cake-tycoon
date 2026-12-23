@@ -11,6 +11,8 @@ import {
 } from '../../src/core/customer';
 import type { Cake } from '../../src/core/order';
 import { createRng } from '../../src/core/rng';
+import { CUSTOMER_KINDS } from '../../src/data/customers';
+import { ANYTHING } from '../../src/data/recipes';
 
 const cherryCake: Cake = { sheet: 'vanilla', cream: 'fresh', topping: 'cherry' };
 const chocoCake: Cake = { ...cherryCake, sheet: 'choco' };
@@ -21,7 +23,7 @@ const options: CustomerOptions = {
   orders: [cherryCake],
   hearts: 3,
   baseMsPerHeart: 1000,
-  traits: { patienceScale: 1, cakeCount: 1, tipMultiplier: 1 },
+  traits: { patienceScale: 1, cakeCount: 1, tipMultiplier: 1, orderStyle: 'whole-cake' },
 };
 
 describe('customer', () => {
@@ -61,6 +63,14 @@ describe('receiveCake', () => {
   it('주문에 없는 케이크는 받지 않는다', () => {
     expect(receiveCake(createCustomer(options), chocoCake)).toBeNull();
   });
+
+  it('체리만 정한 손님은 체리가 올라간 케이크면 다른 층이 무엇이든 받는다', () => {
+    const cherryOnly = { sheet: ANYTHING, cream: ANYTHING, topping: 'cherry' } as const;
+    const customer = createCustomer({ ...options, kind: 'easygoing', orders: [cherryOnly] });
+    expect(receiveCake(customer, cherryCake)?.orders).toEqual([]);
+    expect(receiveCake(customer, chocoCake)?.orders).toEqual([]);
+    expect(receiveCake(customer, { ...cherryCake, topping: 'strawberry' })).toBeNull();
+  });
 });
 
 describe('pickCustomerKind', () => {
@@ -81,8 +91,10 @@ describe('customerLooks', () => {
     const ids = [1, 2, 3, 4, 5, 6, 7, 8];
     const normalLooks = ids.flatMap((id) => customerLooks({ id, kind: 'normal' }));
     expect(new Set(normalLooks).size).toBe(8);
-    expect(normalLooks).not.toContain(customerLooks({ id: 1, kind: 'hasty' })[0]);
-    expect(normalLooks).not.toContain(customerLooks({ id: 1, kind: 'vip' })[0]);
+    // 단체는 둘이 함께 와서 알아보므로 보통 손님과 같은 사람들이다
+    const specialKinds = CUSTOMER_KINDS.filter((kind) => kind !== 'normal' && kind !== 'group');
+    const specialLooks = specialKinds.flatMap((kind) => customerLooks({ id: 1, kind }));
+    expect(new Set([...normalLooks, ...specialLooks]).size).toBe(8 + specialKinds.length);
   });
 
   it('연달아 온 손님 셋은 단체가 섞여 있어도 모두 다른 사람이다', () => {

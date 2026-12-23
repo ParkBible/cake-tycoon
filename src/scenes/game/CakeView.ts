@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
-import type { Cake } from '../../core/order';
+import type { Order } from '../../core/order';
 import { SPRITE_KEYS } from '../../ui/sprites';
 
-/** 층별 그림을 겹쳐 만든 케이크. 접시 위 케이크와 말풍선 속 주문이 같이 쓴다 */
+/** 층별 그림을 겹쳐 만든 케이크. 접시 위 케이크와 말풍선 속 주문이 같이 쓴다. 케이크는 모든 층을 정한 주문과 모양이 같다 */
 export class CakeView extends Phaser.GameObjects.Container {
   private readonly sheet: Phaser.GameObjects.Image;
   private readonly cream: Phaser.GameObjects.Image;
   private readonly topping: Phaser.GameObjects.Image;
-  private shown: Cake | null = null;
+  private shown: Order | null = null;
 
   /** bottom은 케이크 바닥 높이 */
   constructor(scene: Phaser.Scene, centerX: number, bottom: number) {
@@ -21,7 +21,7 @@ export class CakeView extends Phaser.GameObjects.Container {
   }
 
   /** 매 프레임 불러도 된다. 케이크가 그대로면 아무것도 하지 않는다 */
-  show(cake: Cake | null): void {
+  show(cake: Order | null): void {
     if (cake === this.shown) return;
     this.shown = cake;
     this.setVisible(cake !== null);

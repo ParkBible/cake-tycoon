@@ -12,7 +12,7 @@ import type {
   SaemiPose,
 } from '../data/people';
 import type { RainFrame } from '../data/rain';
-import type { CreamId, SheetId, ToppingId } from '../data/recipes';
+import type { Anything, CreamId, SheetId, ToppingId } from '../data/recipes';
 import type { BackdropId, LemonCake } from '../data/story';
 import type { Decoration } from '../data/upgrades';
 
@@ -21,9 +21,9 @@ import type { Decoration } from '../data/upgrades';
  * 이름마다 그림이 있는지는 tests/ui/sprites.test.ts가 확인한다
  */
 export const SPRITE_KEYS = {
-  cakeSheet: (id: SheetId) => `cake-sheet-${id}`,
-  cakeCream: (id: CreamId) => `cake-cream-${id}`,
-  cakeTopping: (id: ToppingId) => `cake-topping-${id}`,
+  cakeSheet: (id: SheetId | Anything) => `cake-sheet-${id}`,
+  cakeCream: (id: CreamId | Anything) => `cake-cream-${id}`,
+  cakeTopping: (id: ToppingId | Anything) => `cake-topping-${id}`,
   burntSheet: 'cake-sheet-burnt',
 
   sheetIcon: (id: SheetId) => `icon-sheet-${id}`,

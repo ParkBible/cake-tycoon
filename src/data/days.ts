@@ -45,12 +45,13 @@ const FULL_MENU: Menu = {
 };
 
 const NORMAL_ONLY: CustomerMix = { normal: 1 };
-/** 급한 손님이 처음 오는 날. 새 재료가 나오는 날과 겹치지 않게 한다 */
-const FIRST_HASTY: CustomerMix = { normal: 0.75, hasty: 0.25 };
-const HASTY_MIX: CustomerMix = { normal: 0.7, hasty: 0.3 };
-const FIRST_GROUP: CustomerMix = { normal: 0.55, hasty: 0.2, group: 0.25 };
-const FIRST_VIP: CustomerMix = { normal: 0.45, hasty: 0.15, group: 0.2, vip: 0.2 };
-const FULL_MIX: CustomerMix = { normal: 0.35, hasty: 0.25, group: 0.2, vip: 0.2 };
+// 새 손님이 처음 오는 날은 새 재료가 나오는 날과 겹치지 않게 한다
+const EASYGOING_MIX: CustomerMix = { normal: 0.7, easygoing: 0.3 };
+const FIRST_HASTY: CustomerMix = { normal: 0.55, easygoing: 0.2, hasty: 0.25 };
+const HASTY_MIX: CustomerMix = { normal: 0.5, easygoing: 0.2, hasty: 0.3 };
+const FIRST_GROUP: CustomerMix = { normal: 0.4, easygoing: 0.15, hasty: 0.2, group: 0.25 };
+const FIRST_VIP: CustomerMix = { normal: 0.3, easygoing: 0.15, hasty: 0.15, group: 0.2, vip: 0.2 };
+const FULL_MIX: CustomerMix = { normal: 0.2, easygoing: 0.15, hasty: 0.25, group: 0.2, vip: 0.2 };
 
 interface RushRow {
   readonly startSec: number;
@@ -63,6 +64,8 @@ const RUSH_ARRIVAL_MS = [2000, 3500] as const;
 /** 평소에 손님이 오는 간격보다 길어야 쉬는 느낌이 난다 */
 const RUSH_REST_MS = 12_000;
 
+/** 거의 아무 케이크나 받아 줘서, 만들어 둔 것을 한꺼번에 쏟아 낸다 */
+const EASYGOING_RUSH: CustomerMix = { normal: 0.3, easygoing: 0.7 };
 const HASTY_RUSH: CustomerMix = { normal: 0.4, hasty: 0.6 };
 const GROUP_RUSH: CustomerMix = { hasty: 0.3, group: 0.7 };
 const VIP_RUSH: CustomerMix = { normal: 0.4, vip: 0.6 };
@@ -115,8 +118,16 @@ const DAY_ROWS: readonly DayRow[] = [
   },
   // 2주차
   {
+    menu: TWO_TOPPINGS,
+    mix: EASYGOING_MIX,
+    openSec: 145,
+    everySec: [9, 12],
+    rushes: [{ startSec: 65, lengthSec: 25 }],
+    goals: [340, 560, 790],
+  },
+  {
     menu: MATCHA_MENU,
-    mix: NORMAL_ONLY,
+    mix: EASYGOING_MIX,
     openSec: 150,
     everySec: [9, 12],
     rushes: [{ startSec: 65, lengthSec: 25 }],
@@ -125,12 +136,12 @@ const DAY_ROWS: readonly DayRow[] = [
   },
   {
     menu: THREE_CREAMS,
-    mix: NORMAL_ONLY,
+    mix: EASYGOING_MIX,
     openSec: 150,
     everySec: [9, 12],
     rushes: [
       { startSec: 35, lengthSec: 20 },
-      { startSec: 88, lengthSec: 20 },
+      { startSec: 88, lengthSec: 20, mix: EASYGOING_RUSH },
     ],
     popular: { cream: 'strawberry' },
     goals: [370, 600, 900],
@@ -142,18 +153,6 @@ const DAY_ROWS: readonly DayRow[] = [
     everySec: [8, 11],
     rushes: [{ startSec: 75, lengthSec: 25 }],
     goals: [380, 610, 920],
-  },
-  {
-    menu: THREE_CREAMS,
-    mix: HASTY_MIX,
-    openSec: 150,
-    everySec: [8, 11],
-    rushes: [
-      { startSec: 35, lengthSec: 20 },
-      { startSec: 88, lengthSec: 20, mix: HASTY_RUSH },
-    ],
-    popular: { sheet: 'choco', cream: 'choco' },
-    goals: [390, 630, 960],
   },
   {
     menu: THREE_CREAMS,

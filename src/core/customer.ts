@@ -8,14 +8,14 @@ import {
   type CustomerMood,
   type CustomerTraits,
 } from '../data/customers';
-import { isSameCake, type Cake } from './order';
+import { fitsOrder, type Cake, type Order } from './order';
 import type { Rng } from './rng';
 
 export interface Customer {
   readonly id: number;
   readonly kind: CustomerKind;
   /** 아직 못 받은 케이크. 다 받으면 자리에서 일어난다 */
-  readonly orders: readonly Cake[];
+  readonly orders: readonly Order[];
   readonly patienceMs: number;
   /** 하트 하나가 버티는 시간. 손님 종류마다 다르다 */
   readonly msPerHeart: number;
@@ -65,7 +65,7 @@ export function customerMood(customer: Customer): CustomerMood {
 
 /** 주문한 케이크를 하나 받은 뒤의 손님. 주문에 없는 케이크면 null */
 export function receiveCake(customer: Customer, cake: Cake): Customer | null {
-  const index = customer.orders.findIndex((order) => isSameCake(order, cake));
+  const index = customer.orders.findIndex((order) => fitsOrder(cake, order));
   if (index === -1) return null;
   return { ...customer, orders: customer.orders.filter((_, other) => other !== index) };
 }
