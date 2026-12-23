@@ -18,6 +18,7 @@ import { KitchenView } from './game/KitchenView';
 import { TutorialView } from './game/TutorialView';
 import { OPENING_TALK_TOP, OPENING_WORD_BOTTOM } from './game/layout';
 import { goToDaySelect, goToResult, readDay, readIsRestart, restartGame } from './navigation';
+import { addSoundButton } from './soundButton';
 
 /** "READY..."를 보여 주고 문을 열기까지. 하루의 시간이 흐르기 전의 연출이고, 주방 버튼은 미리 눌러 둘 수 있다 */
 const READY_MS = 900;
@@ -81,6 +82,7 @@ export class GameScene extends Phaser.Scene {
     const talk = talkLines.length > 0 ? new Talk(this, talkLines, OPENING_TALK_TOP) : null;
     this.session = { day, view, tutorial, talk, isRunning: false };
     if (!talk) this.announceOpening(this.session);
+    addSoundButton(this);
 
     this.input.keyboard?.on('keydown-R', restart);
     if (isDebugMode()) {

@@ -8,7 +8,8 @@ import { TEXT_COLORS } from './theme';
 /** 메뉴 배경 그림(art/sprites/ui.ts)의 천장 띠 높이. 글자가 읽히게 무늬가 없는 자리다 */
 const HEADER_HEIGHT = 40;
 const TITLE = { y: 3, scale: 2 } as const;
-const COIN = { right: 12, top: 14, width: 12, textGap: 4 } as const;
+/** 오른쪽 끝은 소리 크기 버튼(scenes/soundButton.ts) 자리로 비워 둔다 */
+const COIN = { right: 40, top: 14, width: 12, textGap: 4 } as const;
 
 export interface MenuHeader {
   setCoins(coins: number): void;

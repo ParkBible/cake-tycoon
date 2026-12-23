@@ -13,6 +13,7 @@ import { PreloadScene } from './scenes/PreloadScene';
 import { ResultScene } from './scenes/ResultScene';
 import { ShopNameScene } from './scenes/ShopNameScene';
 import { ShopScene } from './scenes/ShopScene';
+import { SoundSettingsScene } from './scenes/SoundSettingsScene';
 import { StoryListScene } from './scenes/StoryListScene';
 import { StoryScene } from './scenes/StoryScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -34,6 +35,8 @@ const SCENES: Readonly<Record<string, new () => Phaser.Scene>> = {
   StoryList: StoryListScene,
   Gallery: GalleryScene,
   Jukebox: JukeboxScene,
+  // 다른 화면 위에 띄우니 마지막에 둔다. Phaser는 이 순서대로 겹쳐 그린다
+  SoundSettings: SoundSettingsScene,
 };
 
 /** 그림을 다 불러온 뒤 처음 열 화면. 주소에는 소문자로 쓰기 쉽게 대소문자를 가리지 않는다 (?scene=gallery → Gallery) */

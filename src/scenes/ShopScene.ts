@@ -14,6 +14,7 @@ import type { Rect } from '../ui/rect';
 import { drawHighlight, drawPanel } from '../ui/shapes';
 import { TEXT_COLORS } from '../ui/theme';
 import { goToDaySelect, goToGame, readDay } from './navigation';
+import { addSoundButton } from './soundButton';
 
 // 상점 화면 배치 (640×360)
 const ROW = { left: 24, top: 56, width: 384, height: 42, gap: 4 } as const;
@@ -58,6 +59,7 @@ export class ShopScene extends Phaser.Scene {
 
   create(): void {
     const header = addMenuHeader(this, '상점', saveStore.data.coins);
+    addSoundButton(this);
 
     const refresh = () => {
       header.setCoins(saveStore.data.coins);

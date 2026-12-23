@@ -121,6 +121,38 @@ const COIN_ROWS = [
   '...vvvvvv...',
 ];
 
+// ── 소리 크기 버튼의 스피커 ──
+// 버튼 글자처럼 읽혀야 해서 테두리 없이 글자색으로 그린다
+
+const SPEAKER_ROWS = [
+  '......HH......',
+  '.....HHH..H...',
+  '....HHHH...H..',
+  'HHHHHHHH.H..H.',
+  'HHHHHHHH..H.H.',
+  'HHHHHHHH..H.H.',
+  'HHHHHHHH..H.H.',
+  'HHHHHHHH.H..H.',
+  '....HHHH...H..',
+  '.....HHH..H...',
+  '......HH......',
+];
+
+/** 소리를 다 껐을 때 */
+const SPEAKER_MUTED_ROWS = [
+  '......HH......',
+  '.....HHH......',
+  '....HHHH......',
+  'HHHHHHHH.q...q',
+  'HHHHHHHH..q.q.',
+  'HHHHHHHH...q..',
+  'HHHHHHHH..q.q.',
+  'HHHHHHHH.q...q',
+  '....HHHH......',
+  '.....HHH......',
+  '......HH......',
+];
+
 // ── 짚는 손 ──
 // 새미의 손이라 소매가 새미 가디건 색이다. 손가락 끝은 src/scenes/game/TutorialView.ts의 HAND_TIP과 맞춘다
 
@@ -174,6 +206,8 @@ export const UI_SPRITES: readonly SpriteSource[] = [
   outlined('star-big-full', BIG_STAR_ROWS),
   outlined('star-big-empty', recolor(BIG_STAR_ROWS, EMPTY_STAR)),
   { name: 'coin', outline: false, rows: COIN_ROWS },
+  { name: 'speaker', outline: false, rows: SPEAKER_ROWS },
+  { name: 'speaker-muted', outline: false, rows: SPEAKER_MUTED_ROWS },
   outlined('hand', HAND_ROWS),
   { name: 'menu-backdrop', outline: false, rows: drawMenuBackdrop() },
 ];

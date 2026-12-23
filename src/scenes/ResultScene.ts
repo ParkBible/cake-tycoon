@@ -17,6 +17,7 @@ import { SPRITE_KEYS } from '../ui/sprites';
 import { addStarRow } from '../ui/starRow';
 import { TEXT_COLORS, paletteColor } from '../ui/theme';
 import { goToDaySelect, goToGame, goToShop, goToStory, goToTitle, readDay } from './navigation';
+import { addSoundButton } from './soundButton';
 
 // 정산 화면 배치 (640×360). 영수증 한 장에 결과를 적고, 양옆에 민구와 새미가 선다
 const RECEIPT: Rect = { left: 130, top: 58, width: 380, height: 188 };
@@ -65,6 +66,7 @@ export class ResultScene extends Phaser.Scene {
 
     const cleared = isCleared(result.stars);
     addMenuBackdrop(this, `${signName(save.shopName)} ${day}일차 영업 끝!`);
+    addSoundButton(this);
     this.addPeople(cleared);
     const g = this.add.graphics();
     drawPanel(g, RECEIPT, 'card');

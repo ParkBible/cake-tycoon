@@ -63,6 +63,8 @@ export const SPRITE_KEYS = {
   bigStarFull: 'star-big-full',
   bigStarEmpty: 'star-big-empty',
   coin: 'coin',
+  speaker: 'speaker',
+  speakerMuted: 'speaker-muted',
   hand: 'hand',
   menuBackdrop: 'menu-backdrop',
 
