@@ -1,4 +1,5 @@
 import { DEFAULT_SHOP_NAME, MAX_SHOP_NAME_WIDTH } from '../data/shopName';
+import type { SaveData } from './save';
 
 /**
  * 픽셀 폰트로 그릴 수 없거나 간판을 망가뜨리는 글자.
@@ -32,6 +33,11 @@ export function clipShopName(text: string): string {
 /** 다 친 이름을 간판에 달 이름으로 다듬는다. 비어 있으면 기본 이름 */
 export function finishShopName(text: string): string {
   return clipShopName(text.replace(/\s+/gu, ' ').trim()).trim() || DEFAULT_SHOP_NAME.sign;
+}
+
+/** 지은 이름을 기록에 남긴다 */
+export function nameShop(save: SaveData, text: string): SaveData {
+  return { ...save, shopName: finishShopName(text) };
 }
 
 /** 간판에 쓰는 이름. null이면 아직 안 지은 것 */

@@ -218,7 +218,7 @@ const ENDING: Story = {
       hasCake: true,
       lines: [
         narrate('다온은 창가 자리에 앉아 두 손으로 접시를 끌어당겼다.'),
-        daon('{shop}…. 간판도 진짜 예쁘다. 공주님이 된 것 같아!'),
+        daon('{shop}…. 이름도 진짜 예쁘다. 공주님이 된 것 같아!'),
         daon('잘 먹겠습니다!'),
         narrate('한 입 먹은 다온의 볼이 동그래졌다.'),
         daon('그때보다 더 맛있어!'),

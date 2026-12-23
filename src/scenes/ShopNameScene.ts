@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { clipShopName, fillShopName, finishShopName } from '../core/shopName';
+import { clipShopName, fillShopName, finishShopName, nameShop } from '../core/shopName';
 import { DEFAULT_SHOP_NAME, NAMING_LINES } from '../data/shopName';
 import { SPEAKER_NAMES } from '../data/story';
 import { touchQuery } from '../display/touchDevice';
 import { saveStore } from '../storage/saveStore';
 import { DialogBox } from '../ui/DialogBox';
 import { TextInput } from '../ui/TextInput';
-import { MENU_BUTTON, addButtonRow, type TextButton } from '../ui/TextButton';
+import { MENU_BUTTON, addButtonRow, type RowButton, type TextButton } from '../ui/TextButton';
 import { goToDaySelect, goToGame, readIsNewGame } from './navigation';
 import { SIGN_BOARD, drawStage } from './story/placeholderStage';
 
@@ -74,13 +74,13 @@ export class ShopNameScene extends Phaser.Scene {
     });
   }
 
-  private hangSign(shopName: string): void {
-    saveStore.save({ ...saveStore.data, shopName });
+  private hangSign(name: string): void {
+    saveStore.save(nameShop(saveStore.data, name));
     if (this.isNewGame) goToGame(this, FIRST_DAY);
     else goToDaySelect(this);
   }
 
-  private replaceButtons(buttons: Parameters<typeof addButtonRow>[2]): void {
+  private replaceButtons(buttons: readonly RowButton[]): void {
     for (const button of this.buttons) button.destroy();
     this.buttons = addButtonRow(this, BUTTONS, buttons);
   }

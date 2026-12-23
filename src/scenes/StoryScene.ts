@@ -118,7 +118,7 @@ export class StoryScene extends Phaser.Scene {
 
     this.cameras.main.fadeOut(LEAVE_FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      if (isNewGame) goToShopName(this, true);
+      if (isNewGame) goToShopName(this, { isNewGame: true });
       else goToDaySelect(this);
     });
   }

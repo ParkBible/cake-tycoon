@@ -89,7 +89,7 @@ export class TitleScene extends Phaser.Scene {
 
   /** 이름을 짓기 전에 창을 닫았거나 이름 짓기가 없던 때의 기록이면, 이름부터 짓고 이어서 한다 */
   private resume(): void {
-    if (saveStore.data.shopName === null) goToShopName(this, false);
+    if (saveStore.data.shopName === null) goToShopName(this, { isNewGame: false });
     else goToDaySelect(this);
   }
 

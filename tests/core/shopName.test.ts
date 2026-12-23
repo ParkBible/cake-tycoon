@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { NEW_SAVE } from '../../src/core/save';
 import {
   clipShopName,
   fillShopName,
   finishShopName,
+  nameShop,
   signName,
   spokenName,
 } from '../../src/core/shopName';
@@ -28,7 +30,7 @@ describe('clipShopName', () => {
   });
 
   it('이모지와 보이지 않는 글자는 빼고 하트와 별은 남긴다', () => {
-    expect(clipShopName('민구🍰네​‮가게')).toBe('민구네가게');
+    expect(clipShopName('민구🍰네\u200b\u202e가게')).toBe('민구네가게');
     expect(clipShopName('♥민구네★')).toBe('♥민구네★');
   });
 });
@@ -48,6 +50,17 @@ describe('finishShopName', () => {
     ['이모지만', '🍰🍰'],
   ])('%s: 기본 이름을 쓴다', (_, text) => {
     expect(finishShopName(text)).toBe('Principessa');
+  });
+});
+
+describe('nameShop', () => {
+  it('이름만 바꾸고 나머지 기록은 그대로 둔다', () => {
+    const save = { ...NEW_SAVE, coins: 120, unlockedDay: 3 };
+    expect(nameShop(save, '민구네')).toEqual({ ...save, shopName: '민구네' });
+  });
+
+  it('비워 두고 지어도 지은 것으로 남아 다시 묻지 않는다', () => {
+    expect(nameShop(NEW_SAVE, '  ').shopName).toBe('Principessa');
   });
 });
 

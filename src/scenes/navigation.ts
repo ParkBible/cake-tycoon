@@ -36,8 +36,11 @@ export function startNewGame({ scene }: Phaser.Scene): void {
 }
 
 /** 이름을 짓고 나면 새 게임은 첫날 장사로, 하던 게임은 날짜 고르기로 간다 */
-export function goToShopName({ scene }: Phaser.Scene, isNewGame: boolean): void {
-  scene.start('ShopName', { isNewGame });
+export function goToShopName(
+  { scene }: Phaser.Scene,
+  request: Pick<StoryRequest, 'isNewGame'>,
+): void {
+  scene.start('ShopName', request);
 }
 
 /** 다 보고 나면 날짜 고르기로 간다 */
