@@ -3,6 +3,7 @@ import { GAME_WIDTH } from '../config';
 import { parseDayResult, type DayResult } from '../core/day';
 import { nextOpenDay } from '../core/save';
 import { MAX_STARS, isCleared, type Stars } from '../core/scoring';
+import { newStoryAfter } from '../core/story';
 import { isRecord } from '../core/validate';
 import { LAST_DAY } from '../data/days';
 import { saveStore } from '../storage/saveStore';
@@ -10,7 +11,7 @@ import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
 import { drawStarRow } from '../ui/shapes';
 import { TEXT_COLORS, UI_COLORS } from '../ui/theme';
-import { goToDaySelect, goToGame, goToShop, goToTitle, readDay } from './navigation';
+import { goToDaySelect, goToGame, goToShop, goToStory, goToTitle, readDay } from './navigation';
 
 // 정산 화면 배치 (640×360). 임시 그림이라 M5에서 다시 맞춘다
 const TITLE_Y = 32;
@@ -28,7 +29,6 @@ const MESSAGES: Record<Stars, string> = {
   2: '잘했어요!',
   3: 'PERFECT!',
 };
-// M4에서 이 자리에 엔딩이 이어진다
 const LAST_DAY_MESSAGE = `${LAST_DAY}일 영업을 모두 마쳤어요!`;
 
 export class ResultScene extends Phaser.Scene {
@@ -74,6 +74,16 @@ export class ResultScene extends Phaser.Scene {
       `내준 손님 ${result.servedCount} · 놓친 손님 ${result.lostCount}`,
       TEXT_COLORS.normal,
     );
+
+    // 이야기가 이어지는 날은 다른 버튼을 눌러 지나치지 않게 버튼을 하나만 둔다.
+    // 다시 하기와 상점은 이야기가 끝나고 가는 날짜 고르기에서 할 수 있다
+    const story = newStoryAfter(save, day);
+    if (story) {
+      const watch = () => goToStory(this, story);
+      addButtonRow(this, BUTTONS, [{ label: '이어서', onPress: watch }]);
+      this.input.keyboard?.once('keydown-ENTER', watch);
+      return;
+    }
 
     const nextDay = nextOpenDay(save, day);
     const retry = () => goToGame(this, day);

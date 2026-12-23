@@ -4,7 +4,7 @@ import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { MENU_BUTTON, addButtonRow } from '../ui/TextButton';
 import { TEXT_COLORS } from '../ui/theme';
-import { goToDaySelect, goToGame } from './navigation';
+import { goToDaySelect, startNewGame } from './navigation';
 import { addStorageNotice } from './storageNotice';
 
 // 임시 색. M5에서 타이틀 그림을 만들 때 바꾼다
@@ -17,7 +17,6 @@ const MESSAGE_Y = 192;
 const BUTTONS = { ...MENU_BUTTON, top: 216 } as const;
 
 const BLINK_MS = 500;
-const FIRST_DAY = 1;
 
 export class TitleScene extends Phaser.Scene {
   /** 이어하기 메뉴와 '정말 지울까요?' 중 지금 떠 있는 것 */
@@ -57,7 +56,7 @@ export class TitleScene extends Phaser.Scene {
       callback: () => hint.setVisible(!hint.visible),
     });
 
-    const start = () => goToGame(this, FIRST_DAY);
+    const start = () => startNewGame(this);
     this.input.once(Phaser.Input.Events.POINTER_DOWN, start);
     this.onStartKey(start);
   }
@@ -90,7 +89,7 @@ export class TitleScene extends Phaser.Scene {
 
   private eraseAndStart(): void {
     saveStore.clear();
-    goToGame(this, FIRST_DAY);
+    startNewGame(this);
   }
 
   private replaceMenu(menu: Phaser.GameObjects.GameObject[]): void {
