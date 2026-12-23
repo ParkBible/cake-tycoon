@@ -143,5 +143,75 @@ export const TOPPING_LAYERS: Readonly<Record<ToppingId, SpriteSource>> = {
   blueberry: outlined('cake-topping-blueberry', BLUEBERRY_ROWS),
 };
 
+// 말풍선에서 무엇이든 좋다고 한 층. 손님이 정한 재료만 눈에 띄게 회색으로 흐릿하게 그린다. 흰색이나 베이지색은 생크림과 헷갈린다
+const ANY_SHEET_ROWS = patchRows(
+  mirrorRows([
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '...aaaaaaaaaaaaa',
+    '...aAAAAAAAAAAAA',
+    '...aAAAAAAAAAAAA',
+    '...aAAAAAAAAAAAA',
+    '...aAAAAAAAAAAAA',
+    '...aAAAAAAAAAAAA',
+    '....aaaaaaaaaaaa',
+    '................',
+  ]),
+  // 흘러내린 크림에 가리지 않게 물음표를 낮게 그린다
+  [
+    { x: 14, y: 13, pixels: 'CCCC' },
+    { x: 16, y: 14, pixels: 'CC' },
+    { x: 15, y: 16, pixels: 'CC' },
+  ],
+);
+
+const ANY_CREAM_ROWS = mirrorRows([
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '....aaaaaaaaaaaa',
+  '...aAAAAAAAAAAAA',
+  '...aAAAAAAAAAAAA',
+  '...aAAAAAAAAAAAA',
+  '...aaaaaaaaaaaaa',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+]);
+
+const ANY_TOPPING_ROWS = patchRows(
+  Array.from({ length: SHEET_ROWS.length }, () => '.'.repeat(32)),
+  [
+    { x: 14, y: 0, pixels: 'aaaa' },
+    { x: 13, y: 1, pixels: 'aa..aa' },
+    { x: 16, y: 2, pixels: 'aa' },
+    { x: 15, y: 3, pixels: 'aa' },
+    { x: 15, y: 5, pixels: 'aa' },
+  ],
+);
+
+export const ANY_LAYERS: readonly SpriteSource[] = [
+  { name: 'cake-sheet-any', outline: false, rows: ANY_SHEET_ROWS },
+  { name: 'cake-cream-any', outline: false, rows: ANY_CREAM_ROWS },
+  { name: 'cake-topping-any', outline: false, rows: ANY_TOPPING_ROWS },
+];
+
 /** 오븐에서 타 버린 시트. 어떤 시트였는지 알 수 없게 새까맣다 */
 export const BURNT_SHEET = outlined('cake-sheet-burnt', recolor(SHEET_ROWS, { V: 'G', v: 'H' }));

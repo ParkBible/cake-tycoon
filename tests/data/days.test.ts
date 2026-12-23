@@ -38,11 +38,12 @@ describe('DAYS', () => {
     }
   });
 
-  it('급한 손님은 8일차, 단체는 12일차, VIP는 13일차부터 온다', () => {
+  it('털털한 손님은 6일차, 급한 손님은 9일차, 단체는 12일차, VIP는 13일차부터 온다', () => {
     const firstDay = (kind: CustomerKind) =>
       DAYS.find(({ customerMix }) => (customerMix[kind] ?? 0) > 0)?.day;
     expect(firstDay('normal')).toBe(1);
-    expect(firstDay('hasty')).toBe(8);
+    expect(firstDay('easygoing')).toBe(6);
+    expect(firstDay('hasty')).toBe(9);
     expect(firstDay('group')).toBe(12);
     expect(firstDay('vip')).toBe(13);
   });

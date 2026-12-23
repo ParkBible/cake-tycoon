@@ -14,7 +14,7 @@ import {
   SAEMI_POSES,
 } from '../../src/data/people';
 import { RAIN_FRAMES } from '../../src/data/rain';
-import { CREAM_IDS, SHEET_IDS, TOPPING_IDS } from '../../src/data/recipes';
+import { ANYTHING, CREAM_IDS, SHEET_IDS, TOPPING_IDS } from '../../src/data/recipes';
 import { BACKDROP_IDS, LEMON_CAKES } from '../../src/data/story';
 import { DECORATIONS } from '../../src/data/upgrades';
 import { SPRITE_KEYS } from '../../src/ui/sprites';
@@ -22,9 +22,9 @@ import { SPRITE_KEYS } from '../../src/ui/sprites';
 /** SPRITE_KEYS가 만들어 낼 수 있는 이름 전부 */
 const USED_NAMES = Object.entries({
   ...SPRITE_KEYS,
-  cakeSheet: SHEET_IDS.map(SPRITE_KEYS.cakeSheet),
-  cakeCream: CREAM_IDS.map(SPRITE_KEYS.cakeCream),
-  cakeTopping: TOPPING_IDS.map(SPRITE_KEYS.cakeTopping),
+  cakeSheet: [...SHEET_IDS, ANYTHING].map(SPRITE_KEYS.cakeSheet),
+  cakeCream: [...CREAM_IDS, ANYTHING].map(SPRITE_KEYS.cakeCream),
+  cakeTopping: [...TOPPING_IDS, ANYTHING].map(SPRITE_KEYS.cakeTopping),
   sheetIcon: SHEET_IDS.map(SPRITE_KEYS.sheetIcon),
   creamIcon: CREAM_IDS.map(SPRITE_KEYS.creamIcon),
   toppingIcon: TOPPING_IDS.map(SPRITE_KEYS.toppingIcon),

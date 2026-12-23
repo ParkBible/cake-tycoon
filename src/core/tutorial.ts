@@ -1,7 +1,7 @@
 import { CREAM_NAMES, SHEET_NAMES, type CreamId, type SheetId } from '../data/recipes';
 import { TUTORIALS, type TutorialLines, type TutorialStepId } from '../data/tutorial';
 import type { Day } from './day';
-import { canBecome, isSameCake, type Cake } from './order';
+import { canBecome, fitsOrder, isWholeCake, type Cake } from './order';
 import type { Oven } from './oven';
 import type { SaveData } from './save';
 import { isCleared } from './scoring';
@@ -30,14 +30,14 @@ export function tutorialFor(save: SaveData, day: number): TutorialLines | null {
 /**
  * 처음으로 케이크를 내줄 때까지 지금 해야 할 일 하나. 알려 줄 게 없으면 null.
  * 순서를 외워 두지 않고 매번 가게 상태를 보고 정한다. 그래서 시킨 것과 다르게 눌러도 이어서 알려 줄 수 있다.
- * 토핑과 타는 시트가 없는 1~2일차에만 쓴다.
+ * 토핑과 타는 시트가 없고 손님마다 케이크를 통째로 정해 주는 1~2일차에만 쓴다.
  */
 export function tutorialStep(day: Day, selectedPlate: number | null): TutorialStep | null {
   if (day.servedCount > 0) return praiseStep(day);
 
   const first = firstCustomer(day);
   const order = first?.customer.orders[0];
-  if (!first || !order) return null;
+  if (!first || !order || !isWholeCake(order)) return null;
   const step = (id: TutorialStepId, target: TutorialTarget | null): TutorialStep => ({
     id,
     target,
@@ -115,7 +115,7 @@ function plateFor(day: Day, order: Cake, selectedPlate: number | null) {
   const candidates = day.plates.flatMap((cake, index) =>
     cake && canBecome(cake, order) ? [{ cake, index }] : [],
   );
-  const finished = candidates.filter(({ cake }) => isSameCake(cake, order));
+  const finished = candidates.filter(({ cake }) => fitsOrder(cake, order));
   const usable = finished.length > 0 ? finished : candidates;
   return usable.find(({ index }) => index === selectedPlate) ?? usable[0];
 }

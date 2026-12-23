@@ -230,6 +230,38 @@ const CROWN = mirrored(1, [
   '.........vvvvvvv',
 ]);
 
+/** 챙 넓은 밀짚모자와 그 밑으로 나온 머리 */
+const STRAW_HAT = mirrored(1, [
+  '...........VVVVV',
+  '..........VVVVVV',
+  '..........VVvVVv',
+  '..........PPPPPP',
+  '....VVVVVVVVVVVV',
+  '...VVVvVVvVVvVVv',
+  '.....vvvvvvvvvvv',
+]);
+const HAIR_UNDER_HAT = mirrored(7, [
+  '.......YYYYYYYYY',
+  '.......YYy.YY.YY',
+  '.......YYy......',
+  '.......Yy.......',
+  '.......y........',
+]);
+
+/** 옷에 겹치는 가로줄 */
+const STRIPES = mirrored(20, [
+  '.......MMMMMMMMM',
+  '................',
+  '................',
+  '......MMmMMMMMMM',
+  '................',
+  '................',
+  '......MMmMMMMMMM',
+  '................',
+  '................',
+  '......MMmMMMMMMM',
+]);
+
 const SWEAT_DROP: Part = {
   left: 26,
   top: 2,
@@ -282,6 +314,14 @@ const LOOKS: Readonly<Record<CustomerLook, readonly (Part | 'face')[]>> = {
     colored(SHORT_HAIR, { Y: 'A', y: 'a', L: 'C' }),
     'face',
     MUSTACHE,
+  ],
+  relaxed: [
+    colored(SWEATER, { M: 'C', m: 'c' }),
+    STRIPES,
+    HEAD,
+    colored(HAIR_UNDER_HAT, { Y: 'y', y: 'd' }),
+    'face',
+    STRAW_HAT,
   ],
   hurried: [
     colored(SWEATER, { M: 'Q', m: 'q' }),

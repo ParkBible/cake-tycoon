@@ -290,15 +290,14 @@ export class Day {
 
   /**
    * 손님에게 케이크를 내준다.
-   * 고른 접시가 없으면 그 손님이 기다리는 케이크가 있는 접시를 찾아서 내준다.
+   * 고른 접시가 없으면 그 손님이 받아 줄 케이크를 찾아서 내준다.
    */
   serve(seatIndex: number, plateIndex: number | null): ServeResult {
     const customer = this.seatSlots[seatIndex];
     if (!customer) return 'nothing';
 
-    const index =
-      plateIndex ??
-      this.plateSlots.findIndex((plate) => plate !== null && receiveCake(customer, plate) !== null);
+    const index = plateIndex ?? this.findPlateFor(customer);
+    if (index === null) return 'nothing';
     const plate = this.plateSlots[index];
     if (!plate) return 'nothing';
 
@@ -426,13 +425,31 @@ export class Day {
     this.seatSlots[seat] = createCustomer({
       id: this.nextCustomerId++,
       kind,
-      orders: Array.from({ length: traits.cakeCount }, () => createOrder(config.menu, rng)),
+      orders: Array.from({ length: traits.cakeCount }, () =>
+        createOrder(config.menu, traits.orderStyle, rng),
+      ),
       hearts: config.patienceHearts,
       baseMsPerHeart: config.msPerHeart,
       traits,
     });
     this.pendingEvents.push({ type: 'customer-arrived', seat });
     this.arrivalInMs = rng.int(...arrivalIntervalMs);
+  }
+
+  /**
+   * 그 손님이 받아 줄 케이크가 있는 접시.
+   * 털털한 손님에게는 여러 가지를 줄 수 있어서, 다른 손님에게 가장 쓸모없는 것부터 고른다
+   */
+  private findPlateFor(customer: Customer): number | null {
+    const others = this.seatSlots.filter((other) => other !== null && other !== customer);
+    const [best] = this.plateSlots
+      .flatMap((cake, index) => {
+        if (!cake || !receiveCake(customer, cake)) return [];
+        const takerCount = others.filter((other) => other && receiveCake(other, cake)).length;
+        return [{ index, takerCount }];
+      })
+      .sort((a, b) => a.takerCount - b.takerCount);
+    return best?.index ?? null;
   }
 
   private findPlate(

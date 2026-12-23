@@ -1,7 +1,13 @@
 import type { SpriteSource } from './sprite.ts';
 import { BIG_WORD_SPRITES } from './sprites/bigWords.ts';
 import { CAKE } from './sprites/cake.ts';
-import { BURNT_SHEET, CREAM_LAYERS, SHEET_LAYERS, TOPPING_LAYERS } from './sprites/cakeLayers.ts';
+import {
+  ANY_LAYERS,
+  BURNT_SHEET,
+  CREAM_LAYERS,
+  SHEET_LAYERS,
+  TOPPING_LAYERS,
+} from './sprites/cakeLayers.ts';
 import { CUSTOMERS } from './sprites/customers.ts';
 import { DAON } from './sprites/daon.ts';
 import { CREAM_ICONS, SHEET_ICONS, TOPPING_ICONS } from './sprites/ingredients.ts';
@@ -35,6 +41,7 @@ export const SPRITES: readonly SpriteSource[] = [
   BURNT_SHEET,
   ...Object.values(CREAM_LAYERS),
   ...Object.values(TOPPING_LAYERS),
+  ...ANY_LAYERS,
   ...Object.values(SHEET_ICONS),
   ...Object.values(CREAM_ICONS),
   ...Object.values(TOPPING_ICONS),

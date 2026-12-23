@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCREEN_SIZES } from '../config';
+import type { Order } from '../core/order';
 import { COMBO_WORD_IDS, PLAIN_WORD_IDS, type PlainWordId } from '../data/bigWords';
 import {
   CUSTOMER_LOOKS,
@@ -27,6 +28,7 @@ import {
 } from '../data/people';
 import { RAIN_FRAMES } from '../data/rain';
 import {
+  ANYTHING,
   CREAM_IDS,
   CREAM_NAMES,
   SHEET_IDS,
@@ -71,18 +73,28 @@ interface GalleryPage {
 
 const single = (label: string, key: string): GalleryItem => ({ label, layers: [key] });
 
+const cakeItem = (label: string, { sheet, cream, topping }: Order): GalleryItem => ({
+  label,
+  layers: [
+    SPRITE_KEYS.cakeSheet(sheet),
+    ...(cream === null ? [] : [SPRITE_KEYS.cakeCream(cream)]),
+    ...(topping === null ? [] : [SPRITE_KEYS.cakeTopping(topping)]),
+  ],
+});
+
 const FULL_CAKES: readonly GalleryItem[] = SHEET_IDS.map((sheet, i) => {
   const cream = CREAM_IDS[i] ?? 'fresh';
   const topping = TOPPING_IDS[i] ?? 'strawberry';
-  return {
-    label: `${SHEET_NAMES[sheet]}·${CREAM_NAMES[cream]}·${TOPPING_NAMES[topping]}`,
-    layers: [
-      SPRITE_KEYS.cakeSheet(sheet),
-      SPRITE_KEYS.cakeCream(cream),
-      SPRITE_KEYS.cakeTopping(topping),
-    ],
-  };
+  const label = `${SHEET_NAMES[sheet]}·${CREAM_NAMES[cream]}·${TOPPING_NAMES[topping]}`;
+  return cakeItem(label, { sheet, cream, topping });
 });
+
+/** 털털한 손님이 정할 수 있는 층마다 하나씩 */
+const EASYGOING_ORDERS: readonly GalleryItem[] = [
+  cakeItem('시트만 정함', { sheet: 'choco', cream: ANYTHING, topping: ANYTHING }),
+  cakeItem('크림만 정함', { sheet: ANYTHING, cream: 'strawberry', topping: ANYTHING }),
+  cakeItem('토핑만 정함', { sheet: ANYTHING, cream: ANYTHING, topping: 'cherry' }),
+];
 
 const LOOK_LABELS: Readonly<Record<CustomerLook, string>> = {
   bob: '단발',
@@ -93,6 +105,7 @@ const LOOK_LABELS: Readonly<Record<CustomerLook, string>> = {
   messy: '더벅머리',
   bun: '올림머리',
   grandpa: '할아버지',
+  relaxed: '털털한 손님',
   hurried: '급한 손님',
   noble: 'VIP',
 };
@@ -101,7 +114,7 @@ const MOOD_TITLES: Readonly<Record<CustomerMood, string>> = {
   calm: '손님',
   upset: '화난 손님',
 };
-const CUSTOMERS_PER_ROW = 5;
+const CUSTOMERS_PER_ROW = 6;
 
 function customerPage(mood: CustomerMood): GalleryPage {
   const items = CUSTOMER_LOOKS.map((look) =>
@@ -110,8 +123,8 @@ function customerPage(mood: CustomerMood): GalleryPage {
   return {
     title: MOOD_TITLES[mood],
     rows: [
-      { bottom: 156, scale: 3, items: items.slice(0, CUSTOMERS_PER_ROW) },
-      { bottom: 300, scale: 3, items: items.slice(CUSTOMERS_PER_ROW) },
+      { bottom: 144, scale: 2, items: items.slice(0, CUSTOMERS_PER_ROW) },
+      { bottom: 264, scale: 2, items: items.slice(CUSTOMERS_PER_ROW) },
     ],
   };
 }
@@ -293,15 +306,16 @@ const PAGES: readonly GalleryPage[] = [
     title: '주문',
     rows: [
       {
-        bottom: 212,
-        scale: 3,
+        bottom: 136,
+        scale: 2,
         items: [
           single('말풍선', SPRITE_KEYS.orderBubble),
           single('단체 말풍선', SPRITE_KEYS.orderBubbleWide),
         ],
       },
+      { bottom: 236, scale: 2, items: EASYGOING_ORDERS },
       {
-        bottom: 276,
+        bottom: 296,
         scale: 4,
         items: [
           single('하트', SPRITE_KEYS.heartFull),
