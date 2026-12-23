@@ -35,11 +35,15 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const day = new Day(dayConfigFor(plan, saveStore.load().upgrades), createRng(readSeed()));
-    const restart = () => goToGame(this, this.dayNumber);
+    // 문을 닫으면 그날 돈이 이미 저장돼 있다. 정산을 못 보고 나가지 않게 그 뒤로는 막는다
+    const beforeClosed = (leave: () => void) => () => {
+      if (day.phase !== 'closed') leave();
+    };
+    const restart = beforeClosed(() => goToGame(this, this.dayNumber));
     const view = new KitchenView(this, day, {
       title: `${this.dayNumber}일차`,
       onRestart: restart,
-      onQuit: () => goToDaySelect(this),
+      onQuit: beforeClosed(() => goToDaySelect(this)),
     });
     this.session = { day, view };
 
