@@ -1,5 +1,7 @@
 import type { Song } from '../../audio/notation';
 import { THEME_CHORDS, THEME_MELODY, type ThemeChord } from './title';
+import { harmonyBelow } from './harmony';
+import { BASS_LAYERS, CHORD_PAN, leadLayers, SECOND_VOICE } from './voices';
 
 // 엔딩에서 다온이 돌아온 뒤. 타이틀의 멜로디와 화음 진행을 그대로 쓰고 반주만 바꾼다.
 // 드럼을 빼고, 둥근 펄스 50% 멜로디 사이로 셋잇단음을 오르골처럼 작게 흘리고, 베이스는 길게 눌러 따뜻하게 만든다.
@@ -35,14 +37,24 @@ export const REUNION: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse50',
-      volume: 0.14,
+      volume: 0.12,
+      layers: leadLayers(2),
       bars: THEME_MELODY,
+    },
+    second: {
+      ...SECOND_VOICE,
+      volume: 0.08,
+      bars: harmonyBelow(
+        THEME_MELODY,
+        THEME_CHORDS.map((chord) => FLOWING_BARS[chord]),
+      ),
     },
     musicBox: {
       kind: 'tone',
       label: '오르골',
       wave: 'pulse12',
-      volume: 0.05,
+      volume: 0.08,
+      pan: CHORD_PAN,
       bars: THEME_CHORDS.map((chord) => FLOWING_BARS[chord]),
     },
     bass: {
@@ -50,6 +62,7 @@ export const REUNION: Song = {
       label: '베이스',
       wave: 'triangle',
       volume: 0.28,
+      layers: BASS_LAYERS,
       bars: THEME_CHORDS.map((chord) => LONG_BASS_BARS[chord]),
     },
   },

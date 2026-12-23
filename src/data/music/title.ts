@@ -1,4 +1,6 @@
 import type { Song } from '../../audio/notation';
+import { harmonyBelow } from './harmony';
+import { BASS_LAYERS, CHORD_PAN, leadLayers, SECOND_VOICE } from './voices';
 
 // 타이틀 (케이크타이쿤의 테마곡). PLAN.md 6-2: 귀엽고 밝은 공주풍.
 // 한 박을 셋으로 나눠서(한 마디 12칸) 무도회 춤곡처럼 통통 구른다.
@@ -75,14 +77,24 @@ export const TITLE: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse25',
-      volume: 0.15,
+      volume: 0.13,
+      layers: leadLayers(2),
       bars: THEME_MELODY,
+    },
+    second: {
+      ...SECOND_VOICE,
+      volume: 0.09,
+      bars: harmonyBelow(
+        THEME_MELODY,
+        THEME_CHORDS.map((chord) => CHORD_BARS[chord]),
+      ),
     },
     chords: {
       kind: 'tone',
       label: '화음',
       wave: 'pulse12',
-      volume: 0.07,
+      volume: 0.1,
+      pan: CHORD_PAN,
       bars: THEME_CHORDS.map((chord) => CHORD_BARS[chord]),
     },
     bass: {
@@ -90,6 +102,7 @@ export const TITLE: Song = {
       label: '베이스',
       wave: 'triangle',
       volume: 0.28,
+      layers: BASS_LAYERS,
       bars: THEME_CHORDS.map((chord) => BASS_BARS[chord]),
     },
     drums: {

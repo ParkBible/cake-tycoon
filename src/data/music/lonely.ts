@@ -1,12 +1,13 @@
 import type { Song } from '../../audio/notation';
 import { THEME_MELODY } from './title';
+import { leadLayers } from './voices';
 
 /** 타이틀 멜로디의 첫 소절 */
 const THEME_HINT = THEME_MELODY.slice(0, 3);
 
 /**
  * 쓸쓸한 곡. 인트로의 병실, 10일차 이야기, 엔딩의 비 오는 밤에 흐른다. 엔딩에서 다시 들리면 병실이 떠오르게 하려는 것.
- * E단조. 드럼 없이 느린 멜로디와 낮은 삼각파만 둬서 방이 비어 보이게 한다.
+ * E단조. 드럼도 둘째 목소리도 없이 느린 멜로디와 낮은 삼각파만 둔다. 메아리만 남아서 방이 비어 보인다.
  * 가운데에 타이틀 멜로디의 첫 소절이 쓸쓸하게 스쳐 지나가고, 엔딩에서 온전히 돌아온다 (reunion.ts).
  */
 export const LONELY: Song = {
@@ -18,7 +19,8 @@ export const LONELY: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse50',
-      volume: 0.13,
+      volume: 0.12,
+      layers: leadLayers(2),
       bars: [
         'B4 - - - - - G4 - - E4 - -', // Em
         'G4 - - - - - E4 - - C4 - -', // C

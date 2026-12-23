@@ -1,4 +1,6 @@
 import type { Song } from '../../audio/notation';
+import { harmonyBelow } from './harmony';
+import { BASS_LAYERS, CHORD_PAN, leadLayers, SECOND_VOICE } from './voices';
 
 const CHORD_BARS = {
   Fmaj7: 'F4 - A4 - C5 - E5 - C5 - A4 - C5 - A4 -',
@@ -24,6 +26,25 @@ const BASS_BARS: Readonly<Record<Chord, string>> = {
   G7: 'G2 - - - - - D3 - D3 - - - - - G2 -',
 };
 
+const MELODY = [
+  'C5 - - A4 - - E4 - - - . . E4 - G4 -', // Fmaj7
+  'B4 - - G4 - - D4 - - - . . D4 - E4 -', // Em7
+  'A4 - - F4 - - D4 - F4 - - D4 - - D4 -', // Dm7–G7
+  'E4 - - - - - . . G4 - - A4 - - B4 -', // Cmaj7
+  'C5 - - A4 - - E5 - - - . . D5 - C5 -', // Fmaj7
+  'B4 - - G4 - - D5 - - - . . B4 - G4 -', // Em7
+  'A4 - - C5 - - F4 - B4 - - A4 - - G4 -', // Dm7–G7
+  'G4 - - - E4 - - - C4 - - - . . . .', // C
+  'E4 - A4 - C5 - - - B4 - A4 - - - . .', // Am7
+  'D4 - G4 - B4 - - - A4 - G4 - - - . .', // Em7
+  'C4 - F4 - A4 - - - G4 - F4 - - - . .', // Fmaj7
+  'G4 - - E4 - - C4 - - - . . E4 - G4 -', // C
+  'A4 - C5 - E5 - - - D5 - C5 - - - . .', // Am7
+  'B4 - D5 - G4 - - - A4 - B4 - - - . .', // Em7
+  'C5 - - A4 - - F4 - - - A4 - C5 - - -', // Dm7
+  'B4 - - - - - D4 - G4 - - A4 - - B4 -', // G7
+] as const;
+
 const CHORDS: readonly Chord[] = [
   ...(['Fmaj7', 'Em7', 'Dm7–G7', 'Cmaj7', 'Fmaj7', 'Em7', 'Dm7–G7', 'C'] as const),
   ...(['Am7', 'Em7', 'Fmaj7', 'C', 'Am7', 'Em7', 'Dm7', 'G7'] as const),
@@ -43,31 +64,24 @@ export const MENU: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse25',
-      volume: 0.12,
-      bars: [
-        'C5 - - A4 - - E4 - - - . . E4 - G4 -', // Fmaj7
-        'B4 - - G4 - - D4 - - - . . D4 - E4 -', // Em7
-        'A4 - - F4 - - D4 - F4 - - D4 - - D4 -', // Dm7–G7
-        'E4 - - - - - . . G4 - - A4 - - B4 -', // Cmaj7
-        'C5 - - A4 - - E5 - - - . . D5 - C5 -', // Fmaj7
-        'B4 - - G4 - - D5 - - - . . B4 - G4 -', // Em7
-        'A4 - - C5 - - F4 - B4 - - A4 - - G4 -', // Dm7–G7
-        'G4 - - - E4 - - - C4 - - - . . . .', // C
-        'E4 - A4 - C5 - - - B4 - A4 - - - . .', // Am7
-        'D4 - G4 - B4 - - - A4 - G4 - - - . .', // Em7
-        'C4 - F4 - A4 - - - G4 - F4 - - - . .', // Fmaj7
-        'G4 - - E4 - - C4 - - - . . E4 - G4 -', // C
-        'A4 - C5 - E5 - - - D5 - C5 - - - . .', // Am7
-        'B4 - D5 - G4 - - - A4 - B4 - - - . .', // Em7
-        'C5 - - A4 - - F4 - - - A4 - C5 - - -', // Dm7
-        'B4 - - - - - D4 - G4 - - A4 - - B4 -', // G7
-      ],
+      volume: 0.11,
+      layers: leadLayers(3),
+      bars: MELODY,
+    },
+    second: {
+      ...SECOND_VOICE,
+      volume: 0.07,
+      bars: harmonyBelow(
+        MELODY,
+        CHORDS.map((chord) => CHORD_BARS[chord]),
+      ),
     },
     chords: {
       kind: 'tone',
       label: '화음',
       wave: 'pulse12',
-      volume: 0.06,
+      volume: 0.09,
+      pan: CHORD_PAN,
       bars: CHORDS.map((chord) => CHORD_BARS[chord]),
     },
     bass: {
@@ -75,6 +89,7 @@ export const MENU: Song = {
       label: '베이스',
       wave: 'triangle',
       volume: 0.28,
+      layers: BASS_LAYERS,
       bars: CHORDS.map((chord) => BASS_BARS[chord]),
     },
     drums: {
