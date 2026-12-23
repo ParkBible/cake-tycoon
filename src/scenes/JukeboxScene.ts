@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { MASTER_VOLUME, SongPlayer, SongScore } from '../audio/songPlayer';
+import { createMasterOutput, SongPlayer, SongScore } from '../audio/songPlayer';
 import { ChipSynth } from '../audio/synth';
 import { GAME_WIDTH } from '../config';
-import { SHOP_DAY, SHOP_DAY_RUSH_BPM } from '../data/music/shopDay';
+import { PLAYLIST, type PlaylistEntry } from '../data/music/playlist';
 import { PixelText } from '../ui/PixelText';
 import { addHitZone } from '../ui/hitZone';
 import { rectCenterX, type Rect } from '../ui/rect';
@@ -16,19 +16,18 @@ const PLAY = { top: 96, width: 120, height: 28 } as const;
 const TEMPO = { top: 146, width: 140, height: 24, gap: 16 } as const;
 const CHANNEL_LABEL_Y = 198;
 const CHANNEL = { top: 216, width: 76, height: 24, gap: 8 } as const;
-const HINTS_Y = [280, 296, 312] as const;
-const LABEL_Y = 6;
+const HINTS_TOP = 280;
+const HINT_LINE_HEIGHT = 16;
+const BUTTON_LABEL_Y = 6;
 
-const CHANNEL_NAMES: Readonly<Record<string, string>> = {
-  melody: '멜로디',
-  arpeggio: '화음',
-  bass: '베이스',
-  drums: '드럼',
-};
+const HINTS = [
+  '느낌을 편하게 알려 주세요.',
+  '예: 너무 빨라 / 멜로디가 슬퍼 / 드럼이 시끄러워',
+  '소리가 안 나면 기기 무음 모드를 확인해 주세요.',
+] as const;
 
 interface Button {
   readonly rect: Rect;
-  readonly label: PixelText;
   /** 진하게(켜짐) 그릴지 */
   readonly active: () => boolean;
 }
@@ -42,91 +41,75 @@ export class JukeboxScene extends Phaser.Scene {
   }
 
   create(): void {
+    const entry = PLAYLIST[0];
+    if (!entry) return;
     this.player = null;
     this.context = null;
     this.cameras.main.setBackgroundColor(COLORS.background);
-    const g = this.add.graphics();
-    const score = new SongScore(SHOP_DAY);
-    const centerX = GAME_WIDTH / 2;
 
+    const g = this.add.graphics();
+    const score = new SongScore(entry.song);
+    const centerX = GAME_WIDTH / 2;
     this.addText(centerX, TITLE_Y, '음악 듣기 · 시험판', TEXT_COLORS.money, 2);
     const songText = this.addText(centerX, SONG_Y, '', TEXT_COLORS.normal);
-    const buttons: Button[] = [];
+
+    const buttons = [
+      ...this.addPlayButton(score),
+      ...this.addTempoButtons(score, entry),
+      ...this.addChannelButtons(score),
+    ];
+    HINTS.forEach((hint, index) =>
+      this.addText(centerX, HINTS_TOP + index * HINT_LINE_HEIGHT, hint, TEXT_COLORS.normal),
+    );
+
     const redraw = () => {
       g.clear();
       for (const button of buttons) drawButton(g, button.rect, button.active(), null);
-      const bpm = this.player?.bpm ?? SHOP_DAY.bpm;
-      songText.setText(
-        `${SHOP_DAY.name} · ${bpm} BPM · ${this.player?.playing ? '재생 중' : '멈춤'}`,
-      );
+      const bpm = this.player?.bpm ?? entry.song.bpm;
+      const state = this.player?.playing ? '재생 중' : '멈춤';
+      songText.setText(`${entry.song.name} · ${bpm} BPM · ${state}`);
     };
-
-    const playRect: Rect = { ...PLAY, left: centerX - PLAY.width / 2 };
-    const playButton = this.addButton(
-      playRect,
-      '재생 / 정지',
-      () => true,
-      () => {
-        const player = this.ensurePlayer(score);
-        if (player.playing) player.stop();
-        else player.start();
-      },
-    );
-    buttons.push(playButton);
-
-    const tempos = [
-      { label: `기본 ${SHOP_DAY.bpm}`, bpm: SHOP_DAY.bpm },
-      { label: `마감 임박 ${SHOP_DAY_RUSH_BPM}`, bpm: SHOP_DAY_RUSH_BPM },
-    ];
-    const tempoRowWidth = TEMPO.width * tempos.length + TEMPO.gap * (tempos.length - 1);
-    tempos.forEach(({ label, bpm }, index) => {
-      const rect: Rect = {
-        ...TEMPO,
-        left: centerX - tempoRowWidth / 2 + index * (TEMPO.width + TEMPO.gap),
-      };
-      buttons.push(
-        this.addButton(
-          rect,
-          label,
-          () => (this.player?.bpm ?? SHOP_DAY.bpm) === bpm,
-          () => {
-            this.ensurePlayer(score).setBpm(bpm);
-          },
-        ),
-      );
-    });
-
-    this.addText(centerX, CHANNEL_LABEL_Y, '눌러서 채널 켜고 끄기', TEXT_COLORS.normal);
-    const ids = score.channelIds;
-    const channelRowWidth = CHANNEL.width * ids.length + CHANNEL.gap * (ids.length - 1);
-    ids.forEach((id, index) => {
-      const rect: Rect = {
-        ...CHANNEL,
-        left: centerX - channelRowWidth / 2 + index * (CHANNEL.width + CHANNEL.gap),
-      };
-      buttons.push(
-        this.addButton(
-          rect,
-          CHANNEL_NAMES[id] ?? id,
-          () => !this.player?.isMuted(id),
-          () => {
-            this.ensurePlayer(score).toggleMute(id);
-          },
-        ),
-      );
-    });
-
-    [
-      '느낌을 편하게 알려 주세요.',
-      '예: 너무 빨라 / 멜로디가 슬퍼 / 드럼이 시끄러워',
-      '소리가 안 나면 기기 무음 모드를 확인해 주세요.',
-    ].forEach((hint, index) =>
-      this.addText(centerX, HINTS_Y[index] ?? 0, hint, TEXT_COLORS.normal),
-    );
-
     this.input.on(Phaser.Input.Events.POINTER_UP, redraw);
     redraw();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.closeAudio());
+  }
+
+  private addPlayButton(score: SongScore): Button[] {
+    const rect: Rect = { ...PLAY, left: GAME_WIDTH / 2 - PLAY.width / 2 };
+    return [
+      this.addButton(
+        rect,
+        '재생 / 정지',
+        () => true,
+        () => {
+          const player = this.ensurePlayer(score);
+          if (player.playing) player.stop();
+          else player.start();
+        },
+      ),
+    ];
+  }
+
+  private addTempoButtons(score: SongScore, entry: PlaylistEntry): Button[] {
+    const rowLeft = rowStart(entry.tempos.length, TEMPO.width, TEMPO.gap);
+    return entry.tempos.map(({ label, bpm }, index) => {
+      const rect: Rect = { ...TEMPO, left: rowLeft + index * (TEMPO.width + TEMPO.gap) };
+      const isCurrent = () => (this.player?.bpm ?? entry.song.bpm) === bpm;
+      return this.addButton(rect, `${label} ${bpm}`, isCurrent, () =>
+        this.ensurePlayer(score).setBpm(bpm),
+      );
+    });
+  }
+
+  private addChannelButtons(score: SongScore): Button[] {
+    this.addText(GAME_WIDTH / 2, CHANNEL_LABEL_Y, '눌러서 채널 켜고 끄기', TEXT_COLORS.normal);
+    const channels = score.channelLabels;
+    const rowLeft = rowStart(channels.length, CHANNEL.width, CHANNEL.gap);
+    return channels.map(({ id, label }, index) => {
+      const rect: Rect = { ...CHANNEL, left: rowLeft + index * (CHANNEL.width + CHANNEL.gap) };
+      const isOn = () => !this.player?.isMuted(id);
+      return this.addButton(rect, label, isOn, () => this.ensurePlayer(score).toggleMute(id));
+    });
   }
 
   /**
@@ -136,11 +119,12 @@ export class JukeboxScene extends Phaser.Scene {
   private ensurePlayer(score: SongScore): SongPlayer {
     if (this.player) return this.player;
     const context = new AudioContext();
-    const master = context.createGain();
-    master.gain.value = MASTER_VOLUME;
-    master.connect(context.destination);
     this.context = context;
-    this.player = new SongPlayer(context, new ChipSynth(context, master), score);
+    this.player = new SongPlayer(
+      context,
+      new ChipSynth(context, createMasterOutput(context)),
+      score,
+    );
     return this.player;
   }
 
@@ -152,12 +136,17 @@ export class JukeboxScene extends Phaser.Scene {
   }
 
   private addButton(rect: Rect, label: string, active: () => boolean, onPress: () => void): Button {
-    const text = this.addText(rectCenterX(rect), rect.top + LABEL_Y, label, TEXT_COLORS.normal);
+    this.addText(rectCenterX(rect), rect.top + BUTTON_LABEL_Y, label, TEXT_COLORS.normal);
     addHitZone(this, rect, onPress);
-    return { rect, label: text, active };
+    return { rect, active };
   }
 
   private addText(x: number, y: number, text: string, color: string, scale = 1): PixelText {
     return this.add.existing(new PixelText(this, { x, y, text, color, scale })).setOrigin(0.5, 0);
   }
+}
+
+/** 버튼 count개를 가운데 정렬할 때 첫 버튼의 왼쪽 위치 */
+function rowStart(count: number, width: number, gap: number): number {
+  return Math.round(GAME_WIDTH / 2 - (width * count + gap * (count - 1)) / 2);
 }

@@ -4,7 +4,7 @@ import {
   parseDrumBars,
   parseToneBars,
   songLengthSteps,
-  stepSeconds,
+  stepDurationSec,
   type Song,
 } from '../../src/audio/notation';
 
@@ -62,14 +62,14 @@ describe('parseDrumBars', () => {
   });
 });
 
-describe('songLengthSteps / stepSeconds', () => {
+describe('songLengthSteps / stepDurationSec', () => {
   const song: Song = {
     name: 't',
     bpm: 150,
     stepsPerBar: 16,
     channels: {
-      a: { kind: 'tone', wave: 'pulse25', volume: 1, bars: ['x', 'y'] },
-      b: { kind: 'drum', volume: 1, bars: ['x', 'y'] },
+      a: { kind: 'tone', label: 'a', wave: 'pulse25', volume: 1, bars: ['x', 'y'] },
+      b: { kind: 'drum', label: 'b', volume: 1, bars: ['x', 'y'] },
     },
   };
 
@@ -80,12 +80,12 @@ describe('songLengthSteps / stepSeconds', () => {
   it('채널마다 마디 수가 다르면 에러를 낸다', () => {
     const broken: Song = {
       ...song,
-      channels: { ...song.channels, b: { kind: 'drum', volume: 1, bars: ['x'] } },
+      channels: { ...song.channels, b: { kind: 'drum', label: 'b', volume: 1, bars: ['x'] } },
     };
     expect(() => songLengthSteps(broken)).toThrow();
   });
 
   it('150BPM 16분음표 한 칸은 0.1초', () => {
-    expect(stepSeconds(150, 16)).toBeCloseTo(0.1);
+    expect(stepDurationSec(150, 16)).toBeCloseTo(0.1);
   });
 });

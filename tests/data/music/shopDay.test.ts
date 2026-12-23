@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseDrumBars, parseToneBars, songLengthSteps } from '../../src/audio/notation';
-import { SHOP_DAY } from '../../src/data/music/shopDay';
+import { parseDrumBars, parseToneBars, songLengthSteps } from '../../../src/audio/notation';
+import { SHOP_DAY } from '../../../src/data/music/shopDay';
 
 describe('장사 중 악보', () => {
   it('모든 채널이 8마디이고 칸 수와 음 이름이 맞다', () => {

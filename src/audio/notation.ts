@@ -7,6 +7,8 @@ export type Drum = 'K' | 'S' | 'h' | 'H';
 
 export interface ToneChannel {
   readonly kind: 'tone';
+  /** 음악 듣기 화면에 보이는 이름 */
+  readonly label: string;
   readonly wave: Wave;
   /** 0~1. 채널끼리 소리 크기를 맞추는 값 */
   readonly volume: number;
@@ -15,6 +17,7 @@ export interface ToneChannel {
 
 export interface DrumChannel {
   readonly kind: 'drum';
+  readonly label: string;
   readonly volume: number;
   readonly bars: readonly string[];
 }
@@ -118,6 +121,6 @@ export function songLengthSteps(song: Song): number {
 }
 
 /** 칸 하나의 길이(초). 4/4박자에서 한 박을 stepsPerBar/4 칸으로 나눈다 */
-export function stepSeconds(bpm: number, stepsPerBar: number): number {
+export function stepDurationSec(bpm: number, stepsPerBar: number): number {
   return 60 / bpm / (stepsPerBar / 4);
 }

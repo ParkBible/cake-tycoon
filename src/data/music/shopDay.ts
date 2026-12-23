@@ -2,6 +2,7 @@ import type { Song } from '../../audio/notation';
 
 /**
  * 장사 중 (시험판, 앞부분 8마디). PLAN.md 6-2: 슈퍼헥사곤처럼 몰아치되 밝고 귀엽게.
+ * 시험판이라 사용자가 들어 본 피드백을 받은 뒤 M6에서 곡 전체로 늘리고 다듬는다.
  * C장조, 코드 진행 C–G–Am–F–C–G–F–G. 마지막 마디가 G(딸림화음)라 첫 마디 C로 자연스럽게 돌아간다.
  * - 멜로디(펄스 25%): 화음 음을 따라 통통 튀는 8분·16분음표
  * - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 작게 깔아서 멜로디를 가리지 않게 한다
@@ -15,6 +16,7 @@ export const SHOP_DAY: Song = {
   channels: {
     melody: {
       kind: 'tone',
+      label: '멜로디',
       wave: 'pulse25',
       volume: 0.16,
       bars: [
@@ -30,6 +32,7 @@ export const SHOP_DAY: Song = {
     },
     arpeggio: {
       kind: 'tone',
+      label: '화음',
       wave: 'pulse12',
       volume: 0.06,
       bars: [
@@ -45,6 +48,7 @@ export const SHOP_DAY: Song = {
     },
     bass: {
       kind: 'tone',
+      label: '베이스',
       wave: 'triangle',
       volume: 0.3,
       bars: [
@@ -60,6 +64,7 @@ export const SHOP_DAY: Song = {
     },
     drums: {
       kind: 'drum',
+      label: '드럼',
       volume: 0.35,
       bars: [
         'K . h . KS . h . K . h . KS . h .', // C
@@ -75,5 +80,8 @@ export const SHOP_DAY: Song = {
   },
 };
 
-/** 마감 임박 때 같은 곡을 이 템포로 올린다 */
-export const SHOP_DAY_RUSH_BPM = 180;
+/** 평소에는 기본 템포, 마감 임박 때는 같은 곡을 빠르게 친다 */
+export const SHOP_DAY_TEMPOS = [
+  { label: '기본', bpm: SHOP_DAY.bpm },
+  { label: '마감 임박', bpm: 180 },
+] as const;

@@ -2,15 +2,18 @@ import type { Drum, Wave } from './notation';
 
 // 옛날 게임기 소리 칩(PSG)처럼 펄스파·삼각파·노이즈로 소리를 만든다.
 // 실시간(AudioContext)과 미리 그려 보기(OfflineAudioContext) 둘 다에서 돌도록 BaseAudioContext만 쓴다.
+// Web Audio는 시간을 초로 다루므로 이 폴더의 시간 값은 모두 초(…Sec)다.
 
 /** 펄스파를 만들 때 쓰는 배음 수. 많을수록 각진 소리, 너무 많으면 고음이 따갑다 */
 const PULSE_HARMONICS = 32;
-const ATTACK_S = 0.004;
-const RELEASE_S = 0.03;
+const ATTACK_SEC = 0.004;
+const RELEASE_SEC = 0.03;
 /** 음이 울리는 동안 처음 크기의 이만큼으로 줄어든다. 통통 튀는 느낌을 준다 */
 const SUSTAIN_LEVEL = 0.6;
-const DECAY_S = 0.08;
-const NOISE_SECONDS = 1;
+const DECAY_SEC = 0.08;
+const NOISE_BUFFER_SEC = 1;
+/** 지수 곡선은 0까지 못 내려가서 이 값을 끝으로 삼는다 */
+const SILENT_GAIN = 0.001;
 
 const PULSE_DUTIES: Readonly<Record<Exclude<Wave, 'triangle'>, number>> = {
   pulse12: 0.125,
@@ -19,12 +22,13 @@ const PULSE_DUTIES: Readonly<Record<Exclude<Wave, 'triangle'>, number>> = {
 };
 
 /** 드럼 소리 설정. 노이즈를 어떤 필터로 거르고 얼마나 짧게 끊을지 */
-const DRUM_SOUNDS = {
-  S: { filter: 'bandpass', frequency: 1800, seconds: 0.12, gain: 0.8 },
-  h: { filter: 'highpass', frequency: 7000, seconds: 0.04, gain: 0.5 },
-  H: { filter: 'highpass', frequency: 6000, seconds: 0.18, gain: 0.45 },
+const NOISE_DRUMS = {
+  S: { filter: 'bandpass', frequencyHz: 1800, durationSec: 0.12, gain: 0.8 },
+  h: { filter: 'highpass', frequencyHz: 7000, durationSec: 0.04, gain: 0.5 },
+  H: { filter: 'highpass', frequencyHz: 6000, durationSec: 0.18, gain: 0.45 },
 } as const satisfies Record<Exclude<Drum, 'K'>, object>;
-const KICK = { startHz: 160, endHz: 40, seconds: 0.14 } as const;
+/** 킥은 노이즈 대신 삼각파 음높이를 떨어뜨려 낸다. 옛날 게임기에서 흔히 쓰던 방법 */
+const KICK = { startHz: 160, endHz: 40, durationSec: 0.14 } as const;
 
 export class ChipSynth {
   private readonly pulseWaves = new Map<number, PeriodicWave>();
@@ -34,19 +38,19 @@ export class ChipSynth {
     private readonly context: BaseAudioContext,
     private readonly output: AudioNode,
   ) {
-    this.noise = context.createBuffer(1, context.sampleRate * NOISE_SECONDS, context.sampleRate);
+    const { sampleRate } = context;
+    this.noise = context.createBuffer(1, sampleRate * NOISE_BUFFER_SEC, sampleRate);
     const samples = this.noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   }
 
-  /** start초에 frequency 음을 seconds초 동안 낸다 */
+  /** startSec에 frequencyHz 음을 durationSec 동안 낸다 */
   playTone(
     wave: Wave,
-    frequency: number,
-    start: number,
-    seconds: number,
+    frequencyHz: number,
+    startSec: number,
+    durationSec: number,
     volume: number,
-    destination: AudioNode = this.output,
   ): void {
     const oscillator = this.context.createOscillator();
     if (wave === 'triangle') {
@@ -54,57 +58,57 @@ export class ChipSynth {
     } else {
       oscillator.setPeriodicWave(this.pulseWave(PULSE_DUTIES[wave]));
     }
-    oscillator.frequency.setValueAtTime(frequency, start);
+    oscillator.frequency.setValueAtTime(frequencyHz, startSec);
 
-    const gain = this.envelope(start, seconds, volume);
-    oscillator.connect(gain).connect(destination);
-    oscillator.start(start);
-    oscillator.stop(start + seconds + RELEASE_S);
+    const gain = this.envelope(startSec, durationSec, volume);
+    oscillator.connect(gain).connect(this.output);
+    oscillator.start(startSec);
+    oscillator.stop(startSec + durationSec + RELEASE_SEC);
   }
 
-  playDrum(drum: Drum, start: number, volume: number, destination: AudioNode = this.output): void {
+  playDrum(drum: Drum, startSec: number, volume: number): void {
     if (drum === 'K') {
-      this.playKick(start, volume, destination);
+      this.playKick(startSec, volume);
       return;
     }
-    const sound = DRUM_SOUNDS[drum];
+    const sound = NOISE_DRUMS[drum];
     const source = this.context.createBufferSource();
     source.buffer = this.noise;
     const filter = this.context.createBiquadFilter();
     filter.type = sound.filter;
-    filter.frequency.setValueAtTime(sound.frequency, start);
+    filter.frequency.setValueAtTime(sound.frequencyHz, startSec);
 
     const gain = this.context.createGain();
-    gain.gain.setValueAtTime(volume * sound.gain, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + sound.seconds);
-    source.connect(filter).connect(gain).connect(destination);
-    source.start(start);
-    source.stop(start + sound.seconds);
+    gain.gain.setValueAtTime(volume * sound.gain, startSec);
+    gain.gain.exponentialRampToValueAtTime(SILENT_GAIN, startSec + sound.durationSec);
+    source.connect(filter).connect(gain).connect(this.output);
+    source.start(startSec);
+    source.stop(startSec + sound.durationSec);
   }
 
-  /** 옛날 게임기 킥: 삼각파 음높이를 빠르게 떨어뜨린다 */
-  private playKick(start: number, volume: number, destination: AudioNode): void {
+  private playKick(startSec: number, volume: number): void {
+    const endSec = startSec + KICK.durationSec;
     const oscillator = this.context.createOscillator();
     oscillator.type = 'triangle';
-    oscillator.frequency.setValueAtTime(KICK.startHz, start);
-    oscillator.frequency.exponentialRampToValueAtTime(KICK.endHz, start + KICK.seconds);
+    oscillator.frequency.setValueAtTime(KICK.startHz, startSec);
+    oscillator.frequency.exponentialRampToValueAtTime(KICK.endHz, endSec);
     const gain = this.context.createGain();
-    gain.gain.setValueAtTime(volume, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + KICK.seconds);
-    oscillator.connect(gain).connect(destination);
-    oscillator.start(start);
-    oscillator.stop(start + KICK.seconds);
+    gain.gain.setValueAtTime(volume, startSec);
+    gain.gain.exponentialRampToValueAtTime(SILENT_GAIN, endSec);
+    oscillator.connect(gain).connect(this.output);
+    oscillator.start(startSec);
+    oscillator.stop(endSec);
   }
 
   /** 짧게 올라갔다가 조금 줄어서 버티다가, 끝에서 딸깍 소리 없이 내려간다 */
-  private envelope(start: number, seconds: number, volume: number): GainNode {
+  private envelope(startSec: number, durationSec: number, volume: number): GainNode {
     const gain = this.context.createGain();
-    const end = start + seconds;
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(volume, start + ATTACK_S);
-    gain.gain.setTargetAtTime(volume * SUSTAIN_LEVEL, start + ATTACK_S, DECAY_S / 3);
-    gain.gain.setValueAtTime(volume * SUSTAIN_LEVEL, end);
-    gain.gain.linearRampToValueAtTime(0, end + RELEASE_S);
+    const endSec = startSec + durationSec;
+    gain.gain.setValueAtTime(0, startSec);
+    gain.gain.linearRampToValueAtTime(volume, startSec + ATTACK_SEC);
+    gain.gain.setTargetAtTime(volume * SUSTAIN_LEVEL, startSec + ATTACK_SEC, DECAY_SEC / 3);
+    gain.gain.setValueAtTime(volume * SUSTAIN_LEVEL, endSec);
+    gain.gain.linearRampToValueAtTime(0, endSec + RELEASE_SEC);
     return gain;
   }
 
