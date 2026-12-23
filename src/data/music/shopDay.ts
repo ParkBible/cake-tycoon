@@ -4,7 +4,7 @@ import type { Song } from '../../audio/notation';
 // 하루 종일 들어도 덜 질리게, 8마디짜리 토막들을 이어 붙여 80마디(150 BPM에서 2분 8초)를 돈다.
 // 모든 토막이 C장조이고 C나 G로 끝나서, 어느 토막 뒤에 붙여도 자연스럽게 이어진다.
 // - 멜로디(펄스 25%): 화음 음을 따라 통통 튀는 8분·16분음표
-// - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 작게 깔아서 멜로디를 가리지 않게 한다
+// - 화음(펄스 12.5%): 16분음표 아르페지오로 쉬지 않고 몰아친다. 멜로디와 높이가 겹쳐서 가리지 않게 작게 깐다
 // - 베이스(삼각파): 8분음표로 근음 옥타브를 오간다
 // - 드럼: 매 박 킥, 2·4박 스네어, 8분 하이햇. 토막 끝에 스네어 몰아치기
 
@@ -49,14 +49,14 @@ function drivingSection(chords: readonly Chord[], melody: readonly string[]): Se
 const HOOK = drivingSection(
   ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G'],
   [
-    'E5 . G5 . C6 - G5 . E5 . G5 - A5 . G5 .',
-    'D5 . G5 . B5 - G5 . D6 - - . B5 . G5 .',
-    'C6 . B5 . A5 - E5 . A5 . C6 - E6 - - .',
-    'F5 - A5 - C6 - A5 . F5 . G5 . A5 - G5 .',
-    'E5 . G5 . C6 - G5 . E6 - D6 . C6 - G5 .',
-    'B5 . D6 . G6 - D6 . B5 . D6 - B5 . G5 .',
-    'A5 - C6 - F6 - E6 . D6 . C6 . A5 - C6 .',
-    'D6 - - . B5 - - . G5 - B5 - D6 - - -',
+    'E4 . G4 . C5 - G4 . E4 . G4 - A4 . G4 .',
+    'D4 . G4 . B4 - G4 . D5 - - . B4 . G4 .',
+    'C5 . B4 . A4 - E4 . A4 . C5 - E5 - - .',
+    'F4 - A4 - C5 - A4 . F4 . G4 . A4 - G4 .',
+    'E4 . G4 . C5 - G4 . E5 - D5 . C5 - G4 .',
+    'B4 . D5 . G5 - D5 . B4 . D5 - B4 . G4 .',
+    'A4 - C5 - F5 - E5 . D5 . C5 . A4 - C5 .',
+    'D5 - - . B4 - - . G4 - B4 - D5 - - -',
   ],
 );
 
@@ -64,14 +64,14 @@ const HOOK = drivingSection(
 const ANSWER = drivingSection(
   ['C', 'G', 'Am', 'F', 'C', 'G', 'F–G', 'C'],
   [
-    'E6 . D6 . C6 - G5 . E5 . G5 - C6 . E6 .',
-    'D6 . B5 . G5 - D5 . G5 . B5 - D6 . B5 .',
-    'C6 . A5 . E5 - A5 . C6 . D6 - E6 - C6 .',
-    'A5 . C6 . F6 - C6 . A5 . G5 - F5 - A5 .',
-    'G5 . C6 . E6 - C6 . G5 . C6 - E6 - G6 .',
-    'D6 - B5 . G5 . B5 - D6 . G6 - D6 . B5 .',
-    'A5 . C6 . F6 - C6 . B5 . D6 - G6 - D6 .',
-    'E6 - - . C6 - - . G5 - C6 - - - . .',
+    'E5 . D5 . C5 - G4 . E4 . G4 - C5 . E5 .',
+    'D5 . B4 . G4 - D4 . G4 . B4 - D5 . B4 .',
+    'C5 . A4 . E4 - A4 . C5 . D5 - E5 - C5 .',
+    'A4 . C5 . F5 - C5 . A4 . G4 - F4 - A4 .',
+    'G4 . C5 . E5 - C5 . G4 . C5 - E5 - G5 .',
+    'D5 - B4 . G4 . B4 - D5 . G5 - D5 . B4 .',
+    'A4 . C5 . F5 - C5 . B4 . D5 - G5 - D5 .',
+    'E5 - - . C5 - - . G4 - C5 - - - . .',
   ],
 );
 
@@ -79,14 +79,14 @@ const ANSWER = drivingSection(
 const SOAR = drivingSection(
   ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'G'],
   [
-    'A5 - - C6 - - F6 - - - E6 - D6 - C6 -',
-    'B5 - - D6 - - G6 - - - F6 - E6 - D6 -',
-    'E6 - - B5 - - G5 - - - B5 - E6 - - -',
-    'C6 - - A5 - - E5 - - - A5 - C6 - - -',
-    'A5 - - C6 - - F6 - - - G6 - F6 - E6 -',
-    'D6 - - B5 - - G5 - - - A5 - B5 - D6 -',
-    'C6 - - . E6 - - . G6 - - - E6 - C6 -',
-    'D6 . D6 . D6 - B5 . G5 . A5 . B5 . D6 .',
+    'A4 - - C5 - - F5 - - - E5 - D5 - C5 -',
+    'B4 - - D5 - - G5 - - - F5 - E5 - D5 -',
+    'E5 - - B4 - - G4 - - - B4 - E5 - - -',
+    'C5 - - A4 - - E4 - - - A4 - C5 - - -',
+    'A4 - - C5 - - F5 - - - G5 - F5 - E5 -',
+    'D5 - - B4 - - G4 - - - A4 - B4 - D5 -',
+    'C5 - - . E5 - - . G5 - - - E5 - C5 -',
+    'D5 . D5 . D5 - B4 . G4 . A4 . B4 . D5 .',
   ],
 );
 
@@ -94,14 +94,14 @@ const SOAR = drivingSection(
 const CHASE = drivingSection(
   ['Am', 'F', 'C', 'G', 'Am', 'F', 'G', 'G'],
   [
-    'A5 A5 . A5 C6 . A5 . E6 - C6 . A5 . E5 .',
-    'F5 F5 . F5 A5 . F5 . C6 - A5 . F5 . C5 .',
-    'G5 G5 . G5 C6 . G5 . E6 - C6 . G5 . E5 .',
-    'G5 G5 . G5 B5 . G5 . D6 - B5 . G5 . D5 .',
-    'A5 A5 . A5 C6 . A5 . E6 - D6 . C6 . A5 .',
-    'F5 F5 . F5 A5 . C6 . F6 - E6 . C6 . A5 .',
-    'G5 . B5 . D6 - B5 . D6 . G6 - D6 . B5 .',
-    'G5 A5 B5 C6 D6 - B5 - G5 A5 B5 C6 D6 - - -',
+    'A4 A4 . A4 C5 . A4 . E5 - C5 . A4 . E4 .',
+    'F4 F4 . F4 A4 . F4 . C5 - A4 . F4 . C4 .',
+    'G4 G4 . G4 C5 . G4 . E5 - C5 . G4 . E4 .',
+    'G4 G4 . G4 B4 . G4 . D5 - B4 . G4 . D4 .',
+    'A4 A4 . A4 C5 . A4 . E5 - D5 . C5 . A4 .',
+    'F4 F4 . F4 A4 . C5 . F5 - E5 . C5 . A4 .',
+    'G4 . B4 . D5 - B4 . D5 . G5 - D5 . B4 .',
+    'G4 A4 B4 C5 D5 - B4 - G4 A4 B4 C5 D5 - - -',
   ],
 );
 
@@ -109,14 +109,14 @@ const CHASE = drivingSection(
 const BREATHER: Section = {
   chords: ['F', 'Em', 'Dm', 'G', 'F', 'Em', 'F', 'G'],
   melody: [
-    'C6 - - - A5 - - - . . . . . . . .',
-    'B5 - - - G5 - - - . . . . . . . .',
-    'A5 - - - F5 - - - . . . . D5 - F5 -',
-    'G5 - - - - - - - . . . . . . . .',
-    'C6 - - - F6 - - - E6 - - - C6 - - -',
-    'B5 - - - E6 - - - D6 - - - B5 - - -',
-    'A5 - C6 - F6 - C6 - A5 - C6 - F6 - - -',
-    'G5 - B5 - D6 - G6 - D6 B5 D6 G6 D6 - - -',
+    'C5 - - - A4 - - - . . . . . . . .',
+    'B4 - - - G4 - - - . . . . . . . .',
+    'A4 - - - F4 - - - . . . . D4 - F4 -',
+    'G4 - - - - - - - . . . . . . . .',
+    'C5 - - - F5 - - - E5 - - - C5 - - -',
+    'B4 - - - E5 - - - D5 - - - B4 - - -',
+    'A4 - C5 - F5 - C5 - A4 - C5 - F5 - - -',
+    'G4 - B4 - D5 - G5 - D5 B4 D5 G5 D5 - - -',
   ],
   bass: [
     'F2 - - - - - - - - - - - - - - -',
@@ -144,14 +144,14 @@ const BREATHER: Section = {
 const HOP = drivingSection(
   ['C', 'Am', 'Dm', 'G', 'Em', 'Am', 'F–G', 'C'],
   [
-    'G5 . . G5 . . E5 . G5 . C6 . . . G5 .',
-    'A5 . . A5 . . E5 . A5 . C6 . . . A5 .',
-    'F5 . . F5 . . D5 . F5 . A5 . . . F5 .',
-    'G5 . . G5 . . B5 . D6 - B5 . G5 - - .',
-    'B5 . . B5 . . G5 . B5 . E6 . . . B5 .',
-    'C6 . . C6 . . A5 . C6 . E6 . . . C6 .',
-    'A5 . . C6 . . F6 . B5 . . D6 . . G6 .',
-    'E6 . . D6 . . C6 . G5 . C6 - - - . .',
+    'G4 . . G4 . . E4 . G4 . C5 . . . G4 .',
+    'A4 . . A4 . . E4 . A4 . C5 . . . A4 .',
+    'F4 . . F4 . . D4 . F4 . A4 . . . F4 .',
+    'G4 . . G4 . . B4 . D5 - B4 . G4 - - .',
+    'B4 . . B4 . . G4 . B4 . E5 . . . B4 .',
+    'C5 . . C5 . . A4 . C5 . E5 . . . C5 .',
+    'A4 . . C5 . . F5 . B4 . . D5 . . G5 .',
+    'E5 . . D5 . . C5 . G4 . C5 - - - . .',
   ],
 );
 
@@ -169,27 +169,27 @@ export const SHOP_DAY: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse25',
-      volume: 0.16,
+      volume: 0.15,
       bars: SECTIONS.flatMap(({ melody }) => melody),
     },
     arpeggio: {
       kind: 'tone',
       label: '화음',
       wave: 'pulse12',
-      volume: 0.08,
+      volume: 0.06,
       bars: SECTIONS.flatMap(({ chords }) => chords.map((chord) => ARPEGGIO[chord])),
     },
     bass: {
       kind: 'tone',
       label: '베이스',
       wave: 'triangle',
-      volume: 0.3,
+      volume: 0.28,
       bars: SECTIONS.flatMap(({ bass }) => bass),
     },
     drums: {
       kind: 'drum',
       label: '드럼',
-      volume: 0.35,
+      volume: 0.32,
       bars: SECTIONS.flatMap(({ drums }) => drums),
     },
   },

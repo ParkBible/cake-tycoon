@@ -2,7 +2,7 @@ import type { Song } from '../../audio/notation';
 import { THEME_CHORDS, THEME_MELODY, type ThemeChord } from './title';
 
 // 엔딩에서 다온이 돌아온 뒤. 타이틀의 멜로디와 화음 진행을 그대로 쓰고 반주만 바꾼다.
-// 드럼을 빼고, 둥근 펄스 50% 멜로디 아래로 셋잇단음을 오르골처럼 흘리고, 베이스는 길게 눌러 따뜻하게 만든다.
+// 드럼을 빼고, 둥근 펄스 50% 멜로디 사이로 셋잇단음을 오르골처럼 작게 흘리고, 베이스는 길게 눌러 따뜻하게 만든다.
 
 const FLOWING_BARS: Readonly<Record<ThemeChord, string>> = {
   G: 'G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 D5 B4',
@@ -35,14 +35,14 @@ export const REUNION: Song = {
       kind: 'tone',
       label: '멜로디',
       wave: 'pulse50',
-      volume: 0.12,
+      volume: 0.14,
       bars: THEME_MELODY,
     },
     musicBox: {
       kind: 'tone',
       label: '오르골',
       wave: 'pulse12',
-      volume: 0.07,
+      volume: 0.05,
       bars: THEME_CHORDS.map((chord) => FLOWING_BARS[chord]),
     },
     bass: {

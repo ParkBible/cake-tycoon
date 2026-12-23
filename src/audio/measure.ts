@@ -13,8 +13,11 @@ const BARS_AFTER_LOOP = 1;
 const TAIL_SEC = 0.5;
 /** 첫 바퀴가 끝나는 곳 앞뒤로 이만큼을 이음새로 본다 */
 const SEAM_HALF_WINDOW_SEC = 0.2;
-/** 귀는 2~6kHz에 가장 예민해서, 이보다 높은 소리가 크면 귀를 찌른다고 본다 */
-const SHRILL_FROM_HZ = 2000;
+/**
+ * 이보다 높은 소리가 크면 귀를 찌른다고 본다. 배음뿐 아니라 멜로디 음 자체가 너무 높은 것도 잡히게 낮게 잡는다.
+ * 바꾸면 check-music.ts의 maxShrillRms도 다시 잡아야 한다
+ */
+const SHRILL_FROM_HZ = 1000;
 
 function rmsOf(samples: Float32Array): number {
   let sumOfSquares = 0;

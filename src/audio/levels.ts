@@ -14,6 +14,6 @@ export interface SongLevels extends SfxLevels {
   readonly rms: number;
   /** 끝에서 처음으로 넘어가는 이음새의 평균 크기. 평소보다 훨씬 작으면 이음새에서 소리가 끊긴다 */
   readonly seamRms: number;
-  /** 2kHz보다 높은 소리만 남겼을 때의 평균 크기. 크면 귀를 찌른다 */
+  /** 높은 소리만 남겼을 때의 평균 크기. 크면 귀를 찌른다. 어디부터 높은 소리인지는 measure.ts의 SHRILL_FROM_HZ */
   readonly shrillRms: number;
 }
