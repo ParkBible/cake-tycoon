@@ -168,6 +168,10 @@ const COMBO_WORDS_PER_ROW = 3;
 /** 2배로 키우면 한 줄에 하나밖에 못 들어가서, 한눈에 견줘 보게 원래 크기로 놓는다 */
 const COMBO_ROWS = { firstBottom: 120, step: 60 } as const;
 
+const RAIN_ITEMS = RAIN_FRAMES.map((frame) => single(`${frame}`, SPRITE_KEYS.stageRain(frame)));
+const RAIN_PER_ROW = 2;
+const RAIN_ROWS = { firstBottom: 104, step: 96 } as const;
+
 const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = {
   calm: '평소',
   laugh: '웃음',
@@ -186,6 +190,12 @@ const FACE_ROWS = { firstBottom: 104, step: 92 } as const;
 
 function facePage(title: string, rows: readonly (readonly GalleryItem[])[]): GalleryPage {
   return { title, rows: stackRows(rows, FACE_ROWS) };
+}
+
+function splitRows(items: readonly GalleryItem[], perRow: number): (readonly GalleryItem[])[] {
+  return Array.from({ length: Math.ceil(items.length / perRow) }, (_, i) =>
+    items.slice(i * perRow, (i + 1) * perRow),
+  );
 }
 
 /** 원래 크기 그림을 같은 간격으로 여러 줄 쌓는다 */
@@ -403,12 +413,7 @@ const PAGES: readonly GalleryPage[] = [
   },
   {
     title: '콤보',
-    rows: stackRows(
-      Array.from({ length: Math.ceil(COMBO_WORD_ITEMS.length / COMBO_WORDS_PER_ROW) }, (_, i) =>
-        COMBO_WORD_ITEMS.slice(i * COMBO_WORDS_PER_ROW, (i + 1) * COMBO_WORDS_PER_ROW),
-      ),
-      COMBO_ROWS,
-    ),
+    rows: stackRows(splitRows(COMBO_WORD_ITEMS, COMBO_WORDS_PER_ROW), COMBO_ROWS),
   },
   {
     title: '타이틀 배경',
@@ -430,12 +435,7 @@ const PAGES: readonly GalleryPage[] = [
   })),
   {
     title: '창밖의 비',
-    rows: stackRows(
-      [RAIN_FRAMES.slice(0, 2), RAIN_FRAMES.slice(2, 4), RAIN_FRAMES.slice(4)].map((row) =>
-        row.map((frame) => single(`${frame}`, SPRITE_KEYS.stageRain(frame))),
-      ),
-      { firstBottom: 104, step: 96 },
-    ),
+    rows: stackRows(splitRows(RAIN_ITEMS, RAIN_PER_ROW), RAIN_ROWS),
   },
 ];
 
