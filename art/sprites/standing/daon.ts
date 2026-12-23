@@ -57,10 +57,6 @@ const neck: Layer = (p) =>
 
 /** 흰 깃에 분홍 리본을 단 노란 원피스 */
 const dress: Layer = (p) => {
-  for (const side of [-1, 1]) {
-    const arm = strand([11 * side, 78, 3], [12 * side, 84, 2.8], [6 * side, 88, 2.4]);
-    p.cel(arm, 'skin', { line: 1 });
-  }
   const body = symmetric([4, 68], [9, 71], [9, 79], [13, 86], [19, 98], [6, 100]);
   p.cel(body, 'gold', {
     line: 1,
@@ -71,10 +67,14 @@ const dress: Layer = (p) => {
       box(CX + 7, 87, 2, 5),
     ),
   });
+  // 봉긋한 반소매 아래로 짧은 팔이 치마 위에 비스듬히 놓인다
   for (const side of [-1, 1]) {
-    const puff = ellipse(CX + 10.5 * side, 75.5, 5, 5);
+    p.cel(strand([12 * side, 79, 2.5], [15 * side, 85, 2.5], [16.6 * side, 87, 2.9]), 'skin', {
+      line: 1,
+    });
+    const puff = strand([9.6 * side, 74, 4], [11.6 * side, 77, 4.4]);
     p.cel(puff, 'gold', { line: 1, shade: shadeOf(puff, 2) });
-    p.cel(strand([8 * side, 80, 1.6], [13 * side, 79.6, 1.6]), 'cream', { base: 4, line: 1 });
+    p.cel(strand([9.4 * side, 81.4, 1.5], [15 * side, 79.4, 1.5]), 'cream', { base: 4, line: 1 });
   }
   for (const flap of pair(shape([0, 68], [-7, 68], [-9, 72], [-6, 75], [-2, 73]))) {
     p.cel(flap, 'cream', { base: 4, line: 1 });
@@ -82,7 +82,15 @@ const dress: Layer = (p) => {
   p.stamp(RIBBON, CX - 3, 72, FACE_COLORS);
 };
 const patientGown: Layer = (p) => {
-  gown(symmetric([5, 68], [11, 71], [16, 80], [18, 98], [6, 100]), [3, 8, 13])(p);
+  gown({
+    body: symmetric([5, 68], [10, 71], [12, 80], [12, 98], [6, 100]),
+    stripeXs: [3, 8],
+    sleeve: [
+      [10, 74, 3.6],
+      [14, 84, 4.4],
+      [15, 98, 4.6],
+    ],
+  })(p);
   p.cel(shape([-5, 67], [5, 67], [0, 75]), 'skin', { base: 2, line: 1 });
   p.stroke(tone('cream', 1), [CX, 75], [CX, 91]);
 };

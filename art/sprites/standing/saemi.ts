@@ -2,7 +2,6 @@ import { SAEMI_MOODS, type SaemiMood } from '../../../src/data/people.ts';
 import type { StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
-import { tone } from '../../ramps.ts';
 import type { SpriteSource } from '../../sprite.ts';
 import {
   FACE_COLORS,
@@ -87,29 +86,17 @@ const dress: Layer = (p) => {
   p.cel(shape([-9, 66], [9, 66], [10, 70], [-10, 70]), 'rose', { line: 1 });
 };
 const cardigan: Layer = (p) => {
-  for (const front of pair(shape([4, 51], [11, 52], [14, 60], [12, 74], [8.5, 75], [7.5, 62]))) {
+  for (const front of pair(shape([3, 51], [9, 52], [11, 60], [11, 73], [7.4, 74], [6.6, 62]))) {
     p.cel(front, 'sage', { base: 2, line: 1 });
   }
-  for (const side of [-1, 1]) {
-    const sleeve = strand(
-      [11 * side, 56.5, 4.4],
-      [14.5 * side, 64, 4.8],
-      [13 * side, 71, 4.2],
-      [8 * side, 75, 3],
-    );
-    p.cel(sleeve, 'sage', {
-      line: 1,
-      shade: shadeOf(sleeve, 2),
-    });
-  }
 };
-/** 앞에 모은 두 손과 흰 소맷단 */
-const hands: Layer = (p) => {
-  p.cel(shape([-3.6, 74], [3.6, 74], [4.4, 77.5], [2, 80.4], [-2, 80.4], [-4.4, 77.5]), 'skin', {
-    line: 1,
-  });
-  p.stroke(tone('skin', 1), [CX, 77], [CX, 79]);
-  for (const cuff of pair(strand([5.6, 73.4, 2.2], [6.2, 77.4, 2.2]))) {
+/** 어깨에서 비스듬히 내려와 치마 옆에 놓인 팔. 소매는 끝으로 갈수록 넓어지고 흰 단이 달린다 */
+const arms: Layer = (p) => {
+  for (const side of [-1, 1]) {
+    p.cel(ellipse(CX + 18 * side, 83, 3, 3.4), 'skin', { line: 1 });
+    const sleeve = strand([9 * side, 56, 3.6], [13 * side, 66, 4], [16.4 * side, 76, 4.4]);
+    p.cel(sleeve, 'sage', { line: 1, shade: shadeOf(sleeve, 2) });
+    const cuff = strand([13.6 * side, 79.6, 1.8], [20.4 * side, 77.4, 1.8]);
     p.cel(cuff, 'cream', { base: 4, line: 1 });
   }
 };
@@ -168,10 +155,10 @@ const frontHair: Layer = (p) => {
     [
       [17, 24, 4],
       [18.5, 38, 4],
-      [16, 50, 3.6],
-      [19, 61, 3.4],
-      [16, 70, 2.4],
-      [18, 77, 0.6],
+      [16.5, 48, 3.6],
+      [19, 57, 3],
+      [17, 64, 2],
+      [18.6, 69, 0.6],
     ],
     {
       hair: HAIR,
@@ -236,7 +223,7 @@ export const SAEMI_STANDINGS: readonly SpriteSource[] = SAEMI_MOODS.map((mood) =
     backHair,
     dress,
     cardigan,
-    hands,
+    arms,
     collar,
     face,
     blush(9, 41),

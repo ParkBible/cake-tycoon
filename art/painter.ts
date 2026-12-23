@@ -87,6 +87,13 @@ export class Painter {
     return this.each(mask, (x, y) => this.set(x, y, stepped(this.get(x, y), steps)));
   }
 
+  /** 모양 안에서 from으로 칠한 칸만 to로 바꾼다. 선과 그늘을 건드리지 않고 무늬를 넣을 때 쓴다 */
+  recolor(mask: Mask, from: string, to: string): this {
+    return this.each(mask, (x, y) => {
+      if (this.get(x, y) === from) this.set(x, y, to);
+    });
+  }
+
   /** 통통한 덩어리로 칠하고, 겹친 자리에는 이웃 소재의 짙은 색으로 선을 남긴다 */
   volume(mask: Mask, material: Material, { round = 6, glow = 0 }: Volume = {}): this {
     const heights = this.heightsOf(mask, round);

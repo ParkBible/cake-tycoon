@@ -60,29 +60,34 @@ const dress: Layer = (p) => {
   p.fill(box(CX - 5, 34, 10, 2), tone('rose', 2));
 };
 
-const LEFT_SLEEVE = strand([-6.5, 29, 2.6], [-8.5, 33, 2.6], [-7.5, 36.5, 2]);
-const leftArm: Layer = (p) => {
-  p.cel(ellipse(CX - 7.5, 38.4, 1.9, 1.9), 'skin', { line: 1 });
-  p.cel(LEFT_SLEEVE, 'sage', { line: 1, shade: shadeOf(LEFT_SLEEVE, 1) });
-};
-const rightArm: Layer = (p) => {
-  const sleeve = strand([6.5, 29, 2.6], [8.5, 33, 2.6], [7.5, 36.5, 2]);
-  p.cel(ellipse(CX + 7.5, 38.4, 1.9, 1.9), 'skin', { line: 1 });
-  p.cel(sleeve, 'sage', { line: 1, shade: shadeOf(sleeve, 1) });
-};
+/** 어깨에서 비스듬히 내려와 치마 옆에 놓인 팔. 소매 끝에 흰 단이 있고 손이 조금 보인다 */
+const armDown =
+  (side: -1 | 1): Layer =>
+  (p) => {
+    p.cel(ellipse(CX + 10 * side, 38, 2, 2), 'skin', { line: 1 });
+    const sleeve = strand([5.4 * side, 29, 2.2], [7.4 * side, 33, 2.4], [9 * side, 35.6, 2.4]);
+    p.cel(sleeve, 'sage', { line: 1, shade: shadeOf(sleeve, 1) });
+    p.stroke(tone('cream', 4), [CX + (side < 0 ? -11 : 7), 37], [CX + (side < 0 ? -8 : 10), 37]);
+  };
 /** 검지를 세운 팔. "여기 보세요" 하는 손짓 */
 const pointingArm: Layer = (p) => {
-  p.stamp(['.ss.', 'sSs.', 'sSs.', 'sSsS', 'sSSS', '.sss'], CX + 13, 18, MINI_COLORS);
-  const sleeve = strand([6.5, 29, 2.6], [11, 30, 2.6], [15, 25.5, 2.2]);
-  p.cel(sleeve, 'sage', { line: 1, shade: shadeOf(sleeve, 1) });
+  const forearm = strand([10.4, 33.6, 2.4], [14, 28.6, 2.2]);
+  const upperArm = strand([5.4, 29, 2.2], [8.4, 32.6, 2.4], [10.4, 33.8, 2.4]);
+  p.cel(upperArm, 'sage', { line: 1 });
+  p.stamp(['.ss.', 'sSs.', 'sSs.', 'sSss', 'sSSs', 'sSSs', '.ss.'], CX + 13, 20, MINI_COLORS);
+  p.cel(forearm, 'sage', { line: 1, shade: shadeOf(forearm, 1) });
+  p.stroke(tone('cream', 4), [CX + 13, 26], [CX + 16, 27]);
 };
 /** 가슴 앞에서 두 손을 모은다 */
 const claspedArms: Layer = (p) => {
   for (const side of [-1, 1]) {
-    const sleeve = strand([6.5 * side, 29, 2.6], [8 * side, 33, 2.5], [3.6 * side, 34.5, 2]);
-    p.cel(sleeve, 'sage', { line: 1, shade: shadeOf(sleeve, 1) });
+    const upperArm = strand([5.4 * side, 29, 2.2], [7.6 * side, 34.4, 2.3]);
+    p.cel(upperArm, 'sage', { line: 1, shade: shadeOf(upperArm, 1) });
+    const forearm = strand([7 * side, 35, 2.1], [3 * side, 32.6, 1.9]);
+    p.cel(forearm, 'sage', { line: 1 });
   }
-  p.cel(ellipse(CX, 34, 2.5, 2.2), 'skin', { line: 1 });
+  p.cel(ellipse(CX, 31.6, 2.4, 2.4), 'skin', { line: 1 });
+  p.set(CX, 31, tone('skin', 1));
 };
 const collar: Layer = (p) => {
   p.stamp(['Ccc..ccC', '.CchhcC.', '..h..h..'], CX - 4, 27, MINI_COLORS);
@@ -156,9 +161,9 @@ const FEET = feet(CANVAS, { apart: 1, height: 6 }, 'skin', 'berry');
 const around = [groundShadow(CANVAS, 24)];
 
 const POSES: Readonly<Record<SaemiPose, readonly Layer[]>> = {
-  stand: [leftArm, rightArm, collar, face, smile, frontHair, OPEN_EYES],
-  explain: [leftArm, collar, face, openSmile, frontHair, OPEN_EYES, pointingArm],
-  laugh: [claspedArms, collar, face, openSmile, frontHair, HAPPY_EYES],
+  stand: [armDown(-1), armDown(1), collar, face, smile, frontHair, OPEN_EYES],
+  explain: [armDown(-1), collar, face, openSmile, frontHair, OPEN_EYES, pointingArm],
+  laugh: [collar, claspedArms, face, openSmile, frontHair, HAPPY_EYES],
 };
 
 export const SAEMI: readonly SpriteSource[] = SAEMI_POSES.map((pose) =>

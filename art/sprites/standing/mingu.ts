@@ -39,30 +39,27 @@ const neck: Layer = (p) => {
   p.cel(symmetric([7, 40], [7, 52], [10, 57], [3, 60]), 'skin', { base: 2, line: 1 });
 };
 
-/** 굵은 팔뚝과 손목에 감은 붕대. 두 손은 앞에 모은다 */
-const forearms: Layer = (p) => {
+/** 옆으로 편하게 내린 굵은 팔. 손목부터 붕대를 감았고 손은 대화창 아래에 있다 */
+const arms: Layer = (p) => {
   for (const side of [-1, 1]) {
-    const arm = strand([25 * side, 68, 5.4], [25.5 * side, 77, 5.4], [16 * side, 85, 4.4]);
+    const arm = strand([23 * side, 64, 5], [26 * side, 76, 5.2], [26.4 * side, 98, 4.4]);
     p.cel(arm, 'skin', { line: 1, shade: shadeOf(arm, 2) });
-    const fist = strand([10 * side, 86.5, 4.2], [6 * side, 87.5, 3.8]);
-    p.cel(fist, 'skin', { line: 1, shade: shadeOf(fist) });
-    for (const x of [5, 8]) stroke(p, tone('skin', 1), [x * side, 85], [x * side, 88]);
-    const tape = strand([18 * side, 83.5, 4.8], [13.5 * side, 86, 4.8]);
-    p.cel(tape, 'cream', { base: 4, line: 1, shade: shadeOf(tape, 2) });
-    stroke(p, tone('cream', 2), [17 * side, 81], [15 * side, 88]);
+    const tape = both(arm, box(0, 82, STANDING.width, 10));
+    p.cel(tape, 'cream', { base: 4, line: 1, shade: shadeOf(arm, 2) });
+    for (const y of [85, 89]) {
+      stroke(p, tone('cream', 2), [22.6 * side, y + 1], [29 * side, y - 1]);
+    }
+    const sleeve = strand([16 * side, 57.4, 5], [21.4 * side, 61, 6.4], [24.6 * side, 68, 6.2]);
+    p.cel(both(sleeve, box(0, 0, STANDING.width, 72)), 'navy', {
+      line: 1,
+      shade: union(shadeOf(sleeve, 2.4), box(0, 69, STANDING.width, 3)),
+    });
   }
 };
 
 const tshirt: Layer = (p) => {
-  const body = symmetric([8, 50], [18, 52], [22, 60], [20, 74], [20, 98], [8, 100]);
-  p.cel(body, 'navy', { line: 1, shade: shadeOf(body, 4) });
-  for (const side of [-1, 1]) {
-    const sleeve = strand([19 * side, 57, 5.6], [24 * side, 63, 6.4], [25.5 * side, 69, 6.4]);
-    p.cel(sleeve, 'navy', {
-      line: 1,
-      shade: union(shadeOf(sleeve, 2.6), box(0, 72, STANDING.width, 3)),
-    });
-  }
+  const body = symmetric([8, 50], [18, 52], [20, 60], [17, 76], [18, 98], [8, 100]);
+  p.cel(body, 'navy', { line: 1, shade: shadeOf(body, 3) });
   p.cel(shape([-7, 49], [7, 49], [4, 55], [0, 56.5], [-4, 55]), 'skin', { base: 2, line: 1 });
 };
 
@@ -88,12 +85,12 @@ const apron: Layer = (p) => {
   for (const x of [-9, -5.4, -1.8, 1.8, 5.4, 9]) {
     p.cel(ellipse(CX + x, 61.5, 2.3, 2.3), 'cream', { base: 4, line: 1 });
   }
-  p.cel(shape([-14, 75.5], [14, 75.5], [15, 79], [-15, 79]), 'cream', { base: 4, line: 1 });
+  p.cel(shape([-13, 75.5], [13, 75.5], [14, 79], [-14, 79]), 'cream', { base: 4, line: 1 });
   p.stamp(HEART, CX - 2, 67, FACE_COLORS);
 };
 
 const bareChest: Layer = (p) => {
-  const body = symmetric([9, 50], [20, 53], [25, 60], [23, 74], [18, 84], [18, 98], [8, 100]);
+  const body = symmetric([9, 50], [18, 52.4], [23, 60], [22, 74], [18, 84], [18, 98], [8, 100]);
   p.cel(body, 'skin', { line: 1, shade: shadeOf(body, 3) });
   const muscle = tone('skin', 2);
   p.fill(
@@ -110,28 +107,37 @@ const bareChest: Layer = (p) => {
   }
   for (const side of [-1, 1]) stroke(p, muscle, [3 * side, 56], [11 * side, 57]);
 };
-/** 턱 양옆에 들어 올린 빨간 글러브 */
+/** 턱 아래로 두 주먹을 모은 자세. 팔꿈치는 옆구리로 내리고 글러브만 앞으로 든다 */
 const gloves: Layer = (p) => {
   for (const side of [-1, 1]) {
-    const arm = strand([21 * side, 60, 6], [29 * side, 76, 6], [32 * side, 98, 6]);
-    p.cel(arm, 'skin', { line: 1, shade: shadeOf(arm, 2) });
-    const cuff = strand([29 * side, 77, 5.6], [29.5 * side, 80, 5.6]);
+    const upperArm = strand([18 * side, 58, 5.4], [23.4 * side, 62.4, 6.4], [26 * side, 80, 5]);
+    p.cel(upperArm, 'skin', { line: 1, shade: shadeOf(upperArm, 2) });
+    const forearm = strand([25.4 * side, 81, 4.8], [18 * side, 72, 4.4]);
+    p.cel(forearm, 'skin', { line: 1, shade: shadeOf(forearm, 1.6) });
+    const cuff = strand([20.4 * side, 74.6, 4.6], [18 * side, 71.6, 4.8]);
     p.cel(cuff, 'cream', { base: 4, line: 1, shade: shadeOf(cuff, 2) });
-    const glove = strand([28.5 * side, 58, 7.6], [29 * side, 68, 8]);
+    const glove = strand([14 * side, 59, 6.8], [15.4 * side, 65.4, 7]);
     p.cel(glove, 'red', {
       line: 1,
       base: 2,
       shade: shadeOf(glove, 3),
-      light: ellipse(CX + 28 * side - 3, 56, 3, 3.4),
+      light: ellipse(CX + 14 * side - 2, 57, 2.6, 2.4),
     });
-    const thumb = strand([22 * side, 60, 2.8], [21.5 * side, 67, 3]);
+    const thumb = strand([8.6 * side, 60, 2.4], [9.4 * side, 65, 2.6]);
     p.cel(thumb, 'red', { line: 1, base: 2, shade: shadeOf(thumb) });
   }
 };
 
 const patientGown: Layer = (p) => {
-  gown(symmetric([8, 50], [19, 53], [27, 60], [30, 76], [30, 98], [10, 100]), [5, 11, 17, 23])(p);
-  for (const side of [-1, 1]) stroke(p, tone('cream', 1), [20 * side, 70], [21 * side, 91]);
+  gown({
+    body: symmetric([8, 50], [18, 53], [22, 62], [21, 98], [8, 100]),
+    stripeXs: [5, 11, 17],
+    sleeve: [
+      [17, 58, 5],
+      [23.4, 65, 6.4],
+      [26, 98, 6],
+    ],
+  })(p);
   p.cel(shape([-8, 49], [8, 49], [4, 56], [0, 62], [-4, 56]), 'skin', { base: 2, line: 1 });
   p.stroke(tone('cream', 1), [CX, 62], [CX, 91]);
   for (const y of [70, 80]) p.fill(box(CX + 2, y, 2, 2), tone('sage', 1));
@@ -150,7 +156,7 @@ interface Outfit {
 const OUTFITS: Readonly<Record<MinguOutfit, Outfit>> = {
   fighter: { clothes: [neck, bareChest], front: [gloves] },
   patient: { clothes: [neck, patientGown], front: [nosePlaster] },
-  apron: { clothes: [neck, tshirt, apron, forearms], front: [] },
+  apron: { clothes: [neck, tshirt, arms, apron], front: [] },
 };
 
 // ── 머리 ──

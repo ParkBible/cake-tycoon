@@ -30,13 +30,15 @@ const backHair: Layer = (p) => {
 };
 
 const dress: Layer = (p) => {
-  for (const arm of pair(strand([7, 36, 1.9], [8, 39, 1.7]))) p.cel(arm, 'skin', { line: 1 });
   const skirt = symmetric([3, 32], [5, 35], [6, 38], [9, 41.4], [4, 42.4]);
   p.cel(skirt, 'gold', {
     line: 1,
     shade: union(shadeOf(skirt, 1.4), box(CX - 3, 39, 1, 3), box(CX + 2, 39, 1, 3)),
   });
-  for (const sleeve of pair(ellipse(CX + 6, 34.6, 2.6, 2.4))) p.cel(sleeve, 'gold', { line: 1 });
+  for (const arm of pair(strand([6.6, 36, 1.6], [8.6, 39, 1.8]))) p.cel(arm, 'skin', { line: 1 });
+  for (const sleeve of pair(strand([5, 34, 2.2], [6.4, 35.4, 2.4]))) {
+    p.cel(sleeve, 'gold', { line: 1 });
+  }
   p.stamp(['ccc..ccc', '.cchhcc.', '..h..h..'], CX - 4, 32, MINI_COLORS);
 };
 const gown: Layer = (p) => {
