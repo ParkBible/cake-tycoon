@@ -1,9 +1,9 @@
 import galmuri11Url from 'galmuri/dist/Galmuri11.woff2?url';
 import Phaser from 'phaser';
 import { gameAudio } from './audio/gameAudio';
-import { FONT_FAMILY, SCREEN_SIZES, type ScreenShape } from './config';
+import { FONT_FAMILY, SCREEN_SIZES, type ScreenShape, type Size } from './config';
 import { readStartScene } from './debug/urlOptions';
-import { isShrunkByKeyboard, type ViewSize } from './display/keyboardResize';
+import { isOnlyShorter, pickShapeBehindKeyboard } from './display/keyboardResize';
 import { pickScreenShape } from './display/screenShape';
 import { touchQuery } from './display/touchDevice';
 import { computeZoom } from './display/zoom';
@@ -58,19 +58,32 @@ function firstSceneKey(requested: string | null): string {
 
 const firstScene = firstSceneKey(readStartScene());
 
-const viewSize = (): ViewSize => ({ width: window.innerWidth, height: window.innerHeight });
+const viewSize = (): Size => ({ width: window.innerWidth, height: window.innerHeight });
 
-function shapeFor({ width, height }: ViewSize): ScreenShape {
-  return firstScene in DEV_SCENES ? 'wide' : pickScreenShape(width, height);
+/** 글자를 다 친 뒤 휴대폰 키보드가 다 내려가기까지 넉넉히 잡은 시간 */
+const KEYBOARD_CLOSE_MS = 1000;
+let keyboardCloseTimer: number | null = null;
+
+function isKeyboardUp(): boolean {
+  if (!touchQuery.matches) return false;
+  return isTypingInto(document.activeElement) || keyboardCloseTimer !== null;
 }
 
-/** 마지막으로 화면을 맞춘 창 크기 */
+function pickShape(view: Size): ScreenShape {
+  if (firstScene in DEV_SCENES) return 'wide';
+  return isKeyboardUp()
+    ? pickShapeBehindKeyboard(fittedView, view, fittedShape)
+    : pickScreenShape(view);
+}
+
+/** 마지막으로 화면을 맞춘 창 크기와 그때 고른 배치 */
 let fittedView = viewSize();
+let fittedShape = pickShape(fittedView);
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  ...SCREEN_SIZES[shapeFor(fittedView)],
+  ...SCREEN_SIZES[fittedShape],
   backgroundColor: '#1c1220',
   pixelArt: true,
   roundPixels: true,
@@ -90,13 +103,13 @@ const game = new Phaser.Game({
 /** 창 모양이 바뀌면 배치를 바꾸고, 창에 맞는 크기로 키운다 */
 function fitToWindow(): void {
   const view = viewSize();
-  const isTyping = touchQuery.matches && isTypingInto(document.activeElement);
-  if (isTyping && isShrunkByKeyboard(fittedView, view)) return;
+  if (isKeyboardUp() && isOnlyShorter(fittedView, view)) return;
+  fittedShape = pickShape(view);
   fittedView = view;
   // 창을 따라 줄어들게 두면, 키보드가 올라올 때 Phaser가 게임을 다시 가운데로 옮겨서 입력창이 화면 밖으로 나간다
   document.getElementById('game')?.style.setProperty('height', `${view.height}px`);
 
-  const { width, height } = SCREEN_SIZES[shapeFor(view)];
+  const { width, height } = SCREEN_SIZES[fittedShape];
   const isTurned = width !== game.scale.width;
   if (isTurned) game.scale.setGameSize(width, height);
   game.scale.setZoom(
@@ -112,13 +125,23 @@ function fitToWindow(): void {
   if (isTurned) rebuildScenes(game);
 }
 
-/** 다른 탭으로 가 있는 동안에는 소리도 멈춘다 */
+/** 키보드가 떠 있다고 보고 넘긴 크기 변화가 있을 수 있어서, 키보드가 내려간 뒤에 한 번 더 맞춘다 */
+function fitAfterKeyboardCloses(): void {
+  if (keyboardCloseTimer !== null) window.clearTimeout(keyboardCloseTimer);
+  keyboardCloseTimer = window.setTimeout(() => {
+    keyboardCloseTimer = null;
+    fitToWindow();
+  }, KEYBOARD_CLOSE_MS);
+}
+
+/** 다른 탭에 가 있으면 브라우저가 게임은 멈춰 주지만 소리는 그대로 두어서 직접 멈춘다 */
 function muteWhileHidden(): void {
   gameAudio.setHeld(document.hidden);
 }
 
 game.events.once(Phaser.Core.Events.READY, fitToWindow);
 window.addEventListener('resize', fitToWindow);
+document.addEventListener('focusout', fitAfterKeyboardCloses);
 
 gameAudio.setVolumes(settingsStore.sound);
 muteWhileHidden();

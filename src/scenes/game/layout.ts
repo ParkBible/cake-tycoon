@@ -1,4 +1,4 @@
-import { SCREEN_SIZES, type ScreenShape, type ScreenSize } from '../../config';
+import { SCREEN_SIZES, type ScreenShape, type Size } from '../../config';
 import type { PixelTextOptions } from '../../ui/PixelText';
 import { topLineRight } from '../../ui/cornerButton';
 import type { Padding, Rect } from '../../ui/rect';
@@ -88,7 +88,7 @@ interface SpacedRow {
 }
 
 export interface KitchenLayout {
-  readonly screen: ScreenSize;
+  readonly screen: Size;
   /** 천장 띠와 벽지가 만나는 높이 (art/sprites/shop.ts). 샹들리에를 여기에 매단다 */
   readonly valanceBottom: number;
   /** 벽 그림이 끝나고 카운터부터 시작하는 주방 그림이 이어지는 높이 (art/sprites/shop.ts) */
