@@ -7,6 +7,7 @@ import { CAKE_STAND, OVEN_SPRITES, TRASH } from './sprites/kitchen.ts';
 import { MINGU } from './sprites/mingu.ts';
 import { ORDER_SPRITES } from './sprites/order.ts';
 import { SAEMI } from './sprites/saemi.ts';
+import { DECOR_SPRITES, SHOP_KITCHEN, SHOP_WALL, SIGN_SPRITES } from './sprites/shop.ts';
 
 /** 빌드할 그림 목록. 여기에 넣은 그림만 PNG로 나온다 */
 export const SPRITES: readonly SpriteSource[] = [
@@ -25,4 +26,8 @@ export const SPRITES: readonly SpriteSource[] = [
   CAKE_STAND,
   ...CUSTOMERS,
   ...ORDER_SPRITES,
+  SHOP_WALL,
+  SHOP_KITCHEN,
+  ...DECOR_SPRITES,
+  ...SIGN_SPRITES,
 ];

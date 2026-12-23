@@ -27,6 +27,13 @@ export const SPRITE_KEYS = {
   heartFull: 'heart-full',
   heartEmpty: 'heart-empty',
 
+  shopWall: 'shop-wall',
+  shopKitchen: 'shop-kitchen',
+  heartPot: 'heart-pot',
+  chandelier: 'chandelier',
+  shopSignEnd: 'shop-sign-end',
+  shopSignMiddle: 'shop-sign-middle',
+
   mingu: 'mingu',
   saemi: 'saemi',
   cake: 'cake',
