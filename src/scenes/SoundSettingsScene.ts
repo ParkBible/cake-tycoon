@@ -39,7 +39,7 @@ const ROWS: readonly { readonly channel: SoundChannel; readonly label: string }[
   { channel: 'sfx', label: '효과음' },
 ];
 
-/** 배경음과 효과음 크기를 따로 고르는 화면. 스피커 버튼(soundButton.ts)으로 어느 화면에서든 연다 */
+/** 배경음과 효과음 크기를 따로 고르는 화면. 스피커 버튼(soundButton.ts)이 있는 화면에서 연다 */
 export class SoundSettingsScene extends Phaser.Scene {
   private opener: string | null = null;
 

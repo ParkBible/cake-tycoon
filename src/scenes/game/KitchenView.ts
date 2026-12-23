@@ -16,6 +16,7 @@ import { addPixelText, type PixelText, type PixelTextOptions } from '../../ui/Pi
 import { TextButton, type TextButtonOptions } from '../../ui/TextButton';
 import { showBigWord } from '../../ui/bigWord';
 import { isBlinkOn } from '../../ui/blink';
+import { TOP_LINE_RIGHT } from '../../ui/cornerButton';
 import { addHitZone } from '../../ui/hitZone';
 import { rectCenterX, type Rect } from '../../ui/rect';
 import { SPRITE_KEYS } from '../../ui/sprites';
@@ -29,7 +30,6 @@ import {
   CREAM_COLUMN_X,
   FLOATING_TEXT,
   HUD_MARGIN_X,
-  HUD_RIGHT,
   HUD_SECOND_LINE_Y,
   HUD_Y,
   QUIT,
@@ -120,7 +120,7 @@ export class KitchenView {
     this.moneyText = this.addText(HUD_MARGIN_X, HUD_Y, '', TEXT_COLORS.accent);
     this.comboText = this.addText(HUD_MARGIN_X, HUD_SECOND_LINE_Y, '', TEXT_COLORS.earned);
     this.timerText = this.addText(GAME_WIDTH / 2, HUD_Y, '', TEXT_COLORS.normal, 'center');
-    this.statsText = this.addText(HUD_RIGHT, HUD_Y, '', TEXT_COLORS.normal, 'right');
+    this.statsText = this.addText(TOP_LINE_RIGHT, HUD_Y, '', TEXT_COLORS.normal, 'right');
 
     this.addText(ovenRect(0).left, STATION_LABEL_Y, '오븐', TEXT_COLORS.normal);
     this.addText(SHEET_COLUMN_X, STATION_LABEL_Y, '시트', TEXT_COLORS.normal);

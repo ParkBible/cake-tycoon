@@ -1,14 +1,11 @@
 import { GAME_WIDTH } from '../../config';
 import type { Padding, Rect } from '../../ui/rect';
-import { SOUND_BUTTON } from '../soundButton';
 
 // 하루 장사 화면 배치 (640×360 기준).
 // 오븐은 상점에서 하나 더 살 수 있으니 처음부터 두 개 들어갈 자리를 비워 둔다.
 
 export const HUD_Y = 4;
 export const HUD_MARGIN_X = 12;
-/** 오른쪽 위 글자가 끝나는 자리. 구석의 소리 크기 버튼을 비켜 간다 */
-export const HUD_RIGHT = SOUND_BUTTON.left - 8;
 /** 돈 줄 아래 콤보 줄 */
 export const HUD_SECOND_LINE_Y = HUD_Y + 14;
 

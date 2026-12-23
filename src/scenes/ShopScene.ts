@@ -14,6 +14,7 @@ import { addMenuHeader } from '../ui/menuHeader';
 import type { Rect } from '../ui/rect';
 import { drawHighlight, drawPanel } from '../ui/shapes';
 import { TEXT_COLORS } from '../ui/theme';
+import { withClick } from '../ui/withClick';
 import { goToDaySelect, goToGame, readDay } from './navigation';
 import { addSoundButton } from './soundButton';
 
@@ -75,10 +76,7 @@ export class ShopScene extends Phaser.Scene {
         refresh();
       };
       return this.addRow(g, id, index, {
-        onSelect: () => {
-          gameAudio.playSfx('click');
-          select();
-        },
+        onSelect: withClick(select),
         onBuy: () => {
           const bought = buyUpgrade(saveStore.data, id);
           if (bought) saveStore.save(bought);
