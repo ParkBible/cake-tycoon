@@ -27,7 +27,8 @@ export class WalkerImage extends Phaser.GameObjects.Image {
   constructor(
     scene: Phaser.Scene,
     private readonly look: WalkerLook,
-    private readonly feetY: number,
+    /** 땅을 디딘 발끝의 높이 */
+    public feetY: number,
   ) {
     super(scene, 0, feetY, look.stand);
     this.setOrigin(0.5, 1);

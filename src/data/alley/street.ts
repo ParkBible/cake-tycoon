@@ -18,7 +18,7 @@ export const ALLEY_PLACES: Readonly<Record<AlleyPlaceId, number>> = {
 };
 
 /** 민구가 걸을 수 있는 범위 */
-export const WALK_RANGE = { min: 96, max: 930 } as const;
+export const WALK_RANGE = { min: 90, max: 930 } as const;
 /** 이만큼 나가면 골목 끝을 넘어가서 안 보인다 */
 export const OFFSTAGE = 30;
 
@@ -29,41 +29,56 @@ export const WALK_SPEED = {
   home: 160,
   /** 짐을 들었거나 누구와 나란히 걸을 때 */
   together: 76,
-  /** 볼일을 마친 사람이 돌아가거나, 보리가 따라올 때 */
-  hurry: 110,
+  /** 보리가 따라올 때. 민구가 더 빨리 뛰면 보리도 그만큼 뛴다 */
+  follow: 110,
+  /** 볼일을 마친 사람이 돌아갈 때. 민구가 뛰는 속도와도 달라야 나란히 포개져 가지 않는다 */
+  leave: 220,
 } as const;
 
 /** 나란히 걷거나 마주 설 때 두 사람 사이 */
 export const TALK_DISTANCE = 34;
+/** 서 있는 사람끼리 두는 가장 가까운 거리. 이보다 가까우면 몸이 겹쳐 보인다 */
+export const ELBOW_ROOM = 28;
 /** 키보드로 말을 걸 수 있는 거리 */
 export const REACH = 40;
 
-/** 아침마다 골목을 지나가는 사람들. heading은 오른쪽으로 가면 1, 왼쪽이면 -1 */
+/** 아침마다 골목을 지나가는 사람들. 첫 화면에서는 이웃 뒤에 가리지 않게 떨어진 데서 시작한다. heading은 오른쪽으로 가면 1, 왼쪽이면 -1 */
 export const PASSERSBY: readonly {
   readonly look: PasserbyLook;
   readonly x: number;
   readonly heading: 1 | -1;
 }[] = [
-  { look: 'bob', x: 388, heading: -1 },
+  { look: 'bob', x: 340, heading: 1 },
   { look: 'short', x: 540, heading: 1 },
   { look: 'curly', x: 700, heading: -1 },
   { look: 'bun', x: 900, heading: -1 },
 ];
 /** 민구가 가까이 오면 화들짝 놀라 달아난다 */
 export const PASSERBY = {
-  walkSpeed: 20,
-  fleeSpeed: 78,
+  /** 서 있는 이웃 뒤를 1.5초 안에 지나간다 */
+  walkSpeed: 40,
+  /** 걷는 민구보다 훨씬 빨라야 나란히 겹친 채로 달리지 않는다 */
+  fleeSpeed: 130,
   /** 이만큼 멀어지면 다시 제 걸음으로 걷는다 */
   calmDistance: 110,
+  /** 같은 쪽으로 가는 앞사람과 두는 거리 */
+  gap: 34,
+  /** 놀란 사람이 이만큼 뒤까지 뛰어오면 앞사람도 덩달아 뛴다. gap보다 길어야 길이 막히지 않는다 */
+  nudgeDistance: 44,
 } as const;
 /** 민구에게서 이만큼 안으로 들어오면 놀란다. 날마다 조금씩 덜 무서워한다 */
 export const FEAR_DISTANCES = [52, 42, 32] as const;
+
+/** 가로등에서 내려온 새끼 고양이가 앉는 자리 */
+export const KITTEN_REST_X = 574;
 
 export const BORI = {
   /** 친해지기 전에는 민구가 이만큼 다가오면 짖는다 */
   barkDistance: 70,
   /** 친해진 뒤에는 이만큼 뒤에서 따라온다 */
   followDistance: 26,
+  /** 바로 뒤에 누가 있으면 더 떨어져서 앉는다 */
+  farDistance: 60,
   /** 이보다 멀어지면 다시 쫓아온다 */
   leashLength: 39,
 } as const;

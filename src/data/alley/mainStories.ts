@@ -10,6 +10,7 @@ import {
   yuna,
   type AlleyStep,
 } from './script';
+import { RESIDENT_XS } from './smallTalk';
 
 /** 지금까지 만든 마지막 날. V2부터 늘려 간다 (PLAN2.md 7장) */
 export const LAST_ALLEY_DAY = 3;
@@ -35,7 +36,7 @@ export const MAIN_STORIES: readonly MainStory[] = [
   {
     person: 'saemi',
     x: 194,
-    leavesTo: 214,
+    leavesTo: RESIDENT_XS.saemi,
     staysAround: true,
     isCarrying: false,
     steps: [
@@ -63,7 +64,7 @@ export const MAIN_STORIES: readonly MainStory[] = [
   },
   {
     person: 'sundeok',
-    x: 268,
+    x: 248,
     leavesTo: 902,
     staysAround: false,
     isCarrying: true,
@@ -92,7 +93,7 @@ export const MAIN_STORIES: readonly MainStory[] = [
   },
   {
     person: 'yuna',
-    x: 268,
+    x: 248,
     leavesTo: 980,
     staysAround: false,
     isCarrying: false,

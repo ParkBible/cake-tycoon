@@ -1,5 +1,7 @@
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../../config';
+import type { Heading } from '../../core/alley/walker';
 import type { ErrandId } from '../../data/alley/errands';
+import { KITTEN_REST_X } from '../../data/alley/street';
 import type { Rect } from '../../ui/rect';
 
 // 골목 화면 배치. 골목 안의 자리는 배경 그림(art/sprites/stage/alley.ts)과 같은 골목 좌표로 적고,
@@ -52,8 +54,13 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
 
 // ── 골목 안의 자리 ──
 
-/** 이웃과 민구의 발끝. 민구가 한 발 앞에 있어야 겹쳐도 잘 보인다 */
-export const FEET_Y = { mingu: 116, cast: 112, passerby: 106 } as const;
+/** 이웃과 민구의 발끝. 민구가 한 발 앞에 있어야 스쳐 지나갈 때도 잘 보인다 */
+export const FEET_Y = { mingu: 116, cast: 112 } as const;
+/**
+ * 걷는 쪽마다 다른 행인의 발끝. 가게 쪽으로 붙어 걸어서 이웃 뒤를 지날 때도 두 얼굴이 다 보이고,
+ * 마주 오는 사람과는 앞뒤로 비켜 간다. 의자와 가로등보다는 뒤, 산울타리보다는 앞이다
+ */
+export const PASSERBY_FEET_Y: Readonly<Record<Heading, number>> = { 1: 93, [-1]: 97 };
 
 /** 그림의 아래쪽 가운데를 놓는 자리 */
 interface Place {
@@ -76,7 +83,7 @@ export const KITTEN = {
   /** 가로등 갓 위 */
   onLamp: { x: 557, bottom: 27 },
   /** 내려온 뒤에는 가로등 밑에 앉아 있다 */
-  onGround: { x: 574, bottom: 108 },
+  onGround: { x: KITTEN_REST_X, bottom: 108 },
 } as const satisfies Readonly<Record<string, Place>>;
 export const PUDDLE_BOTTOM = 119;
 

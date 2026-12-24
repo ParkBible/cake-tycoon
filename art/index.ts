@@ -23,7 +23,7 @@ import { SAEMI } from './sprites/saemi.ts';
 import { SAEMI_WALKS } from './sprites/saemiWalk.ts';
 import { SHOP_BACKDROPS } from './sprites/shop.ts';
 import { DECOR_SPRITES, SIGN_SPRITES } from './sprites/shopDecor.ts';
-import { drawAlley } from './sprites/stage/alley.ts';
+import { drawAlley, drawAlleyFront } from './sprites/stage/alley.ts';
 import { drawArena } from './sprites/stage/arena.ts';
 import { STAGE_PROPS } from './sprites/stage/props.ts';
 import { drawShopFront } from './sprites/stage/shopFront.ts';
@@ -63,6 +63,7 @@ export const SPRITES: readonly SpriteSource[] = [
   ...DECOR_SPRITES,
   ...SIGN_SPRITES,
   drawAlley(),
+  drawAlleyFront(),
   ...MINGU_WALKS,
   ...SAEMI_WALKS,
   ...ALLEY_PEOPLE,

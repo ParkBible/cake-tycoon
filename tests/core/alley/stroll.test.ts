@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SCREEN_SIZES, STORY_STAGE_SCALE } from '../../../src/config';
 import {
   NEW_JOURNEY,
   finishErrand,
@@ -9,9 +10,19 @@ import { Stroll, isMorningOver, type StrollTarget } from '../../../src/core/alle
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { RESIDENT_XS } from '../../../src/data/alley/smallTalk';
-import { ALLEY_PLACES, TALK_DISTANCE } from '../../../src/data/alley/street';
+import {
+  ALLEY_PLACES,
+  ALLEY_WIDTH,
+  ELBOW_ROOM,
+  KITTEN_REST_X,
+  TALK_DISTANCE,
+  WALK_RANGE,
+} from '../../../src/data/alley/street';
+import { closestGap } from '../../support/crowd';
 
 const STEP_MS = 1000 / 60;
+/** 가로 화면에서 시작하자마자 보이는 골목의 폭 */
+const FIRST_VIEW_WIDTH = SCREEN_SIZES.wide.width / STORY_STAGE_SCALE;
 const NOTHING = { gain: null, gift: null } as const;
 /** 메인 이야기까지 다 들은 뒤의 아침 */
 const toldOn = (day: number, journey: Journey = NEW_JOURNEY): Journey =>
@@ -110,9 +121,9 @@ describe('아침 산책', () => {
     run(stroll, 100);
     expect(stroll.activity.kind).toBe('prepare');
     stroll.stopPreparing();
-    stroll.walkTo(300);
+    stroll.walkTo(230);
     run(stroll, 3000);
-    expect(stroll.mingu.x).toBe(300);
+    expect(stroll.mingu.x).toBe(230);
   });
 
   it.each(ERRAND_IDS)('%s: 걸어가서 시작하면 끝까지 할 수 있고 받은 것이 적힌다', (id) => {
@@ -190,6 +201,153 @@ describe('아침 산책', () => {
     const bori = friend.castNow.get('bori');
     expect(friend.isBoriBarking).toBe(false);
     expect(Math.abs((bori?.x ?? 0) - friend.mingu.x)).toBeLessThan(TALK_DISTANCE * 2);
+  });
+
+  /** 자리를 지키고 선 것들 사이의 가장 가까운 거리. 졸졸 따라다니는 보리와 민구 사이는 뺀다 */
+  function standingGap(stroll: Stroll): number {
+    const xsWithout = (left: 'mingu' | 'bori'): number[] => [
+      ...(left === 'mingu' ? [] : [stroll.mingu.x]),
+      ...[...stroll.castNow].filter(([id]) => id !== left).map(([, { x }]) => x),
+      ...(stroll.journey.doneErrands.includes('kitten') ? [KITTEN_REST_X] : []),
+    ];
+    const crowds = stroll.isBoriFriend
+      ? [xsWithout('mingu'), xsWithout('bori')]
+      : [xsWithout('bori').concat(stroll.castNow.get('bori')?.x ?? [])];
+    return Math.min(...crowds.map(closestGap));
+  }
+
+  /** 걸어가서 무언가 시작할 때까지 기다린 다음, 따라온 보리가 앉을 틈을 준다 */
+  function arrive(stroll: Stroll, target: StrollTarget): void {
+    stroll.approach(target);
+    for (let frame = 0; stroll.activity.kind === 'free' && frame < 60 * 20; frame++) {
+      stroll.update(STEP_MS);
+    }
+    run(stroll, 1500);
+  }
+
+  /** 날마다 메인 이야기를 듣기 전과 뒤, 보리와 고양이를 돕기 전과 뒤 */
+  const everyMorning = [1, 2, 3].flatMap((day) =>
+    [false, true].flatMap((isTold) =>
+      [false, true].map((isFriendly) => {
+        const doneErrands: ErrandId[] = isFriendly ? ['bori', 'kitten'] : [];
+        const journey = { ...NEW_JOURNEY, day, doneErrands };
+        const name = `${day}일차, 이야기 ${isTold ? '뒤' : '전'}, 보리와 ${isFriendly ? '친함' : '서먹함'}`;
+        return { name, journey: isTold ? finishMainStory(journey) : journey };
+      }),
+    ),
+  );
+
+  it.each(everyMorning)(
+    '$name: 어느 쪽에서 와서 무엇을 해도 서 있는 사람들이 겹치지 않는다',
+    ({ journey }) => {
+      expect(standingGap(new Stroll(journey))).toBeGreaterThanOrEqual(ELBOW_ROOM);
+      for (const fromX of [WALK_RANGE.min, WALK_RANGE.max]) {
+        for (const { target } of new Stroll(journey).spots) {
+          const stroll = new Stroll(journey);
+          stroll.walkTo(fromX);
+          run(stroll, 10_000);
+          arrive(stroll, target);
+          const where = `${JSON.stringify(target)} ${fromX}에서 와서 ${stroll.mingu.x}에 섬`;
+          expect(standingGap(stroll), where).toBeGreaterThanOrEqual(ELBOW_ROOM);
+          playThrough(stroll);
+          run(stroll, 3000);
+          expect(standingGap(stroll), `${where}, 끝난 뒤`).toBeGreaterThanOrEqual(ELBOW_ROOM);
+        }
+      }
+    },
+  );
+
+  it.each([1, 2, 3])('%i일차 메인 이야기를 하는 동안 서 있는 사람들이 겹치지 않는다', (day) => {
+    const stroll = new Stroll({ ...NEW_JOURNEY, day });
+    if (day > 1) stroll.approach({ kind: 'main' });
+    while (!stroll.journey.morning.isMainDone) {
+      stroll.update(STEP_MS);
+      if (stroll.activity.kind !== 'talk') continue;
+      expect(standingGap(stroll)).toBeGreaterThanOrEqual(ELBOW_ROOM);
+      stroll.finishTalk();
+    }
+  });
+
+  it.each([1, 2, 3])('%i일차 첫 화면에서 5초 동안은 행인이 이웃 뒤에 가리지 않는다', (day) => {
+    const stroll = new Stroll({ ...NEW_JOURNEY, day });
+    const neighborXs = [...stroll.castNow.values()].map(({ x }) => x);
+    const isInFirstView = (x: number) => x < FIRST_VIEW_WIDTH;
+    for (let elapsed = 0; elapsed < 5000; elapsed += STEP_MS) {
+      stroll.update(STEP_MS);
+      for (const { x } of stroll.passersby.filter((person) => isInFirstView(person.x))) {
+        expect(closestGap([x, ...neighborXs.filter(isInFirstView)])).toBeGreaterThanOrEqual(
+          ELBOW_ROOM,
+        );
+      }
+    }
+  });
+
+  it('민구가 따라오던 보리 앞에 되돌아와 서면 보리가 비켜 앉는다', () => {
+    const stroll = new Stroll({ ...toldOn(2), doneErrands: ['bori'] });
+    stroll.walkTo(230);
+    run(stroll, 3000);
+    stroll.walkTo(stroll.castNow.get('bori')?.x ?? 0);
+    run(stroll, 3000);
+    expect(Math.abs((stroll.castNow.get('bori')?.x ?? 0) - stroll.mingu.x)).toBeGreaterThan(20);
+  });
+
+  it('이웃과 겹치는 자리에 멈춰 서면 옆으로 한 걸음 비킨다', () => {
+    const tapped = new Stroll(toldOn(1));
+    tapped.walkTo(RESIDENT_XS.deokbae + 4);
+    run(tapped, 5000);
+    expect(tapped.mingu.x).toBe(RESIDENT_XS.deokbae + ELBOW_ROOM);
+
+    const steered = new Stroll(toldOn(1));
+    steered.steer(1);
+    while (steered.mingu.x < RESIDENT_XS.deokbae - 4) steered.update(STEP_MS);
+    steered.steer(null);
+    run(steered, 1000);
+    expect(steered.mingu.x).toBe(RESIDENT_XS.deokbae - ELBOW_ROOM);
+  });
+
+  it.each([0, 500, 1000, 1500, 2000])(
+    '첫날 이야기가 끝나고 %ims 걷다가 가게로 뛰어도, 먼저 가는 새미와 포개져 달리지 않는다',
+    (walkMs) => {
+      const stroll = new Stroll(NEW_JOURNEY);
+      while (!stroll.journey.morning.isMainDone) {
+        stroll.finishTalk();
+        stroll.update(STEP_MS);
+      }
+      stroll.walkTo(ALLEY_PLACES.shop);
+      run(stroll, walkMs);
+      stroll.approach(DOOR);
+      let togetherMs = 0;
+      while (stroll.activity.kind === 'free') {
+        stroll.update(STEP_MS);
+        const saemiX = stroll.castNow.get('saemi')?.x ?? Infinity;
+        if (Math.abs(saemiX - stroll.mingu.x) < ELBOW_ROOM) togetherMs += STEP_MS;
+      }
+      expect(togetherMs).toBeLessThan(1000);
+    },
+  );
+
+  it.each([1, 2, 3])('%i일차에 행인을 몰고 다녀도 누구와도 겹친 채로 함께 걷지 않는다', (day) => {
+    const stroll = new Stroll(toldOn(day));
+    const isSeen = ({ x }: { readonly x: number }) => x >= 0 && x <= ALLEY_WIDTH;
+    const togetherMs = new Map<string, number>();
+    let longestMs = 0;
+    for (const goal of [850, 160, 850, 160]) {
+      stroll.walkTo(goal);
+      for (let elapsed = 0; elapsed < 11_000; elapsed += STEP_MS) {
+        stroll.update(STEP_MS);
+        const walkers = [stroll.mingu, ...stroll.passersby];
+        walkers.forEach((a, i) =>
+          walkers.slice(i + 1).forEach((b, j) => {
+            const isTogether = isSeen(a) && isSeen(b) && Math.abs(a.x - b.x) < ELBOW_ROOM;
+            const ms = isTogether ? (togetherMs.get(`${i}-${j}`) ?? 0) + STEP_MS : 0;
+            togetherMs.set(`${i}-${j}`, ms);
+            longestMs = Math.max(longestMs, ms);
+          }),
+        );
+      }
+    }
+    // 마주 오다가 스쳐 지나가는 시간은 봐준다
+    expect(longestMs).toBeLessThan(1200);
   });
 
   it('세 번 다 도왔거나 할 수 있는 일이 없으면 아침이 끝난다', () => {

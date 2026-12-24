@@ -72,6 +72,8 @@ export const SPRITE_KEYS = {
   cake: 'cake',
 
   alleyBackdrop: 'stage-alley',
+  /** 행인보다 앞에 놓인 의자와 가로등. 배경에 겹쳐 놓는다 */
+  alleyFront: 'stage-alley-front',
   alleyPerson: (id: AlleyPersonId, pose: AlleyPose) => `alley-${id}-${pose}`,
   neighborStanding: (id: NeighborId) => `standing-${id}`,
   bori: (pose: BoriPose) => `bori-${pose}`,
