@@ -1,18 +1,26 @@
 import { ABILITY_NAMES, type AbilityLevels } from '../../data/abilities';
 import type { Errand } from '../../data/alley/errands';
+import { KITCHEN_TALK, PREP_STORIES } from '../../data/alley/kitchen';
 import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
+import type { RoomGuestId } from '../../data/alley/rooms';
 import { narrate, say, type AlleyEvent, type AlleyLine } from '../../data/alley/script';
 import { BORI_FRIEND_TALK, SMALL_TALK } from '../../data/alley/smallTalk';
-import { BREW_STORIES, ROOM_TALK } from '../../data/alley/teahouse';
-import { todaysErrands, type Journey } from './journey';
+import { BREW_STORIES, TEAHOUSE_TALK } from '../../data/alley/teahouse';
+import { todaysErrands, waitingPrep, type Journey } from './journey';
 import type { StrollTarget } from './spots';
 
 // 무엇을 누르면 어떤 이야기가 벌어지는지. 지금까지의 기록만 보고 정한다
 
-/** 드나드는 문. 이야기 없이 바로 열린다 */
-export type DoorTarget = Extract<StrollTarget, { readonly kind: 'door' | 'enter' | 'exit' }>;
+/** 드나드는 문과 장사를 여는 입간판. 이야기 없이 바로 된다 */
+export type DoorTarget = Extract<StrollTarget, { readonly kind: 'enter' | 'exit' | 'open' }>;
 /** 말을 걸거나 도울 수 있는 것 */
 export type TalkTarget = Exclude<StrollTarget, DoorTarget>;
+
+/** 건물 안에서 그냥 나누는 말. 1일차부터 차례로 */
+const GUEST_TALK: Readonly<Record<RoomGuestId, readonly (readonly AlleyLine[])[]>> = {
+  ...TEAHOUSE_TALK,
+  saemi: KITCHEN_TALK,
+};
 
 export function isBoriFriend({ doneErrands }: Journey): boolean {
   return doneErrands.includes('bori');
@@ -41,7 +49,11 @@ export function eventFor(target: TalkTarget, journey: Journey): AlleyEvent | nul
       if (target.id === 'bori' && isBoriFriend(journey)) return chat(BORI_FRIEND_TALK);
       return chat(SMALL_TALK[target.id][day - 1]);
     case 'guest':
-      return chat(ROOM_TALK[target.id][day - 1]);
+      return chat(GUEST_TALK[target.id][day - 1]);
+    case 'prep': {
+      const id = waitingPrep(journey);
+      return id && PREP_STORIES[id];
+    }
   }
 }
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_JOURNEY, brewTea, finishErrand, type Journey } from '../../../src/core/alley/journey';
+import {
+  NEW_JOURNEY,
+  brewTea,
+  finishErrand,
+  finishPrep,
+  type Journey,
+} from '../../../src/core/alley/journey';
 import {
   roomSpots,
   streetSpots,
@@ -62,17 +68,37 @@ describe('골목에서 누를 수 있는 것', () => {
     expect(spotFor(spots, { kind: 'errand', id: 'boxes' })?.mark).toBe('errand');
   });
 
-  it('가게 문은 언제나 누를 수 있다', () => {
-    expect(spotFor(streetSpots(TIRED, null, xOf), { kind: 'door' })).toMatchObject({
-      x: ALLEY_PLACES.shop,
-      mark: null,
-    });
+  it('가게 문은 언제나 누를 수 있고, 재료를 손질하기 전에는 "!"가 뜬다', () => {
+    const shopDoor = (journey: Journey) =>
+      spotFor(streetSpots(journey, null, xOf), { kind: 'enter', id: 'shop' });
+    expect(shopDoor(TIRED)).toMatchObject({ x: ALLEY_PLACES.shop, mark: 'errand' });
+    expect(shopDoor(finishPrep(TIRED, 0))).toMatchObject({ x: ALLEY_PLACES.shop, mark: null });
+  });
+});
+
+describe('가게 안에서 누를 수 있는 것', () => {
+  const saemiX = ROOMS.shop.guests.saemi.x;
+
+  it('새미는 재료 손질부터 하자고 하고, 마치면 수다를 떤다', () => {
+    const before = roomSpots(TIRED, 'shop');
+    expect(spotFor(before, { kind: 'prep' })).toMatchObject({ x: saemiX, mark: 'errand' });
+    expect(spotFor(before, { kind: 'guest', id: 'saemi' })).toBeUndefined();
+    const after = roomSpots(finishPrep(TIRED, 0), 'shop');
+    expect(spotFor(after, { kind: 'prep' })).toBeUndefined();
+    expect(spotFor(after, { kind: 'guest', id: 'saemi' })).toMatchObject({ x: saemiX, mark: null });
+  });
+
+  it('손질을 안 해도 문을 열거나 다시 나갈 수 있다', () => {
+    const spots = roomSpots(NEW_JOURNEY, 'shop');
+    expect(spotFor(spots, { kind: 'open' })?.x).toBe(ROOMS.shop.sign.x);
+    expect(spotFor(spots, { kind: 'exit' })?.x).toBe(ROOMS.shop.exit.x);
   });
 });
 
 describe('찻집 안에서 누를 수 있는 것', () => {
   it('차를 우리기 전에는 할아버지에게 "!"가 뜨고, 단골들과는 수다를 떤다', () => {
     const spots = roomSpots(NEW_JOURNEY, 'teahouse');
+    expect(spotFor(spots, { kind: 'open' })).toBeUndefined();
     expect(spotFor(spots, { kind: 'errand', id: 'brew' })).toMatchObject({
       x: ROOMS.teahouse.guests['tea-grandpa'].x,
       mark: 'errand',

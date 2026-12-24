@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_JOURNEY, brewTea, shopDayFor, type Journey } from '../../../src/core/alley/journey';
+import {
+  NEW_JOURNEY,
+  brewTea,
+  finishPrep,
+  shopDayFor,
+  type Journey,
+} from '../../../src/core/alley/journey';
 import { MAX_ABILITY, STARTING_ABILITIES, type AbilityLevels } from '../../../src/data/abilities';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { GIFT_IDS, type GiftId } from '../../../src/data/alley/script';
-import { DAYS } from '../../../src/data/days';
+import { DAYS, type DayPlan } from '../../../src/data/days';
 import { autoPlayDay } from '../../support/autoPlayer';
 
 // 아침에 무엇을 하고 와도 장사가 막히거나 싱거워지지 않는지 자동 플레이어로 확인한다
@@ -79,6 +85,19 @@ describe('골목을 다녀온 날의 밸런스', () => {
     it.each(ALLEY_DAYS)('$day일차: 별 1개는 딴다', (plan) => {
       const earned = earnings(brewTea(NEW_JOURNEY, 0), plan, SLOW_MS);
       expect(Math.min(...earned)).toBeGreaterThanOrEqual(plan.goals[0]);
+    });
+  });
+
+  describe('재료를 손질하면', () => {
+    const BEST_STARS = 3;
+    const earnedWith = (stars: number, plan: DayPlan) =>
+      average(earnings(finishPrep({ ...NEW_JOURNEY, day: plan.day }, stars), plan));
+
+    it.each(ALLEY_DAYS)('$day일차: 서툴러도 조금 더 벌고, 별을 다 받으면 더 번다', (plan) => {
+      const idle = average(earnings(NEW_JOURNEY, plan));
+      expect(earnedWith(0, plan) / idle).toBeGreaterThan(1.02);
+      expect(earnedWith(BEST_STARS, plan) / earnedWith(0, plan)).toBeGreaterThan(1.03);
+      expect(earnedWith(BEST_STARS, plan) / idle).toBeLessThan(1.15);
     });
   });
 

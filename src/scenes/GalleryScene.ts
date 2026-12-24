@@ -23,6 +23,16 @@ import {
   type GangId,
   type NeighborId,
 } from '../data/alley/cast';
+import {
+  CUTS,
+  DIRECTIONS,
+  LEMON_SHADES,
+  WHISK,
+  ZEST,
+  type Cut,
+  type Direction,
+  type LemonShade,
+} from '../data/alley/prep';
 import { ROOM_IDS, type RoomId } from '../data/alley/rooms';
 import { COMBO_WORD_IDS, PLAIN_WORD_IDS, type PlainWordId } from '../data/bigWords';
 import {
@@ -325,7 +335,24 @@ const folkStandingRows = (ids: readonly (NeighborId | GangId)[]) =>
     ),
   );
 
-const ROOM_LABELS: Readonly<Record<RoomId, string>> = { teahouse: '찻집 안' };
+const ROOM_LABELS: Readonly<Record<RoomId, string>> = {
+  shop: '아침의 우리 가게',
+  teahouse: '찻집 안',
+};
+const CUT_LABELS: Readonly<Record<Cut, string>> = { sliced: '예쁘게', crooked: '삐뚤게' };
+const BERRY_ROWS = { firstBottom: 100, step: 80 } as const;
+const TIP_LABELS: Readonly<Record<Direction, string>> = {
+  up: '위로',
+  right: '오른쪽으로',
+  down: '아래로',
+  left: '왼쪽으로',
+};
+const LEMON_LABELS: Readonly<Record<LemonShade, string>> = {
+  yellow: '새 면',
+  fading: '덜 갈림',
+  ready: '알맞음',
+  pith: '하얀 속',
+};
 const TEA_CUPS_PER_ROW = 4;
 const TEA_CUP_ITEMS = TEA_SHADE_ENDS.map((_, shade) =>
   single(`${shade}`, SPRITE_KEYS.teaCup(shade)),
@@ -424,7 +451,9 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
       {
         bottom: BACKDROP_BOTTOM,
         scale: 1,
-        items: [{ label: '', layers: [SPRITE_KEYS.roomBackdrop(id), SPRITE_KEYS.roomFront(id)] }],
+        items: [
+          { label: '', layers: [SPRITE_KEYS.roomBackdrop(id), SPRITE_KEYS.roomFurniture(id)] },
+        ],
       },
     ],
   })),
@@ -436,6 +465,61 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
       { bottom: 290, scale: 2, items: [single('찻물 빛깔', SPRITE_KEYS.teaStrip)] },
     ],
   },
+  {
+    title: '크림 젓기',
+    rows: [
+      {
+        bottom: 160,
+        scale: 1,
+        items: Array.from({ length: WHISK.paces.length + 1 }, (_, thickness) =>
+          single(`${thickness}`, SPRITE_KEYS.prepBowl(thickness)),
+        ),
+      },
+      {
+        bottom: 280,
+        scale: 1,
+        items: [
+          single('거품기', SPRITE_KEYS.prepWhisk),
+          single('튄 크림', SPRITE_KEYS.prepSpatter),
+        ],
+      },
+    ],
+  },
+  {
+    title: '레몬 갈기',
+    rows: [
+      { bottom: 110, scale: 1, items: [single('강판', SPRITE_KEYS.prepGrater)] },
+      {
+        bottom: 200,
+        scale: 1,
+        items: LEMON_SHADES.map((shade) =>
+          single(LEMON_LABELS[shade], SPRITE_KEYS.prepLemon(shade)),
+        ),
+      },
+      {
+        bottom: 280,
+        scale: 1,
+        items: Array.from({ length: ZEST.faces.length + 1 }, (_, faces) =>
+          single(`${faces}`, SPRITE_KEYS.prepZest(faces)),
+        ),
+      },
+    ],
+  },
+  {
+    title: '딸기 썰기',
+    rows: stackRows(
+      (['whole', ...CUTS] as const).map((form) =>
+        DIRECTIONS.map((tip) =>
+          single(
+            form === 'whole' ? TIP_LABELS[tip] : CUT_LABELS[form],
+            SPRITE_KEYS.prepBerry(tip, form),
+          ),
+        ),
+      ),
+      BERRY_ROWS,
+    ),
+  },
+  { title: '도마', rows: [{ bottom: 200, scale: 1, items: [single('', SPRITE_KEYS.prepBoard)] }] },
   {
     title: '가게 냉차',
     rows: [

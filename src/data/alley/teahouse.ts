@@ -1,11 +1,11 @@
-import type { RoomGuestId } from './rooms';
+import type { TeaDrinkerId } from './rooms';
 import {
   ask,
   auntie,
+  gameStory,
   mingu,
   narrate,
   option,
-  play,
   say,
   teaGrandpa,
   type AlleyEvent,
@@ -16,11 +16,9 @@ import {
 
 // 찻집 안에서 오가는 말
 
-/** 차 우리기는 능력치도 받는 것도 없다. 대신 그날부터 가게에서 냉차를 판다 */
-const brewStory = (opening: readonly AlleyStep[], after: readonly AlleyLine[]): AlleyEvent => ({
-  opening: [...opening, play('brew')],
-  outcomes: [{ label: null, steps: [say(...after)], gain: null, gift: null }],
-});
+/** 차 우리기는 능력치를 올리지 않는다. 대신 그날부터 가게에서 냉차를 판다 */
+const brewStory = (opening: readonly AlleyStep[], after: readonly AlleyLine[]): AlleyEvent =>
+  gameStory('brew', opening, after);
 
 /** 차를 우리러 올 때마다 나오는 이야기. 첫 번째부터 차례로이고, 다 들으면 마지막 것을 되풀이한다 */
 export const BREW_STORIES: readonly [AlleyEvent, ...AlleyEvent[]] = [
@@ -107,7 +105,7 @@ export const BREW_STORIES: readonly [AlleyEvent, ...AlleyEvent[]] = [
 ];
 
 /** 부탁이 없을 때 말을 걸면 하는 말. 1일차부터 차례로 */
-export const ROOM_TALK: Readonly<Record<RoomGuestId, readonly (readonly AlleyLine[])[]>> = {
+export const TEAHOUSE_TALK: Readonly<Record<TeaDrinkerId, readonly (readonly AlleyLine[])[]>> = {
   'tea-grandpa': [
     [
       teaGrandpa('저 찻잔들, 하나도 짝이 안 맞지?'),

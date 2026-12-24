@@ -7,7 +7,7 @@ import { TRANSPARENT, type SpriteSource } from '../../sprite.ts';
 import { FLOOR_TOP, STAGE_BOTTOM, STAGE_TOP, STAGE_WIDTH, createStagePainter } from './size.ts';
 
 // 찻집 안. 나무와 한지로 된 방이라 가게보다 차분하고 어둡다.
-// 사람은 탁자와 계산대 너머에 있어서, 그 둘은 투명한 그림(drawTeahouseFront)에 따로 그려 사람 앞에 겹친다.
+// 사람은 탁자와 계산대 너머에 있어서, 그 둘은 투명한 그림(drawTeahouseFurniture)에 따로 그려 사람 앞에 겹친다.
 // 사람과 문의 자리는 src/data/alley/rooms.ts와 맞춘다
 
 const { exit, guests } = ROOMS.teahouse;
@@ -355,9 +355,9 @@ function drawFlask(p: Painter, left: number, top: number): void {
   p.rect(left + 6, top + 3, 1, 9, stepped(tone('sage', 3), -1));
 }
 
-export function drawTeahouseFront(): SpriteSource {
+export function drawTeahouseFurniture(): SpriteSource {
   const p = new Painter(STAGE_WIDTH, STAGE_BOTTOM - STAGE_TOP, TRANSPARENT, STAGE_TOP);
   drawLowTable(p);
   drawCounter(p);
-  return p.toSprite('stage-teahouse-front');
+  return p.toSprite('stage-teahouse-furniture');
 }

@@ -47,7 +47,7 @@ const config: DayConfig = {
   maxComboMultiplier: 1,
   goals: [30, 60, 90],
   favor: null,
-  freshIngredient: null,
+  freshIngredients: [],
   visits: [],
   tea: null,
 };
@@ -752,16 +752,30 @@ describe('Day', () => {
 
     it('그 재료가 든 케이크를 내줄 때마다 더 받는다', () => {
       const cherry = { kind: 'topping', id: 'cherry' } as const;
-      const day = openDay({ freshIngredient: { ingredient: cherry, bonus } });
+      const day = openDay({ freshIngredients: [{ ingredient: cherry, bonus }] });
       day.update(500);
       serveFirstCustomer(day);
       expect(day.money).toBe(30 + bonus);
       expect(day.drainEvents()).toContainEqual(expect.objectContaining({ earned: 30 + bonus }));
     });
 
+    it('든 재료가 여럿이면 모두 더한다', () => {
+      const cherry = { kind: 'topping', id: 'cherry' } as const;
+      const vanilla = { kind: 'sheet', id: 'vanilla' } as const;
+      const freshIngredients = [
+        { ingredient: cherry, bonus },
+        { ingredient: cherry, bonus: 2 },
+        { ingredient: vanilla, bonus: 1 },
+      ];
+      const day = openDay({ freshIngredients });
+      day.update(500);
+      serveFirstCustomer(day);
+      expect(day.money).toBe(30 + bonus + 2 + 1);
+    });
+
     it('들어 있지 않으면 평소 값만 받는다', () => {
       const choco = { kind: 'cream', id: 'choco' } as const;
-      const day = openDay({ freshIngredient: { ingredient: choco, bonus } });
+      const day = openDay({ freshIngredients: [{ ingredient: choco, bonus }] });
       day.update(500);
       serveFirstCustomer(day);
       expect(day.money).toBe(30);

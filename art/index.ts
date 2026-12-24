@@ -14,7 +14,9 @@ import {
 import { CUSTOMERS } from './sprites/customers.ts';
 import { DAON } from './sprites/daon.ts';
 import { TEA_SPRITES } from './sprites/tea.ts';
-import { drawTeahouseFront, drawTeahouseInside } from './sprites/stage/teahouse.ts';
+import { drawTeahouseFurniture, drawTeahouseInside } from './sprites/stage/teahouse.ts';
+import { drawShopFurniture } from './sprites/stage/worktop.ts';
+import { PREP_SPRITES } from './sprites/prep.ts';
 import { CREAM_ICONS, SHEET_ICONS, TOPPING_ICONS } from './sprites/ingredients.ts';
 import { CAKE_STAND, OVEN_SPRITES, TRASH } from './sprites/kitchen.ts';
 import { LOGO_SPRITES } from './sprites/logo.ts';
@@ -76,8 +78,10 @@ export const SPRITES: readonly SpriteSource[] = [
   ...ANIMALS,
   ...ALLEY_PROPS,
   drawTeahouseInside(),
-  drawTeahouseFront(),
+  drawTeahouseFurniture(),
+  drawShopFurniture(),
   ...TEA_SPRITES,
+  ...PREP_SPRITES,
   drawArena(),
   drawWard(),
   drawShopFront(),

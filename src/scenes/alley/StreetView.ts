@@ -425,10 +425,8 @@ export class StreetView {
 
 function areaOf({ target }: Spot): TapArea {
   switch (target.kind) {
-    case 'door':
-      return DOOR_AREA;
     case 'enter':
-      return ROOM_ENTRANCE_AREA;
+      return target.id === 'shop' ? DOOR_AREA : ROOM_ENTRANCE_AREA;
     case 'errand': {
       const { from } = ERRANDS[target.id];
       return THING_AREAS[target.id] ?? (from === 'bori' ? DOG_AREA : PERSON_AREA);
