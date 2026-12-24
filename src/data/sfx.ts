@@ -162,7 +162,7 @@ export const SFX = {
     label: '학생 말',
     stepSec: 0.035,
     semitones: TALK_SEMITONES,
-    tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.09, steps: 'F5' }],
+    tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.12, steps: 'F5' }],
   },
   'talk-auntie': {
     label: '아주머니 말',
@@ -244,13 +244,13 @@ export const SFX = {
   whisk: {
     label: '사각사각',
     stepSec: 0.03,
-    tracks: [{ kind: 'drum', volume: 0.06, steps: 'H . H' }],
+    tracks: [{ kind: 'drum', volume: 0.12, steps: 'H . H' }],
   },
   /** 레몬 껍질이 강판에 갈린다 */
   grate: {
     label: '슥슥',
     stepSec: 0.03,
-    tracks: [{ kind: 'drum', volume: 0.09, steps: 'H H' }],
+    tracks: [{ kind: 'drum', volume: 0.11, steps: 'H H' }],
   },
   /** 딸기가 예쁘게 썰린다 */
   slice: {
