@@ -25,15 +25,16 @@ export interface JourneySave {
 }
 
 /** 이어서 할 때 여는 데. 만들어 둔 날을 다 지냈으면 end이고, 뒷날이 생기면 그날 아침이 된다 */
-export type ResumePoint = 'morning' | 'evening' | 'end';
+export type ResumePoint =
+  { readonly kind: 'morning' | 'end' } | { readonly kind: 'evening'; readonly earned: number };
 
 export function journeySaveOf(journey: Journey, earned: number | null = null): JourneySave {
   return { version: JOURNEY_SAVE_VERSION, journey, earned };
 }
 
 export function resumePointOf({ journey, earned }: JourneySave): ResumePoint {
-  if (isPastLastDay(journey)) return 'end';
-  return earned === null ? 'morning' : 'evening';
+  if (isPastLastDay(journey)) return { kind: 'end' };
+  return earned === null ? { kind: 'morning' } : { kind: 'evening', earned };
 }
 
 /** 오늘 번 돈까지 합쳐 지금 가진 돈 */

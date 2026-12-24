@@ -19,7 +19,7 @@ import {
 } from './navigation';
 import { addSoundButton } from './soundButton';
 import { addStorageNotice } from './storageNotice';
-import { titleChoicesOf } from './titleChoices';
+import { titleChoicesOf, type TitleChoices } from './titleChoices';
 
 interface Layout {
   /** 배경 그림의 맨 위가 놓이는 높이 */
@@ -73,12 +73,16 @@ export class TitleScene extends Phaser.Scene implements ResumableScene {
     this.isConfirmingErase = isConfirmingErase;
   }
 
+  private get choices(): TitleChoices {
+    return titleChoicesOf(this, this.edition);
+  }
+
   create(): void {
     this.menu = [];
     this.layout = LAYOUTS[screenShapeOf(this)];
     this.centerX = screenSizeOf(this).width / 2;
     this.addStage();
-    addStorageNotice(this);
+    addStorageNotice(this, this.choices.isPersistent);
     // 한 번 누르기 전에는 소리가 안 나서 곡이 기다린다. 그래서 메뉴보다 먼저 아무 데나 누르게 한다
     gameAudio.playMusic(TITLE);
     if (this.isConfirmingErase) this.showEraseConfirm();
@@ -139,7 +143,7 @@ export class TitleScene extends Phaser.Scene implements ResumableScene {
 
   private showMenu(): void {
     this.isConfirmingErase = false;
-    const { progress, resume, startOver } = titleChoicesOf(this, this.edition);
+    const { progress, resume, startOver } = this.choices;
     if (progress === null) {
       const start = { label: '시작하기', onPress: startOver, isPrimary: true };
       this.replaceMenu(addMenuButtons(this, [start]));
@@ -160,7 +164,7 @@ export class TitleScene extends Phaser.Scene implements ResumableScene {
     this.replaceMenu([
       ...this.addMessage('지금까지 한 기록이 모두 사라져요. 처음부터 할까요?', TEXT_COLORS.angry),
       ...addMenuButtons(this, [
-        { label: '지우고 시작', onPress: titleChoicesOf(this, this.edition).startOver },
+        { label: '지우고 시작', onPress: this.choices.startOver },
         { label: '취소', onPress: () => this.showMenu(), isPrimary: true },
       ]),
     ]);

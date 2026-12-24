@@ -111,7 +111,7 @@ export class DaySelectScene extends Phaser.Scene {
         hitPadding: RENAME_HIT_PADDING,
       }),
     );
-    addStorageNotice(this);
+    addStorageNotice(this, saveStore.isPersistent);
   }
 
   private addDayCard(g: Phaser.GameObjects.Graphics, save: SaveData, day: number): void {

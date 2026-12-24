@@ -40,16 +40,16 @@ describe('2판의 저장', () => {
   });
 
   it('장사를 마치기 전이면 아침부터, 마친 뒤면 저녁부터 이어진다', () => {
-    expect(resumePointOf(journeySaveOf(PLAYED))).toBe('morning');
-    expect(resumePointOf(journeySaveOf(PLAYED, 0))).toBe('evening');
+    expect(resumePointOf(journeySaveOf(PLAYED))).toEqual({ kind: 'morning' });
+    expect(resumePointOf(journeySaveOf(PLAYED, 0))).toEqual({ kind: 'evening', earned: 0 });
   });
 
   it('만들어 둔 날을 다 지내면 끝이고, 그 기록도 다시 읽을 수 있다', () => {
     const last = journeySaveOf({ ...PLAYED, day: LAST_ALLEY_DAY }, 100);
-    expect(resumePointOf(last)).toBe('evening');
+    expect(resumePointOf(last).kind).toBe('evening');
     for (const day of [LAST_ALLEY_DAY, LAST_DAY]) {
       const done = journeySaveOf(nextMorning({ ...PLAYED, day }, 100));
-      expect(resumePointOf(done)).toBe('end');
+      expect(resumePointOf(done).kind).toBe('end');
       expect(parseJourneySave(serializeJourneySave(done))).toEqual(done);
     }
   });

@@ -18,6 +18,8 @@ import {
 export interface TitleChoices {
   /** 이어서 할 기록을 한 줄로 적은 것. 없으면 null */
   readonly progress: string | null;
+  /** 창을 닫아도 기록이 남는지 */
+  readonly isPersistent: boolean;
   readonly resume: () => void;
   /** 기록이 있으면 지우고 처음부터 한다 */
   readonly startOver: () => void;
@@ -31,6 +33,7 @@ function firstEdition(scene: Phaser.Scene): TitleChoices {
   const { unlockedDay, coins, shopName } = saveStore.data;
   return {
     progress: saveStore.hasSave ? `${unlockedDay}일차 · 모은 돈 ${coins}` : null,
+    isPersistent: saveStore.isPersistent,
     // 이름을 짓기 전에 창을 닫았거나 이름 짓기가 없던 때의 기록이면, 이름부터 짓고 이어서 한다
     resume: () => {
       if (shopName === null) goToShopName(scene, { isNewGame: false });
@@ -45,11 +48,11 @@ function firstEdition(scene: Phaser.Scene): TitleChoices {
 
 function secondEdition(scene: Phaser.Scene): TitleChoices {
   const { saved } = journeyStore;
+  const next = saved && resumeOf(scene, saved);
   return {
-    progress: saved && progressOf(saved),
-    resume: () => {
-      if (saved) resumeJourney(scene, saved);
-    },
+    progress: saved && next && `${next.when} · 모은 돈 ${coinsIn(saved)}`,
+    isPersistent: journeyStore.isPersistent,
+    resume: () => next?.go(),
     startOver: () => {
       journeyStore.clear();
       goToAlley(scene, NEW_JOURNEY);
@@ -57,26 +60,22 @@ function secondEdition(scene: Phaser.Scene): TitleChoices {
   };
 }
 
-function progressOf(save: JourneySave): string {
-  const { day } = save.journey;
-  const when = {
-    morning: `${day}일차 아침`,
-    evening: `${day}일차 저녁`,
-    end: `${LAST_ALLEY_DAY}일을 다 지냈어요`,
-  }[resumePointOf(save)];
-  return `${when} · 모은 돈 ${coinsIn(save)}`;
-}
-
-function resumeJourney(scene: Phaser.Scene, save: JourneySave): void {
-  const { journey, earned } = save;
-  switch (resumePointOf(save)) {
+/** 어디까지 했는지와 이어서 열 화면 */
+function resumeOf(
+  scene: Phaser.Scene,
+  save: JourneySave,
+): { readonly when: string; readonly go: () => void } {
+  const { journey } = save;
+  const point = resumePointOf(save);
+  switch (point.kind) {
     case 'morning':
-      goToAlley(scene, journey);
-      return;
+      return { when: `${journey.day}일차 아침`, go: () => goToAlley(scene, journey) };
     case 'evening':
-      goToEvening(scene, journey, earned ?? 0);
-      return;
+      return {
+        when: `${journey.day}일차 저녁`,
+        go: () => goToEvening(scene, journey, point.earned),
+      };
     case 'end':
-      goToAlleyEnd(scene, journey);
+      return { when: `${LAST_ALLEY_DAY}일을 다 지냈어요`, go: () => goToAlleyEnd(scene, journey) };
   }
 }

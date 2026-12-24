@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Journey } from '../core/alley/journey';
 import type { Stroll } from '../core/alley/stroll';
-import type { Day, DayResult } from '../core/day';
+import { parseDayResult, type Day, type DayResult } from '../core/day';
 import { isDay } from '../core/save';
 import { isRecord } from '../core/validate';
 import { STORY_IDS, type StoryId } from '../data/story';
@@ -75,7 +75,7 @@ export class GameProgress {
 }
 
 /**
- * 2판에서 하루하루 이어지는 기록. 아직 저장하지 않아서 화면끼리 손에서 손으로 넘긴다 (V2에서 저장한다).
+ * 2판에서 하루하루 이어지는 기록. 저장된 것(storage/journeyStore.ts)은 타이틀에서 이어 할 때만 읽고, 그 뒤로는 화면끼리 넘긴다.
  * 이것이 있으면 골목을 다녀온 날이고, 없으면 날짜를 골라 하는 1판의 장사다
  */
 export class JourneyPass {
@@ -129,13 +129,17 @@ export function goToGame(
   scene.start('Game', { day, pass: passFor(journey) });
 }
 
-/** 하던 날을 처음부터 다시 한다. 방금 들은 새미의 설명은 건너뛴다 */
+/**
+ * 하던 날을 처음부터 다시 한다. 방금 들은 새미의 설명은 건너뛴다.
+ * finished는 이미 끝까지 한 그날 장사. 다시 하다가 그만두면 그 정산으로 돌아간다
+ */
 export function restartGame(
   { scene }: Phaser.Scene,
   day: number,
   journey: Journey | null = null,
+  finished: DayResult | null = null,
 ): void {
-  scene.start('Game', { day, isRestart: true, pass: passFor(journey) });
+  scene.start('Game', { day, isRestart: true, pass: passFor(journey), finished });
 }
 
 export function goToResult(
@@ -256,6 +260,11 @@ export function readUpgrade(data: unknown): UpgradeId | null {
 /** 하던 날을 다시 시작한 것인지. 넘어온 값이 없으면 새로 들어온 것으로 본다 */
 export function readIsRestart(data: unknown): boolean {
   return isRecord(data) && data.isRestart === true;
+}
+
+/** 다시 하기 전에 끝까지 한 그날 장사를 꺼낸다. 처음 하는 장사면 null */
+export function readFinished(data: unknown): DayResult | null {
+  return isRecord(data) ? parseDayResult(data.finished) : null;
 }
 
 /** 넘어온 값에서 하던 장사를 꺼낸다. 새로 시작하는 날이면 null */
