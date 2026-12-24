@@ -15,8 +15,11 @@ import {
   REPAIR_STATES,
   WALK_FRAMES,
 } from '../../src/data/alley/cast';
+import { TEA_SHADE_ENDS } from '../../src/data/alley/brewing';
+import { ROOM_IDS } from '../../src/data/alley/rooms';
 import { BIG_WORD_IDS } from '../../src/data/bigWords';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
+import { GLASS_STEPS } from '../../src/data/glass';
 import {
   DAON_MOODS,
   DAON_OUTFITS,
@@ -70,6 +73,10 @@ const USED_NAMES = Object.entries({
   foe: GANG_IDS.flatMap((id) => FOE_POSES.map((pose) => SPRITE_KEYS.foe(id, pose))),
   fleeing: GANG_IDS.flatMap((id) => WALK_FRAMES.map((it) => SPRITE_KEYS.fleeing(id, it))),
   bori: BORI_POSES.map(SPRITE_KEYS.bori),
+  roomBackdrop: ROOM_IDS.map(SPRITE_KEYS.roomBackdrop),
+  roomFront: ROOM_IDS.map(SPRITE_KEYS.roomFront),
+  teaCup: TEA_SHADE_ENDS.map((_, shade) => SPRITE_KEYS.teaCup(shade)),
+  teaGlass: [...Array(GLASS_STEPS + 1).keys(), 'spilled' as const].map(SPRITE_KEYS.teaGlass),
   teaSign: REPAIR_STATES.map(SPRITE_KEYS.teaSign),
   flowerPot: REPAIR_STATES.map(SPRITE_KEYS.flowerPot),
   alleyMark: ALLEY_MARKS.map(SPRITE_KEYS.alleyMark),
