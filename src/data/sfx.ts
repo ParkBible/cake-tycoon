@@ -1,4 +1,5 @@
 import type { Sfx } from '../audio/sfx';
+import type { GangId } from './alley/cast';
 import type { AlleySpeakerId } from './alley/script';
 import type { SpeakerId } from './story';
 
@@ -118,6 +119,24 @@ export const SFX = {
     semitones: TALK_SEMITONES,
     tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.09, steps: 'F5' }],
   },
+  'talk-sanggu': {
+    label: '상구 말',
+    stepSec: 0.035,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.07, steps: 'F4' }],
+  },
+  'talk-duchil': {
+    label: '두칠 말',
+    stepSec: 0.05,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.2, steps: 'E3' }],
+  },
+  'talk-chan': {
+    label: '찬이 말',
+    stepSec: 0.03,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.06, steps: 'C5' }],
+  },
   'talk-narrator': {
     label: '해설',
     stepSec: 0.03,
@@ -150,15 +169,53 @@ export const SFX = {
     stepSec: 0.035,
     tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.22, steps: 'C4 E4' }],
   },
+  duck: {
+    label: '숙이기',
+    stepSec: 0.03,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.2, steps: 'E4 C4 G3' }],
+  },
+  /** 주먹이나 발이 허공을 가른다 */
+  dodge: {
+    label: '휙',
+    stepSec: 0.03,
+    tracks: [{ kind: 'drum', volume: 0.12, steps: 'H H' }],
+  },
+  flick: {
+    label: '딱밤',
+    stepSec: 0.035,
+    tracks: [
+      { kind: 'drum', volume: 0.3, steps: 'S . . . . .' },
+      { kind: 'tone', wave: 'pulse25', volume: 0.14, steps: 'G5 . C5 E5 G5 -' },
+    ],
+  },
+  hurt: {
+    label: '맞음',
+    stepSec: 0.05,
+    tracks: [
+      { kind: 'drum', volume: 0.3, steps: 'K . .' },
+      { kind: 'tone', wave: 'triangle', volume: 0.2, steps: 'E3 D#3 D3' },
+    ],
+  },
+  downed: {
+    label: '주저앉음',
+    stepSec: 0.08,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.22, steps: 'G3 F#3 F3 E3 - -' }],
+  },
 } as const satisfies Record<string, Sfx>;
 
 export type SfxId = keyof typeof SFX;
 
+const GANG_TALK_SFX: Readonly<Record<GangId, SfxId>> = {
+  sanggu: 'talk-sanggu',
+  duchil: 'talk-duchil',
+  chan: 'talk-chan',
+};
 /** 말하는 사람마다 다른 목소리. 얼굴을 숨긴 ???는 목소리만으로 다온인 것을 알 수 있다 */
 export const TALK_SFX: Readonly<Record<SpeakerId, SfxId>> = {
   mingu: 'talk-mingu',
   saemi: 'talk-saemi',
   daon: 'talk-daon',
+  ...GANG_TALK_SFX,
   stranger: 'talk-daon',
 };
 export const NARRATOR_SFX: SfxId = 'talk-narrator';
@@ -171,6 +228,7 @@ export const ALLEY_TALK_SFX: Readonly<Record<AlleySpeakerId, SfxId | null>> = {
   'tea-grandpa': 'talk-elder',
   sundeok: 'talk-elder',
   yuna: 'talk-student',
+  ...GANG_TALK_SFX,
   bori: null,
   kitten: null,
 };

@@ -7,7 +7,7 @@ import { BACKDROP_OUTFITS, STORIES, STORY_IDS, type Actor } from '../../src/data
 const CUTS = STORY_IDS.flatMap((id) => STORIES[id].cuts.map((cut) => ({ id, ...cut })));
 
 /** 서 있는 그림이 입은 옷 */
-function outfitOf(actor: Exclude<Actor, { person: 'saemi' }>): string {
+function outfitOf(actor: Extract<Actor, { person: 'mingu' | 'daon' }>): string {
   if (actor.person === 'daon') return actor.pose;
   if (actor.pose === 'lying') return 'patient';
   return actor.pose === 'fighter' || actor.pose === 'patient' ? actor.pose : 'apron';
@@ -55,7 +55,7 @@ describe('이야기 대본', () => {
   it('서 있는 그림과 말하는 사람의 큰 그림의 옷이 같다', () => {
     for (const { backdrop, actors } of CUTS) {
       for (const actor of actors) {
-        if (actor.person === 'saemi') continue;
+        if (actor.person !== 'mingu' && actor.person !== 'daon') continue;
         expect(outfitOf(actor)).toBe(BACKDROP_OUTFITS[backdrop][actor.person]);
       }
     }

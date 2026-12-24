@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ERRANDS, ERRAND_IDS } from '../../../src/data/alley/errands';
-import type { AlleyStep } from '../../../src/data/alley/script';
 import { WALK_RANGE } from '../../../src/data/alley/street';
-
-const linesOf = (steps: readonly AlleyStep[]) =>
-  steps.flatMap((step) => (step.kind === 'talk' ? step.lines : []));
+import { linesIn } from '../../support/alleyScript';
 
 describe('동네 일', () => {
   it('동네 일 하나는 대사가 여섯 줄을 넘지 않는다', () => {
     const long = ERRAND_IDS.filter((id) => {
       const { opening, outcomes } = ERRANDS[id];
-      return outcomes.some(({ steps }) => linesOf([...opening, ...steps]).length > 6);
+      return outcomes.some(({ steps }) => linesIn([...opening, ...steps]).length > 6);
     });
     expect(long).toEqual([]);
   });

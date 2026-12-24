@@ -65,8 +65,9 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     opening: [
       say(
         deokbae('아이고, 허리야. 수박 상자는 왜 이렇게 무거운지….'),
-        deokbae('…힉! 저, 저 오늘 아무것도 못 팔았는데요.'),
         mingu('상자, 내려 드리겠습니다.'),
+        deokbae('어어, 사장님! 손 다치면 케이크는 어쩌려고요!', 'stirred'),
+        mingu('상자는 손이 아니라 허리로 듭니다.'),
       ),
       play('boxes'),
     ],
@@ -75,7 +76,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
         label: null,
         steps: [
           say(
-            deokbae('그 많은 걸 눈 깜짝할 사이에…! 보기보다 좋은 분이셨네.'),
+            deokbae('그 많은 걸 눈 깜짝할 사이에…! 보기보다 좋은 분이셨네.', 'stirred'),
             mingu('보기에는 어떤데요.'),
           ),
         ],
@@ -175,7 +176,10 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
       {
         label: '차를 앞으로 민다',
         steps: [
-          say(teaGrandpa('옳거니! 덩치는 산만 한데 손끝은 야무지구먼.'), mingu('…이긴 겁니까?')),
+          say(
+            teaGrandpa('옳거니! 덩치는 산만 한데 손끝은 야무지구먼.', 'stirred'),
+            mingu('…이긴 겁니까?'),
+          ),
         ],
         gain: 'dexterity',
         gift: null,
@@ -270,7 +274,11 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     outcomes: [
       {
         label: null,
-        steps: [say(teaGrandpa('허허, 반듯하구먼! 우리 손님들한테 자네 가게 이야기를 해 두지.'))],
+        steps: [
+          say(
+            teaGrandpa('허허, 반듯하구먼! 우리 손님들한테 자네 가게 이야기를 해 두지.', 'stirred'),
+          ),
+        ],
         gain: null,
         gift: 'teaguests',
       },
@@ -321,7 +329,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     lockedText: '트럭 바퀴가 도랑에 빠졌다. 지금 힘으로는 꿈쩍도 안 한다.',
     opening: [
       say(
-        deokbae('사장님! 바퀴가 도랑에 빠졌어요. 혼자서는 꿈쩍도 안 해!'),
+        deokbae('사장님! 바퀴가 도랑에 빠졌어요. 혼자서는 꿈쩍도 안 해!', 'stirred'),
         mingu('비켜 계십시오.'),
       ),
       play('truck'),
@@ -329,7 +337,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     outcomes: [
       {
         label: null,
-        steps: [say(deokbae('우와, 진짜 밀었어! 이거 가져가요. 새벽에 딴 딸기예요!'))],
+        steps: [say(deokbae('우와, 진짜 밀었어! 이거 가져가요. 새벽에 딴 딸기예요!', 'stirred'))],
         gain: null,
         gift: 'strawberry',
       },

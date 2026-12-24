@@ -17,7 +17,7 @@ export interface WalkerLook {
 export interface WalkerPlace {
   readonly x: number;
   readonly heading: Heading;
-  readonly isWalking: boolean;
+  readonly isWalking?: boolean;
 }
 
 /** 골목을 오가는 사람이나 동물의 그림. 오른쪽을 보는 그림을 뒤집어 왼쪽으로도 걷는다 */
@@ -35,7 +35,7 @@ export class WalkerImage extends Phaser.GameObjects.Image {
   }
 
   /** height는 땅에서 뜬 높이 */
-  show({ x, heading, isWalking }: WalkerPlace, height = 0): void {
+  show({ x, heading, isWalking = false }: WalkerPlace, height = 0): void {
     const nextX = toScreenPixel(x);
     this.walkedPx = isWalking ? this.walkedPx + Math.abs(nextX - this.x) : 0;
     this.setPosition(nextX, toScreenPixel(this.feetY - height)).setFlipX(heading < 0);

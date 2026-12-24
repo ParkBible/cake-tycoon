@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../../config';
+import { GANG_IDS } from '../../data/alley/cast';
 import { RAIN_FRAMES } from '../../data/rain';
 import type { Actor, BackdropId, SpeakerId } from '../../data/story';
 import { decorationsAt } from '../../data/upgrades';
@@ -27,8 +28,14 @@ function spriteOf(actor: Actor): string {
       return SPRITE_KEYS.saemi(actor.pose);
     case 'daon':
       return SPRITE_KEYS.daon(actor.pose);
+    default:
+      return SPRITE_KEYS.alleyPerson(actor.person, actor.pose);
   }
 }
+/** 골목 사람 그림은 오른쪽을 보고 있다. 가게에서는 문에 서서 왼쪽 안을 들여다본다 */
+const isFlipped = ({ person }: Actor): boolean => {
+  return GANG_IDS.some((id) => id === person);
+};
 
 /** 이야기 장면의 배경과 사람과 물건 */
 export class StoryStage extends Phaser.GameObjects.Container {
@@ -96,7 +103,9 @@ export class StoryStage extends Phaser.GameObjects.Container {
 
   private putProps({ backdrop, actors, cake }: StageCut): void {
     const { table, cakePlace, isDecorated } = FURNITURE[backdrop];
-    const people = actors.map((actor) => ({ key: spriteOf(actor), spot: SPOTS[actor.spot] }));
+    const people = actors.map((actor) => ({ actor, spot: SPOTS[actor.spot] }));
+    const putPerson = ({ actor, spot }: (typeof people)[number]) =>
+      this.put(spriteOf(actor), spot).setFlipX(isFlipped(actor));
     const seated = people.filter(({ spot }) => spot.isBehindTable);
     const standing = people.filter(({ spot }) => !spot.isBehindTable);
 
@@ -108,10 +117,10 @@ export class StoryStage extends Phaser.GameObjects.Container {
         this.put(SPRITE_KEYS.decoration(decoration), DECOR_PLACES[decoration]);
       }
     }
-    for (const { key, spot } of seated) this.put(key, spot);
+    seated.forEach(putPerson);
     if (table) this.put(SPRITE_KEYS.stageTable, table);
     if (cake && cakePlace) this.put(SPRITE_KEYS.lemonCake(cake), cakePlace);
-    for (const { key, spot } of standing) this.put(key, spot);
+    standing.forEach(putPerson);
   }
 
   private showBackdrop(backdrop: BackdropId): void {
@@ -133,8 +142,9 @@ export class StoryStage extends Phaser.GameObjects.Container {
     rain.play('fall');
   }
 
-  private put(key: string, { centerX, bottom }: Place): void {
-    const image = new Phaser.GameObjects.Image(this.scene, centerX, bottom, key);
-    this.props.add(image.setOrigin(0.5, 1));
+  private put(key: string, { centerX, bottom }: Place): Phaser.GameObjects.Image {
+    const image = new Phaser.GameObjects.Image(this.scene, centerX, bottom, key).setOrigin(0.5, 1);
+    this.props.add(image);
+    return image;
   }
 }

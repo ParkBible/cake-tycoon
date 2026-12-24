@@ -1,6 +1,7 @@
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../../config';
 import type { Heading } from '../../core/alley/walker';
 import type { ErrandId } from '../../data/alley/errands';
+import type { DodgeMove } from '../../data/alley/fights';
 import { KITTEN_REST_X } from '../../data/alley/street';
 import type { Rect } from '../../ui/rect';
 
@@ -15,6 +16,8 @@ export interface AlleyLayout {
    * 말할 때는 왼쪽 아래에 서는 큰 그림에 가리지 않게 오른쪽으로 비킨다
    */
   readonly anchorX: { readonly walk: number; readonly talk: number };
+  /** 말하는 사람의 큰 그림이 가리는 화면 왼쪽의 폭. 골목 좌표 */
+  readonly standingWidth: number;
   /** 날짜와 남은 해와 능력치 */
   readonly status: Rect;
   /** 가게로 돌아가 문을 여는 버튼 */
@@ -23,6 +26,8 @@ export interface AlleyLayout {
   readonly choices: { readonly top: number; readonly width: number };
   /** 놀이하는 동안 힘과 바늘을 보여 주는 판 */
   readonly gamePanel: Pick<Rect, 'left' | 'top' | 'width'>;
+  /** 싸울 때의 하트가 있는 판과, 양손 엄지에 닿는 큰 버튼 두 개 */
+  readonly fight: { readonly panel: Rect; readonly buttons: Readonly<Record<DodgeMove, Rect>> };
   /** 오른 능력치나 받은 것을 잠깐 알리는 판 */
   readonly toast: Rect;
   /** 오늘의 준비 */
@@ -33,20 +38,37 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
   wide: {
     streetTop: 0,
     anchorX: { walk: 150, talk: 206 },
+    standingWidth: 90,
     status: { left: 8, top: 6, width: 168, height: 46 },
     openButton: { left: 536, top: 318, width: 92, height: 32 },
     choices: { top: 262, width: 220 },
     gamePanel: { left: 160, top: 264, width: 320 },
+    fight: {
+      panel: { left: 190, top: 282, width: 260, height: 58 },
+      buttons: {
+        duck: { left: 16, top: 278, width: 160, height: 66 },
+        jump: { left: 464, top: 278, width: 160, height: 66 },
+      },
+    },
     toast: { left: 200, top: 10, width: 240, height: 62 },
     preparation: { left: 130, top: 34, width: 380, height: 292 },
   },
   tall: {
     streetTop: STORY_STAGE_HEADROOM * STORY_STAGE_SCALE,
     anchorX: { walk: 90, talk: 122 },
+    // 세로 화면에서는 큰 그림이 골목보다 아래에 선다
+    standingWidth: 0,
     status: { left: 8, top: 6, width: 168, height: 46 },
     openButton: { left: 112, top: 576, width: 136, height: 40 },
     choices: { top: 500, width: 280 },
     gamePanel: { left: 20, top: 488, width: 320 },
+    fight: {
+      panel: { left: 40, top: 468, width: 280, height: 58 },
+      buttons: {
+        duck: { left: 12, top: 540, width: 162, height: 84 },
+        jump: { left: 186, top: 540, width: 162, height: 84 },
+      },
+    },
     toast: { left: 60, top: 70, width: 240, height: 62 },
     preparation: { left: 12, top: 150, width: 336, height: 320 },
   },

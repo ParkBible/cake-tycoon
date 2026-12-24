@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NEW_JOURNEY, shopDayFor, type Journey } from '../../../src/core/alley/journey';
-import { STARTING_ABILITIES, type AbilityLevels } from '../../../src/data/abilities';
+import { MAX_ABILITY, STARTING_ABILITIES, type AbilityLevels } from '../../../src/data/abilities';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { GIFT_IDS, type GiftId } from '../../../src/data/alley/script';
 import { DAYS } from '../../../src/data/days';
@@ -28,7 +28,8 @@ const average = (values: readonly number[]) =>
 const IDLE = average(earnings(NEW_JOURNEY));
 /** 사흘 내내 한 가지만 키운 사람들 */
 const SPECIALISTS = {
-  체력: { ...STARTING_ABILITIES, stamina: STARTING_ABILITIES.stamina + 5 },
+  // 동네 일로 다섯 번 오르면 이미 끝까지 올라서, 싸움을 잘해도 더 오르지 않는다
+  체력: { ...STARTING_ABILITIES, stamina: MAX_ABILITY },
   손재주: { ...STARTING_ABILITIES, dexterity: STARTING_ABILITIES.dexterity + 3 },
   다정함: { ...STARTING_ABILITIES, kindness: STARTING_ABILITIES.kindness + 2 },
 };
@@ -56,11 +57,21 @@ describe('골목을 다녀온 날의 밸런스', () => {
     expect(slow([gift])).toBeGreaterThan(slow([]));
   });
 
-  it('사흘 동안 골고루 키우고 좋은 것을 모두 받아도 싱거워질 만큼 벌지는 않는다', () => {
+  describe('사흘 동안 골고루 키우고 좋은 것을 모두 받으면', () => {
     const { stamina, dexterity, kindness } = STARTING_ABILITIES;
     const allRounder = { stamina: stamina + 2, dexterity: dexterity + 2, kindness: kindness + 2 };
-    const ratio = average(earnings(journeyWith(allRounder, GIFT_IDS))) / IDLE;
-    expect(ratio).toBeGreaterThan(1.35);
-    expect(ratio).toBeLessThan(1.75);
+    const earned = average(earnings(journeyWith(allRounder, GIFT_IDS)));
+
+    it('싱거워질 만큼 벌지는 않는다', () => {
+      expect(earned / IDLE).toBeGreaterThan(1.35);
+      expect(earned / IDLE).toBeLessThan(1.75);
+    });
+
+    it('날마다 한 대도 안 맞고 이겨도 그 덕은 열에 하나 남짓이다', () => {
+      const fighter = { ...allRounder, stamina: allRounder.stamina + LAST_ALLEY_DAY };
+      const ratio = average(earnings(journeyWith(fighter, GIFT_IDS))) / earned;
+      expect(ratio).toBeGreaterThan(1.05);
+      expect(ratio).toBeLessThan(1.15);
+    });
   });
 });

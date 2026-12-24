@@ -26,7 +26,7 @@ function standingFor(line: AlleyLine): string | null {
     case 'kitten':
       return null;
     default:
-      return SPRITE_KEYS.neighborStanding(line.speaker);
+      return SPRITE_KEYS.folkStanding(line.speaker, line.mood);
   }
 }
 

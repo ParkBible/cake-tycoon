@@ -13,7 +13,10 @@ export interface Passerby {
 
 interface Threat {
   readonly minguX: number;
+  /** 이 안으로 들어오면 놀라서 뛴다 */
   readonly fearDistance: number;
+  /** 놀란 사람은 이만큼 멀어져야 다시 제 걸음으로 걷는다 */
+  readonly calmDistance: number;
 }
 
 /**
@@ -41,9 +44,9 @@ export function passAllBy(
   });
 }
 
-function watchMingu(person: Passerby, { minguX, fearDistance }: Threat): Passerby {
+function watchMingu(person: Passerby, { minguX, fearDistance, calmDistance }: Threat): Passerby {
   const distance = Math.abs(person.x - minguX);
-  const isScared = distance < (person.isScared ? PASSERBY.calmDistance : fearDistance);
+  const isScared = distance < (person.isScared ? calmDistance : fearDistance);
   const away: Heading = person.x >= minguX ? 1 : -1;
   return { ...person, isScared, heading: isScared ? away : person.heading };
 }

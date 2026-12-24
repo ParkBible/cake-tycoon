@@ -41,6 +41,10 @@ export const SPOTS: Readonly<Record<SpotId, Spot>> = {
   'opposite-seat': seated(174, 103),
   'beside-table': standing(222),
   door: standing(262),
+  greeting: standing(212),
+  'entry-front': standing(243),
+  'entry-middle': standing(270),
+  'entry-back': standing(296),
 };
 
 /** 배경마다 가구가 다르다 */

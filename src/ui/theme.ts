@@ -21,6 +21,8 @@ export const TEXT_COLORS = {
   /** 동전 색(V)은 크림색 위에서 안 읽혀서 갈색을 쓴다 */
   earned: PALETTE.y,
   angry: PALETTE.q,
+  /** 그림 위에 바로 얹는 글자의 테두리 */
+  outline: PALETTE.C,
 } as const;
 
 /** 누를 수 없는 것의 글자와 그림을 흐리게 그리는 정도 */

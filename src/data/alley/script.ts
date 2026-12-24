@@ -1,13 +1,20 @@
 import type { AbilityId } from '../abilities';
 import type { MinguMood, SaemiMood } from '../people';
 import type { SfxId } from '../sfx';
-import type { AnimalId, NeighborId } from './cast';
+import {
+  GANG_NAMES,
+  type AnimalId,
+  type FolkMood,
+  type GangId,
+  type NeighborId,
+  type StageId,
+} from './cast';
 import type { ErrandGameId } from './games';
 import type { AlleyPlaceId } from './street';
 
-// 골목에서 벌어지는 일의 대본을 적는 법. 이야기 장면(data/story.ts)과 달리 걷기와 고르기와 놀이가 섞여 있다
+// 골목에서 벌어지는 일의 대본을 적는 법. 이야기 장면(data/story.ts)과 달리 걷기와 고르기와 놀이와 싸움이 섞여 있다
 
-export type AlleySpeakerId = 'mingu' | 'saemi' | NeighborId | AnimalId;
+export type AlleySpeakerId = 'mingu' | 'saemi' | NeighborId | GangId | AnimalId;
 
 /** 이름표에 적는 이름. 아직 통성명하지 않은 사람은 보이는 대로 부른다 */
 export const ALLEY_SPEAKER_NAMES: Readonly<Record<AlleySpeakerId, string>> = {
@@ -17,13 +24,15 @@ export const ALLEY_SPEAKER_NAMES: Readonly<Record<AlleySpeakerId, string>> = {
   'tea-grandpa': '할아버지',
   sundeok: '할머니',
   yuna: '학생',
+  ...GANG_NAMES,
   bori: '보리',
   kitten: '고양이',
 };
 
-/** 표정은 지금 민구와 새미만 바뀐다. null은 해설 */
+/** 동물은 표정이 없다. null은 해설 */
 export type AlleyVoice =
-  | { readonly speaker: null | NeighborId | AnimalId }
+  | { readonly speaker: null | AnimalId }
+  | { readonly speaker: NeighborId | GangId; readonly mood: FolkMood }
   | { readonly speaker: 'mingu'; readonly mood: MinguMood }
   | { readonly speaker: 'saemi'; readonly mood: SaemiMood };
 
@@ -35,9 +44,27 @@ export type AlleyLine = AlleyVoice & {
 
 export type AlleyStep =
   | { readonly kind: 'talk'; readonly lines: readonly AlleyLine[] }
-  /** 함께 있는 사람과 나란히 그곳까지 걷는다 */
-  | { readonly kind: 'walk'; readonly to: AlleyPlaceId }
-  | { readonly kind: 'play'; readonly game: ErrandGameId };
+  /** 함께 있는 사람과 나란히 그곳까지 걷는다. lines는 걸으면서 하는 말이고, 도착해도 다 들어야 넘어간다 */
+  | { readonly kind: 'walk'; readonly to: AlleyPlaceId; readonly lines: readonly AlleyLine[] }
+  | { readonly kind: 'play'; readonly game: ErrandGameId }
+  | { readonly kind: 'fight'; readonly foe: GangId }
+  /** 무엇이라고 할지 고른다. 뒤에 이어지는 이야기는 같고 그 자리의 대답만 달라진다 */
+  | { readonly kind: 'ask'; readonly options: readonly AskOption[] }
+  | StageDirection;
+
+export interface AskOption {
+  readonly label: string;
+  readonly steps: readonly AlleyStep[];
+}
+
+/** 사람과 짐을 옮기는 지시. 말도 고를 것도 없다 */
+export type StageDirection =
+  /** 골목 좌표로 적은 자리에 가서 선다. 골목에 없던 사람은 화면 밖에서 걸어 들어온다. 다 설 때까지 기다린다 */
+  | { readonly kind: 'gather'; readonly xs: Readonly<Partial<Record<StageId, number>>> }
+  /** 화면 밖으로 떠난다. 기다리지 않고 바로 이어진다 */
+  | { readonly kind: 'leave'; readonly who: readonly StageId[] }
+  /** 메인 이야기에 나오는 짐을 건네받거나 돌려준다 */
+  | { readonly kind: 'bundle'; readonly isMinguHolding: boolean };
 
 /** 아침에 받아 와서 그날 장사에만 쓰는 것 */
 export const GIFT_IDS = ['strawberry', 'teaguests', 'bori'] as const;
@@ -59,8 +86,26 @@ export interface AlleyEvent {
 }
 
 export const say = (...lines: readonly AlleyLine[]): AlleyStep => ({ kind: 'talk', lines });
-export const walkTo = (to: AlleyPlaceId): AlleyStep => ({ kind: 'walk', to });
+export const walkTo = (to: AlleyPlaceId, ...lines: readonly AlleyLine[]): AlleyStep => ({
+  kind: 'walk',
+  to,
+  lines,
+});
 export const play = (game: ErrandGameId): AlleyStep => ({ kind: 'play', game });
+export const fight = (foe: GangId): AlleyStep => ({ kind: 'fight', foe });
+export const ask = (...options: readonly AskOption[]): AlleyStep => ({ kind: 'ask', options });
+/** 고르는 말 하나와 그 뒤에 오가는 말 */
+export const option = (label: string, ...lines: readonly AlleyLine[]): AskOption => ({
+  label,
+  steps: [say(...lines)],
+});
+export const gather = (xs: Readonly<Partial<Record<StageId, number>>>): AlleyStep => ({
+  kind: 'gather',
+  xs,
+});
+export const leave = (...who: readonly StageId[]): AlleyStep => ({ kind: 'leave', who });
+export const takeBundle: AlleyStep = { kind: 'bundle', isMinguHolding: true };
+export const returnBundle: AlleyStep = { kind: 'bundle', isMinguHolding: false };
 
 export const narrate = (text: string): AlleyLine => ({ speaker: null, text });
 export const mingu = (text: string, mood: MinguMood = 'calm'): AlleyLine => ({
@@ -73,9 +118,15 @@ export const saemi = (text: string, mood: SaemiMood = 'calm'): AlleyLine => ({
   mood,
   text,
 });
-export const deokbae = (text: string): AlleyLine => ({ speaker: 'deokbae', text });
-export const teaGrandpa = (text: string): AlleyLine => ({ speaker: 'tea-grandpa', text });
-export const sundeok = (text: string): AlleyLine => ({ speaker: 'sundeok', text });
-export const yuna = (text: string): AlleyLine => ({ speaker: 'yuna', text });
+const folk =
+  (speaker: NeighborId | GangId) =>
+  (text: string, mood: FolkMood = 'calm'): AlleyLine => ({ speaker, mood, text });
+export const deokbae = folk('deokbae');
+export const teaGrandpa = folk('tea-grandpa');
+export const sundeok = folk('sundeok');
+export const yuna = folk('yuna');
+export const sanggu = folk('sanggu');
+export const duchil = folk('duchil');
+export const chan = folk('chan');
 export const bark = (text: string): AlleyLine => ({ speaker: 'bori', text, sound: 'bark' });
 export const meow = (text: string): AlleyLine => ({ speaker: 'kitten', text, sound: 'meow' });

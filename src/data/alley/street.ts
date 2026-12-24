@@ -6,7 +6,8 @@ import type { PasserbyLook } from './cast';
 /** 골목 전체 폭. 가로 화면 세 개 */
 export const ALLEY_WIDTH = 960;
 
-export type AlleyPlaceId = 'shop' | 'truck' | 'teahouse' | 'bus-stop' | 'park' | 'bakery';
+export type AlleyPlaceId =
+  'shop' | 'truck' | 'teahouse' | 'bus-stop' | 'park' | 'ambush' | 'bakery';
 /** 장소마다 민구가 가서 서는 자리. 함께 걷는 사람은 한 걸음 앞에 서서, 거기 있는 이웃과 겹치지 않는다 */
 export const ALLEY_PLACES: Readonly<Record<AlleyPlaceId, number>> = {
   shop: 160,
@@ -14,6 +15,8 @@ export const ALLEY_PLACES: Readonly<Record<AlleyPlaceId, number>> = {
   teahouse: 470,
   'bus-stop': 592,
   park: 724,
+  /** 공원 앞 빈터. 양아치 셋이 나란히 막아설 만큼 비어 있다 */
+  ambush: 734,
   bakery: 850,
 };
 
@@ -31,8 +34,12 @@ export const WALK_SPEED = {
   together: 76,
   /** 보리가 따라올 때. 민구가 더 빨리 뛰면 보리도 그만큼 뛴다 */
   follow: 110,
+  /** 싸우는 민구를 도우러 보리가 달려올 때 */
+  rescue: 240,
   /** 볼일을 마친 사람이 돌아갈 때. 민구가 뛰는 속도와도 달라야 나란히 포개져 가지 않는다 */
   leave: 220,
+  /** 양아치가 어슬렁어슬렁 나타날 때 */
+  enter: 120,
 } as const;
 
 /** 나란히 걷거나 마주 설 때 두 사람 사이 */
@@ -41,6 +48,10 @@ export const TALK_DISTANCE = 34;
 export const ELBOW_ROOM = 28;
 /** 키보드로 말을 걸 수 있는 거리 */
 export const REACH = 40;
+/** 싸울 때 두 사람 사이. 팔다리를 뻗어야 닿는다 */
+export const FIGHT_DISTANCE = 44;
+/** 이야기 도중에 나타나는 사람은 설 자리에서 이만큼 떨어진 화면 밖에서 걸어온다 */
+export const ENTER_DISTANCE = 190;
 
 /** 아침마다 골목을 지나가는 사람들. 첫 화면에서는 이웃 뒤에 가리지 않게 떨어진 데서 시작한다. heading은 오른쪽으로 가면 1, 왼쪽이면 -1 */
 export const PASSERSBY: readonly {
@@ -66,6 +77,8 @@ export const PASSERBY = {
   /** 놀란 사람이 이만큼 뒤까지 뛰어오면 앞사람도 덩달아 뛴다. gap보다 길어야 길이 막히지 않는다 */
   nudgeDistance: 44,
 } as const;
+/** 양아치가 나타나면 다들 자리를 피해 멀찍이서 구경한다. 이야기하는 사람들 뒤로 끼어들지 않을 만큼 멀다 */
+export const BRAWL_FEAR = { fearDistance: 150, calmDistance: 180 } as const;
 /** 민구에게서 이만큼 안으로 들어오면 놀란다. 날마다 조금씩 덜 무서워한다 */
 export const FEAR_DISTANCES = [52, 42, 32] as const;
 
