@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import type { Heading } from '../../core/alley/walker';
-import type { WalkFrame } from '../../data/alley/cast';
+import type { AlleyPersonId, WalkFrame } from '../../data/alley/cast';
 import { STORY_STAGE_SCALE } from '../../config';
+import { SPRITE_KEYS } from '../../ui/sprites';
 
 /** 걷는 그림을 넘기는 차례. 두 발이 모이는 그림을 사이마다 끼운다 */
 const WALK_CYCLE: readonly WalkFrame[] = [1, 2, 3, 2];
@@ -12,6 +13,11 @@ export interface WalkerLook {
   readonly stand: string;
   readonly walk: (frame: WalkFrame) => string;
 }
+
+export const personLook = (id: AlleyPersonId): WalkerLook => ({
+  stand: SPRITE_KEYS.alleyPerson(id, 'stand'),
+  walk: (frame) => SPRITE_KEYS.alleyPerson(id, `walk-${frame}`),
+});
 
 export interface WalkerPlace {
   readonly x: number;

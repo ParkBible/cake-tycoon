@@ -1,0 +1,43 @@
+import type { BrewVerdict } from '../core/alley/brewGame';
+import type { StrollEvent } from '../core/alley/stroll';
+import { STEEP_SEMITONES, type SfxId } from '../data/sfx';
+import type { SfxCue } from './dayCues';
+
+const EVENT_SFX: Readonly<Record<Exclude<StrollEvent['type'], 'steeped' | 'poured'>, SfxId>> = {
+  rewarded: 'favor',
+  pushed: 'push',
+  hit: 'serve',
+  missed: 'rejected',
+  jumped: 'jump',
+  splashed: 'splash',
+  barked: 'bark',
+  flawless: 'favor',
+  ducked: 'duck',
+  dodged: 'dodge',
+  flicked: 'flick',
+  hurt: 'hurt',
+  downed: 'downed',
+  rescued: 'bark',
+  moved: 'doorbell',
+  brewed: 'favor',
+};
+
+const VERDICT_SFX: Readonly<Record<BrewVerdict, SfxId>> = {
+  perfect: 'combo',
+  fine: 'serve',
+  weak: 'rejected',
+  bitter: 'angry',
+};
+
+/** 골목과 건물 안에서 일어난 일마다 낼 효과음 */
+export function strollCueFor(event: StrollEvent): SfxCue {
+  switch (event.type) {
+    case 'steeped':
+      // 진해질수록 높은 소리가 나서, 색을 구별하기 어려워도 귀로 센다
+      return { id: 'drip', semitones: STEEP_SEMITONES[event.shade - 1] ?? 0 };
+    case 'poured':
+      return { id: VERDICT_SFX[event.verdict] };
+    default:
+      return { id: EVENT_SFX[event.type] };
+  }
+}

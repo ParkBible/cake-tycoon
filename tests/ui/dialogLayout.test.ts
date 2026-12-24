@@ -4,7 +4,9 @@ import { clipShopName, fillShopName } from '../../src/core/shopName';
 import { ERRANDS, ERRAND_IDS } from '../../src/data/alley/errands';
 import { EVENINGS, TOMORROW_LINES } from '../../src/data/alley/evenings';
 import { MAIN_STORIES } from '../../src/data/alley/mainStories';
+import { FIRST_TEA_BRIEFING, SHOP_BRIEFINGS } from '../../src/data/alley/shopTalk';
 import { RESIDENT_IDS, SMALL_TALK } from '../../src/data/alley/smallTalk';
+import { BREW_STORIES, ROOM_TALK } from '../../src/data/alley/teahouse';
 import { BRIEFINGS } from '../../src/data/guide';
 import { NAMING_LINES } from '../../src/data/shopName';
 import { STORIES, STORY_IDS } from '../../src/data/story';
@@ -21,8 +23,7 @@ const WIDEST_SHOP_NAME = clipShopName('W'.repeat(100));
 
 const ALLEY_STEPS = [
   ...MAIN_STORIES.flatMap(({ steps }) => steps),
-  ...ERRAND_IDS.flatMap((id) => {
-    const { opening, outcomes } = ERRANDS[id];
+  ...[...ERRAND_IDS.map((id) => ERRANDS[id]), ...BREW_STORIES].flatMap(({ opening, outcomes }) => {
     return [...opening, ...outcomes.flatMap((outcome) => outcome.steps)];
   }),
 ];
@@ -30,8 +31,11 @@ const ALLEY_LINES = [
   ...linesIn(ALLEY_STEPS).map(({ text }) => text),
   ...ERRAND_IDS.flatMap((id) => ERRANDS[id].lockedText ?? []),
   ...RESIDENT_IDS.flatMap((id) => SMALL_TALK[id].flat().map(({ text }) => text)),
+  ...Object.values(ROOM_TALK).flatMap((days) => days.flat().map(({ text }) => text)),
   ...EVENINGS.flatMap((cuts) => cuts.flatMap(({ lines }) => lines.map(({ text }) => text))),
   ...TOMORROW_LINES,
+  ...SHOP_BRIEFINGS.flat(),
+  ...FIRST_TEA_BRIEFING,
 ];
 
 const LINES = [

@@ -49,7 +49,7 @@ const withGifts = (...gifts: GiftId[]): Journey => ({
 
 describe('아침 골목', () => {
   it('첫날에는 바로 할 수 있는 일이 하루에 할 수 있는 수보다 많아서 골라야 한다', () => {
-    expect(openIds(NEW_JOURNEY)).toEqual(['boxes', 'kitten', 'button', 'run']);
+    expect(openIds(NEW_JOURNEY)).toEqual(['boxes', 'kitten', 'button', 'run', 'brew']);
     expect(openIds(NEW_JOURNEY).length).toBeGreaterThan(ERRANDS_PER_MORNING);
   });
 
@@ -126,7 +126,7 @@ describe('아침 골목', () => {
     journey = gain(journey, 'pot', 'dexterity');
     journey = gain(journey, 'janggi', 'kindness');
     journey = nextMorning(journey, 0);
-    expect(openIds(journey)).toEqual(['run', 'bench', 'sign', 'bori', 'truck']);
+    expect(openIds(journey)).toEqual(['run', 'bench', 'sign', 'bori', 'truck', 'brew']);
   });
 
   it('더 도울 수 있는 횟수는 남은 횟수와 지금 할 수 있는 일 가운데 적은 쪽이다', () => {
@@ -138,9 +138,11 @@ describe('아침 골목', () => {
     expect(helpableCount(doAll(almostDone, ['run']))).toBe(0);
   });
 
-  it('무엇을 먼저 했든 셋째 날에도 바로 할 수 있는 일이 둘은 있다', () => {
+  it('무엇을 먼저 했든 셋째 날에도 바로 할 수 있는 일이 하루치는 있다', () => {
     const early = ERRAND_IDS.filter((id) => ERRANDS[id].fromDay < 3 && !ERRANDS[id].isDaily);
-    expect(openIds({ ...NEW_JOURNEY, day: 3, doneErrands: early }).length).toBe(2);
+    expect(openIds({ ...NEW_JOURNEY, day: 3, doneErrands: early }).length).toBe(
+      ERRANDS_PER_MORNING,
+    );
   });
 
   it('만들어 둔 마지막 날의 다음 날이면 다 지낸 것이다', () => {

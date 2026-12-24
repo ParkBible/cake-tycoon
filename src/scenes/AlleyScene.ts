@@ -1,22 +1,28 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
+import { strollCueFor } from '../audio/strollCues';
 import { abilityHelp } from '../core/abilities';
 import { NEW_JOURNEY } from '../core/alley/journey';
+import type { StrollTarget } from '../core/alley/spots';
 import { Stroll, isMorningOver, type Activity, type StrollEvent } from '../core/alley/stroll';
 import type { Heading } from '../core/alley/walker';
 import { signName } from '../core/shopName';
 import { ABILITY_NAMES } from '../data/abilities';
 import { GIFTS } from '../data/alley/errands';
+import { ROOM_IDS, type RoomId } from '../data/alley/rooms';
 import { MENU } from '../data/music/menu';
-import type { SfxId } from '../data/sfx';
+import { TEA_NAME } from '../data/tea';
 import { saveStore } from '../storage/saveStore';
 import { TextButton } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
 import { screenShapeOf, screenSizeOf } from '../ui/screen';
+import { paletteColor } from '../ui/theme';
+import { BrewOverlay } from './alley/BrewOverlay';
 import { ChoiceOverlay } from './alley/ChoiceOverlay';
 import { FightOverlay } from './alley/FightOverlay';
 import { GameOverlay } from './alley/GameOverlay';
 import { PreparationOverlay } from './alley/PreparationOverlay';
+import { RoomView } from './alley/RoomView';
 import { StatusView } from './alley/StatusView';
 import { StreetView } from './alley/StreetView';
 import { TalkOverlay } from './alley/TalkOverlay';
@@ -35,23 +41,12 @@ import { addSoundButton } from './soundButton';
 /** 대사를 빠르게 넘기던 손이 새로 뜬 버튼을 고르거나 또 말을 걸지 않게, 하는 일이 바뀌면 잠깐 기다린다 */
 const QUIET_MS = 350;
 const OPEN_HIT_PADDING = { horizontal: 8, vertical: 6 } as const;
+/** 문을 드나들 때 어두운 데서 서서히 밝아진다 */
+const MOVE_FADE = {
+  durationMs: 260,
+  color: Phaser.Display.Color.IntegerToRGB(paletteColor('H')),
+} as const;
 
-const EVENT_SFX: Readonly<Record<StrollEvent['type'], SfxId>> = {
-  rewarded: 'favor',
-  pushed: 'push',
-  hit: 'serve',
-  missed: 'rejected',
-  jumped: 'jump',
-  splashed: 'splash',
-  barked: 'bark',
-  flawless: 'favor',
-  ducked: 'duck',
-  dodged: 'dodge',
-  flicked: 'flick',
-  hurt: 'hurt',
-  downed: 'downed',
-  rescued: 'bark',
-};
 /** 맞거나 딱밤이 들어가는 순간 화면이 흔들리는 시간과 세기 */
 const SHAKES: Readonly<Partial<Record<StrollEvent['type'], readonly [ms: number, force: number]>>> =
   { flicked: [90, 0.006], hurt: [160, 0.01], downed: [240, 0.014] };
@@ -60,8 +55,11 @@ interface Session {
   readonly stroll: Stroll;
   readonly layout: AlleyLayout;
   readonly street: StreetView;
+  readonly rooms: ReadonlyMap<RoomId, RoomView>;
   readonly status: StatusView;
+  /** 가게로 돌아가 문을 여는 버튼과, 건물에서 나가는 버튼. 같은 자리에 하나만 보인다 */
   readonly openButton: TextButton;
+  readonly exitButton: TextButton;
 }
 
 /** 2판의 아침 골목. 규칙은 모두 Stroll에 있고, 여기서는 그리고 누른 것을 전한다 */
@@ -101,17 +99,21 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     const { stroll } = this;
     const layout = LAYOUTS[screenShapeOf(this)];
     const street = new StreetView(this, layout, stroll, signName(saveStore.data.shopName));
-    addHitZone(this, { left: 0, top: 0, ...screenSizeOf(this) }, () => this.tapStreet());
+    const rooms = new Map(ROOM_IDS.map((id) => [id, new RoomView(this, layout, stroll, id)]));
+    addHitZone(this, { left: 0, top: 0, ...screenSizeOf(this) }, () => this.tapStage());
     const status = new StatusView(this, layout.status, stroll.journey);
-    const openButton = this.add.existing(
-      new TextButton(this, {
-        rect: layout.openButton,
-        label: '가게 열기',
-        onPress: () => stroll.approach({ kind: 'door' }),
-        hitPadding: OPEN_HIT_PADDING,
-      }),
-    );
-    this.session = { stroll, layout, street, status, openButton };
+    const addDoorButton = (label: string, target: StrollTarget): TextButton =>
+      this.add.existing(
+        new TextButton(this, {
+          rect: layout.openButton,
+          label,
+          onPress: () => stroll.approach(target),
+          hitPadding: OPEN_HIT_PADDING,
+        }),
+      );
+    const openButton = addDoorButton('가게 열기', { kind: 'door' });
+    const exitButton = addDoorButton('나가기', { kind: 'exit' });
+    this.session = { stroll, layout, street, rooms, status, openButton, exitButton };
     this.listenToKeys();
     addSoundButton(this);
     gameAudio.playMusic(MENU);
@@ -121,22 +123,33 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.session || this.isLeaving) return;
-    const { stroll, street, openButton } = this.session;
+    const { stroll, openButton, exitButton } = this.session;
     this.quietMs = Math.max(0, this.quietMs - deltaMs);
     this.input.enabled = this.quietMs === 0;
     this.overlay?.update(deltaMs);
     stroll.update(deltaMs);
     for (const event of stroll.drainEvents()) this.showEvent(this.session, event);
     this.showActivity(this.session);
-    openButton.setVisible(stroll.activity.kind === 'free');
-    street.render(deltaMs);
+    const isFree = stroll.activity.kind === 'free';
+    openButton.setVisible(isFree && stroll.room === null);
+    exitButton.setVisible(isFree && stroll.room !== null);
+    this.renderStage(this.session, deltaMs);
   }
 
-  private tapStreet(): void {
+  /** 건물 안에 있으면 그 방을, 아니면 골목을 보여 준다 */
+  private renderStage({ stroll, street, rooms }: Session, deltaMs: number): void {
+    street.setVisible(stroll.room === null);
+    for (const [id, view] of rooms) view.setVisible(stroll.room === id);
+    const room = stroll.room && rooms.get(stroll.room);
+    if (room) room.render();
+    else street.render(deltaMs);
+  }
+
+  private tapStage(): void {
     if (!this.session) return;
-    const { stroll, street } = this.session;
+    const { stroll, street, rooms } = this.session;
     const { x, y } = this.input.activePointer;
-    const tapped = street.tapAt(x, y);
+    const tapped = ((stroll.room && rooms.get(stroll.room)) ?? street).tapAt(x, y);
     if (typeof tapped === 'number') stroll.walkTo(tapped);
     else stroll.approach(tapped.target);
   }
@@ -181,7 +194,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
   }
 
   private showEvent({ stroll, layout, street, status }: Session, event: StrollEvent): void {
-    gameAudio.playSfx(EVENT_SFX[event.type]);
+    const { id, ...options } = strollCueFor(event);
+    gameAudio.playSfx(id, options);
     const shake = SHAKES[event.type];
     if (shake) this.cameras.main.shake(...shake);
     const { activity } = stroll;
@@ -207,6 +221,17 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         status.render(stroll.journey);
         street.brighten();
         showToast(this, layout.toast, rewardMessage(event, stroll));
+        return;
+      case 'moved': {
+        const { r, g, b } = MOVE_FADE.color;
+        this.cameras.main.fadeIn(MOVE_FADE.durationMs, r, g, b);
+        this.quietMs = QUIET_MS;
+        return;
+      }
+      case 'brewed':
+        status.render(stroll.journey);
+        street.brighten();
+        showToast(this, layout.toast, brewedMessage(event));
     }
   }
 
@@ -236,6 +261,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
       case 'timing':
       case 'run':
         return new GameOverlay(this, layout.gamePanel, activity, () => stroll.press());
+      case 'brew':
+        return new BrewOverlay(this, layout.brewPanel, activity.game, () => stroll.press());
       case 'fight':
         return new FightOverlay(this, layout.fight, activity, {
           onDodge: (move) => stroll.dodge(move),
@@ -265,6 +292,15 @@ function flawlessMessage({
     title: gain ? `${ABILITY_NAMES[gain]} +1` : '완벽한 승리!',
     detail: '한 대도 안 맞고 이겼어요!',
   };
+}
+
+function brewedMessage({
+  isFirst,
+  price,
+}: Extract<StrollEvent, { readonly type: 'brewed' }>): ToastMessage {
+  return isFirst
+    ? { title: `${TEA_NAME}를 배웠어요!`, detail: `오늘부터 ${TEA_NAME}를 찾는 손님이 와요` }
+    : { title: `오늘의 ${TEA_NAME}`, detail: `한 잔에 ${price}씩 받아요` };
 }
 
 function rewardMessage(

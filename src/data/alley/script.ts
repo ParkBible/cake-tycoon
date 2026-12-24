@@ -10,11 +10,12 @@ import {
   type StageId,
 } from './cast';
 import type { ErrandGameId } from './games';
+import type { RegularId } from './rooms';
 import type { AlleyPlaceId } from './street';
 
 // 골목에서 벌어지는 일의 대본을 적는 법. 이야기 장면(data/story.ts)과 달리 걷기와 고르기와 놀이와 싸움이 섞여 있다
 
-export type AlleySpeakerId = 'mingu' | 'saemi' | NeighborId | GangId | AnimalId;
+export type AlleySpeakerId = 'mingu' | 'saemi' | NeighborId | GangId | RegularId | AnimalId;
 
 /** 이름표에 적는 이름. 아직 통성명하지 않은 사람은 보이는 대로 부른다 */
 export const ALLEY_SPEAKER_NAMES: Readonly<Record<AlleySpeakerId, string>> = {
@@ -25,13 +26,15 @@ export const ALLEY_SPEAKER_NAMES: Readonly<Record<AlleySpeakerId, string>> = {
   sundeok: '할머니',
   yuna: '학생',
   ...GANG_NAMES,
+  auntie: '아주머니',
+  youth: '청년',
   bori: '보리',
   kitten: '고양이',
 };
 
-/** 동물은 표정이 없다. null은 해설 */
+/** 단골과 동물은 표정이 없다. null은 해설 */
 export type AlleyVoice =
-  | { readonly speaker: null | AnimalId }
+  | { readonly speaker: null | RegularId | AnimalId }
   | { readonly speaker: NeighborId | GangId; readonly mood: FolkMood }
   | { readonly speaker: 'mingu'; readonly mood: MinguMood }
   | { readonly speaker: 'saemi'; readonly mood: SaemiMood };
@@ -128,5 +131,7 @@ export const yuna = folk('yuna');
 export const sanggu = folk('sanggu');
 export const duchil = folk('duchil');
 export const chan = folk('chan');
+export const auntie = (text: string): AlleyLine => ({ speaker: 'auntie', text });
+export const youth = (text: string): AlleyLine => ({ speaker: 'youth', text });
 export const bark = (text: string): AlleyLine => ({ speaker: 'bori', text, sound: 'bark' });
 export const meow = (text: string): AlleyLine => ({ speaker: 'kitten', text, sound: 'meow' });

@@ -1,5 +1,6 @@
-import { ABILITY_NAMES, type AbilityId, type AbilityLevels } from '../../data/abilities';
-import { ERRANDS, type Errand, type ErrandId } from '../../data/alley/errands';
+import type { AbilityId } from '../../data/abilities';
+import { BREW_GAMES } from '../../data/alley/brewing';
+import { ERRANDS } from '../../data/alley/errands';
 import {
   PUSH_GAMES,
   RUN_GAME,
@@ -11,20 +12,9 @@ import {
 import type { GangId, StoryPersonId } from '../../data/alley/cast';
 import { FIGHTS, type DodgeMove } from '../../data/alley/fights';
 import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
-import {
-  narrate,
-  say,
-  type AlleyEvent,
-  type AlleyLine,
-  type GiftId,
-} from '../../data/alley/script';
-import {
-  BORI_FRIEND_TALK,
-  RESIDENT_IDS,
-  RESIDENT_XS,
-  SMALL_TALK,
-  type ResidentId,
-} from '../../data/alley/smallTalk';
+import { ROOMS, ROOM_GUEST_IDS, type RoomId } from '../../data/alley/rooms';
+import type { GiftId } from '../../data/alley/script';
+import { RESIDENT_XS } from '../../data/alley/smallTalk';
 import {
   ALLEY_PLACES,
   BORI,
@@ -38,36 +28,27 @@ import {
   WALK_SPEED,
 } from '../../data/alley/street';
 import { boriRestX, followMingu, rushToHelp } from './boriWalk';
+import { BrewGame, type BrewVerdict } from './brewGame';
 import { asideX, besideX } from './elbowRoom';
 import { EventRun, type AlleyMoment } from './eventRun';
 import { FightGame, type FightEvent } from './fightGame';
+import { eventFor, isBoriFriend, nthOrLast, waitingStory, type TalkTarget } from './happenings';
 import {
+  brewTea,
   finishErrand,
   finishMainStory,
   helpableCount,
-  todaysErrands,
+  isFirstTeaDay,
+  teaPrice,
   type Journey,
 } from './journey';
 import { passAllBy, type Passerby } from './passerby';
 import { PushGame } from './pushGame';
 import { RunGame } from './runGame';
+import { roomSpots, streetSpots, type Spot, type StrollTarget } from './spots';
 import { StreetCast, type CastId } from './streetCast';
 import { TimingGame } from './timingGame';
 import { Walker, type Heading } from './walker';
-
-export type StrollTarget =
-  | { readonly kind: 'main' }
-  | { readonly kind: 'errand'; readonly id: ErrandId }
-  | { readonly kind: 'chat'; readonly id: ResidentId }
-  | { readonly kind: 'door' };
-
-/** 골목에서 말을 걸거나 만질 수 있는 것 */
-export interface Spot {
-  readonly target: StrollTarget;
-  readonly x: number;
-  /** 머리 위에 띄울 표시. 없으면 null */
-  readonly mark: 'main' | 'errand' | 'locked' | null;
-}
 
 /** 민구가 지금 하고 있는 것 */
 export type Activity =
@@ -78,7 +59,8 @@ export type Activity =
   | { readonly kind: 'fight'; readonly foe: GangId; readonly game: FightGame }
   | { readonly kind: 'push'; readonly id: PushGameId; readonly game: PushGame }
   | { readonly kind: 'timing'; readonly id: TimingGameId; readonly game: TimingGame }
-  | { readonly kind: 'run'; readonly game: RunGame };
+  | { readonly kind: 'run'; readonly game: RunGame }
+  | { readonly kind: 'brew'; readonly game: BrewGame };
 
 /** 화면이 소리를 내거나 잠깐 보여 줄 일 */
 export type StrollEvent =
@@ -86,12 +68,25 @@ export type StrollEvent =
   /** 싸움에서 한 대도 안 맞았다. 이미 끝까지 올라서 더 오를 것이 없으면 gain은 null이다 */
   | { readonly type: 'flawless'; readonly gain: AbilityId | null }
   | { readonly type: 'pushed' | 'hit' | 'missed' | 'jumped' | 'splashed' | 'barked' }
-  | { readonly type: 'ducked' | FightEvent };
+  | { readonly type: 'ducked' | FightEvent }
+  /** 건물에 들어가거나 나왔다 */
+  | { readonly type: 'moved' }
+  /** 찻물이 한 단계 짙어졌다. shade는 몇 번째 빛깔인지 */
+  | { readonly type: 'steeped'; readonly shade: number }
+  | { readonly type: 'poured'; readonly verdict: BrewVerdict }
+  /** 다 우려서 통에 담았다. price는 오늘 냉차 한 잔 값 */
+  | { readonly type: 'brewed'; readonly isFirst: boolean; readonly price: number };
 
 interface Happening {
   readonly run: EventRun;
   /** 메인 이야기인지, 어떤 동네 일인지, 그냥 나누는 말인지 */
-  readonly target: Exclude<StrollTarget, { readonly kind: 'door' }>;
+  readonly target: TalkTarget;
+}
+
+/** 건물 안에 들어가 있는 동안. 골목은 그대로 멈춰서 기다린다 */
+interface Visit {
+  readonly room: RoomId;
+  readonly mingu: Walker;
 }
 
 const FREE: Activity = { kind: 'free' };
@@ -101,7 +96,8 @@ const FREE: Activity = { kind: 'free' };
  * 화면은 이걸 보고 그리기만 해서, 돌려서 새로 만들어도 하던 일이 그대로 이어진다
  */
 export class Stroll {
-  readonly mingu: Walker;
+  private readonly outdoorMingu: Walker;
+  private visit: Visit | null = null;
   private current: Journey;
   private readonly cast: StreetCast;
   private people: readonly Passerby[];
@@ -109,6 +105,8 @@ export class Stroll {
   private isMinguHoldingBundle = false;
   /** 이번 이야기의 싸움을 한 대도 안 맞고 이겼는지 */
   private isFlawless = false;
+  /** 방금 우린 차에서 한 번에 맞춘 잔 수 */
+  private perfectCups = 0;
   private doing: Activity = FREE;
   /** 걸어가서 할 것. 다른 데로 걸으면 잊는다 */
   private pending: StrollTarget | null = null;
@@ -117,9 +115,9 @@ export class Stroll {
 
   constructor(journey: Journey) {
     this.current = journey;
-    this.mingu = new Walker(ALLEY_PLACES.shop, WALK_RANGE);
+    this.outdoorMingu = new Walker(ALLEY_PLACES.shop, WALK_RANGE);
     const { waitingStory: story } = this;
-    this.cast = new StreetCast(this.mingu, this.story, story !== null);
+    this.cast = new StreetCast(this.outdoorMingu, this.story, story !== null);
     this.people = PASSERSBY.map(({ x, heading }) => {
       return { x, heading, isScared: false, isWalking: true };
     });
@@ -131,6 +129,16 @@ export class Stroll {
 
   get journey(): Journey {
     return this.current;
+  }
+
+  /** 건물 안에 있으면 그 안의 좌표로 센다 */
+  get mingu(): Walker {
+    return this.visit?.mingu ?? this.outdoorMingu;
+  }
+
+  /** 지금 들어가 있는 건물. 골목이면 null */
+  get room(): RoomId | null {
+    return this.visit?.room ?? null;
   }
 
   get activity(): Activity {
@@ -148,7 +156,7 @@ export class Stroll {
   }
 
   get isBoriFriend(): boolean {
-    return this.current.doneErrands.includes('bori');
+    return isBoriFriend(this.current);
   }
 
   get isBoriBarking(): boolean {
@@ -188,31 +196,8 @@ export class Stroll {
 
   /** 지금 누를 수 있는 것들. 표시가 있는 것이 앞에 온다 */
   get spots(): readonly Spot[] {
-    const main = this.waitingStory;
-    const errands = todaysErrands(this.current);
-    const busy = new Set<CastId | null>([
-      main?.person ?? null,
-      ...errands.map(({ errand }) => errand.from),
-    ]);
-    return [
-      ...(main
-        ? [{ target: { kind: 'main' }, x: this.cast.xOf(main.person), mark: 'main' } as const]
-        : []),
-      ...errands
-        // 메인 이야기를 하러 나온 사람은 그 이야기부터 한다
-        .filter(({ errand }) => errand.from === null || errand.from !== main?.person)
-        .map(({ id, errand, isOpen }): Spot => ({
-          target: { kind: 'errand', id },
-          x: errand.x,
-          mark: isOpen ? 'errand' : 'locked',
-        })),
-      ...RESIDENT_IDS.filter((id) => !busy.has(id)).map((id): Spot => ({
-        target: { kind: 'chat', id },
-        x: this.cast.xOf(id),
-        mark: null,
-      })),
-      { target: { kind: 'door' }, x: ALLEY_PLACES.shop, mark: null },
-    ];
+    if (this.visit) return roomSpots(this.current, this.visit.room);
+    return streetSpots(this.current, this.waitingStory?.person ?? null, (id) => this.cast.xOf(id));
   }
 
   /** 가까이 가서 말을 걸거나 만진다. 메인 이야기를 안 듣고 문을 열려고 하면 먼저 들으러 간다 */
@@ -275,6 +260,11 @@ export class Stroll {
       case 'run':
         if (this.doing.game.jump()) this.events.push({ type: 'jumped' });
         return;
+      case 'brew': {
+        const verdict = this.doing.game.press();
+        if (verdict) this.events.push({ type: 'poured', verdict });
+        return;
+      }
       case 'fight':
         if (this.doing.game.tryFlick()) this.events.push({ type: 'flicked' });
     }
@@ -296,6 +286,10 @@ export class Stroll {
 
   update(dtMs: number): void {
     this.mingu.update(dtMs, this.minguSpeed);
+    if (this.visit) {
+      this.updateActivity(dtMs);
+      return;
+    }
     this.updateCast(dtMs);
     this.updateActivity(dtMs);
     this.people = passAllBy(this.people, dtMs, { minguX: this.mingu.x, ...this.fear });
@@ -341,28 +335,37 @@ export class Stroll {
 
   /** 아직 안 들은 오늘의 메인 이야기 */
   private get waitingStory(): MainStory | null {
-    return this.current.morning.isMainDone ? null : this.story;
+    return waitingStory(this.current);
   }
 
-  /** 누구와 하는 일인지. 물건만 있는 일이거나 가게 문이면 null */
+  /** 골목에 선 누구와 하는 일인지. 물건만 있는 일이거나 문이거나 건물 안이면 null */
   private personOf(target: StrollTarget): CastId | null {
     switch (target.kind) {
       case 'main':
         return this.waitingStory?.person ?? null;
       case 'errand':
-        return ERRANDS[target.id].from;
+        return this.visit ? null : ERRANDS[target.id].from;
       case 'chat':
         return target.id;
-      case 'door':
+      default:
         return null;
     }
   }
 
   private standXFor(target: StrollTarget): number {
-    if (target.kind === 'door') return ALLEY_PLACES.shop;
-    if (target.kind === 'errand') {
-      const { x, standX } = ERRANDS[target.id];
-      return standX ?? besideX(x, this.mingu.x, this.takenXs);
+    switch (target.kind) {
+      case 'door':
+        return ALLEY_PLACES.shop;
+      case 'enter':
+        return ROOMS[target.id].doorX;
+      case 'exit':
+        return this.visit ? ROOMS[this.visit.room].exit.standX : this.mingu.x;
+      case 'guest':
+        return this.visit ? ROOMS[this.visit.room].guests[target.id].standX : this.mingu.x;
+      case 'errand': {
+        const { x, standX } = ERRANDS[target.id];
+        return standX ?? besideX(x, this.mingu.x, this.takenXs);
+      }
     }
     const person = this.personOf(target);
     return person ? besideX(this.cast.xOf(person), this.mingu.x, this.takenXs) : this.mingu.x;
@@ -370,6 +373,10 @@ export class Stroll {
 
   /** 서 있으면 겹쳐 보이는 것들의 자리. 걷는 사람은 곧 지나가고, 친해진 보리는 알아서 비켜 앉는다 */
   private get takenXs(): readonly number[] {
+    if (this.visit) {
+      const { guests } = ROOMS[this.visit.room];
+      return ROOM_GUEST_IDS.map((id) => guests[id].x);
+    }
     const standing = [...this.cast.now]
       .filter(([id, walker]) => !walker.isWalking && !(id === 'bori' && this.isBoriFriend))
       .map(([, { x }]) => x);
@@ -379,33 +386,29 @@ export class Stroll {
   private begin(target: StrollTarget): void {
     this.pending = null;
     this.mingu.stop();
-    if (target.kind === 'door') {
-      this.doing = { kind: 'prepare' };
-      return;
+    switch (target.kind) {
+      case 'door':
+        this.doing = { kind: 'prepare' };
+        return;
+      case 'enter':
+        this.enter(target.id);
+        return;
+      case 'exit':
+        this.visit = null;
+        this.events.push({ type: 'moved' });
+        return;
     }
-    const event = this.eventFor(target);
+    const event = eventFor(target, this.current);
     if (!event) return;
     this.happening = { run: new EventRun(event), target };
     this.faceEachOther(target);
     this.enterMoment();
   }
 
-  private eventFor(target: Happening['target']): AlleyEvent | null {
-    const { day, abilities } = this.current;
-    switch (target.kind) {
-      case 'main':
-        return this.waitingStory && { opening: this.waitingStory.steps, outcomes: [] };
-      case 'errand': {
-        const found = todaysErrands(this.current).find(({ id }) => id === target.id);
-        if (!found) return null;
-        return found.isOpen ? found.errand : chat(lockedLines(found.errand, abilities));
-      }
-      case 'chat': {
-        if (target.id === 'bori' && this.isBoriFriend) return chat(BORI_FRIEND_TALK);
-        const lines = SMALL_TALK[target.id][day - 1];
-        return lines ? chat(lines) : null;
-      }
-    }
+  private enter(room: RoomId): void {
+    const { enterX, walkRange } = ROOMS[room];
+    this.visit = { room, mingu: new Walker(enterX, walkRange) };
+    this.events.push({ type: 'moved' });
   }
 
   private faceEachOther(target: Happening['target']): void {
@@ -415,6 +418,8 @@ export class Stroll {
       this.cast.now.get(person)?.face(this.mingu.x);
     } else if (target.kind === 'errand') {
       this.mingu.face(ERRANDS[target.id].x);
+    } else if (target.kind === 'guest' && this.visit) {
+      this.mingu.face(ROOMS[this.visit.room].guests[target.id].x);
     }
   }
 
@@ -460,6 +465,9 @@ export class Stroll {
 
   private startGame(id: ErrandGameId): Activity {
     if (id === 'run') return { kind: 'run', game: new RunGame(RUN_GAME, this.current.day) };
+    if (id === 'brew') {
+      return { kind: 'brew', game: new BrewGame(nthOrLast(BREW_GAMES, this.current.brewCount)) };
+    }
     if (isPushGame(id)) return { kind: 'push', id, game: new PushGame(PUSH_GAMES[id]) };
     return { kind: 'timing', id, game: new TimingGame(TIMING_GAMES[id]) };
   }
@@ -482,6 +490,12 @@ export class Stroll {
     const { gain, gift } = run.outcome;
     const before = this.current;
     this.current = finishErrand(before, target.id, { gain, gift });
+    if (target.id === 'brew') {
+      this.current = brewTea(this.current, this.perfectCups);
+      const isFirst = isFirstTeaDay(this.current);
+      this.events.push({ type: 'brewed', isFirst, price: teaPrice(this.current) ?? 0 });
+      return;
+    }
     this.events.push({
       type: 'rewarded',
       gain: gain && raisedFrom(before, this.current, gain),
@@ -528,6 +542,18 @@ export class Stroll {
         doing.game.update(dtMs);
         if (doing.game.isDone) this.nextMoment();
         return;
+      case 'brew':
+        for (const event of doing.game.update(dtMs)) {
+          this.events.push(
+            event === 'deeper'
+              ? { type: 'steeped', shade: doing.game.shade }
+              : { type: 'poured', verdict: event },
+          );
+        }
+        if (!doing.game.isDone) return;
+        this.perfectCups = doing.game.perfectCount;
+        this.nextMoment();
+        return;
       case 'run': {
         if (doing.game.update(dtMs)) this.events.push({ type: 'splashed' });
         this.mingu.moveTo(doing.game.x);
@@ -558,28 +584,13 @@ export class Stroll {
   }
 }
 
-const chat = (lines: readonly AlleyLine[]): AlleyEvent => ({
-  opening: [say(...lines)],
-  outcomes: [],
-});
-
 /** 그 능력치가 정말 올랐으면 그대로, 이미 끝까지 올라 있었으면 null */
 function raisedFrom(before: Journey, after: Journey, id: AbilityId): AbilityId | null {
   return after.abilities[id] > before.abilities[id] ? id : null;
 }
 
-function isPushGame(id: Exclude<ErrandGameId, 'run'>): id is PushGameId {
+function isPushGame(id: Exclude<ErrandGameId, 'run' | 'brew'>): id is PushGameId {
   return id in PUSH_GAMES;
-}
-
-/** 아직 못 하는 일을 누르면 하는 생각. 얼마나 더 키우면 되는지 알려 준다 */
-function lockedLines({ need, lockedText }: Errand, abilities: AbilityLevels): readonly AlleyLine[] {
-  if (!need || lockedText === null) return [];
-  const name = ABILITY_NAMES[need.ability];
-  return [
-    narrate(lockedText),
-    narrate(`${name} ${need.level}부터 할 수 있다. (지금 ${abilities[need.ability]})`),
-  ];
 }
 
 /** 오늘 골목에서 더 할 일이 없는지. 그러면 가게 문을 열라고 알려 준다 */

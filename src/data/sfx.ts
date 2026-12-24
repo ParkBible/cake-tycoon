@@ -7,6 +7,8 @@ import type { SpeakerId } from './story';
 export const COMBO_SEMITONES = [0, 2, 4, 7, 9, 12] as const;
 /** 글자마다 음높이를 조금씩 바꿔서(반음) 진짜 말처럼 오르내리게 한다 */
 export const TALK_SEMITONES = [0, 2, 4] as const;
+/** 찻물이 짙어지거나 냉차가 차오르는 단계마다 이만큼씩 높인다(반음) */
+export const STEEP_SEMITONES = [0, 2, 4, 7, 9, 12] as const;
 
 // 효과음 악보. 적는 법은 곡과 같다 (audio/notation.ts).
 // 장사 음악이 C장조라, 겹쳐 울려도 거슬리지 않게 좋은 일은 C장조 음으로 올라가고
@@ -157,6 +159,18 @@ export const SFX = {
     semitones: TALK_SEMITONES,
     tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.09, steps: 'F5' }],
   },
+  'talk-auntie': {
+    label: '아주머니 말',
+    stepSec: 0.035,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.09, steps: 'A4' }],
+  },
+  'talk-youth': {
+    label: '청년 말',
+    stepSec: 0.035,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.08, steps: 'F4' }],
+  },
   'talk-sanggu': {
     label: '상구 말',
     stepSec: 0.035,
@@ -200,6 +214,13 @@ export const SFX = {
     label: '첨벙',
     stepSec: 0.05,
     tracks: [{ kind: 'drum', volume: 0.22, steps: 'S H H' }],
+  },
+  /** 찻물이 짙어지거나 잔이 차오른다. 연달아 나니 짧고 작게 */
+  drip: {
+    label: '또롱',
+    stepSec: 0.03,
+    semitones: STEEP_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.16, steps: 'C5 G5 -' }],
   },
   /** 짐을 옮기거나 트럭을 미는 힘. 연달아 누르니 짧고 낮게 */
   push: {
@@ -266,6 +287,8 @@ export const ALLEY_TALK_SFX: Readonly<Record<AlleySpeakerId, SfxId | null>> = {
   'tea-grandpa': 'talk-elder',
   sundeok: 'talk-elder',
   yuna: 'talk-student',
+  auntie: 'talk-auntie',
+  youth: 'talk-youth',
   ...GANG_TALK_SFX,
   bori: null,
   kitten: null,

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
+import { shopBriefing } from '../core/alley/briefing';
 import { shopDayFor, type Journey } from '../core/alley/journey';
 import { Day, type DayResult } from '../core/day';
 import { dayConfigFor } from '../core/economy';
@@ -8,7 +9,6 @@ import { createRng } from '../core/rng';
 import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
-import { SHOP_BRIEFINGS } from '../data/alley/shopTalk';
 import { DAYS } from '../data/days';
 import { MENU } from '../data/music/menu';
 import { SHOP_DAY, SHOP_DAY_CLOSING_BPM, SHOP_DAY_RUSH_BPM } from '../data/music/shopDay';
@@ -175,7 +175,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
   /** 문 열기 전에 새미가 할 말이 있으면 대화창을 띄운다 */
   private openTalk(boxTop: number, startIndex: number): Talk | null {
     const texts = this.journey
-      ? (SHOP_BRIEFINGS[this.dayNumber - 1] ?? [])
+      ? shopBriefing(this.journey)
       : openingLines(saveStore.data, this.dayNumber);
     const lines = texts.map((text): TalkLine => ({
       name: SPEAKER_NAMES.saemi,

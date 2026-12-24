@@ -83,11 +83,13 @@ export const RUN_GAME: RunRules = {
 
 export type PushGameId = keyof typeof PUSH_GAMES;
 export type TimingGameId = keyof typeof TIMING_GAMES;
-export type ErrandGameId = PushGameId | TimingGameId | 'run';
+/** 차 우리기의 규칙은 brewing.ts에 있다 */
+export type ErrandGameId = PushGameId | TimingGameId | 'run' | 'brew';
 
 /** 놀이를 하는 동안 화면에 적어 두는 말 */
-export const GAME_HINTS: Readonly<Record<'push' | 'timing' | 'run', string>> = {
+export const GAME_HINTS: Readonly<Record<'push' | 'timing' | 'run' | 'brew', string>> = {
   push: '빠르게 눌러서 힘을 모아요!',
   timing: '바늘이 노란 칸에 왔을 때 눌러요!',
   run: '누르면 폴짝! 물웅덩이를 뛰어넘어요!',
+  brew: '바라는 빛깔이 되면 눌러서 찻잎을 건져요!',
 };

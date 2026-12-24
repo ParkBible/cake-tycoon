@@ -1,0 +1,66 @@
+import { ABILITY_NAMES, type AbilityLevels } from '../../data/abilities';
+import type { Errand } from '../../data/alley/errands';
+import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
+import { narrate, say, type AlleyEvent, type AlleyLine } from '../../data/alley/script';
+import { BORI_FRIEND_TALK, SMALL_TALK } from '../../data/alley/smallTalk';
+import { BREW_STORIES, ROOM_TALK } from '../../data/alley/teahouse';
+import { todaysErrands, type Journey } from './journey';
+import type { StrollTarget } from './spots';
+
+// 무엇을 누르면 어떤 이야기가 벌어지는지. 지금까지의 기록만 보고 정한다
+
+/** 드나드는 문. 이야기 없이 바로 열린다 */
+export type DoorTarget = Extract<StrollTarget, { readonly kind: 'door' | 'enter' | 'exit' }>;
+/** 말을 걸거나 도울 수 있는 것 */
+export type TalkTarget = Exclude<StrollTarget, DoorTarget>;
+
+export function isBoriFriend({ doneErrands }: Journey): boolean {
+  return doneErrands.includes('bori');
+}
+
+/** 아직 안 들은 오늘의 메인 이야기 */
+export function waitingStory({ day, morning }: Journey): MainStory | null {
+  return morning.isMainDone ? null : (MAIN_STORIES[day - 1] ?? null);
+}
+
+/** 누른 것에 준비된 이야기. 그새 할 수 없게 된 일이거나 할 말이 없으면 null */
+export function eventFor(target: TalkTarget, journey: Journey): AlleyEvent | null {
+  const { day, abilities, brewCount } = journey;
+  switch (target.kind) {
+    case 'main': {
+      const story = waitingStory(journey);
+      return story && { opening: story.steps, outcomes: [] };
+    }
+    case 'errand': {
+      const found = todaysErrands(journey).find(({ id }) => id === target.id);
+      if (!found) return null;
+      if (!found.isOpen) return chat(lockedLines(found.errand, abilities));
+      return target.id === 'brew' ? nthOrLast(BREW_STORIES, brewCount) : found.errand;
+    }
+    case 'chat':
+      if (target.id === 'bori' && isBoriFriend(journey)) return chat(BORI_FRIEND_TALK);
+      return chat(SMALL_TALK[target.id][day - 1]);
+    case 'guest':
+      return chat(ROOM_TALK[target.id][day - 1]);
+  }
+}
+
+/** 할 때마다 달라지다가, 준비해 둔 것이 다 떨어지면 마지막 것을 되풀이한다. index는 0부터 센다 */
+export function nthOrLast<T>(items: readonly [T, ...T[]], index: number): T {
+  return items[Math.min(index, items.length - 1)] ?? items[0];
+}
+
+/** 그날 할 말을 안 적어 두었으면 null */
+function chat(lines: readonly AlleyLine[] | undefined): AlleyEvent | null {
+  return lines ? { opening: [say(...lines)], outcomes: [] } : null;
+}
+
+/** 아직 못 하는 일을 누르면 하는 생각. 얼마나 더 키우면 되는지 알려 준다 */
+function lockedLines({ need, lockedText }: Errand, abilities: AbilityLevels): readonly AlleyLine[] {
+  if (!need || lockedText === null) return [];
+  const name = ABILITY_NAMES[need.ability];
+  return [
+    narrate(lockedText),
+    narrate(`${name} ${need.level}부터 할 수 있다. (지금 ${abilities[need.ability]})`),
+  ];
+}
