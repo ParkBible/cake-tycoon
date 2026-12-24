@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { strollCueFor } from '../audio/strollCues';
 import { abilityHelp } from '../core/abilities';
-import { NEW_JOURNEY } from '../core/alley/journey';
+import { NEW_JOURNEY, earningsWhenSkipped, journeyFrom } from '../core/alley/journey';
 import type { PrepRun } from '../core/alley/prepGame';
 import type { StrollTarget } from '../core/alley/spots';
 import { Stroll, isMorningOver, type Activity, type StrollEvent } from '../core/alley/stroll';
@@ -15,6 +15,7 @@ import { ROOM_IDS, type RoomId } from '../data/alley/rooms';
 import { MENU } from '../data/music/menu';
 import { SMILE } from '../data/music/smile';
 import { TEA_NAME } from '../data/tea';
+import { readStartDay } from '../debug/urlOptions';
 import { saveStore } from '../storage/saveStore';
 import { TextButton } from '../ui/TextButton';
 import type { Rect } from '../ui/rect';
@@ -38,18 +39,20 @@ import type { Overlay } from './alley/overlay';
 import { showToast, type ToastMessage } from './alley/toast';
 import {
   StrollProgress,
+  goToEvening,
   goToGame,
   readJourney,
   readStrollProgress,
   type ResumableScene,
 } from './navigation';
+import { addSkipButton } from './skipButton';
 import { addSoundButton } from './soundButton';
 
 /** 대사를 빠르게 넘기던 손이 새로 뜬 버튼을 고르거나 또 말을 걸지 않게, 하는 일이 바뀌면 잠깐 기다린다 */
 const QUIET_MS = 350;
 const OPEN_HIT_PADDING = { horizontal: 8, vertical: 6 } as const;
-/** 문을 드나들 때 어두운 데서 서서히 밝아진다 */
-const MOVE_FADE = {
+/** 문을 드나들거나 건너뛰어서 화면이 확 바뀔 때 어두운 데서 서서히 밝아진다 */
+const CUT_FADE = {
   durationMs: 260,
   color: Phaser.Display.Color.IntegerToRGB(paletteColor('H')),
 } as const;
@@ -68,6 +71,7 @@ interface Session {
   readonly homeButton: TextButton;
   readonly openButton: TextButton;
   readonly exitButtons: Readonly<Record<RoomId, TextButton>>;
+  readonly skipButton: TextButton;
 }
 
 /** 2판의 아침 골목. 규칙은 모두 Stroll에 있고, 여기서는 그리고 누른 것을 전한다 */
@@ -88,7 +92,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 
   init(data: unknown): void {
     const progress = readStrollProgress(data);
-    this.stroll = progress?.stroll ?? new Stroll(readJourney(data) ?? NEW_JOURNEY);
+    this.stroll = progress?.stroll ?? new Stroll(readJourney(data) ?? journeyFrom(readStartDay()));
     this.talkIndex = progress?.talkIndex ?? 0;
     this.session = null;
     this.shownActivity = null;
@@ -130,6 +134,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
       homeButton: addDoorButton(mainButton, '가게로', { kind: 'enter', id: 'shop' }),
       openButton: addDoorButton(mainButton, '가게 열기', { kind: 'open' }),
       exitButtons: { shop: addExitButton(upperButton), teahouse: addExitButton(mainButton) },
+      skipButton: addSkipButton(this, () => stroll.skip()),
     };
     this.listenToKeys();
     addSoundButton(this);
@@ -213,6 +218,10 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
   }
 
   private showEvent({ stroll, layout, street, status }: Session, event: StrollEvent): void {
+    if (event.type === 'skipped') {
+      this.fadeIntoView();
+      return;
+    }
     const { id, ...options } = strollCueFor(event);
     gameAudio.playSfx(id, options);
     const shake = SHAKES[event.type];
@@ -241,12 +250,9 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         street.brighten();
         showToast(this, layout.toast, rewardMessage(event, stroll));
         return;
-      case 'moved': {
-        const { r, g, b } = MOVE_FADE.color;
-        this.cameras.main.fadeIn(MOVE_FADE.durationMs, r, g, b);
-        this.quietMs = QUIET_MS;
+      case 'moved':
+        this.fadeIntoView();
         return;
-      }
       case 'brewed':
         status.render(stroll.journey);
         street.brighten();
@@ -257,12 +263,20 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     }
   }
 
+  private fadeIntoView(): void {
+    const { r, g, b } = CUT_FADE.color;
+    this.cameras.main.fadeIn(CUT_FADE.durationMs, r, g, b);
+    this.quietMs = QUIET_MS;
+  }
+
   /** 하는 일이 바뀌면 앞의 것을 치우고 새로 얹는다 */
   private showActivity(session: Session): void {
-    const { activity } = session.stroll;
+    const { skipButton, stroll } = session;
+    const { activity } = stroll;
     if (activity === this.shownActivity) return;
     this.overlay?.destroy();
     this.overlay = this.createOverlay(session, activity);
+    this.children.bringToTop(skipButton.setVisible(stroll.canSkip));
     this.shownActivity = activity;
     this.quietMs = QUIET_MS;
     this.input.enabled = false;
@@ -295,6 +309,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
       case 'prepare':
         return new PreparationOverlay(this, layout.preparation, stroll.journey, {
           onOpen: () => this.openShop(),
+          onSkip: () => this.skipShop(),
           onBack: () => stroll.stopPreparing(),
         });
       default:
@@ -317,6 +332,12 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     this.isLeaving = true;
     const { journey } = this.stroll;
     goToGame(this, journey.day, journey);
+  }
+
+  private skipShop(): void {
+    this.isLeaving = true;
+    const { journey } = this.stroll;
+    goToEvening(this, journey, earningsWhenSkipped(journey));
   }
 }
 

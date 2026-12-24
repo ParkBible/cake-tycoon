@@ -3,7 +3,10 @@ import type { StrollEvent } from '../core/alley/stroll';
 import { STEEP_SEMITONES, type SfxId } from '../data/sfx';
 import type { SfxCue } from './dayCues';
 
-const EVENT_SFX: Readonly<Record<Exclude<StrollEvent['type'], 'steeped' | 'poured'>, SfxId>> = {
+/** 건너뛸 때는 버튼 소리만 난다 */
+type AudibleEvent = Exclude<StrollEvent, { readonly type: 'skipped' }>;
+
+const EVENT_SFX: Readonly<Record<Exclude<AudibleEvent['type'], 'steeped' | 'poured'>, SfxId>> = {
   rewarded: 'favor',
   pushed: 'push',
   hit: 'serve',
@@ -40,7 +43,7 @@ const VERDICT_SFX: Readonly<Record<BrewVerdict, SfxId>> = {
 };
 
 /** 골목과 건물 안에서 일어난 일마다 낼 효과음 */
-export function strollCueFor(event: StrollEvent): SfxCue {
+export function strollCueFor(event: AudibleEvent): SfxCue {
   switch (event.type) {
     case 'steeped':
       // 진해질수록 높은 소리가 나서, 색을 구별하기 어려워도 귀로 센다

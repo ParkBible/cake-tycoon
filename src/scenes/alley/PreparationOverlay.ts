@@ -31,10 +31,12 @@ const DIVIDER_Y = 48;
 const ROW = { top: 58, step: 21, nameX: 22, helpX: 98, textY: -1 } as const;
 const EXTRAS_GAP = 8;
 const NOTE_FROM_BUTTONS = 24;
-const BUTTONS = { width: 128, height: 36, gap: 16, bottomMargin: 14 } as const;
+const BUTTONS = { width: 100, height: 36, gap: 8, bottomMargin: 14 } as const;
 
 export interface PreparationActions {
   readonly onOpen: () => void;
+  /** 장사를 안 하고 바로 저녁으로 간다 */
+  readonly onSkip: () => void;
   readonly onBack: () => void;
 }
 
@@ -46,7 +48,7 @@ export class PreparationOverlay implements Overlay {
     private readonly scene: Phaser.Scene,
     private readonly rect: Rect,
     journey: Journey,
-    { onOpen, onBack }: PreparationActions,
+    { onOpen, onSkip, onBack }: PreparationActions,
   ) {
     const screen: Rect = { left: 0, top: 0, ...screenSizeOf(scene) };
     // 뒤에 있는 가게가 눌리지 않게 덮는다
@@ -89,6 +91,7 @@ export class PreparationOverlay implements Overlay {
       }),
       ...addButtonRow(scene, { ...BUTTONS, top: buttonsTop }, [
         { label: '더 둘러보기', onPress: onBack },
+        { label: '장사 건너뛰기', onPress: onSkip },
         { label: '문 열기', onPress: onOpen, isPrimary: true },
       ]),
     );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { passAllBy, type Passerby } from '../../../src/core/alley/passerby';
+import { passAllBy, passFor, type Passerby } from '../../../src/core/alley/passerby';
 import {
   ALLEY_WIDTH,
   ELBOW_ROOM,
@@ -24,6 +24,12 @@ const passOne = (person: Passerby, dtMs: number, minguX: number): Passerby | und
 describe('지나가는 사람', () => {
   it('민구가 멀리 있으면 제 갈 길을 간다', () => {
     expect(passOne(at(100), 1000, 500)).toEqual(at(100 + PASSERBY.walkSpeed));
+  });
+
+  it('시간이 한꺼번에 흘러도 도중에 만난 민구를 보고 돌아선다', () => {
+    const [next] = passFor([at(100)], 5000, { minguX: 230, ...NERVES });
+    expect(next?.x).toBeLessThan(230 - FEAR);
+    expect(passFor([at(100)], 1000, FAR_AWAY)[0]?.x).toBeCloseTo(100 + PASSERBY.walkSpeed);
   });
 
   it('민구가 가까이 오면 반대쪽으로 뛰어간다', () => {

@@ -24,6 +24,7 @@ import {
   PASSERBY,
   PASSERSBY,
   REACH,
+  SKIPPED_MS,
   STANDOFF_FEAR,
   WALK_RANGE,
   WALK_SPEED,
@@ -46,7 +47,7 @@ import {
   todaysPrep,
   type Journey,
 } from './journey';
-import { passAllBy, type Passerby } from './passerby';
+import { passAllBy, passFor, type Passerby, type Threat } from './passerby';
 import { startPrep, type PrepEvent, type PrepRun } from './prepGame';
 import { PushGame } from './pushGame';
 import { RunGame } from './runGame';
@@ -69,6 +70,10 @@ export type Activity =
   /** 재료를 손질한다 */
   | { readonly kind: 'cook'; readonly run: PrepRun };
 
+const HANDS_ON_KINDS = ['fight', 'push', 'timing', 'run', 'brew', 'cook'] as const;
+/** 손으로 하는 것. 건너뛰면 여기서 한 번 멈춘다 */
+type HandsOn = Extract<Activity, { readonly kind: (typeof HANDS_ON_KINDS)[number] }>;
+
 /** 화면이 소리를 내거나 잠깐 보여 줄 일 */
 export type StrollEvent =
   | { readonly type: 'rewarded'; readonly gain: AbilityId | null; readonly gift: GiftId | null }
@@ -78,6 +83,8 @@ export type StrollEvent =
   | { readonly type: 'ducked' | FightEvent }
   /** 건물에 들어가거나 나왔다 */
   | { readonly type: 'moved' }
+  /** 건너뛰어서 자리와 하는 일이 한꺼번에 바뀌었다 */
+  | { readonly type: 'skipped' }
   /** 찻물이 한 단계 짙어졌다. shade는 몇 번째 빛깔인지 */
   | { readonly type: 'steeped'; readonly shade: number }
   | { readonly type: 'poured'; readonly verdict: BrewVerdict }
@@ -139,7 +146,7 @@ export class Stroll {
       return { x, heading, isScared: false, isWalking: true };
     });
 
-    if (this.isBoriFriend) this.bori?.moveTo(boriRestX(this.mingu, this.takenXs));
+    this.seatBori();
     // 첫날에는 새미가 가게 앞에서 먼저 말을 건다
     if (story && Math.abs(story.x - this.mingu.x) <= REACH) this.begin({ kind: 'main' });
   }
@@ -305,6 +312,30 @@ export class Stroll {
     }
   }
 
+  /** 이야기나 놀이를 하는 중이라 건너뛸 것이 있는지. 받는 것이 달라지는 고르기만은 직접 골라야 한다 */
+  get canSkip(): boolean {
+    return this.happening !== null && !this.happening.run.isChoosingReward;
+  }
+
+  /**
+   * 말과 걷기는 다음 놀이나 싸움이나 결과 고르기까지, 없으면 이야기 끝까지 한꺼번에 넘긴다.
+   * 놀이와 싸움은 그것 하나만 넘기고, 거기까지 잘한 것만 친다
+   */
+  skip(): void {
+    if (!this.canSkip) return;
+    if (isHandsOn(this.doing)) {
+      this.finishHandsOn(this.doing);
+    } else {
+      while (this.canSkip && !isHandsOn(this.doing)) this.skipMoment();
+      this.cast.settle();
+    }
+    if (!this.visit) {
+      this.seatBori();
+      this.people = passFor(this.people, SKIPPED_MS, this.threat);
+    }
+    this.events.push({ type: 'skipped' });
+  }
+
   /** 문을 아직 안 열고 더 둘러본다 */
   stopPreparing(): void {
     if (this.doing.kind === 'prepare') this.doing = FREE;
@@ -320,7 +351,7 @@ export class Stroll {
     this.updateActivity(dtMs);
     // 방금 건물에 들어갔으면 민구의 자리는 이제 방 안의 좌표다
     if (this.visit) return;
-    this.people = passAllBy(this.people, dtMs, { minguX: this.mingu.x, ...this.fear });
+    this.people = passAllBy(this.people, dtMs, this.threat);
     if (this.isBoriBarking && !this.wasBarking) this.events.push({ type: 'barked' });
     this.wasBarking = this.isBoriBarking;
   }
@@ -337,10 +368,12 @@ export class Stroll {
     return this.pending && isShopDoor(this.pending) ? WALK_SPEED.home : WALK_SPEED.mingu;
   }
 
-  /** 행인이 얼마나 가까워지면 놀라고 얼마나 멀어지면 마음을 놓는지 */
-  private get fear(): { readonly fearDistance: number; readonly calmDistance: number } {
-    if (this.cast.hasIntruder) return STANDOFF_FEAR;
+  /** 행인이 민구와 얼마나 가까워지면 놀라고 얼마나 멀어지면 마음을 놓는지 */
+  private get threat(): Threat {
+    const { x: minguX } = this.mingu;
+    if (this.cast.hasIntruder) return { minguX, ...STANDOFF_FEAR };
     return {
+      minguX,
       fearDistance: FEAR_DISTANCES[this.current.day - 1] ?? 0,
       calmDistance: PASSERBY.calmDistance,
     };
@@ -469,6 +502,42 @@ export class Stroll {
     this.enterMoment();
   }
 
+  /** 말 한 자리나 걷기 하나를 넘긴다 */
+  private skipMoment(): void {
+    if (this.doing.kind === 'choose') {
+      // 받는 것은 어느 쪽이든 같아서 첫 번째로 답한 것으로 한다
+      this.choose(0);
+      return;
+    }
+    if (this.doing.kind === 'walk' || this.doing.kind === 'gather') {
+      this.mingu.arrive();
+      this.cast.arrive();
+    }
+    this.nextMoment();
+  }
+
+  /** 놀이나 싸움을 마치고 얼마나 잘했는지 적어 둔다. 도중에 건너뛴 싸움은 잘 싸운 것으로 치지 않는다 */
+  private finishHandsOn(doing: HandsOn): void {
+    switch (doing.kind) {
+      case 'fight':
+        this.isFlawless = doing.game.isDone && doing.game.isFlawless;
+        if (doing.game.isRescued && !this.isBoriFriend) this.bori?.walkTo(RESIDENT_XS.bori);
+        break;
+      case 'brew':
+        this.perfectCups = doing.game.perfectCount;
+        break;
+      case 'cook':
+        this.prepStars = doing.run.game.stars;
+        break;
+      case 'run':
+        this.mingu.moveTo(RUN_GAME.toX);
+        break;
+      case 'push':
+      case 'timing':
+    }
+    this.nextMoment();
+  }
+
   /** 다음 차례를 시작한다. 다 끝났으면 받은 것을 챙기고 다시 걷는다 */
   private enterMoment(): void {
     if (!this.happening) return;
@@ -580,16 +649,13 @@ export class Stroll {
           const { bori, rescueX } = this;
           if (type === 'rescued' && bori && rescueX !== null) rushToHelp(bori, this.mingu, rescueX);
         }
-        if (!doing.game.isDone) return;
-        this.isFlawless = doing.game.isFlawless;
-        if (doing.game.isRescued && !this.isBoriFriend) this.bori?.walkTo(RESIDENT_XS.bori);
-        this.nextMoment();
+        if (doing.game.isDone) this.finishHandsOn(doing);
         return;
       }
       case 'push':
       case 'timing':
         doing.game.update(dtMs);
-        if (doing.game.isDone) this.nextMoment();
+        if (doing.game.isDone) this.finishHandsOn(doing);
         return;
       case 'brew':
         for (const event of doing.game.update(dtMs)) {
@@ -599,23 +665,19 @@ export class Stroll {
               : { type: 'poured', verdict: event },
           );
         }
-        if (!doing.game.isDone) return;
-        this.perfectCups = doing.game.perfectCount;
-        this.nextMoment();
+        if (doing.game.isDone) this.finishHandsOn(doing);
         return;
       case 'cook': {
         const { game } = doing.run;
         for (const type of game.update(dtMs)) this.events.push({ type });
-        if (!game.isDone) return;
-        this.prepStars = game.stars;
-        this.nextMoment();
+        if (game.isDone) this.finishHandsOn(doing);
         return;
       }
       case 'run': {
         if (doing.game.update(dtMs)) this.events.push({ type: 'splashed' });
         this.mingu.moveTo(doing.game.x);
         this.mingu.face(doing.game.x + doing.game.heading);
-        if (doing.game.isDone) this.nextMoment();
+        if (doing.game.isDone) this.finishHandsOn(doing);
       }
     }
   }
@@ -628,6 +690,14 @@ export class Stroll {
       isInStory: this.happening?.target.kind === 'main',
     });
     if (this.story && this.current.morning.isMainDone) this.cast.dismiss(this.story);
+  }
+
+  /** 친해진 보리를 민구 곁의 빈자리에 바로 앉힌다 */
+  private seatBori(): void {
+    const { bori, mingu } = this;
+    if (!bori || !this.isBoriFriend) return;
+    bori.moveTo(boriRestX(mingu, this.takenXs));
+    bori.face(mingu.x);
   }
 
   /** 짖을 때는 민구를 보고, 도와주러 왔을 때는 상대를 본다 */
@@ -644,6 +714,10 @@ export class Stroll {
 /** 그 능력치가 정말 올랐으면 그대로, 이미 끝까지 올라 있었으면 null */
 function raisedFrom(before: Journey, after: Journey, id: AbilityId): AbilityId | null {
   return after.abilities[id] > before.abilities[id] ? id : null;
+}
+
+function isHandsOn(activity: Activity): activity is HandsOn {
+  return HANDS_ON_KINDS.some((kind) => kind === activity.kind);
 }
 
 /** 가게로 들어가는 문인지 */

@@ -85,4 +85,25 @@ describe('골목에서 벌어지는 일', () => {
     expect(run.now).toBeNull();
     expect(run.outcome).toBeNull();
   });
+
+  it('무엇을 받을지 고르는 차례만 따로 알려 준다', () => {
+    const kind: AlleyOutcome = { ...left, gain: 'kindness' };
+    const strong: AlleyOutcome = { ...right, gain: 'stamina' };
+    const answers = ask(option('응', narrate('응')), option('아니', narrate('아니')));
+    const run = new EventRun({ opening: [answers], outcomes: [kind, strong] });
+    expect(run.now?.kind).toBe('choose');
+    expect(run.isChoosingReward).toBe(false);
+    run.choose(0);
+    run.next();
+    expect(run.isChoosingReward).toBe(true);
+    run.choose(0);
+    expect(run.isChoosingReward).toBe(false);
+  });
+
+  it('어느 쪽이든 받는 것이 같으면 무엇을 받을지 고르는 차례가 아니다', () => {
+    const run = new EventRun(FORKED);
+    run.next();
+    expect(run.now?.kind).toBe('choose');
+    expect(run.isChoosingReward).toBe(false);
+  });
 });

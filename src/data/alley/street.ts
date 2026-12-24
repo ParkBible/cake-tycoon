@@ -81,6 +81,8 @@ export const PASSERBY = {
 } as const;
 /** 이야기 도중에 양아치나 한결이 끼어들면 다들 멀찍이서 구경한다. 이야기하는 사람들 뒤로 겹치지 않을 만큼 멀다 */
 export const STANDOFF_FEAR = { fearDistance: 150, calmDistance: 180 } as const;
+/** 이야기를 건너뛰면 행인에게는 이만큼 흐른 것으로 친다. 싸움을 구경하러 물러날 만큼이다 */
+export const SKIPPED_MS = 2000;
 /** 민구에게서 이만큼 안으로 들어오면 놀란다. 날마다 조금씩 덜 무서워한다 */
 export const FEAR_DISTANCES = [52, 42, 32] as const;
 

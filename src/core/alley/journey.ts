@@ -11,7 +11,7 @@ import { LAST_ALLEY_DAY } from '../../data/alley/mainStories';
 import { PREPS, PREP_BONUS, PREP_BY_DAY, type PrepId } from '../../data/alley/prep';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
 import { SHOP_VISITS } from '../../data/alley/visits';
-import type { DayPlan } from '../../data/days';
+import { DAYS, type DayPlan } from '../../data/days';
 import { PRICE_PER_PERFECT_CUP, TEA_ARRIVAL_SCALE, TEA_SERVICE } from '../../data/tea';
 import { NO_UPGRADES } from '../../data/upgrades';
 import { helpWithAbilities, meetsNeed, raiseAbility } from '../abilities';
@@ -58,6 +58,11 @@ export const NEW_JOURNEY: Journey = {
   brewCount: 0,
   morning: NEW_MORNING,
 };
+
+/** 앞의 날을 건너뛰고 그날 아침부터 시작한다. 만들어 둔 날을 벗어나면 가장 가까운 날이다 */
+export function journeyFrom(day: number): Journey {
+  return { ...NEW_JOURNEY, day: Math.min(Math.max(day, 1), LAST_ALLEY_DAY) };
+}
 
 /** 오늘 아침에 더 도울 수 있는 횟수 */
 export function errandsLeft({ morning }: Journey): number {
@@ -171,6 +176,11 @@ export function shopDayFor(journey: Journey, plan: DayPlan): DayConfig {
   const base = { ...dayConfigFor({ ...plan, favor: null }, NO_UPGRADES), visits };
   const helped = helpWithAbilities(withTea(base, teaPrice(journey)), journey.abilities);
   return withFresh(journey.morning.gifts.reduce(withGift, helped), preparedIngredient(journey));
+}
+
+/** 장사를 건너뛴 날 번 것으로 치는 돈. 별 하나를 딸 만큼이다 */
+export function earningsWhenSkipped({ day }: Journey): number {
+  return DAYS[day - 1]?.goals[0] ?? 0;
 }
 
 /** 오늘 번 돈까지 더하면 얼마인지 */
