@@ -64,7 +64,7 @@ describe('StreetCast', () => {
     cast.direct({ kind: 'leave', who: ['chan', 'hangyeol'] });
     cast.update(1000, SPEEDS);
     expect(cast.xOf('chan')).toBe(640 + WALK_SPEED.leave);
-    expect(cast.xOf('hangyeol')).toBe(670 + WALK_SPEED.enter);
+    expect(cast.xOf('hangyeol')).toBe(670 + WALK_SPEED.saunter);
   });
 
   it('한결이 나와 있는 동안은 떠나는 뒷모습이 사라질 때까지 알 수 있다', () => {

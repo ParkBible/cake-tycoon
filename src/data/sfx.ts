@@ -247,7 +247,7 @@ export const SFX = {
     stepSec: 0.04,
     tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.2, steps: 'E5 A5 - -' }],
   },
-  /** 거품기가 한 바퀴 돈다. 계속 나니 아주 작게 */
+  /** 거품기가 한 바퀴 돈다. 계속 나니 작게, 그래도 음악에 묻히지는 않게 */
   whisk: {
     label: '사각사각',
     stepSec: 0.03,

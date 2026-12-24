@@ -321,6 +321,8 @@ const BACKWARD_CAP: Layer = (p) => {
   p.stamp(['cc', 'cc'], CX + 5, 5, MINI_COLORS);
 };
 
+// ── 한결의 머리 ──
+
 /** 가르마에서 한쪽으로 매끈하게 넘긴 머리 */
 const PARTED = shape(
   [1, 3],

@@ -20,7 +20,7 @@ import { EARS, NECK, cap, clothed, face, folkStandings } from './folk.ts';
 
 const CX = STANDING.centerX;
 
-/** 가슴에 단 방긋 케이크 배지. 명함과 전단지에도 같은 얼굴이 있다 */
+/** 가슴에 단 방긋 케이크 배지. 나눠 주는 명함에도 같은 얼굴이 있다 */
 const SMILE_BADGE = [
   '..ooooo..',
   '.oGGgggo.',
@@ -102,6 +102,7 @@ const PARTED_FOREHEAD: Layer = (p) =>
 
 /** 초승달처럼 휘어서 감긴 눈 */
 const CRESCENT_EYES = facing(['...KKKK..', '.KKKKKKK.', 'KKK...KKK', 'K.......K'], 4, 33);
+/** 왼쪽 눈썹은 넘긴 앞머리에 가려서 오른쪽만 그린다 */
 const THIN_BROWS: Layer = (p) => {
   const ink = { n: tone('navy', 0) };
   p.stamp(['.nnnn.', 'n....n'], CX + 6, 26, ink);

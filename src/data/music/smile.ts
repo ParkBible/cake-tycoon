@@ -8,7 +8,7 @@ const REST_BAR = '. . . . . . . . . . . .';
 const first = (note: string): string => `${note} - - . . . . . . . . .`;
 const pah = (note: string): string => `. . . . ${note} - . . ${note} - . .`;
 
-/** 처음 여덟 마디와 끝 여덟 마디가 같은 말로 시작해서, 웃는 얼굴이 자꾸 돌아오는 것처럼 들린다 */
+/** 가운데의 장조 여덟 마디만 빼고 여덟 마디마다 똑같이 시작해서, 웃는 얼굴이 자꾸 돌아오는 것처럼 들린다 */
 const GREETING = [
   'A4 - - - C5 - - - A4 - B4 -', // Am
   'E5 - - - - - D#5 - E5 - - -', // Am

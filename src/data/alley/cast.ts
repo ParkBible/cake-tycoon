@@ -10,8 +10,13 @@ export type NeighborId = (typeof NEIGHBOR_IDS)[number];
 export const GANG_IDS = ['sanggu', 'duchil', 'chan'] as const;
 export type GangId = (typeof GANG_IDS)[number];
 
-/** 이야기에 나와서 말하는 골목 사람 모두. hangyeol은 웃는 얼굴로 골목을 사들이는 악당이라 이웃도 양아치도 아니다 */
-export const FOLK_IDS = [...NEIGHBOR_IDS, ...GANG_IDS, 'hangyeol'] as const;
+/** 웃는 얼굴로 골목을 사들이는 악당. 이웃도 양아치도 아니다 */
+export const VILLAIN_ID = 'hangyeol';
+/** 이야기 도중에 불쑥 나타났다가 떠나는 사람들 */
+export const INTRUDER_IDS = [...GANG_IDS, VILLAIN_ID] as const;
+
+/** 이야기에 나와서 말하는 골목 사람 모두 */
+export const FOLK_IDS = [...NEIGHBOR_IDS, ...INTRUDER_IDS] as const;
 export type FolkId = (typeof FOLK_IDS)[number];
 /** 이름표에 적는 이름. 아직 통성명하지 않은 사람은 보이는 대로 부른다 */
 export const FOLK_NAMES: Readonly<Record<FolkId, string>> = {
@@ -33,7 +38,7 @@ export type FolkMood = (typeof FOLK_MOODS)[number];
 export const STORY_PERSON_IDS = ['saemi', 'sundeok', 'yuna'] as const;
 export type StoryPersonId = (typeof STORY_PERSON_IDS)[number];
 /** 이야기 도중에 나타나거나 자리를 옮기거나 떠나는 사람 */
-export const STAGE_IDS = [...GANG_IDS, 'hangyeol', ...STORY_PERSON_IDS] as const;
+export const STAGE_IDS = [...INTRUDER_IDS, ...STORY_PERSON_IDS] as const;
 export type StageId = (typeof STAGE_IDS)[number];
 
 export type AnimalId = 'bori' | 'kitten';

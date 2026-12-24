@@ -88,7 +88,6 @@ function playUntil(stroll: Stroll, isThere: () => boolean): void {
   throw new Error('3분이 지나도 그런 일이 없다');
 }
 
-/** 그날의 메인 이야기를 막 시작한 산책 */
 /** ms 동안 어떤 행인도 이야기하는 사람과 겹치지 않는지 본다 */
 function expectPassersbyKeepAway(stroll: Stroll, ms: number): void {
   for (let elapsed = 0; elapsed < ms; elapsed += STEP_MS) {
@@ -100,6 +99,7 @@ function expectPassersbyKeepAway(stroll: Stroll, ms: number): void {
   }
 }
 
+/** 그날의 메인 이야기를 막 시작한 산책 */
 function storyOn(day: number, journey: Journey = NEW_JOURNEY): Stroll {
   const stroll = new Stroll({ ...journey, day });
   if (day > 1) stroll.approach({ kind: 'main' });

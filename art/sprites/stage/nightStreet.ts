@@ -16,13 +16,14 @@ const MOONLIT: readonly (readonly [day: Material, night: Material])[] = [
   ['stone', 'night'],
   ['haze', 'navy'],
 ];
+const PATH_TOP = FLOOR_TOP + 8;
 /** 문 앞 계단보다 앞쪽의 길. 크림색 그대로 두면 대낮처럼 환하다 */
-const PATH = box(0, FLOOR_TOP + 8, STAGE_WIDTH, STAGE_BOTTOM);
+const PATH = box(0, PATH_TOP, STAGE_WIDTH, STAGE_BOTTOM - PATH_TOP);
 const MOONLIT_PATH: typeof MOONLIT = [
   ['cream', 'lilac'],
   ['rose', 'berry'],
 ];
-/** 가게 창과 문에서 새어 나온 불빛이 닿는 곳 */
+/** 가게 창과 문에서 새어 나온 불빛이 닿는 곳. 네모 셋은 shopBuilding.ts의 진열창 둘과 문에 맞춘다 */
 const SHOP_LIGHT = union(
   box(88, 49, 44, 32),
   box(188, 49, 44, 32),

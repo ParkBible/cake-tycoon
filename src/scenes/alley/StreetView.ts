@@ -298,13 +298,15 @@ export class StreetView {
   }
 
   private renderPassersby(deltaMs: number): void {
-    this.stroll.passersby.forEach((person, index) => {
+    const { isVillainHere, passersby } = this.stroll;
+    // 한결을 무서워하는 사람은 없다. 이야기에 겹치지 않게 비켜 줄 뿐이라 식은땀은 안 흘린다
+    passersby.forEach((person, index) => {
       const { image, sweat } = this.passersby[index] ?? {};
       if (!image || !sweat) return;
       image.feetY += (PASSERBY_FEET_Y[person.heading] - image.feetY) * eased(deltaMs, LANE_EASE_MS);
       image.show(person);
       sweat
-        .setVisible(person.isScared)
+        .setVisible(person.isScared && !isVillainHere)
         .setPosition(toScreenPixel(person.x + SWEAT.dx), image.y - SWEAT.rise);
     });
     // 돌아서서 줄을 바꾼 사람도 앞에 있으면 앞에 보인다

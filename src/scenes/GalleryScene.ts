@@ -13,6 +13,7 @@ import {
   FOLK_MOODS,
   FOLK_NAMES,
   GANG_IDS,
+  INTRUDER_IDS,
   NEIGHBOR_IDS,
   REPAIR_STATES,
   WALK_FRAMES,
@@ -400,7 +401,7 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
     ),
   },
   standingPage('이웃 큰 그림', folkStandingRows(NEIGHBOR_IDS)),
-  standingPage('양아치와 악당 큰 그림', folkStandingRows([...GANG_IDS, 'hangyeol'])),
+  standingPage('양아치와 악당 큰 그림', folkStandingRows(INTRUDER_IDS)),
   {
     title: '골목 동물과 물건',
     rows: [
