@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { eveningCuts } from '../../../src/core/alley/evening';
+import { NEW_JOURNEY, finishMainStory, type Journey } from '../../../src/core/alley/journey';
+import { acceptFavor, recordShop, skipShop } from '../../../src/core/alley/neighbors';
 import { EVENINGS, TOMORROW_LINES } from '../../../src/data/alley/evenings';
+import { FAVOR_ENDINGS } from '../../../src/data/alley/favorEndings';
+import { FAVORS, FAVOR_IDS } from '../../../src/data/alley/favors';
 import { SEAT_STORIES } from '../../../src/data/alley/seatStories';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 
 const eveningOf = (day: number, seatLevel = 0, seatStoriesSeen = 0) =>
-  eveningCuts({ day, seatLevel, seatStoriesSeen });
+  eveningCuts({ ...NEW_JOURNEY, day, seatLevel, seatStoriesSeen });
 const linesOf = (day: number) => eveningOf(day).flatMap(({ lines }) => lines);
 
 describe('저녁 이야기', () => {
@@ -34,5 +38,27 @@ describe('저녁 이야기', () => {
 
   it('놓은 이야기를 이미 봤으면 다시 나오지 않는다', () => {
     expect(eveningOf(3, 2, 2)).toEqual(eveningOf(3));
+  });
+
+  describe.each(FAVOR_IDS)('%s 부탁을 맡은 날', (id) => {
+    const { day } = FAVORS[id];
+    const promised = acceptFavor(finishMainStory({ ...NEW_JOURNEY, day }), id);
+    const afterShop = (isDone: boolean): Journey =>
+      recordShop(promised, { favor: { isDone, reward: FAVORS[id].favor.reward } });
+
+    it('지켰는지에 따라 그 이웃의 뒷이야기를 그날 이야기보다 먼저 본다', () => {
+      const { kept, missed } = FAVOR_ENDINGS[id];
+      expect(eveningCuts(afterShop(true))).toEqual([kept, ...eveningOf(day)]);
+      expect(eveningCuts(afterShop(false))).toEqual([missed, ...eveningOf(day)]);
+    });
+
+    it('창가 자리에 새것을 놓았으면 그 이야기가 맨 앞이다', () => {
+      const [first, second] = eveningCuts({ ...afterShop(true), seatLevel: 1 });
+      expect([first, second]).toEqual([SEAT_STORIES.table, FAVOR_ENDINGS[id].kept]);
+    });
+
+    it('장사를 건너뛰었으면 부탁 이야기는 나오지 않는다', () => {
+      expect(eveningCuts(skipShop(promised))).toEqual(eveningOf(day));
+    });
   });
 });

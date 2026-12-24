@@ -40,6 +40,14 @@ export interface AlleyLayout {
   readonly toast: Rect;
   /** 오늘의 준비 */
   readonly preparation: Rect;
+  /** 오늘의 준비 옆에 붙이는, 이웃의 부탁을 적은 쪽지 */
+  readonly favorNote: {
+    readonly rect: Rect;
+    /** 누구의 부탁인지, 무엇인지, 얼마를 더 받는지. 가운데를 맞춘다 */
+    readonly textYs: readonly [who: number, goal: number, reward: number];
+    /** 부탁을 한 줄에 적을지 두 줄로 나눌지 */
+    readonly goalSeparator: ' ' | '\n';
+  };
 }
 
 export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
@@ -63,6 +71,11 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     },
     toast: { left: 200, top: 10, width: 240, height: 62 },
     preparation: { left: 130, top: 20, width: 380, height: 320 },
+    favorNote: {
+      rect: { left: 516, top: 40, width: 116, height: 98 },
+      textYs: [50, 72, 114],
+      goalSeparator: '\n',
+    },
   },
   tall: {
     streetTop: STORY_STAGE_HEADROOM * STORY_STAGE_SCALE,
@@ -85,6 +98,11 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     },
     toast: { left: 60, top: 70, width: 240, height: 62 },
     preparation: { left: 12, top: 150, width: 336, height: 320 },
+    favorNote: {
+      rect: { left: 80, top: 478, width: 200, height: 66 },
+      textYs: [486, 504, 522],
+      goalSeparator: ' ',
+    },
   },
 };
 

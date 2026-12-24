@@ -9,6 +9,7 @@ import {
   type GangId,
   type StageId,
 } from './cast';
+import type { FavorId } from './favors';
 import type { AlleyGameId } from './games';
 import type { RegularId } from './rooms';
 import type { AlleyPlaceId } from './street';
@@ -75,6 +76,8 @@ export interface AlleyOutcome {
   /** 하나 오르는 능력치 */
   readonly gain: AbilityId | null;
   readonly gift: GiftId | null;
+  /** 오늘 장사에서 지키기로 하는 부탁 */
+  readonly favor?: FavorId;
 }
 
 export interface AlleyEvent {

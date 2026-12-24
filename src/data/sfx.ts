@@ -80,6 +80,15 @@ export const SFX = {
       { kind: 'tone', wave: 'triangle', volume: 0.18, steps: 'C4 . . E4 . G4 - - -' },
     ],
   },
+  /** 이웃의 하트가 하나 찬다. 다른 소리 바로 뒤에 나니 낮고 부드럽게 */
+  heart: {
+    label: '하트',
+    stepSec: 0.07,
+    tracks: [
+      { kind: 'tone', wave: 'triangle', volume: 0.22, steps: 'G4 C5 - E5 - -' },
+      { kind: 'tone', wave: 'pulse25', volume: 0.05, steps: 'C4 E4 - G4 - -' },
+    ],
+  },
   angry: {
     label: '손님 화남',
     stepSec: 0.055,

@@ -1,5 +1,7 @@
 import type { StoryPersonId } from '../../data/alley/cast';
 import { ERRANDS, type ErrandId } from '../../data/alley/errands';
+import type { Caller, FavorId } from '../../data/alley/favors';
+import type { FriendId } from '../../data/alley/neighbors';
 import {
   ROOMS,
   ROOM_GUEST_IDS,
@@ -11,12 +13,20 @@ import {
 } from '../../data/alley/rooms';
 import { RESIDENT_IDS, type ResidentId } from '../../data/alley/smallTalk';
 import { todaysErrands, waitingPrep, type Journey } from './journey';
+import { asFriend, favorFrom, hasHeartTalk, openFavors } from './neighbors';
 import type { CastId } from './streetCast';
+
+/** 골목에서 말을 걸 수 있는 이웃과 동물. 늘 있는 이웃과, 볼일이 있어 나온 이웃 */
+export type TalkerId = ResidentId | Caller['person'];
 
 export type StrollTarget =
   | { readonly kind: 'main' }
   | { readonly kind: 'errand'; readonly id: ErrandId }
-  | { readonly kind: 'chat'; readonly id: ResidentId }
+  /** 이웃이 거는 부탁을 듣는다 */
+  | { readonly kind: 'favor'; readonly id: FavorId }
+  /** 친해진 이웃의 속 이야기를 듣는다 */
+  | { readonly kind: 'heart'; readonly id: FriendId }
+  | { readonly kind: 'chat'; readonly id: TalkerId }
   /** 건물의 문 */
   | { readonly kind: 'enter'; readonly id: RoomId }
   | { readonly kind: 'exit' }
@@ -32,36 +42,67 @@ export interface Spot {
   readonly target: StrollTarget;
   readonly x: number;
   /** 머리 위에 띄울 표시. 없으면 null */
-  readonly mark: 'main' | 'errand' | 'locked' | null;
+  readonly mark: 'main' | 'errand' | 'locked' | 'favor' | 'heart' | null;
 }
 
-/** 골목에서 누를 수 있는 것들. storyPerson은 아직 안 들은 메인 이야기를 하러 나온 사람 */
+/** 골목에 나와 있는 사람들 */
+export interface StreetPeople {
+  /** 아직 안 들은 메인 이야기를 하러 나온 사람 */
+  readonly storyPerson: StoryPersonId | null;
+  /** 볼일이 있어 나온 이웃. 아직 걸어오는 중이면 null */
+  readonly caller: Caller['person'] | null;
+  readonly xOf: (id: CastId) => number;
+}
+
+/** 골목에서 누를 수 있는 것들. 표시가 있는 것이 앞에 온다 */
 export function streetSpots(
   journey: Journey,
-  storyPerson: StoryPersonId | null,
-  xOf: (id: CastId) => number,
+  { storyPerson, caller, xOf }: StreetPeople,
 ): readonly Spot[] {
-  const errands = todaysErrands(journey);
-  const outdoors = errands.filter(({ errand }) => errand.room === null);
-  const busy = new Set<CastId | null>([storyPerson, ...outdoors.map(({ errand }) => errand.from)]);
+  const story: Spot[] = storyPerson
+    ? [{ target: { kind: 'main' }, x: xOf(storyPerson), mark: 'main' }]
+    : [];
+  const things = todaysErrands(journey)
+    .filter(({ errand }) => errand.room === null && errand.from === null)
+    .map(errandSpot);
+  const people = [...RESIDENT_IDS, ...(caller ? [caller] : [])]
+    // 메인 이야기를 하러 나온 사람은 그 이야기부터 한다
+    .filter((id) => id !== storyPerson)
+    .flatMap((id): Spot[] =>
+      talksWith(journey, id)
+        .slice(0, 1)
+        .map((talk) => ({ ...talk, x: xOf(id) })),
+    );
+  const spots = [...story, ...things, ...people];
   return [
-    ...(storyPerson
-      ? [{ target: { kind: 'main' }, x: xOf(storyPerson), mark: 'main' } as const]
-      : []),
-    ...outdoors
-      // 메인 이야기를 하러 나온 사람은 그 이야기부터 한다
-      .filter(({ errand }) => errand.from === null || errand.from !== storyPerson)
-      .map(errandSpot),
-    ...RESIDENT_IDS.filter((id) => !busy.has(id)).map((id): Spot => ({
-      target: { kind: 'chat', id },
-      x: xOf(id),
-      mark: null,
-    })),
+    ...spots.filter(({ mark }) => mark !== null),
+    ...spots.filter(({ mark }) => mark === null),
     ...ROOM_IDS.map((id): Spot => ({
       target: { kind: 'enter', id },
       x: ROOMS[id].doorX,
       mark: hasWork(journey, id) ? 'errand' : null,
     })),
+  ];
+}
+
+/** 골목에서 그 이웃과 나눌 수 있는 것들. 누르면 맨 앞의 것을 하고, 맨 뒤는 언제나 수다다 */
+export function talksWith(
+  journey: Journey,
+  person: TalkerId,
+): readonly Pick<Spot, 'target' | 'mark'>[] {
+  const favor = favorFrom(journey, person);
+  const friend = asFriend(person);
+  return [
+    ...(favor && openFavors(journey).includes(favor)
+      ? [{ target: { kind: 'favor', id: favor }, mark: 'favor' } as const]
+      : []),
+    ...todaysErrands(journey)
+      .filter(({ errand }) => errand.room === null && errand.from === person)
+      .map(errandSpot),
+    ...(friend && hasHeartTalk(journey, friend)
+      ? [{ target: { kind: 'heart', id: friend }, mark: 'heart' } as const]
+      : []),
+    { target: { kind: 'chat', id: person }, mark: null },
   ];
 }
 

@@ -10,8 +10,10 @@ import {
   type TimingGameId,
 } from '../../data/alley/games';
 import type { GangId, StoryPersonId } from '../../data/alley/cast';
+import { FAVORS, type FavorId } from '../../data/alley/favors';
 import { FIGHTS, type DodgeMove } from '../../data/alley/fights';
 import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
+import { FRIEND_IDS, type FriendId } from '../../data/alley/neighbors';
 import { PREP_IDS, type PrepId } from '../../data/alley/prep';
 import { ROOMS, type Room, type RoomId, type RoomPlace } from '../../data/alley/rooms';
 import type { GiftId } from '../../data/alley/script';
@@ -47,11 +49,19 @@ import {
   todaysPrep,
   type Journey,
 } from './journey';
+import {
+  acceptFavor,
+  callerToday,
+  finishHeartTalk,
+  hasUnheardFavor,
+  hearFavor,
+  heartsOf,
+} from './neighbors';
 import { passAllBy, passFor, type Passerby, type Threat } from './passerby';
 import { startPrep, type PrepEvent, type PrepRun } from './prepGame';
 import { PushGame } from './pushGame';
 import { RunGame } from './runGame';
-import { guestsIn, roomSpots, streetSpots, type Spot, type StrollTarget } from './spots';
+import { guestsIn, roomSpots, streetSpots, talksWith, type Spot, type StrollTarget } from './spots';
 import { StreetCast, type CastId } from './streetCast';
 import { TimingGame } from './timingGame';
 import { Walker, type Heading } from './walker';
@@ -77,6 +87,10 @@ type HandsOn = Extract<Activity, { readonly kind: (typeof HANDS_ON_KINDS)[number
 /** 화면이 소리를 내거나 잠깐 보여 줄 일 */
 export type StrollEvent =
   | { readonly type: 'rewarded'; readonly gain: AbilityId | null; readonly gift: GiftId | null }
+  /** 이웃의 부탁을 맡았다 */
+  | { readonly type: 'promised'; readonly favor: FavorId }
+  /** 이웃의 하트가 하나 찼다. count는 이제 몇 개인지 */
+  | { readonly type: 'befriended'; readonly friend: FriendId; readonly count: number }
   /** 싸움에서 한 대도 안 맞았다. 이미 끝까지 올라서 더 오를 것이 없으면 gain은 null이다 */
   | { readonly type: 'flawless'; readonly gain: AbilityId | null }
   | { readonly type: 'pushed' | 'hit' | 'missed' | 'jumped' | 'splashed' | 'barked' }
@@ -141,7 +155,7 @@ export class Stroll {
     this.current = journey;
     this.outdoorMingu = new Walker(ALLEY_PLACES.shop, WALK_RANGE);
     const { waitingStory: story } = this;
-    this.cast = new StreetCast(this.outdoorMingu, this.story, story !== null);
+    this.cast = new StreetCast(this.outdoorMingu, this.story, story !== null, callerToday(journey));
     this.people = PASSERSBY.map(({ x, heading }) => {
       return { x, heading, isScared: false, isWalking: true };
     });
@@ -226,7 +240,12 @@ export class Stroll {
   /** 지금 누를 수 있는 것들. 표시가 있는 것이 앞에 온다 */
   get spots(): readonly Spot[] {
     if (this.visit) return roomSpots(this.current, this.visit.room);
-    return streetSpots(this.current, this.waitingStory?.person ?? null, (id) => this.cast.xOf(id));
+    const caller = callerToday(this.current)?.person ?? null;
+    return streetSpots(this.current, {
+      storyPerson: this.waitingStory?.person ?? null,
+      caller: caller && !this.cast.now.get(caller)?.isWalking ? caller : null,
+      xOf: (id) => this.cast.xOf(id),
+    });
   }
 
   /** 가까이 가서 말을 걸거나 만진다. 메인 이야기를 안 듣고 가게로 들어가려고 하면 먼저 들으러 간다 */
@@ -406,6 +425,9 @@ export class Stroll {
         return this.waitingStory?.person ?? null;
       case 'errand':
         return this.visit ? null : ERRANDS[target.id].from;
+      case 'favor':
+        return FAVORS[target.id].from;
+      case 'heart':
       case 'chat':
         return target.id;
       default:
@@ -583,10 +605,20 @@ export class Stroll {
     return { kind: 'timing', id, game: new TimingGame(TIMING_GAMES[id]) };
   }
 
-  private finish({ run, target }: Happening): void {
-    const { story } = this;
+  private finish(happening: Happening): void {
+    const before = this.current;
     this.happening = null;
     this.doing = FREE;
+    this.record(happening);
+    for (const friend of FRIEND_IDS) {
+      const count = heartsOf(this.current, friend);
+      if (count > heartsOf(before, friend)) this.events.push({ type: 'befriended', friend, count });
+    }
+  }
+
+  /** 방금 마친 일을 기록에 적고, 화면에 알릴 것을 남긴다 */
+  private record({ run, target }: Happening): void {
+    const { story } = this;
     if (target.kind === 'main') {
       if (story) this.cast.sendOff(story);
       const before = this.current;
@@ -594,6 +626,16 @@ export class Stroll {
       if (this.isFlawless) {
         this.events.push({ type: 'flawless', gain: raisedFrom(before, this.current, 'stamina') });
       }
+      const caller = callerToday(this.current);
+      if (caller) this.cast.bringOut(caller);
+      return;
+    }
+    if (target.kind === 'favor') {
+      this.answerFavor(target.id, run.outcome?.favor === target.id);
+      return;
+    }
+    if (target.kind === 'heart') {
+      this.current = finishHeartTalk(this.current, target.id);
       return;
     }
     if (target.kind === 'prep') {
@@ -619,6 +661,21 @@ export class Stroll {
       gain: gain && raisedFrom(before, this.current, gain),
       gift,
     });
+  }
+
+  /** 부탁을 맡거나 미뤘다. 이미 한 번 미뤘던 부탁이면 그 이웃과 할 다른 것을 바로 이어서 한다 */
+  private answerFavor(id: FavorId, isAccepted: boolean): void {
+    const wasHeard = this.current.morning.heardFavors.includes(id);
+    this.current = hearFavor(this.current, id);
+    if (isAccepted) {
+      this.current = acceptFavor(this.current, id);
+      this.events.push({ type: 'promised', favor: id });
+      return;
+    }
+    const next = talksWith(this.current, FAVORS[id].from).find(({ target }) => {
+      return target.kind !== 'favor';
+    });
+    if (wasHeard && next) this.begin(next.target);
   }
 
   private updateActivity(dtMs: number): void {
@@ -735,5 +792,6 @@ function isPushGame(id: Exclude<AlleyGameId, 'run' | 'brew' | PrepId>): id is Pu
 
 /** 오늘 골목에서 더 할 일이 없는지. 그러면 가게 문을 열라고 알려 준다 */
 export function isMorningOver(journey: Journey): boolean {
-  return journey.morning.isMainDone && helpableCount(journey) === 0;
+  const isDone = journey.morning.isMainDone && helpableCount(journey) === 0;
+  return isDone && !hasUnheardFavor(journey);
 }

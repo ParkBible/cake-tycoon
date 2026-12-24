@@ -13,6 +13,7 @@ import {
   type RepairState,
 } from '../../data/alley/cast';
 import { ERRANDS, ERRANDS_PER_MORNING, type ErrandId } from '../../data/alley/errands';
+import type { FriendId } from '../../data/alley/neighbors';
 import { ALLEY_PLACES, ALLEY_WIDTH, PASSERSBY } from '../../data/alley/street';
 import { PixelText } from '../../ui/PixelText';
 import { isBlinkOn } from '../../ui/blink';
@@ -20,6 +21,7 @@ import { screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { TEXT_COLORS, paletteColor, TEXT_OUTLINE_PX } from '../../ui/theme';
 import { signText } from '../story/signText';
+import { HeartPop } from './HeartPop';
 import { SpotMarks } from './SpotMarks';
 import { WalkerImage, personLook, toScreenPixel, type WalkerLook } from './WalkerImage';
 import {
@@ -63,6 +65,8 @@ const LUNGE = { foe: 9, mingu: 7, windup: 5 } as const;
 const DUCK_DROP = 9;
 /** 덤비려는 사람 머리 위에 뜨는 "!" */
 const FOE_MARK_BOTTOM = 62;
+/** 머리 위의 표시 자리에 대신 뜨는 하트. 이웃이 화면 밖에 있으면 가장자리에 걸쳐 보인다 */
+const HEARTS = { bottom: 60, edgeGap: 24 } as const;
 /** 부딪히거나 스칠 때 떠올랐다 사라지는 말 */
 const POP = { top: 44, rise: 10, durationMs: 620 } as const;
 
@@ -137,6 +141,8 @@ export class StreetView {
   private readonly bundle: Phaser.GameObjects.Image;
   private readonly hand: Phaser.GameObjects.Image;
   private readonly foeMark: Phaser.GameObjects.Image;
+  /** 방금 하트가 찬 이웃과 그 하트. 없으면 null */
+  private heartPop: { readonly friend: FriendId; readonly view: HeartPop } | null = null;
   /** 화면에 보이는 폭. 골목 좌표 */
   private readonly viewWidth: number;
   private anchorX: number;
@@ -230,6 +236,13 @@ export class StreetView {
     });
   }
 
+  /** 이웃의 하트가 하나 찼다. count는 이제 몇 개인지 */
+  popHeart(friend: FriendId, count: number): void {
+    this.heartPop?.view.destroy();
+    this.heartPop = { friend, view: new HeartPop(this.scene, count) };
+    this.street.add(this.heartPop.view);
+  }
+
   /** 화면에서 누른 자리에 있는 것. 없으면 그 자리의 골목 좌표를 돌려준다 */
   tapAt(screenX: number, screenY: number): Spot | number {
     return tapIn(this.street, { x: screenX, y: screenY }, { spots: this.stroll.spots, areaOf });
@@ -255,6 +268,7 @@ export class StreetView {
     this.renderBundle();
     this.renderMarks();
     this.moveCamera(deltaMs);
+    this.renderHeartPop(deltaMs);
   }
 
   private renderCast(): void {
@@ -358,8 +372,28 @@ export class StreetView {
   private renderMarks(): void {
     const { activity, spots, journey } = this.stroll;
     const isFree = activity.kind === 'free';
-    this.marks.render(isFree ? spots : []);
+    const heartsX = this.heartPop && this.stroll.castNow.get(this.heartPop.friend)?.x;
+    this.marks.render(isFree ? spots.filter(({ x }) => x !== heartsX) : []);
     this.hand.setVisible(isFree && isMorningOver(journey)).setY(HAND.top - this.marks.lift);
+  }
+
+  /** 하트는 걸어가는 이웃을 따라간다 */
+  private renderHeartPop(deltaMs: number): void {
+    const { friend, view } = this.heartPop ?? {};
+    if (!friend || !view) return;
+    view.render(deltaMs);
+    if (view.isOver) {
+      view.destroy();
+      this.heartPop = null;
+      return;
+    }
+    const viewLeft = -this.street.x / STORY_STAGE_SCALE;
+    const x = Phaser.Math.Clamp(
+      this.stroll.castNow.get(friend)?.x ?? view.x,
+      viewLeft + HEARTS.edgeGap,
+      viewLeft + this.viewWidth - HEARTS.edgeGap,
+    );
+    view.setPosition(toScreenPixel(x), HEARTS.bottom);
   }
 
   private moveCamera(deltaMs: number): void {

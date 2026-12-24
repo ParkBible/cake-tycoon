@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { shopBriefing } from '../core/alley/briefing';
 import { shopDayFor, type Journey } from '../core/alley/journey';
+import { recordShop } from '../core/alley/neighbors';
 import { Day, type DayResult } from '../core/day';
 import { dayConfigFor } from '../core/economy';
 import { openingLines } from '../core/guide';
@@ -9,6 +10,7 @@ import { createRng } from '../core/rng';
 import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
+import { FAVORS } from '../data/alley/favors';
 import { DAYS } from '../data/days';
 import { MENU } from '../data/music/menu';
 import { SHOP_DAY, SHOP_DAY_CLOSING_BPM, SHOP_DAY_RUSH_BPM } from '../data/music/shopDay';
@@ -146,6 +148,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
       title: `${this.dayNumber}일차`,
       shopName: signName(saveStore.data.shopName),
       decorLevel: upgrades.decor,
+      favorFrom: journey?.morning.favor ? FAVORS[journey.morning.favor].from : null,
       selectedPlate,
       onRestart: restart,
       onQuit: beforeClosed(() => this.quit()),
@@ -244,12 +247,14 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
 
   /**
    * 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다.
-   * 골목을 다녀온 날은 번 돈만 적어 두고, 저녁에 가게를 키우러 갈 때 챙긴다
+   * 골목을 다녀온 날은 번 돈과 이웃의 부탁을 지켰는지만 적어 두고, 돈은 저녁에 가게를 키우러 갈 때 챙긴다
    */
   private finishDay(day: Day): void {
     const result = day.result();
-    if (this.journey) journeyStore.keepEvening(this.journey, result.money);
-    else saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
+    if (this.journey) {
+      this.journey = recordShop(this.journey, result);
+      journeyStore.keepEvening(this.journey, result.money);
+    } else saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
     this.scheduleResult(result);
   }
 

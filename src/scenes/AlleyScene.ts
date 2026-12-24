@@ -2,14 +2,23 @@ import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { strollCueFor } from '../audio/strollCues';
 import { abilityHelp } from '../core/abilities';
-import { earningsWhenSkipped, journeyFrom, type Journey } from '../core/alley/journey';
+import {
+  earningsWhenSkipped,
+  helpableCount,
+  journeyFrom,
+  type Journey,
+} from '../core/alley/journey';
+import { hasUnheardFavor, heartsOf, skipShop } from '../core/alley/neighbors';
 import type { PrepRun } from '../core/alley/prepGame';
 import type { StrollTarget } from '../core/alley/spots';
 import { Stroll, isMorningOver, type Activity, type StrollEvent } from '../core/alley/stroll';
 import type { Heading } from '../core/alley/walker';
+import { favorLabel } from '../core/favor';
 import { signName } from '../core/shopName';
 import { ABILITY_NAMES } from '../data/abilities';
+import { FOLK_NAMES } from '../data/alley/cast';
 import { GIFTS } from '../data/alley/errands';
+import { FAVORS } from '../data/alley/favors';
 import { PREPS } from '../data/alley/prep';
 import { ROOM_IDS, type RoomId } from '../data/alley/rooms';
 import { MENU } from '../data/music/menu';
@@ -260,6 +269,12 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         street.brighten();
         showToast(this, layout.toast, rewardMessage(event, stroll));
         return;
+      case 'promised':
+        showToast(this, layout.toast, promisedMessage(event));
+        return;
+      case 'befriended':
+        street.popHeart(event.friend, event.count);
+        return;
       case 'moved':
         this.fadeIntoView();
         return;
@@ -299,7 +314,11 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         if (activity.lines.length === 0) return null;
         const startIndex = this.talkIndex;
         this.talkIndex = 0;
-        return new TalkOverlay(this, activity.lines, startIndex, () => stroll.finishTalk());
+        return new TalkOverlay(this, activity.lines, {
+          startIndex,
+          heartsOf: (friend) => heartsOf(stroll.journey, friend),
+          onFinish: () => stroll.finishTalk(),
+        });
       }
       case 'choose':
         return new ChoiceOverlay(this, layout, activity.labels, (index) => stroll.choose(index));
@@ -317,7 +336,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
           onFlick: () => stroll.press(),
         });
       case 'prepare':
-        return new PreparationOverlay(this, layout.preparation, stroll.journey, {
+        return new PreparationOverlay(this, layout, stroll.journey, {
           onOpen: () => this.openShop(stroll),
           onSkip: () => this.skipShop(stroll),
           onBack: () => stroll.stopPreparing(),
@@ -345,7 +364,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 
   private skipShop({ journey }: Stroll): void {
     this.isLeaving = true;
-    goToEvening(this, journey, earningsWhenSkipped(journey));
+    goToEvening(this, skipShop(journey), earningsWhenSkipped(journey));
   }
 }
 
@@ -385,14 +404,29 @@ function preppedMessage({
   };
 }
 
+function promisedMessage({
+  favor: id,
+}: Extract<StrollEvent, { readonly type: 'promised' }>): ToastMessage {
+  const { from, favor } = FAVORS[id];
+  return {
+    title: '부탁을 맡았어요!',
+    detail: `${FOLK_NAMES[from]}: ${favorLabel(favor.goal).join(' ')} +${favor.reward}`,
+  };
+}
+
 function rewardMessage(
   { gain, gift }: Extract<StrollEvent, { readonly type: 'rewarded' }>,
   { journey }: Stroll,
 ): ToastMessage {
   if (gift) return { title: GIFTS[gift].name, detail: GIFTS[gift].help };
   if (!gain) return { title: '고마워요!', detail: '' };
-  const detail = isMorningOver(journey)
-    ? '해가 다 떴어요. 이제 가게로!'
-    : (abilityHelp(gain, journey.abilities) ?? '');
+  const detail = whatsNext(journey) ?? abilityHelp(gain, journey.abilities) ?? '';
   return { title: `${ABILITY_NAMES[gain]} +1`, detail };
+}
+
+/** 더 도울 일이 없을 때 이제 무엇을 하면 되는지. 도울 일이 남았으면 null */
+function whatsNext(journey: Journey): string | null {
+  if (isMorningOver(journey)) return '해가 다 떴어요. 이제 가게로!';
+  const isWaiting = helpableCount(journey) === 0 && hasUnheardFavor(journey);
+  return isWaiting ? '민구에게 부탁이 있는 이웃이 있어요' : null;
 }

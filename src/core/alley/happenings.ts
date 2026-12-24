@@ -1,5 +1,7 @@
 import { ABILITY_NAMES, type AbilityLevels } from '../../data/abilities';
 import type { Errand } from '../../data/alley/errands';
+import { FAVORS, LATER_LABELS, ONE_FAVOR_NOTE, type FavorId } from '../../data/alley/favors';
+import { HEART_TALKS } from '../../data/alley/heartTalks';
 import { KITCHEN_TALK, PREP_STORIES } from '../../data/alley/kitchen';
 import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
 import type { RoomGuestId } from '../../data/alley/rooms';
@@ -7,7 +9,8 @@ import { narrate, say, type AlleyEvent, type AlleyLine } from '../../data/alley/
 import { BORI_FRIEND_TALK, SMALL_TALK } from '../../data/alley/smallTalk';
 import { BREW_STORIES, TEAHOUSE_TALK } from '../../data/alley/teahouse';
 import { todaysErrands, waitingPrep, type Journey } from './journey';
-import type { StrollTarget } from './spots';
+import { callerToday, favorFrom, hasHeartTalk, openFavors } from './neighbors';
+import type { StrollTarget, TalkerId } from './spots';
 
 // 무엇을 누르면 어떤 이야기가 벌어지는지. 지금까지의 기록만 보고 정한다
 
@@ -45,9 +48,17 @@ export function eventFor(target: TalkTarget, journey: Journey): AlleyEvent | nul
       if (!found.isOpen) return chat(lockedLines(found.errand, abilities));
       return target.id === 'brew' ? nthOrLast(BREW_STORIES, brewCount) : found.errand;
     }
-    case 'chat':
-      if (target.id === 'bori' && isBoriFriend(journey)) return chat(BORI_FRIEND_TALK);
-      return chat(SMALL_TALK[target.id][day - 1]);
+    case 'favor':
+      return openFavors(journey).includes(target.id) ? favorEvent(target.id, journey) : null;
+    case 'heart': {
+      const talk = HEART_TALKS[target.id];
+      if (!talk || !hasHeartTalk(journey, target.id)) return null;
+      return { opening: talk.steps, outcomes: [] };
+    }
+    case 'chat': {
+      const talk = smallTalkOf(target.id, journey);
+      return chat(talk && [...aboutFavor(target.id, journey), ...talk]);
+    }
     case 'guest':
       return chat(GUEST_TALK[target.id][day - 1]);
     case 'prep': {
@@ -55,6 +66,37 @@ export function eventFor(target: TalkTarget, journey: Journey): AlleyEvent | nul
       return id && PREP_STORIES[id];
     }
   }
+}
+
+/** 부탁을 듣고 맡을지 고른다. 한 번 미룬 부탁이면 다시 묻기만 한다 */
+function favorEvent(id: FavorId, { morning }: Journey): AlleyEvent {
+  const { request, reminder, yes, thanks, noHurry, favor } = FAVORS[id];
+  const isHeard = morning.heardFavors.includes(id);
+  const note = morning.heardFavors.length === 0 ? [ONE_FAVOR_NOTE] : [];
+  const nothing = { gain: null, gift: null } as const;
+  return {
+    opening: [say(...(isHeard ? reminder : [...request, ...note]))],
+    outcomes: [
+      { ...nothing, label: `${yes} (+${favor.reward})`, steps: [say(...thanks)], favor: id },
+      isHeard
+        ? { ...nothing, label: LATER_LABELS.again, steps: [] }
+        : { ...nothing, label: LATER_LABELS.first, steps: [say(...noHurry)] },
+    ],
+  };
+}
+
+/** 오늘의 부탁을 맡은 뒤에 말을 걸면 수다보다 먼저 하는 말. 부탁이 없던 이웃이면 비어 있다 */
+function aboutFavor(person: TalkerId, journey: Journey): readonly AlleyLine[] {
+  const { favor } = journey.morning;
+  const asked = favorFrom(journey, person);
+  if (favor === null || asked === null) return [];
+  return favor === asked ? FAVORS[asked].cheer : FAVORS[asked].tooLate;
+}
+
+function smallTalkOf(id: TalkerId, journey: Journey): readonly AlleyLine[] | undefined {
+  if (id === 'sundeok') return callerToday(journey)?.talk;
+  if (id === 'bori' && isBoriFriend(journey)) return BORI_FRIEND_TALK;
+  return SMALL_TALK[id][journey.day - 1];
 }
 
 /** 할 때마다 달라지다가, 준비해 둔 것이 다 떨어지면 마지막 것을 되풀이한다. index는 0부터 센다 */

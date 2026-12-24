@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { EVENINGS } from '../../../src/data/alley/evenings';
+import { FAVOR_ENDINGS } from '../../../src/data/alley/favorEndings';
 import { SEAT_STORIES } from '../../../src/data/alley/seatStories';
 import { MAIN_STORIES } from '../../../src/data/alley/mainStories';
 import type { StoryCut } from '../../../src/data/story';
 import { linesIn } from '../../support/alleyScript';
 
-/** 창가 자리에 새것을 놓은 이야기까지 */
-const ALL_CUTS = [...EVENINGS.flat(), ...Object.values(SEAT_STORIES)];
+/** 창가 자리에 새것을 놓은 이야기와 맡은 부탁의 뒷이야기까지 */
+const ALL_CUTS = [
+  ...EVENINGS.flat(),
+  ...Object.values(SEAT_STORIES),
+  ...Object.values(FAVOR_ENDINGS).flatMap(({ kept, missed }) => [kept, missed]),
+];
 
 describe('저녁 이야기', () => {
   it('말하는 사람은 그 장면에 나와 있다', () => {

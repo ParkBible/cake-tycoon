@@ -3,8 +3,18 @@ import { SCREEN_SHAPES } from '../../src/config';
 import { clipShopName, fillShopName } from '../../src/core/shopName';
 import { ERRANDS, ERRAND_IDS } from '../../src/data/alley/errands';
 import { EVENINGS, TOMORROW_LINES } from '../../src/data/alley/evenings';
+import { FAVOR_ENDINGS } from '../../src/data/alley/favorEndings';
+import {
+  CALLERS,
+  FAVORS,
+  FAVOR_IDS,
+  LATER_LABELS,
+  ONE_FAVOR_NOTE,
+} from '../../src/data/alley/favors';
+import { HEART_TALKS } from '../../src/data/alley/heartTalks';
 import { KITCHEN_TALK, PREP_STORIES } from '../../src/data/alley/kitchen';
 import { MAIN_STORIES } from '../../src/data/alley/mainStories';
+import { SEAT_STORIES } from '../../src/data/alley/seatStories';
 import { FIRST_TEA_BRIEFING, SHOP_BRIEFINGS } from '../../src/data/alley/shopTalk';
 import { RESIDENT_IDS, SMALL_TALK } from '../../src/data/alley/smallTalk';
 import { BREW_STORIES, TEAHOUSE_TALK } from '../../src/data/alley/teahouse';
@@ -24,6 +34,7 @@ const WIDEST_SHOP_NAME = clipShopName('W'.repeat(100));
 
 const ALLEY_STEPS = [
   ...MAIN_STORIES.flatMap(({ steps }) => steps),
+  ...Object.values(HEART_TALKS).flatMap(({ steps }) => steps),
   ...[
     ...ERRAND_IDS.map((id) => ERRANDS[id]),
     ...BREW_STORIES,
@@ -32,13 +43,27 @@ const ALLEY_STEPS = [
     return [...opening, ...outcomes.flatMap((outcome) => outcome.steps)];
   }),
 ];
+/** 이웃의 부탁을 듣고 답하고, 저녁에 뒷이야기를 듣기까지 */
+const FAVOR_LINES = [
+  ONE_FAVOR_NOTE.text,
+  ...FAVOR_IDS.flatMap((id) => {
+    const { request, reminder, thanks, noHurry, cheer, tooLate, briefing } = FAVORS[id];
+    const { kept, missed } = FAVOR_ENDINGS[id];
+    const talks = [request, reminder, thanks, noHurry, cheer, tooLate, kept.lines, missed.lines];
+    return [briefing, ...talks.flat().map(({ text }) => text)];
+  }),
+  ...CALLERS.flatMap(({ talk }) => talk.map(({ text }) => text)),
+];
 const ALLEY_LINES = [
+  ...FAVOR_LINES,
   ...linesIn(ALLEY_STEPS).map(({ text }) => text),
   ...ERRAND_IDS.flatMap((id) => ERRANDS[id].lockedText ?? []),
   ...RESIDENT_IDS.flatMap((id) => SMALL_TALK[id].flat().map(({ text }) => text)),
   ...Object.values(TEAHOUSE_TALK).flatMap((days) => days.flat().map(({ text }) => text)),
   ...KITCHEN_TALK.flat().map(({ text }) => text),
-  ...EVENINGS.flatMap((cuts) => cuts.flatMap(({ lines }) => lines.map(({ text }) => text))),
+  ...[...EVENINGS.flat(), ...Object.values(SEAT_STORIES)].flatMap(({ lines }) =>
+    lines.map(({ text }) => text),
+  ),
   ...TOMORROW_LINES,
   ...SHOP_BRIEFINGS.flat(),
   ...FIRST_TEA_BRIEFING,
@@ -62,7 +87,12 @@ describe('대화창', () => {
 
   it.each(SCREEN_SHAPES)('%s 화면에서 고르는 말은 버튼 한 줄에 들어간다', (shape) => {
     const outcomes = ERRAND_IDS.flatMap((id) => ERRANDS[id].outcomes);
-    const labels = [...choicesIn(ALLEY_STEPS), ...outcomes.flatMap(({ label }) => label ?? [])];
+    const labels = [
+      ...choicesIn(ALLEY_STEPS),
+      ...outcomes.flatMap(({ label }) => label ?? []),
+      ...FAVOR_IDS.map((id) => `${FAVORS[id].yes} (+${FAVORS[id].favor.reward})`),
+      ...Object.values(LATER_LABELS),
+    ];
     const roomPx = LAYOUTS[shape].choices.width - 2 * BUTTON_MARGIN;
     expect(labels.filter((label) => textWidth(label) > roomPx)).toEqual([]);
   });

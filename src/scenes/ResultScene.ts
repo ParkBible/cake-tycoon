@@ -2,16 +2,21 @@ import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import type { ScreenShape } from '../config';
 import { coinsAfter, type Journey } from '../core/alley/journey';
+import { heartsOf } from '../core/alley/neighbors';
 import { parseDayResult, type DayResult } from '../core/day';
 import { nextOpenDay } from '../core/save';
 import { MAX_STARS, isCleared, type Stars } from '../core/scoring';
 import { signName } from '../core/shopName';
 import { newStoryAfter } from '../core/story';
 import { isRecord } from '../core/validate';
+import { FOLK_NAMES } from '../data/alley/cast';
+import { FAVORS } from '../data/alley/favors';
 import { LAST_DAY } from '../data/days';
 import { MENU } from '../data/music/menu';
 import { saveStore } from '../storage/saveStore';
-import { addPixelText } from '../ui/PixelText';
+import type { FavorResult } from '../core/favor';
+import { HEART_ROW, HeartRow } from '../ui/HeartRow';
+import { addPixelText, type PixelText } from '../ui/PixelText';
 import { addMenuButtons } from '../ui/menuButtons';
 import { addMenuBackdrop } from '../ui/menuHeader';
 import { rectCenterX, type Rect } from '../ui/rect';
@@ -68,6 +73,8 @@ const DIVIDER = { top: 128, marginX: 16 } as const;
 const GOALS_Y = 136;
 const CUSTOMERS_Y = 156;
 const FAVOR_Y = 176;
+/** 부탁을 지키고 한 칸 찬 이웃의 하트. 글자 오른쪽에 놓는다 */
+const FAVOR_HEARTS = { gap: 8, top: 4 } as const;
 
 const MESSAGES: Record<Exclude<Stars, 3>, string> = {
   0: '목표를 못 채웠어요. 번 돈으로 상점에 가 볼까요?',
@@ -157,12 +164,7 @@ export class ResultScene extends Phaser.Scene {
       TEXT_COLORS.normal,
     );
 
-    const { favor } = result;
-    if (favor) {
-      const outcome = favor.isDone ? `성공! +${favor.reward}` : '못 했어요';
-      const color = favor.isDone ? TEXT_COLORS.earned : TEXT_COLORS.normal;
-      this.addCenteredText(FAVOR_Y, `오늘의 부탁 ${outcome}`, color);
-    }
+    if (result.favor) this.addFavor(result.favor, journey);
 
     if (journey) {
       addMenuButtons(this, [
@@ -197,6 +199,29 @@ export class ResultScene extends Phaser.Scene {
     ]);
   }
 
+  /** 이웃의 부탁이었으면 누구의 것인지 적고, 지켰으면 한 칸 찬 하트도 보여 준다 */
+  private addFavor({ isDone, reward }: FavorResult, journey: Journey | null): void {
+    const color = isDone ? TEXT_COLORS.earned : TEXT_COLORS.normal;
+    const done = `성공! +${reward}`;
+    const id = journey?.morning.favor;
+    if (!journey || !id) {
+      this.addCenteredText(FAVOR_Y, `오늘의 부탁 ${isDone ? done : '못 했어요'}`, color);
+      return;
+    }
+    const { from } = FAVORS[id];
+    const title = `${FOLK_NAMES[from]}의 부탁`;
+    const label = this.addCenteredText(
+      FAVOR_Y,
+      isDone ? `${title} ${done}` : `${title}은 다음에 꼭!`,
+      color,
+    );
+    if (!isDone) return;
+    label.setX(label.x - Math.round((HEART_ROW.width + FAVOR_HEARTS.gap) / 2));
+    const heartsLeft = Math.round(label.x + label.width / 2) + FAVOR_HEARTS.gap;
+    const heartsTop = label.y + FAVOR_HEARTS.top;
+    this.add.existing(new HeartRow(this, heartsLeft, heartsTop)).show(heartsOf(journey, from));
+  }
+
   private addPeople(cleared: boolean): void {
     const { marginX, bottom } = this.layout.people;
     const mingu = SPRITE_KEYS.mingu(cleared ? 'stand' : 'sulk');
@@ -218,9 +243,9 @@ export class ResultScene extends Phaser.Scene {
   }
 
   /** y는 영수증 위쪽 끝에서부터 잰 높이 */
-  private addCenteredText(y: number, text: string, color: string, scale = 1): void {
+  private addCenteredText(y: number, text: string, color: string, scale = 1): PixelText {
     const { receipt } = this.layout;
-    addPixelText(this, {
+    return addPixelText(this, {
       x: rectCenterX(receipt),
       y: receipt.top + y,
       text,

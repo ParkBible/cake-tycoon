@@ -3,6 +3,7 @@ import { cuesFor } from '../../audio/dayCues';
 import { gameAudio } from '../../audio/gameAudio';
 import type { Day, DayEvent } from '../../core/day';
 import type { TutorialTarget } from '../../core/tutorial';
+import type { FriendId } from '../../data/alley/neighbors';
 import { CREAM_NAMES, SHEET_NAMES, TOPPING_NAMES, type Ingredient } from '../../data/recipes';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
 import { TextButton, type TextButtonOptions } from '../../ui/TextButton';
@@ -51,6 +52,8 @@ export interface KitchenViewOptions {
   readonly shopName: string;
   /** 산 꾸미기 단계. 가게 모습이 달라진다 */
   readonly decorLevel: number;
+  /** 오늘의 부탁을 한 이웃. 새미의 부탁이거나 부탁이 없으면 null */
+  readonly favorFrom: FriendId | null;
   /** 처음부터 골라 둘 접시. 화면을 돌려서 새로 만들 때 잇는다 */
   readonly selectedPlate: number | null;
   readonly onRestart: () => void;
@@ -114,7 +117,8 @@ export class KitchenView {
     this.timerText = this.addText(layout.timerText, '', timerColor(day));
     this.statsText = this.addText(layout.statsText, '');
 
-    this.favor = favor && scene.add.existing(new FavorView(scene, layout, favor));
+    this.favor =
+      favor && scene.add.existing(new FavorView(scene, layout, favor, options.favorFrom));
 
     this.addText({ x: ovenRect(layout, 0).left, y: ovenLabelY }, '오븐');
     const labelColumn = (column: IngredientColumn, label: string) =>
