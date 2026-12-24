@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import type { ScreenShape } from '../config';
+import type { Journey } from '../core/alley/journey';
 import { parseDayResult, type DayResult } from '../core/day';
 import { nextOpenDay } from '../core/save';
 import { MAX_STARS, isCleared, type Stars } from '../core/scoring';
@@ -19,7 +20,17 @@ import { drawPanel, fillRect } from '../ui/shapes';
 import { SPRITE_KEYS } from '../ui/sprites';
 import { addStarRow } from '../ui/starRow';
 import { TEXT_COLORS, paletteColor } from '../ui/theme';
-import { goToDaySelect, goToGame, goToShop, goToStory, goToTitle, readDay } from './navigation';
+import {
+  goToDaySelect,
+  goToEvening,
+  goToGame,
+  goToShop,
+  goToStory,
+  goToTitle,
+  readDay,
+  readJourney,
+  restartGame,
+} from './navigation';
 import { addSoundButton } from './soundButton';
 
 interface Layout {
@@ -63,10 +74,19 @@ const MESSAGES: Record<Exclude<Stars, 3>, string> = {
   1: '목표 달성!',
   2: '잘했어요!',
 };
+/** 2판은 목표를 못 채워도 날이 흘러간다 */
+const KEEP_GOING_MESSAGE = '목표는 못 채웠어요. 그래도 내일은 와요!';
 const LAST_DAY_MESSAGE = `${LAST_DAY}일 영업을 모두 마쳤어요!`;
 
+interface Finished {
+  readonly day: number;
+  readonly result: DayResult;
+  /** 골목을 다녀온 날이면 2판의 기록. 1판의 장사면 null */
+  readonly journey: Journey | null;
+}
+
 export class ResultScene extends Phaser.Scene {
-  private finished: { readonly day: number; readonly result: DayResult } | null = null;
+  private finished: Finished | null = null;
   private layout: Layout = LAYOUTS.wide;
 
   constructor() {
@@ -76,7 +96,7 @@ export class ResultScene extends Phaser.Scene {
   init(data: unknown): void {
     const day = readDay(data);
     const result = isRecord(data) ? parseDayResult(data.result) : null;
-    this.finished = day !== null && result ? { day, result } : null;
+    this.finished = day !== null && result ? { day, result, journey: readJourney(data) } : null;
   }
 
   create(): void {
@@ -85,7 +105,7 @@ export class ResultScene extends Phaser.Scene {
       goToTitle(this);
       return;
     }
-    const { day, result } = this.finished;
+    const { day, result, journey } = this.finished;
     this.layout = LAYOUTS[screenShapeOf(this)];
     // 이번 결과는 GameScene이 문을 닫을 때 이미 저장했다
     const save = saveStore.data;
@@ -118,12 +138,16 @@ export class ResultScene extends Phaser.Scene {
     else {
       this.addCenteredText(
         MESSAGE_Y,
-        [MESSAGES[result.stars], note].filter(Boolean).join(' '),
-        cleared ? TEXT_COLORS.normal : TEXT_COLORS.angry,
+        [journey && !cleared ? KEEP_GOING_MESSAGE : MESSAGES[result.stars], note]
+          .filter(Boolean)
+          .join(' '),
+        cleared || journey ? TEXT_COLORS.normal : TEXT_COLORS.angry,
       );
     }
     this.addCenteredText(MONEY_Y, `번 돈 ${result.money}`, TEXT_COLORS.earned, 2);
-    this.addCenteredText(COINS_Y, `모은 돈 ${save.coins}`, TEXT_COLORS.normal);
+    // 1판은 문을 닫을 때 이미 챙겼고, 2판은 저녁으로 넘어갈 때 챙긴다
+    const coins = journey ? journey.coins + result.money : save.coins;
+    this.addCenteredText(COINS_Y, `모은 돈 ${coins}`, TEXT_COLORS.normal);
 
     const [one, two, three] = result.goals;
     this.addCenteredText(GOALS_Y, `별 1개 ${one} · 2개 ${two} · 3개 ${three}`, TEXT_COLORS.normal);
@@ -138,6 +162,18 @@ export class ResultScene extends Phaser.Scene {
       const outcome = favor.isDone ? `성공! +${favor.reward}` : '못 했어요';
       const color = favor.isDone ? TEXT_COLORS.earned : TEXT_COLORS.normal;
       this.addCenteredText(FAVOR_Y, `오늘의 부탁 ${outcome}`, color);
+    }
+
+    if (journey) {
+      addMenuButtons(this, [
+        { label: '다시 하기', onPress: () => restartGame(this, day, journey) },
+        {
+          label: '저녁으로',
+          onPress: () => goToEvening(this, journey, result.money),
+          isPrimary: true,
+        },
+      ]);
+      return;
     }
 
     // 이야기가 이어지는 날은 다른 버튼을 눌러 지나치지 않게 버튼을 하나만 둔다.
