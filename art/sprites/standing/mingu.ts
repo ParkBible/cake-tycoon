@@ -14,6 +14,8 @@ import {
   FACE_COLORS,
   HEART,
   STANDING,
+  SWEAT,
+  WIDE_EYES,
   blush,
   drawLock,
   drawLockPair,
@@ -286,21 +288,15 @@ const SAD_BROWS = facing(['.....KKKK', '..KKKKKK.', 'KKKKK....', 'KK.......'], 3
 const SHUT_EYES = facing(['K.......K', 'KK.....KK', '.KKKKKKK.', '..K.K.K..'], 4, 35);
 const TEARS = facing(['.uu.', 'twwt', 'twut', 'twut', 'tuut', '.tt.'], 6, 39);
 const RAISED_BROWS = facing(['..KKKKK..', 'KKKKKKKKK', 'KK.....KK'], 3, 24);
-const WIDE_EYES = facing(
-  [
-    '..KKKKK..',
-    '.KcccccK.',
-    'KcccccccK',
-    'KccKKcccK',
-    'KccKKcccK',
-    'KcccccccK',
-    '.KcccccK.',
-    '..KKKKK..',
-  ],
-  3,
-  30,
+/** 상대를 노려볼 때 가운데로 몰려 내려온 눈썹 */
+const GLARING_BROWS = facing(
+  ['K........', 'KKKK.....', 'KKKKKKK..', '.KKKKKKKK', '...KKKKKK'],
+  2,
+  27,
 );
-const SWEAT = facing(['..t..', '.twt.', 'twuut', 'tuuut', '.ttt.'], 16, 22);
+/** 노려볼 때 얼굴 위쪽에 드리우는 그늘 */
+const gloom: Layer = (p) =>
+  void p.recolor(box(0, 26, STANDING.width, 5), tone('skin', 3), tone('skin', 2));
 
 const MOODS: Readonly<Record<MinguMood, readonly Layer[]>> = {
   calm: [FIRM_EYES, mouth(['QQQQQ'], 44), hair, FIRM_BROWS],
@@ -312,6 +308,7 @@ const MOODS: Readonly<Record<MinguMood, readonly Layer[]>> = {
     RAISED_BROWS,
     SWEAT,
   ],
+  glare: [gloom, FIRM_EYES, mouth(['.QQQQQ.', 'Q.....Q'], 44), hair, GLARING_BROWS],
 };
 
 export const MINGU_STANDINGS: readonly SpriteSource[] = MINGU_OUTFITS.flatMap((outfit) =>

@@ -11,7 +11,10 @@ export function standingOf(voice: Voice, backdrop: BackdropId): string | null {
       return SPRITE_KEYS.saemiStanding(voice.mood);
     case 'daon':
       return SPRITE_KEYS.daonStanding(outfits.daon, voice.mood);
-    default:
+    case null:
+    case 'stranger':
       return null;
+    default:
+      return SPRITE_KEYS.folkStanding(voice.speaker, voice.mood);
   }
 }

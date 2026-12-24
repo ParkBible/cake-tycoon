@@ -6,6 +6,7 @@ import { addPressAnywhere } from '../../ui/pressAnywhere';
 import type { Rect } from '../../ui/rect';
 import { drawPanel, fillRect } from '../../ui/shapes';
 import { TEXT_COLORS, paletteColor } from '../../ui/theme';
+import { dotsWidth, drawDots } from './dots';
 import type { Overlay } from './overlay';
 
 export type GameActivity = Extract<Activity, { readonly kind: 'push' | 'timing' | 'run' }>;
@@ -27,8 +28,6 @@ const COLORS = {
   power: paletteColor('p'),
   target: paletteColor('V'),
   needle: paletteColor('q'),
-  hit: paletteColor('q'),
-  left: paletteColor('P'),
 } as const;
 
 /** 동네 일을 하는 짧은 놀이. 화면 아무 데나 누르면 된다 */
@@ -93,25 +92,19 @@ export class GameOverlay implements Overlay {
       },
       COLORS.needle,
     );
-    this.drawDots(hitCount, goalCount);
+    drawDots(
+      gauge,
+      {
+        ...DOT,
+        left: Math.round(this.centerX - dotsWidth(goalCount, DOT) / 2),
+        top: this.place.top + DOT.top,
+      },
+      { count: goalCount, filledCount: hitCount },
+    );
   }
 
   destroy(): void {
     this.stopPress();
     for (const part of [this.panel, this.gauge, this.hint]) part.destroy();
-  }
-
-  private drawDots(hitCount: number, goalCount: number): void {
-    const step = DOT.size + DOT.gap;
-    const left = Math.round(this.centerX - (step * goalCount - DOT.gap) / 2);
-    for (let index = 0; index < goalCount; index++) {
-      const dot: Rect = {
-        left: left + index * step,
-        top: this.place.top + DOT.top,
-        width: DOT.size,
-        height: DOT.size,
-      };
-      fillRect(this.gauge, dot, index < hitCount ? COLORS.hit : COLORS.left);
-    }
   }
 }

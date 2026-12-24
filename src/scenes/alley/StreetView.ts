@@ -1,8 +1,22 @@
 import Phaser from 'phaser';
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE } from '../../config';
 import { errandsLeft } from '../../core/alley/journey';
-import { isMorningOver, type CastId, type Spot, type Stroll } from '../../core/alley/stroll';
-import type { AlleyPersonId, RepairState } from '../../data/alley/cast';
+import {
+  isMorningOver,
+  type Activity,
+  type CastId,
+  type Spot,
+  type Stroll,
+} from '../../core/alley/stroll';
+import type { FightGame } from '../../core/alley/fightGame';
+import {
+  GANG_IDS,
+  type AlleyPersonId,
+  type FighterPose,
+  type FoePose,
+  type GangId,
+  type RepairState,
+} from '../../data/alley/cast';
 import { ERRANDS, ERRANDS_PER_MORNING, type ErrandId } from '../../data/alley/errands';
 import { ALLEY_PLACES, ALLEY_WIDTH, PASSERSBY } from '../../data/alley/street';
 import { PixelText } from '../../ui/PixelText';
@@ -48,6 +62,16 @@ const BUNDLE = { dx: 8, rise: { mingu: 10, cast: 2 } } as const;
 /** 놀란 행인의 머리 옆에 튀는 땀방울. rise는 발끝에서 잰 높이 */
 const SWEAT = { dx: 12, rise: 34 } as const;
 const HAND = { dx: 4, top: 44 } as const;
+/** 화면 끝에서 이만큼은 안쪽에 있어야 한 사람이 다 보인다 */
+const PERSON_HALF_WIDTH = 18;
+/** 싸울 때 때리거나 딱밤을 놓으려고 내딛는 거리와, 덤비기 전에 뒤로 빼는 거리 */
+const LUNGE = { foe: 9, mingu: 7, windup: 5 } as const;
+/** 숙이면 안고 있는 짐도 같이 내려간다 */
+const DUCK_DROP = 9;
+/** 덤비려는 사람 머리 위에 뜨는 "!" */
+const FOE_MARK_BOTTOM = 62;
+/** 부딪히거나 스칠 때 떠올랐다 사라지는 말 */
+const POP = { top: 44, rise: 10, durationMs: 620, outlinePx: 4 } as const;
 
 const personLook = (id: AlleyPersonId): WalkerLook => ({
   stand: SPRITE_KEYS.alleyPerson(id, 'stand'),
@@ -57,7 +81,49 @@ const BORI_LOOK: WalkerLook = {
   stand: SPRITE_KEYS.bori('sit'),
   walk: (frame) => SPRITE_KEYS.bori(frame === 2 ? 'walk-2' : 'walk-1'),
 };
+const FIGHTER_LOOKS = {
+  ready: 'guard',
+  windup: 'guard',
+  strike: 'guard',
+  recover: 'guard',
+  opening: 'guard',
+  over: 'guard',
+  flick: 'flick',
+  hurt: 'hurt',
+  down: 'down',
+  rescue: 'down',
+} as const satisfies Readonly<Record<FightGame['phase']['kind'], FighterPose>>;
+const fighterPose = ({ dodge, phase }: FightGame): FighterPose =>
+  dodge ?? FIGHTER_LOOKS[phase.kind];
+/** 덤비지 않을 때는 그냥 서 있어서 null */
+function foePose({ phase }: FightGame): FoePose | null {
+  switch (phase.kind) {
+    case 'windup':
+      return `wind-${phase.height}`;
+    case 'strike':
+      return `strike-${phase.height}`;
+    case 'opening':
+    case 'rescue':
+      return 'dizzy';
+    case 'flick':
+    case 'over':
+      return 'ouch';
+    default:
+      return null;
+  }
+}
+/** 이야기하느라 큰 그림이 떠 있거나 곧 뜰 때 */
+function isTalking(activity: Activity): boolean {
+  if (activity.kind === 'walk') return activity.lines.length > 0;
+  return ['talk', 'choose', 'gather'].includes(activity.kind);
+}
 const lookOf = (id: CastId): WalkerLook => (id === 'bori' ? BORI_LOOK : personLook(id));
+/** 싸움에 지고 이마를 감싼 채 달아난다 */
+const fleeingLook = (id: GangId): WalkerLook => ({
+  stand: SPRITE_KEYS.fleeing(id, 2),
+  walk: (frame) => SPRITE_KEYS.fleeing(id, frame),
+});
+const isGang = (id: CastId): id is GangId => GANG_IDS.some((gang) => gang === id);
 /** 이번 프레임에 남은 거리의 얼마만큼 갈지 */
 const eased = (deltaMs: number, easeMs: number): number => 1 - Math.exp(-deltaMs / easeMs);
 
@@ -81,6 +147,7 @@ export class StreetView {
   private readonly boxes: readonly Phaser.GameObjects.Image[];
   private readonly bundle: Phaser.GameObjects.Image;
   private readonly hand: Phaser.GameObjects.Image;
+  private readonly foeMark: Phaser.GameObjects.Image;
   /** 화면에 보이는 폭. 골목 좌표 */
   private readonly viewWidth: number;
   private anchorX: number;
@@ -127,6 +194,7 @@ export class StreetView {
     this.street.add(this.mingu);
     this.bundle = this.put(SPRITE_KEYS.bundle, 0, 0);
     this.marks = this.putLayer();
+    this.foeMark = this.put(SPRITE_KEYS.alleyMark('main'), 0, FOE_MARK_BOTTOM).setVisible(false);
     this.hand = this.put(SPRITE_KEYS.hand, ALLEY_PLACES.shop + HAND.dx, HAND.top).setOrigin(0);
 
     this.dawn = scene.add.rectangle(0, 0, width, height, DAWN.color).setOrigin(0);
@@ -142,6 +210,28 @@ export class StreetView {
   /** 힘껏 민다 */
   heaveOnce(): void {
     this.heave = this.heave > 0 ? -HEAVE_PX : HEAVE_PX;
+  }
+
+  /** 싸우는 두 사람 가운데 한 명의 머리 위로 짧은 말이 떠올랐다 사라진다 */
+  popWord(who: 'mingu' | GangId, text: string): void {
+    const { mingu, castNow } = this.stroll;
+    const x = who === 'mingu' ? mingu.x : castNow.get(who)?.x;
+    if (x === undefined) return;
+    const word = new PixelText(this.scene, {
+      x: toScreenPixel(x),
+      y: POP.top,
+      text,
+      color: TEXT_COLORS.accent,
+      align: 'center',
+    }).setStroke(TEXT_COLORS.outline, POP.outlinePx);
+    this.street.add(word);
+    this.scene.tweens.add({
+      targets: word,
+      y: POP.top - POP.rise,
+      duration: POP.durationMs,
+      onUpdate: () => word.setY(toScreenPixel(word.y)),
+      onComplete: () => word.destroy(),
+    });
   }
 
   /** 화면에서 누른 자리에 있는 것. 없으면 그 자리의 골목 좌표를 돌려준다 */
@@ -171,6 +261,7 @@ export class StreetView {
       height,
     );
     this.renderCast();
+    this.renderFight();
     this.renderPassersby(deltaMs);
     this.renderThings();
     this.renderBundle();
@@ -187,12 +278,35 @@ export class StreetView {
     }
     for (const [id, walker] of castNow) {
       const image = this.cast.get(id) ?? this.addToCast(id);
+      if (isGang(id) && this.stroll.isLeaving(id)) image.look = fleeingLook(id);
       image.show(walker);
       if (id !== 'bori' || walker.isWalking) continue;
       const isOpen = isBlinkOn(this.scene.time.now, BARK_INTERVAL_MS);
       if (this.stroll.isBoriBarking && isOpen) image.setTexture(SPRITE_KEYS.bori('bark'));
-      if (this.stroll.isBoriBarking) image.setFlipX(this.stroll.mingu.x < walker.x);
     }
+  }
+
+  /** 싸우는 두 사람은 걷는 그림 대신 싸우는 자세로 바꿔 그린다 */
+  private renderFight(): void {
+    const { activity, castNow, mingu } = this.stroll;
+    this.foeMark.setVisible(false);
+    if (activity.kind !== 'fight') return;
+    const { foe, game } = activity;
+    const { phase, phaseProgress } = game;
+    const surge = Math.sin(Math.PI * phaseProgress);
+    const lunge = phase.kind === 'flick' ? LUNGE.mingu * surge : 0;
+    this.mingu.show({ x: mingu.x + lunge * mingu.heading, heading: mingu.heading }, game.height);
+    this.mingu.setTexture(SPRITE_KEYS.minguFight(fighterPose(game)));
+
+    const walker = castNow.get(foe);
+    const image = this.cast.get(foe);
+    if (!walker || !image) return;
+    const step = phase.kind === 'strike' ? LUNGE.foe * phaseProgress : 0;
+    const pull = phase.kind === 'windup' ? LUNGE.windup * phaseProgress : 0;
+    const pose = foePose(game);
+    image.show({ x: walker.x + (step - pull) * walker.heading, heading: walker.heading });
+    if (pose) image.setTexture(SPRITE_KEYS.foe(foe, pose));
+    this.foeMark.setVisible(phase.kind === 'windup').setX(toScreenPixel(walker.x));
   }
 
   private renderPassersby(deltaMs: number): void {
@@ -236,15 +350,17 @@ export class StreetView {
   }
 
   private renderBundle(): void {
-    const { bundleHolder, mingu, castNow } = this.stroll;
+    const { activity, bundleHolder, mingu, castNow } = this.stroll;
     this.bundle.setVisible(bundleHolder !== null);
     if (bundleHolder === null) return;
     const size = bundleHolder === 'mingu' ? 'mingu' : 'cast';
     const holder = bundleHolder === 'mingu' ? mingu : castNow.get(bundleHolder);
     if (!holder) return;
+    const fight = activity.kind === 'fight' ? activity.game : null;
+    const lift = (fight?.height ?? 0) - (fight?.dodge === 'duck' ? DUCK_DROP : 0);
     this.bundle.setPosition(
       toScreenPixel(holder.x + BUNDLE.dx * holder.heading),
-      FEET_Y[size] - BUNDLE.rise[size],
+      toScreenPixel(FEET_Y[size] - BUNDLE.rise[size] - lift),
     );
   }
 
@@ -283,10 +399,18 @@ export class StreetView {
     this.street.setX(-viewLeft * STORY_STAGE_SCALE);
   }
 
+  /** 이야기할 때는 함께 있는 사람이 모두 보이게, 싸울 때는 두 사람이 가운데에 오게 비킨다 */
   private wantedAnchorX(): number {
-    const { kind } = this.stroll.activity;
-    const { walk, talk } = this.layout.anchorX;
-    return kind === 'talk' || kind === 'choose' ? talk : walk;
+    const { activity, castNow, mingu, sceneXs } = this.stroll;
+    const { anchorX, standingWidth } = this.layout;
+    if (activity.kind === 'fight') {
+      const foeX = castNow.get(activity.foe)?.x ?? mingu.x;
+      return this.viewWidth / 2 - (foeX - mingu.x) / 2;
+    }
+    if (!isTalking(activity)) return anchorX.walk;
+    const rightmost = this.viewWidth - PERSON_HALF_WIDTH - (Math.max(...sceneXs) - mingu.x);
+    const leftmost = standingWidth + PERSON_HALF_WIDTH + (mingu.x - Math.min(...sceneXs));
+    return Math.max(leftmost, Math.min(anchorX.talk, rightmost));
   }
 
   private areaOf({ target }: Spot): TapArea {

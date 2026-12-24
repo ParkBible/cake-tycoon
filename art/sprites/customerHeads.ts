@@ -10,7 +10,7 @@ import { tone, type Material, type Tone } from '../ramps.ts';
 /** 머리가 놓이는 자리. 몸은 이 아래에 저마다 그린다 */
 export const HEAD_CANVAS: MiniCanvas = { width: 32, height: 34, centerX: 16, groundY: 34 };
 const CX = HEAD_CANVAS.centerX;
-const { shape, symmetric, stampMirrored } = centeredOn(CX);
+const { shape, symmetric, pair, stampMirrored } = centeredOn(CX);
 const { drawLock, drawLockPair, drawParting } = hairOn(CX);
 
 // ── 머리 ──
@@ -248,6 +248,79 @@ const CROWN: Layer = (p) => {
   );
 };
 
+// ── 양아치 셋의 머리 ──
+
+/** 앞으로 부풀려 넘긴 머리. 오른쪽을 보고 설 때 이마 앞으로 튀어나온다 */
+const POMPADOUR = shape(
+  [-2, 2],
+  [5, 0],
+  [11, 1],
+  [15, 5],
+  [14, 9.4],
+  [9.4, 11.4],
+  [3, 11],
+  [-4, 11.6],
+  [-8.8, 12.6],
+  [-9.6, 18],
+  [-11.4, 14],
+  [-10.6, 7],
+);
+const SLICKED: Layer = (p) => {
+  p.cel(POMPADOUR, 'red', { base: 2, line: 0, shade: shadeOf(POMPADOUR, 1.6) });
+  // 기름을 발라 넘긴 결
+  p.stroke(tone('red', 3), [CX - 6, 6], [CX + 1, 3], [CX + 9, 3]);
+  p.stroke(tone('red', 1), [CX - 8, 9], [CX - 1, 6], [CX + 9, 7]);
+  p.stroke(tone('red', 1), [CX - 3, 10], [CX + 3, 8], [CX + 11, 9]);
+  p.set(CX + 6, 2, tone('red', 4)).set(CX + 7, 2, tone('red', 4));
+};
+/** 짧게 민 머리. 까끌까끌한 결을 점으로 찍는다 */
+const BUZZ = symmetric([4, 3.6], [8.4, 6], [10.4, 11], [10, 15.4], [8.8, 11.6], [5, 9.8], [0, 9.4]);
+const SHAVED: Layer = (p) => {
+  for (const ear of pair(ellipse(CX - 10, 18, 2, 2.6))) p.cel(ear, 'skin', { line: 1 });
+  p.cel(BUZZ, 'night', { base: 3, line: 1, shade: shadeOf(BUZZ, 1.4) });
+  for (const [x, y] of [
+    [-5, 6],
+    [-2, 7],
+    [1, 5],
+    [4, 7],
+    [-7, 9],
+    [7, 9],
+    [-1, 9],
+  ] as const) {
+    p.set(CX + x, y, tone('night', 1));
+  }
+};
+/** 거꾸로 쓴 모자. 챙이 뒤통수 쪽으로 나온다 */
+const BACKWARD_CAP: Layer = (p) => {
+  for (const x of [-7, -2.6, 2, 6.4]) {
+    drawLock(
+      p,
+      [
+        [x, 9, 2.4],
+        [x + 1, 13, 1.6],
+        [x + 2.4, 16, 0.5],
+      ],
+      { hair: 'choco', shadeWidth: 1 },
+    );
+  }
+  const brim = shape([-9, 10], [-14, 11], [-15.4, 13.4], [-12, 14.4], [-8, 13]);
+  p.cel(brim, 'berry', { base: 1, line: 0 });
+  const dome = shape(
+    [0, 1.6],
+    [7, 2.8],
+    [11, 7.4],
+    [11.6, 11.6],
+    [0, 12.4],
+    [-11.6, 11.6],
+    [-11, 7.4],
+    [-7, 2.8],
+  );
+  p.cel(dome, 'berry', { base: 3, line: 0, shade: shadeOf(dome, 1.8) });
+  p.fill(both(dome, box(0, 10, HEAD_CANVAS.width, 2)), tone('berry', 2));
+  p.stroke(tone('berry', 2), [CX, 2], [CX + 1, 6], [CX + 1, 9]);
+  p.stamp(['cc', 'cc'], CX + 5, 5, MINI_COLORS);
+};
+
 // ── 얼굴 ──
 
 const OPEN_EYES = miniEyes(HEAD_CANVAS, {
@@ -257,7 +330,7 @@ const OPEN_EYES = miniEyes(HEAD_CANVAS, {
   shine: { left: -6, right: 3, y: 1 },
 });
 /** 앞머리에 묻히지 않게 머리카락보다 나중에 얹는다 */
-export const FACES: Readonly<Record<CustomerMood, Layer>> = {
+const FACES: Readonly<Record<CustomerMood, Layer>> = {
   calm: (p) => {
     OPEN_EYES(p);
     p.stamp(['q..q', '.qq.'], CX - 2, 21, MINI_COLORS);
@@ -268,6 +341,58 @@ export const FACES: Readonly<Record<CustomerMood, Layer>> = {
     p.stamp(['.qq.', 'q..q'], CX - 2, 21, MINI_COLORS);
   },
 };
+/** 눈꼬리를 치켜올린 매서운 눈 */
+const SHARP_EYES = miniEyes(HEAD_CANVAS, {
+  rows: ['KK..', 'KKKK', '.KPK', '.mm.'],
+  apart: 2,
+  top: 16,
+  shine: { left: -4, right: 4, y: 2 },
+});
+/** 졸린 듯 반쯤 감은 눈 */
+const SLEEPY_EYES: Layer = (p) => {
+  stampMirrored(p, ['KKKK', '.PP.'], { apart: 3, top: 18 }, MINI_COLORS);
+};
+/** 볼에 엇갈려 붙인 반창고 */
+const PLASTER: Layer = (p) => void p.stamp(['G.g', '.g.', 'g.G'], CX - 7, 20, MINI_COLORS);
+const GANG_FACES = {
+  sanggu: {
+    calm: (p) => {
+      SHARP_EYES(p);
+      // 한쪽만 올라간 입꼬리와 볼에 붙인 반창고
+      p.stamp(['...q', 'qqq.'], CX - 1, 21, MINI_COLORS);
+      PLASTER(p);
+    },
+    upset: (p) => {
+      OPEN_EYES(p);
+      p.stamp(['.qq.', 'qRRq', '.qq.'], CX - 2, 21, MINI_COLORS);
+      PLASTER(p);
+    },
+  },
+  duchil: {
+    calm: (p) => {
+      SLEEPY_EYES(p);
+      stampMirrored(p, ['KKKK', 'KKK.'], { apart: 2, top: 14 }, MINI_COLORS);
+      p.stamp(['qqqq'], CX - 2, 22, MINI_COLORS);
+    },
+    upset: (p) => {
+      SLEEPY_EYES(p);
+      stampMirrored(p, ['.KKK', 'KKK.'], { apart: 2, top: 13 }, MINI_COLORS);
+      p.stamp(['.qqqq.', 'q.tt.q'], CX - 3, 21, MINI_COLORS);
+    },
+  },
+  chan: {
+    calm: (p) => {
+      SHARP_EYES(p);
+      // 이를 드러내고 웃는다
+      p.stamp(['qqqqq', '.qcq.'], CX - 2, 21, MINI_COLORS);
+    },
+    upset: (p) => {
+      OPEN_EYES(p);
+      p.stamp(['q.q.q', '.q.q.'], CX - 2, 21, MINI_COLORS);
+    },
+  },
+} as const satisfies Readonly<Record<string, Readonly<Record<CustomerMood, Layer>>>>;
+
 const GLASSES: Layer = (p) => {
   const rim = { x: tone('gold', 1) };
   p.stamp(
@@ -294,9 +419,10 @@ export interface Head {
   readonly front: readonly Layer[];
   /** 눈과 입 위에 얹는 것 */
   readonly worn: readonly Layer[];
+  readonly faces: Readonly<Record<CustomerMood, Layer>>;
 }
 
-const PLAIN = { behind: [], hairline: 15, worn: [] } as const;
+const PLAIN = { behind: [], hairline: 15, worn: [], faces: FACES } as const;
 
 export const HEADS: Readonly<Record<CustomerLook, Head>> = {
   bob: { ...PLAIN, hairline: 16, front: [cap(BOB, 'choco', BOB_TIPS)] },
@@ -307,6 +433,7 @@ export const HEADS: Readonly<Record<CustomerLook, Head>> = {
     front: [cap(FRINGE, 'hazel', FRINGE_TIPS), PIGTAIL_TIES],
   },
   granny: {
+    ...PLAIN,
     behind: [bun('silver')],
     hairline: 11,
     front: [cap(SWEPT, 'silver', SWEPT_TIPS)],
@@ -332,4 +459,7 @@ export const HEADS: Readonly<Record<CustomerLook, Head>> = {
     behind: [locks(LONG_WAVES, 'night')],
     front: [cap(FRINGE, 'night', FRINGE_TIPS), CROWN],
   },
+  sanggu: { ...PLAIN, hairline: 12, front: [SLICKED], faces: GANG_FACES.sanggu },
+  duchil: { ...PLAIN, hairline: 11, front: [SHAVED], faces: GANG_FACES.duchil },
+  chan: { ...PLAIN, hairline: 14, front: [BACKWARD_CAP], faces: GANG_FACES.chan },
 };

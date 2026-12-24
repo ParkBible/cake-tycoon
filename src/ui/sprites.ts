@@ -5,8 +5,13 @@ import type {
   AlleyPersonId,
   AlleyPose,
   BoriPose,
+  FighterPose,
+  FoePose,
+  FolkMood,
+  GangId,
   NeighborId,
   RepairState,
+  WalkFrame,
 } from '../data/alley/cast';
 import type { BigWordId } from '../data/bigWords';
 import type { CustomerLook, CustomerMood } from '../data/customers';
@@ -75,7 +80,11 @@ export const SPRITE_KEYS = {
   /** 행인보다 앞에 놓인 의자와 가로등. 배경에 겹쳐 놓는다 */
   alleyFront: 'stage-alley-front',
   alleyPerson: (id: AlleyPersonId, pose: AlleyPose) => `alley-${id}-${pose}`,
-  neighborStanding: (id: NeighborId) => `standing-${id}`,
+  /** 이웃과 양아치가 말할 때 나오는 큰 그림 */
+  folkStanding: (id: NeighborId | GangId, mood: FolkMood) => `standing-${id}-${mood}`,
+  minguFight: (pose: FighterPose) => `fight-mingu-${pose}`,
+  foe: (id: GangId, pose: FoePose) => `fight-${id}-${pose}`,
+  fleeing: (id: GangId, frame: WalkFrame) => `alley-${id}-flee-${frame}`,
   bori: (pose: BoriPose) => `bori-${pose}`,
   kitten: 'kitten',
   truck: 'alley-truck',

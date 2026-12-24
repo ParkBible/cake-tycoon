@@ -37,14 +37,24 @@ export function drawMini(
   return p.toSprite(name);
 }
 
-/** 조각들을 한데 묶어 옮긴다 */
-export const movedBy =
-  (dx: number, dy: number, ...layers: readonly Layer[]): Layer =>
+/** 크기가 다른 도화지에 그리던 조각들을 옮겨 붙인다 */
+export const pasted =
+  (
+    { width, height }: Pick<MiniCanvas, 'width' | 'height'>,
+    dx: number,
+    dy: number,
+    ...layers: readonly Layer[]
+  ): Layer =>
   (p) => {
-    const picture = new Painter(p.width, p.height);
+    const picture = new Painter(width, height);
     for (const layer of layers) layer(picture);
     p.draw(picture, dx, dy);
   };
+/** 조각들을 한데 묶어 옮긴다 */
+export const movedBy =
+  (dx: number, dy: number, ...layers: readonly Layer[]): Layer =>
+  (p) =>
+    pasted(p, dx, dy, ...layers)(p);
 export const lowered = (dy: number, ...layers: readonly Layer[]): Layer =>
   movedBy(0, dy, ...layers);
 

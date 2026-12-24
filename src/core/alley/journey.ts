@@ -72,8 +72,14 @@ export function helpableCount(journey: Journey): number {
   return Math.min(errandsLeft(journey), open.length);
 }
 
-export function finishMainStory(journey: Journey): Journey {
-  return { ...journey, morning: { ...journey.morning, isMainDone: true } };
+/** 싸움에서 한 대도 안 맞았으면 체력이 오른다 */
+export function finishMainStory(journey: Journey, isFlawless = false): Journey {
+  const { abilities, morning } = journey;
+  return {
+    ...journey,
+    abilities: isFlawless ? raiseAbility(abilities, 'stamina') : abilities,
+    morning: { ...morning, isMainDone: true },
+  };
 }
 
 /** 동네 일을 마치고 오른 능력치와 받은 것을 적는다. 이미 했거나 할 수 없는 일이면 그대로다 */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCREEN_SIZES, STORY_STAGE_SCALE } from '../../../src/config';
+import { EVENINGS } from '../../../src/data/alley/evenings';
 import { STORIES, STORY_IDS, type SpeakerId } from '../../../src/data/story';
 import { SPOTS } from '../../../src/scenes/story/stageLayout';
 import { cutViewLeft, speakerViewLeft, type StageCut } from '../../../src/scenes/story/stageView';
@@ -8,7 +9,7 @@ const WIDE_VIEW = SCREEN_SIZES.wide.width / STORY_STAGE_SCALE;
 const TALL_VIEW = SCREEN_SIZES.tall.width / STORY_STAGE_SCALE;
 const PERSON_HALF_WIDTH = 24;
 
-const CUTS = STORY_IDS.flatMap((id) => STORIES[id].cuts);
+const CUTS = [...STORY_IDS.flatMap((id) => STORIES[id].cuts), ...EVENINGS.flat()];
 
 const TWO_BEDS: StageCut = {
   backdrop: 'ward',

@@ -8,13 +8,22 @@ import {
   type PushGameId,
   type TimingGameId,
 } from '../../data/alley/games';
-import { MAIN_STORIES, type MainStory, type StoryPersonId } from '../../data/alley/mainStories';
+import {
+  GANG_IDS,
+  STAGE_IDS,
+  type GangId,
+  type StageId,
+  type StoryPersonId,
+} from '../../data/alley/cast';
+import { FIGHTS, type DodgeMove } from '../../data/alley/fights';
+import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
 import {
   narrate,
   say,
   type AlleyEvent,
   type AlleyLine,
   type GiftId,
+  type StageDirection,
 } from '../../data/alley/script';
 import {
   BORI_FRIEND_TALK,
@@ -27,10 +36,13 @@ import {
   ALLEY_PLACES,
   ALLEY_WIDTH,
   BORI,
+  BRAWL_FEAR,
   ELBOW_ROOM,
+  ENTER_DISTANCE,
   FEAR_DISTANCES,
   KITTEN_REST_X,
   OFFSTAGE,
+  PASSERBY,
   PASSERSBY,
   REACH,
   TALK_DISTANCE,
@@ -39,6 +51,7 @@ import {
   type AlleyPlaceId,
 } from '../../data/alley/street';
 import { EventRun, type AlleyMoment } from './eventRun';
+import { FightGame, type FightEvent } from './fightGame';
 import {
   finishErrand,
   finishMainStory,
@@ -53,7 +66,7 @@ import { TimingGame } from './timingGame';
 import { Walker, type Heading } from './walker';
 
 /** 자리를 지키거나 이야기를 하러 나온 사람과 동물 */
-export type CastId = ResidentId | StoryPersonId;
+export type CastId = ResidentId | StageId;
 
 export type StrollTarget =
   | { readonly kind: 'main' }
@@ -74,7 +87,8 @@ export type Activity =
   | { readonly kind: 'free' }
   /** 가게 문 앞에서 오늘 장사를 준비한다 */
   | { readonly kind: 'prepare' }
-  | Exclude<AlleyMoment, { readonly kind: 'play' }>
+  | Exclude<AlleyMoment, { readonly kind: 'play' | 'fight' | 'leave' | 'bundle' }>
+  | { readonly kind: 'fight'; readonly foe: GangId; readonly game: FightGame }
   | { readonly kind: 'push'; readonly id: PushGameId; readonly game: PushGame }
   | { readonly kind: 'timing'; readonly id: TimingGameId; readonly game: TimingGame }
   | { readonly kind: 'run'; readonly game: RunGame };
@@ -82,13 +96,19 @@ export type Activity =
 /** 화면이 소리를 내거나 잠깐 보여 줄 일 */
 export type StrollEvent =
   | { readonly type: 'rewarded'; readonly gain: AbilityId | null; readonly gift: GiftId | null }
-  | { readonly type: 'pushed' | 'hit' | 'missed' | 'jumped' | 'splashed' | 'barked' };
+  /** 싸움에서 한 대도 안 맞았다. 이미 끝까지 올라서 더 오를 것이 없으면 gain은 null이다 */
+  | { readonly type: 'flawless'; readonly gain: AbilityId | null }
+  | { readonly type: 'pushed' | 'hit' | 'missed' | 'jumped' | 'splashed' | 'barked' }
+  | { readonly type: 'ducked' | FightEvent };
 
 interface Happening {
   readonly run: EventRun;
   /** 메인 이야기인지, 어떤 동네 일인지, 그냥 나누는 말인지 */
   readonly target: Exclude<StrollTarget, { readonly kind: 'door' }>;
 }
+
+/** 이야기 도중에 옮겨 다니는 사람이 지금 하고 있는 것 */
+type StageRole = 'entering' | 'staying' | 'leaving';
 
 const FREE: Activity = { kind: 'free' };
 const CAST_RANGE = { min: -OFFSTAGE, max: ALLEY_WIDTH + OFFSTAGE } as const;
@@ -103,6 +123,11 @@ export class Stroll {
   private readonly cast = new Map<CastId, Walker>();
   private people: readonly Passerby[];
   private happening: Happening | null = null;
+  /** 이야기 도중에 나타난 사람들. 함께 걷던 사람도 자리를 옮기면 여기 들어온다 */
+  private readonly staged = new Map<StageId, { readonly role: StageRole; readonly x: number }>();
+  private isMinguHoldingBundle = false;
+  /** 이번 이야기의 싸움을 한 대도 안 맞고 이겼는지 */
+  private isFlawless = false;
   private doing: Activity = FREE;
   /** 걸어가서 할 것. 다른 데로 걸으면 잊는다 */
   private pending: StrollTarget | null = null;
@@ -148,19 +173,35 @@ export class Stroll {
 
   get isBoriBarking(): boolean {
     const { bori } = this;
-    if (!bori || this.isBoriFriend) return false;
-    return Math.abs(bori.x - this.mingu.x) < BORI.barkDistance;
+    if (!bori) return false;
+    if (this.rescueX !== null) return !bori.isWalking;
+    return !this.isBoriFriend && Math.abs(bori.x - this.mingu.x) < BORI.barkDistance;
   }
 
   /** 메인 이야기에 나오는 짐을 지금 누가 들었는지. 짐이 없는 날이면 null */
   get bundleHolder(): 'mingu' | StoryPersonId | null {
-    const { story, happening } = this;
-    if (!story?.isCarrying || !this.cast.has(story.person)) return null;
-    if (happening?.target.kind !== 'main') return story.person;
-    const { momentIndex } = happening.run;
-    const walks = story.steps.flatMap(({ kind }, index) => (kind === 'walk' ? [index] : []));
-    const isBetweenWalks = momentIndex >= Math.min(...walks) && momentIndex <= Math.max(...walks);
-    return isBetweenWalks ? 'mingu' : story.person;
+    const { story } = this;
+    if (!story?.hasBundle || !this.cast.has(story.person)) return null;
+    return this.isMinguHoldingBundle ? 'mingu' : story.person;
+  }
+
+  /** 지금 이야기를 나누는 사람들이 선 자리. 아직 걸어오는 사람은 설 자리로 친다. 화면이 이들을 함께 담는다 */
+  get sceneXs(): readonly number[] {
+    if (!this.happening) return [this.mingu.x];
+    const person = this.personOf(this.happening.target);
+    const lines = 'lines' in this.doing ? this.doing.lines : [];
+    const speakerXs = [...this.cast]
+      .filter(([id]) => id === person || lines.some(({ speaker }) => speaker === id))
+      .map(([, { x }]) => x);
+    const stagedXs = [...this.staged.values()]
+      .filter(({ role }) => role !== 'leaving')
+      .map(({ x }) => x);
+    return [this.mingu.x, ...speakerXs, ...stagedXs];
+  }
+
+  /** 볼일을 마치거나 싸움에 져서 화면 밖으로 떠나는 중인지 */
+  isLeaving(id: CastId): boolean {
+    return [...this.staged].some(([staged, { role }]) => staged === id && role === 'leaving');
   }
 
   /** 아침마다 있는 물웅덩이 자리 */
@@ -231,9 +272,11 @@ export class Stroll {
     this.mingu.steer(heading);
   }
 
-  /** 하던 말을 다 들었다 */
+  /** 하던 말을 다 들었다. 걸으면서 하는 말이었으면 마저 걷는다 */
   finishTalk(): void {
-    if (this.doing.kind === 'talk') this.nextMoment();
+    const { doing } = this;
+    if (doing.kind === 'talk') this.nextMoment();
+    if (doing.kind === 'walk') this.doing = { ...doing, lines: [] };
   }
 
   choose(choice: number): void {
@@ -254,6 +297,18 @@ export class Stroll {
         return;
       case 'run':
         if (this.doing.game.jump()) this.events.push({ type: 'jumped' });
+        return;
+      case 'fight':
+        if (this.doing.game.tryFlick()) this.events.push({ type: 'flicked' });
+    }
+  }
+
+  /** 싸우다가 숙이거나 뛰는 버튼을 눌렀다. 빈틈이 보일 때는 무엇을 눌러도 딱밤이다 */
+  dodge(move: DodgeMove): void {
+    if (this.doing.kind !== 'fight') return;
+    if (this.doing.game.phase.kind === 'opening') this.press();
+    else if (this.doing.game.tryDodge(move)) {
+      this.events.push({ type: move === 'duck' ? 'ducked' : 'jumped' });
     }
   }
 
@@ -266,8 +321,7 @@ export class Stroll {
     this.mingu.update(dtMs, this.minguSpeed);
     this.updateCast(dtMs);
     this.updateActivity(dtMs);
-    const fearDistance = FEAR_DISTANCES[this.current.day - 1] ?? 0;
-    this.people = passAllBy(this.people, dtMs, { minguX: this.mingu.x, fearDistance });
+    this.people = passAllBy(this.people, dtMs, { minguX: this.mingu.x, ...this.fear });
     if (this.isBoriBarking && !this.wasBarking) this.events.push({ type: 'barked' });
     this.wasBarking = this.isBoriBarking;
   }
@@ -284,8 +338,25 @@ export class Stroll {
     return this.pending?.kind === 'door' ? WALK_SPEED.home : WALK_SPEED.mingu;
   }
 
+  /** 행인이 얼마나 가까워지면 놀라고 얼마나 멀어지면 마음을 놓는지 */
+  private get fear(): { readonly fearDistance: number; readonly calmDistance: number } {
+    const isBrawl = GANG_IDS.some((id) => this.staged.has(id));
+    if (isBrawl) return BRAWL_FEAR;
+    return {
+      fearDistance: FEAR_DISTANCES[this.current.day - 1] ?? 0,
+      calmDistance: PASSERBY.calmDistance,
+    };
+  }
+
   private get bori(): Walker | null {
     return this.cast.get('bori') ?? null;
+  }
+
+  /** 싸우다 지친 민구를 도우러 온 보리가 설 자리. 두 사람 사이다. 도울 일이 없으면 null */
+  private get rescueX(): number | null {
+    const { doing, mingu } = this;
+    if (doing.kind !== 'fight' || !doing.game.isRescued) return null;
+    return (mingu.x + this.xOf(doing.foe)) / 2;
   }
 
   private get story(): MainStory | null {
@@ -410,8 +481,74 @@ export class Stroll {
       this.finish(this.happening);
       return;
     }
-    this.doing = now.kind === 'play' ? this.startGame(now.game) : now;
-    if (now.kind === 'walk') this.walkTogether(now.to);
+    switch (now.kind) {
+      case 'leave':
+      case 'bundle':
+        this.direct(now);
+        this.nextMoment();
+        return;
+      case 'play':
+        this.doing = this.startGame(now.game);
+        return;
+      case 'fight':
+        this.doing = { kind: 'fight', foe: now.foe, game: new FightGame(FIGHTS[now.foe]) };
+        return;
+      case 'gather':
+        this.direct(now);
+        break;
+      case 'walk':
+        this.walkTogether(now.to);
+        break;
+      case 'talk':
+      case 'choose':
+    }
+    this.doing = now;
+  }
+
+  /** 이야기에 나오는 사람과 짐을 옮긴다 */
+  private direct(direction: StageDirection): void {
+    switch (direction.kind) {
+      case 'bundle':
+        this.isMinguHoldingBundle = direction.isMinguHolding;
+        return;
+      case 'gather':
+        for (const [id, x] of stagePlaces(direction.xs)) {
+          this.walkerOnStage(id, x).walkTo(x);
+          this.staged.set(id, { role: 'entering', x });
+        }
+        return;
+      case 'leave':
+        for (const id of direction.who) {
+          const { x } = this.walkerOnStage(id, this.mingu.x);
+          const awayX = x < this.mingu.x ? CAST_RANGE.min : CAST_RANGE.max;
+          this.cast.get(id)?.walkTo(awayX);
+          this.staged.set(id, { role: 'leaving', x: awayX });
+        }
+        this.faceScene();
+    }
+  }
+
+  /** 이야기에 나올 사람. 골목에 없었으면 설 자리에서 민구 반대쪽으로 떨어진 데서 걸어온다 */
+  private walkerOnStage(id: StageId, x: number): Walker {
+    const found = this.cast.get(id);
+    if (found) return found;
+    const side = x < this.mingu.x ? -1 : 1;
+    const walker = new Walker(x + side * ENTER_DISTANCE, CAST_RANGE);
+    this.cast.set(id, walker);
+    return walker;
+  }
+
+  /** 다 모이거나 누가 떠나면 민구와 서로 마주 본다. 막아선 사람이 있으면 민구는 그쪽을 본다 */
+  private faceScene(): void {
+    const { partner, story } = this;
+    const others = [...this.staged].filter(([id, { role }]) => {
+      return role !== 'leaving' && id !== story?.person;
+    });
+    const [foe] = others;
+    const facedX = foe?.[1].x ?? partner?.x;
+    if (facedX !== undefined) this.mingu.face(facedX);
+    for (const [id] of others) this.cast.get(id)?.face(this.mingu.x);
+    partner?.face(foe?.[1].x ?? this.mingu.x);
   }
 
   private startGame(id: ErrandGameId): Activity {
@@ -437,15 +574,27 @@ export class Stroll {
     this.happening = null;
     this.doing = FREE;
     if (target.kind === 'main') {
-      if (story) this.cast.get(story.person)?.walkTo(story.leavesTo);
-      this.current = finishMainStory(this.current);
+      if (story) {
+        this.cast.get(story.person)?.walkTo(story.leavesTo);
+        this.staged.delete(story.person);
+      }
+      const before = this.current;
+      this.current = finishMainStory(before, this.isFlawless);
+      if (this.isFlawless) {
+        this.events.push({ type: 'flawless', gain: raisedFrom(before, this.current, 'stamina') });
+      }
       return;
     }
     // 능력치가 모자라 돌아선 일과 그냥 나눈 말에는 결과가 없다
     if (target.kind !== 'errand' || !run.outcome) return;
     const { gain, gift } = run.outcome;
-    this.current = finishErrand(this.current, target.id, { gain, gift });
-    this.events.push({ type: 'rewarded', gain, gift });
+    const before = this.current;
+    this.current = finishErrand(before, target.id, { gain, gift });
+    this.events.push({
+      type: 'rewarded',
+      gain: gain && raisedFrom(before, this.current, gain),
+      gift,
+    });
   }
 
   private updateActivity(dtMs: number): void {
@@ -456,9 +605,27 @@ export class Stroll {
         if (this.pending) this.begin(this.pending);
         else this.stepAside();
         return;
-      case 'walk':
-        if (!this.mingu.isWalking && !this.partner?.isWalking) this.nextMoment();
+      case 'walk': {
+        const isArrived = !this.mingu.isWalking && !this.partner?.isWalking;
+        if (isArrived && doing.lines.length === 0) this.nextMoment();
         return;
+      }
+      case 'gather':
+        if ([...this.staged.values()].some(({ role }) => role === 'entering')) return;
+        this.faceScene();
+        this.nextMoment();
+        return;
+      case 'fight': {
+        for (const type of doing.game.update(dtMs)) {
+          this.events.push({ type });
+          if (type === 'rescued') this.callBori();
+        }
+        if (!doing.game.isDone) return;
+        this.isFlawless = doing.game.isFlawless;
+        if (doing.game.isRescued && !this.isBoriFriend) this.bori?.walkTo(RESIDENT_XS.bori);
+        this.nextMoment();
+        return;
+      }
       case 'push':
       case 'timing':
         doing.game.update(dtMs);
@@ -474,12 +641,11 @@ export class Stroll {
   }
 
   private updateCast(dtMs: number): void {
-    if (this.isBoriFriend) this.followMingu();
-    const { story, happening } = this;
-    const partnerSpeed = happening?.target.kind === 'main' ? WALK_SPEED.together : WALK_SPEED.leave;
-    const boriSpeed = Math.max(WALK_SPEED.follow, this.minguSpeed);
+    this.updateBori();
+    const { story } = this;
+    this.updateStaged();
     for (const [id, walker] of this.cast) {
-      walker.update(dtMs, id === 'bori' ? boriSpeed : partnerSpeed);
+      walker.update(dtMs, this.speedOf(id));
       const hasLeft =
         id === story?.person &&
         !story.staysAround &&
@@ -487,6 +653,46 @@ export class Stroll {
         this.current.morning.isMainDone;
       if (hasLeft) this.cast.delete(id);
     }
+  }
+
+  /** 다 온 사람은 자리를 지키고, 다 떠난 사람은 골목에서 사라진다 */
+  private updateStaged(): void {
+    for (const [id, { role, x }] of this.staged) {
+      if (this.cast.get(id)?.isWalking) continue;
+      if (role === 'entering') this.staged.set(id, { role: 'staying', x });
+      if (role !== 'leaving') continue;
+      this.staged.delete(id);
+      this.cast.delete(id);
+    }
+  }
+
+  private speedOf(id: CastId): number {
+    if (id === 'bori') {
+      return this.rescueX === null
+        ? Math.max(WALK_SPEED.follow, this.minguSpeed)
+        : WALK_SPEED.rescue;
+    }
+    if (id !== this.story?.person) {
+      return this.isLeaving(id) ? WALK_SPEED.leave : WALK_SPEED.enter;
+    }
+    return this.happening?.target.kind === 'main' ? WALK_SPEED.together : WALK_SPEED.leave;
+  }
+
+  /** 멀리 있으면 달려오다 싸움이 끝나 버리니, 민구 등 뒤 화면 바로 밖에서부터 달려온다 */
+  private callBori(): void {
+    const { bori, mingu, rescueX } = this;
+    if (!bori || rescueX === null) return;
+    const behindX = mingu.x - mingu.heading * ENTER_DISTANCE;
+    if (Math.abs(bori.x - mingu.x) > ENTER_DISTANCE) bori.moveTo(behindX);
+    bori.walkTo(rescueX);
+  }
+
+  /** 짖을 때는 민구를 보고, 도와주러 왔을 때는 상대를 본다 */
+  private updateBori(): void {
+    const { bori, doing, mingu } = this;
+    if (this.rescueX === null && this.isBoriFriend) this.followMingu();
+    if (!bori || bori.isWalking || !this.isBoriBarking) return;
+    bori.face(this.rescueX !== null && doing.kind === 'fight' ? this.xOf(doing.foe) : mingu.x);
   }
 
   private followMingu(): void {
@@ -516,6 +722,19 @@ const chat = (lines: readonly AlleyLine[]): AlleyEvent => ({
   opening: [say(...lines)],
   outcomes: [],
 });
+
+/** 그 능력치가 정말 올랐으면 그대로, 이미 끝까지 올라 있었으면 null */
+function raisedFrom(before: Journey, after: Journey, id: AbilityId): AbilityId | null {
+  return after.abilities[id] > before.abilities[id] ? id : null;
+}
+
+/** 대본에 적은 자리를 하나씩 꺼낸다 */
+function stagePlaces(xs: Extract<StageDirection, { readonly kind: 'gather' }>['xs']) {
+  return STAGE_IDS.flatMap((id): [StageId, number][] => {
+    const x = xs[id];
+    return x === undefined ? [] : [[id, x]];
+  });
+}
 
 function isPushGame(id: Exclude<ErrandGameId, 'run'>): id is PushGameId {
   return id in PUSH_GAMES;

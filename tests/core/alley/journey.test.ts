@@ -66,6 +66,15 @@ describe('아침 골목', () => {
     expect(errandsLeft(told)).toBe(ERRANDS_PER_MORNING);
   });
 
+  it('메인 이야기 속 싸움에서 한 대도 안 맞았으면 체력이 하나 오른다', () => {
+    const { stamina } = NEW_JOURNEY.abilities;
+    expect(finishMainStory(NEW_JOURNEY).abilities.stamina).toBe(stamina);
+    expect(finishMainStory(NEW_JOURNEY, true).abilities).toEqual({
+      ...NEW_JOURNEY.abilities,
+      stamina: stamina + 1,
+    });
+  });
+
   it('한 번 한 일은 다시 안 나오고, 못 한 일은 다음 날에도 남는다', () => {
     const tomorrow = nextMorning(doAll(NEW_JOURNEY, ['boxes', 'button']), 0);
     expect(seenIds(tomorrow)).not.toContain('boxes');

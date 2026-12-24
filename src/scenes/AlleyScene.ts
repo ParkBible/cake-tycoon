@@ -14,6 +14,7 @@ import { TextButton } from '../ui/TextButton';
 import { addHitZone } from '../ui/hitZone';
 import { screenShapeOf, screenSizeOf } from '../ui/screen';
 import { ChoiceOverlay } from './alley/ChoiceOverlay';
+import { FightOverlay } from './alley/FightOverlay';
 import { GameOverlay } from './alley/GameOverlay';
 import { PreparationOverlay } from './alley/PreparationOverlay';
 import { StatusView } from './alley/StatusView';
@@ -43,7 +44,17 @@ const EVENT_SFX: Readonly<Record<StrollEvent['type'], SfxId>> = {
   jumped: 'jump',
   splashed: 'splash',
   barked: 'bark',
+  flawless: 'favor',
+  ducked: 'duck',
+  dodged: 'dodge',
+  flicked: 'flick',
+  hurt: 'hurt',
+  downed: 'downed',
+  rescued: 'bark',
 };
+/** 맞거나 딱밤이 들어가는 순간 화면이 흔들리는 시간과 세기 */
+const SHAKES: Readonly<Partial<Record<StrollEvent['type'], readonly [ms: number, force: number]>>> =
+  { flicked: [90, 0.006], hurt: [160, 0.01], downed: [240, 0.014] };
 
 interface Session {
   readonly stroll: Stroll;
@@ -171,11 +182,32 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 
   private showEvent({ stroll, layout, street, status }: Session, event: StrollEvent): void {
     gameAudio.playSfx(EVENT_SFX[event.type]);
-    if (event.type === 'pushed') street.heaveOnce();
-    if (event.type !== 'rewarded') return;
-    status.render(stroll.journey);
-    street.brighten();
-    showToast(this, layout.toast, rewardMessage(event, stroll));
+    const shake = SHAKES[event.type];
+    if (shake) this.cameras.main.shake(...shake);
+    const { activity } = stroll;
+    switch (event.type) {
+      case 'pushed':
+        street.heaveOnce();
+        return;
+      case 'flicked':
+        if (activity.kind === 'fight') street.popWord(activity.foe, '딱!');
+        return;
+      case 'dodged':
+        street.popWord('mingu', '휙');
+        return;
+      case 'hurt':
+      case 'downed':
+        street.popWord('mingu', '퍽!');
+        return;
+      case 'flawless':
+        status.render(stroll.journey);
+        showToast(this, layout.toast, flawlessMessage(event));
+        return;
+      case 'rewarded':
+        status.render(stroll.journey);
+        street.brighten();
+        showToast(this, layout.toast, rewardMessage(event, stroll));
+    }
   }
 
   /** 하는 일이 바뀌면 앞의 것을 치우고 새로 얹는다 */
@@ -191,7 +223,9 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 
   private createOverlay({ stroll, layout }: Session, activity: Activity): Overlay | null {
     switch (activity.kind) {
+      case 'walk':
       case 'talk': {
+        if (activity.lines.length === 0) return null;
         const startIndex = this.talkIndex;
         this.talkIndex = 0;
         return new TalkOverlay(this, activity.lines, startIndex, () => stroll.finishTalk());
@@ -202,6 +236,11 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
       case 'timing':
       case 'run':
         return new GameOverlay(this, layout.gamePanel, activity, () => stroll.press());
+      case 'fight':
+        return new FightOverlay(this, layout.fight, activity, {
+          onDodge: (move) => stroll.dodge(move),
+          onFlick: () => stroll.press(),
+        });
       case 'prepare':
         return new PreparationOverlay(this, layout.preparation, stroll.journey, {
           onOpen: () => this.openShop(),
@@ -217,6 +256,15 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     const { journey } = this.stroll;
     goToGame(this, journey.day, journey);
   }
+}
+
+function flawlessMessage({
+  gain,
+}: Extract<StrollEvent, { readonly type: 'flawless' }>): ToastMessage {
+  return {
+    title: gain ? `${ABILITY_NAMES[gain]} +1` : '완벽한 승리!',
+    detail: '한 대도 안 맞고 이겼어요!',
+  };
 }
 
 function rewardMessage(

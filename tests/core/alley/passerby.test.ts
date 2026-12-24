@@ -11,13 +11,14 @@ import { closestGap } from '../../support/crowd';
 
 const FEAR = 40;
 const STEP_MS = 1000 / 60;
-const FAR_AWAY = { minguX: 800, fearDistance: FEAR };
+const NERVES = { fearDistance: FEAR, calmDistance: PASSERBY.calmDistance };
+const FAR_AWAY = { minguX: 800, ...NERVES };
 
 const at = (x: number, heading: 1 | -1 = 1): Passerby => {
   return { x, heading, isScared: false, isWalking: true };
 };
 const passOne = (person: Passerby, dtMs: number, minguX: number): Passerby | undefined => {
-  return passAllBy([person], dtMs, { minguX, fearDistance: FEAR })[0];
+  return passAllBy([person], dtMs, { minguX, ...NERVES })[0];
 };
 
 describe('지나가는 사람', () => {
@@ -63,7 +64,7 @@ describe('지나가는 사람', () => {
     let people: readonly Passerby[] = [at(300), at(300 + PASSERBY.gap)];
     for (let elapsed = 0; elapsed < 5000; elapsed += STEP_MS) {
       minguX += (WALK_SPEED.mingu * STEP_MS) / 1000;
-      people = passAllBy(people, STEP_MS, { minguX, fearDistance });
+      people = passAllBy(people, STEP_MS, { ...NERVES, minguX, fearDistance });
       expect(closestGap([minguX, ...people.map(({ x }) => x)])).toBeGreaterThanOrEqual(ELBOW_ROOM);
     }
   });

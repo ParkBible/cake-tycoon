@@ -27,7 +27,8 @@ export type DaonPose = (typeof DAON_POSES)[number];
 
 export const MINGU_OUTFITS = ['fighter', 'patient', 'apron'] as const;
 export type MinguOutfit = (typeof MINGU_OUTFITS)[number];
-export const MINGU_MOODS = ['calm', 'sad', 'surprised'] as const;
+/** glare는 싸움 상대를 노려보는 얼굴 */
+export const MINGU_MOODS = ['calm', 'sad', 'surprised', 'glare'] as const;
 export type MinguMood = (typeof MINGU_MOODS)[number];
 
 export const SAEMI_MOODS = ['calm', 'laugh', 'worried'] as const;

@@ -1,4 +1,5 @@
 import type { Song } from '../audio/notation';
+import { GANG_NAMES, type FolkMood, type GangId } from './alley/cast';
 import { LAST_DAY } from './days';
 import { LEMON_CAKE } from './music/lemonCake';
 import { LONELY } from './music/lonely';
@@ -25,13 +26,14 @@ export const STORY_IDS = ['intro', 'day-5', 'day-10', 'ending'] as const;
 export type StoryId = (typeof STORY_IDS)[number];
 
 type PersonId = 'mingu' | 'saemi' | 'daon';
-/** stranger는 아직 누구인지 보여 주지 않을 때 쓴다 */
-export type SpeakerId = PersonId | 'stranger';
+/** 양아치는 2판의 저녁 이야기에만 나온다. stranger는 아직 누구인지 보여 주지 않을 때 쓴다 */
+export type SpeakerId = PersonId | GangId | 'stranger';
 
 export const SPEAKER_NAMES: Readonly<Record<SpeakerId, string>> = {
   mingu: '민구',
   saemi: '새미',
   daon: '다온',
+  ...GANG_NAMES,
   stranger: '???',
 };
 
@@ -66,7 +68,8 @@ export type Voice =
   | { readonly speaker: null | 'stranger' }
   | { readonly speaker: 'mingu'; readonly mood: MinguMood }
   | { readonly speaker: 'saemi'; readonly mood: SaemiMood }
-  | { readonly speaker: 'daon'; readonly mood: DaonMood };
+  | { readonly speaker: 'daon'; readonly mood: DaonMood }
+  | { readonly speaker: GangId; readonly mood: FolkMood };
 
 export type StoryLine = Voice & {
   /** {shop}은 플레이어가 지은 가게 이름으로 바뀐다. 받침이 있을지 모르니 뒤에 은/는, 이/가를 붙이지 않는다 */
@@ -86,13 +89,19 @@ export type SpotId =
   | 'window-seat'
   | 'opposite-seat'
   | 'beside-table'
-  | 'door';
+  | 'door'
+  // 셋이 문 앞에 나란히 서고, 민구가 탁자 옆에서 맞이할 때
+  | 'greeting'
+  | 'entry-front'
+  | 'entry-middle'
+  | 'entry-back';
 
 /** 누가 어떤 자세로 어디에 있는지 */
 export type Actor =
   | { readonly person: 'mingu'; readonly pose: MinguPose; readonly spot: SpotId }
   | { readonly person: 'saemi'; readonly pose: SaemiPose; readonly spot: SpotId }
-  | { readonly person: 'daon'; readonly pose: DaonPose; readonly spot: SpotId };
+  | { readonly person: 'daon'; readonly pose: DaonPose; readonly spot: SpotId }
+  | { readonly person: GangId; readonly pose: 'stand'; readonly spot: SpotId };
 
 /** 레몬 파운드 케이크. loaf는 통째로, slice는 접시에 담은 한 조각, bitten은 그 조각을 한 입 먹은 것 */
 export const LEMON_CAKES = ['loaf', 'slice', 'bitten'] as const;
@@ -122,7 +131,7 @@ export interface Story {
 }
 
 export const narrate = (text: string): StoryLine => ({ speaker: null, text });
-const ring = (text: string): StoryLine => ({ speaker: null, text, sound: 'doorbell' });
+export const ring = (text: string): StoryLine => ({ speaker: null, text, sound: 'doorbell' });
 const stranger = (text: string): StoryLine => ({ speaker: 'stranger', text });
 export const mingu = (text: string, mood: MinguMood = 'calm'): StoryLine => ({
   speaker: 'mingu',
@@ -139,6 +148,12 @@ const daon = (text: string, mood: DaonMood = 'calm'): StoryLine => ({
   mood,
   text,
 });
+const gangster =
+  (speaker: GangId) =>
+  (text: string, mood: FolkMood = 'calm'): StoryLine => ({ speaker, mood, text });
+export const sanggu = gangster('sanggu');
+export const duchil = gangster('duchil');
+export const chan = gangster('chan');
 
 const DAON_IN_BED: Actor = { person: 'daon', pose: 'patient', spot: 'right-bed' };
 const WARD_VISIT: readonly Actor[] = [

@@ -9,7 +9,7 @@ import { shadeOf } from '../hair.ts';
 import { MINI_COLORS, drawMini, stamped, type Layer } from '../mini.ts';
 import { tone, type Material, type Tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
-import { FACES, HEADS, HEAD_CANVAS as CANVAS, NECK, head } from './customerHeads.ts';
+import { HEADS, HEAD_CANVAS as CANVAS, NECK, head } from './customerHeads.ts';
 
 // 카운터 너머로 윗몸만 보이는 손님. 말풍선을 보기 전에 누구인지 알 수 있게 머리 모양과 옷 색으로 나눈다.
 
@@ -55,6 +55,22 @@ const STRIPES: Layer = (p) => {
     }
   }
 };
+/** 풀어 헤친 깃과 굵은 금목걸이 */
+export const GOLD_CHAIN: Layer = (p) => {
+  p.cel(shape([-4, 25], [4, 25], [0, 31]), 'skin', { base: 2, line: 1 });
+  p.stamp(['g......g', 'G......G', '.g....g.', '..GggG..', '...gg...'], CX - 4, 25, MINI_COLORS);
+};
+/** 지퍼를 끝까지 올린 운동복 */
+export const TRACKSUIT: Layer = (p) => {
+  p.stamp(['cc..cc', '.cccc.', '..Cc..', '..cC..', '..Cc..', '..cC..'], CX - 3, 25, MINI_COLORS);
+};
+/** 목 뒤로 젖힌 모자와 끈 */
+export const HOOD: Layer = (p) => {
+  for (const side of pair(shape([1, 28], [-3, 24.6], [-8, 25], [-8, 28], [-3, 29.4]))) {
+    p.cel(side, 'sky', { base: 1, line: 0 });
+  }
+  p.stamp(['c..c', 'c..c', 'c...'], CX - 2, 28, MINI_COLORS);
+};
 const NOBLE_TRIM: Layer = (p) => {
   p.stamp(['cccccccccc', 'cCccCccCcc', '.cc....cc.'], CX - 5, 26, MINI_COLORS);
   p.stamp(['gg', 'gR', 'GG'], CX - 1, 28, MINI_COLORS);
@@ -85,12 +101,15 @@ const CLOTHES: Readonly<Record<CustomerLook, readonly Layer[]>> = {
   relaxed: [top('cream', 4), STRIPES],
   hurried: [top('red', 2), SHIRT_AND_TIE],
   noble: [top('blueberry', 2), NOBLE_TRIM],
+  sanggu: [top('lilac', 2), GOLD_CHAIN],
+  duchil: [top('night', 2), TRACKSUIT],
+  chan: [top('sky', 2), HOOD],
 };
 
 function drawCustomer(look: CustomerLook, mood: CustomerMood): SpriteSource {
-  const { behind, hairline, front, worn } = HEADS[look];
+  const { behind, hairline, front, worn, faces } = HEADS[look];
   return drawMini(`customer-${look}-${mood}`, CANVAS, {
-    body: [NECK, ...CLOTHES[look], ...behind, head(hairline), ...front, FACES[mood], ...worn],
+    body: [NECK, ...CLOTHES[look], ...behind, head(hairline), ...front, faces[mood], ...worn],
     // 사람이 아니라서 바깥선을 두르지 않는다
     around: [
       ...(look === 'hurried' ? [SWEAT_DROP] : []),

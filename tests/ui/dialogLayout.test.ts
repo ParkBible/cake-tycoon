@@ -4,28 +4,31 @@ import { clipShopName, fillShopName } from '../../src/core/shopName';
 import { ERRANDS, ERRAND_IDS } from '../../src/data/alley/errands';
 import { EVENINGS, TOMORROW_LINES } from '../../src/data/alley/evenings';
 import { MAIN_STORIES } from '../../src/data/alley/mainStories';
-import type { AlleyStep } from '../../src/data/alley/script';
 import { RESIDENT_IDS, SMALL_TALK } from '../../src/data/alley/smallTalk';
 import { BRIEFINGS } from '../../src/data/guide';
 import { NAMING_LINES } from '../../src/data/shopName';
 import { STORIES, STORY_IDS } from '../../src/data/story';
+import { LAYOUTS } from '../../src/scenes/alley/layout';
 import { dialogLineWidth } from '../../src/ui/dialogLayout';
+import { choicesIn, linesIn } from '../support/alleyScript';
 import { countLines, textWidth } from '../support/pixelFont';
 
 const MAX_LINES = 2;
+/** 버튼 테두리와 글자 사이에 남기는 틈 */
+const BUTTON_MARGIN = 10;
 /** 간판에 들어가는 이름 가운데 글자 폭이 가장 넓은 것 */
 const WIDEST_SHOP_NAME = clipShopName('W'.repeat(100));
 
-const alleyTexts = (steps: readonly AlleyStep[]): string[] =>
-  steps.flatMap((step) => (step.kind === 'talk' ? step.lines.map(({ text }) => text) : []));
-
-const ALLEY_LINES = [
-  ...MAIN_STORIES.flatMap(({ steps }) => alleyTexts(steps)),
+const ALLEY_STEPS = [
+  ...MAIN_STORIES.flatMap(({ steps }) => steps),
   ...ERRAND_IDS.flatMap((id) => {
-    const { opening, outcomes, lockedText } = ERRANDS[id];
-    const steps = [...opening, ...outcomes.flatMap((outcome) => outcome.steps)];
-    return [...alleyTexts(steps), ...(lockedText === null ? [] : [lockedText])];
+    const { opening, outcomes } = ERRANDS[id];
+    return [...opening, ...outcomes.flatMap((outcome) => outcome.steps)];
   }),
+];
+const ALLEY_LINES = [
+  ...linesIn(ALLEY_STEPS).map(({ text }) => text),
+  ...ERRAND_IDS.flatMap((id) => ERRANDS[id].lockedText ?? []),
   ...RESIDENT_IDS.flatMap((id) => SMALL_TALK[id].flat().map(({ text }) => text)),
   ...EVENINGS.flatMap((cuts) => cuts.flatMap(({ lines }) => lines.map(({ text }) => text))),
   ...TOMORROW_LINES,
@@ -45,6 +48,13 @@ describe('대화창', () => {
     const width = dialogLineWidth(shape);
     const filled = LINES.map((line) => fillShopName(line, WIDEST_SHOP_NAME));
     expect(filled.filter((line) => countLines(line, width) > MAX_LINES)).toEqual([]);
+  });
+
+  it.each(SCREEN_SHAPES)('%s 화면에서 고르는 말은 버튼 한 줄에 들어간다', (shape) => {
+    const outcomes = ERRAND_IDS.flatMap((id) => ERRANDS[id].outcomes);
+    const labels = [...choicesIn(ALLEY_STEPS), ...outcomes.flatMap(({ label }) => label ?? [])];
+    const roomPx = LAYOUTS[shape].choices.width - 2 * BUTTON_MARGIN;
+    expect(labels.filter((label) => textWidth(label) > roomPx)).toEqual([]);
   });
 
   it('글꼴에서 읽은 글자 폭으로 줄을 센다', () => {
