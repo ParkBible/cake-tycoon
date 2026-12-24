@@ -7,13 +7,12 @@ import {
   SCENE_COLORS,
   castShadow,
   drawCloud,
-  drawCurtain,
   drawFoliage,
   drawGlint,
   raised,
   sunken,
 } from '../../scenery.ts';
-import { mirrorRows, type SpriteSource } from '../../sprite.ts';
+import type { SpriteSource } from '../../sprite.ts';
 import {
   WALLPAPER_HEART,
   drawDrapes,
@@ -23,8 +22,10 @@ import {
 } from '../shopWalls.ts';
 import { drawRain } from './rain.ts';
 import { FLOOR_TOP, STAGE_BOTTOM, STAGE_TOP, STAGE_WIDTH, createStagePainter } from './size.ts';
+import { HEART_CHAIR_BACK, WINDOW, castRodShadow, drawCurtains } from './windowSeat.ts';
 
-// 가게 안쪽 창가 자리와 문. 낮, 비 오는 밤, 따뜻한 밤은 창밖과 불빛만 다르다
+// 가게 안쪽 창가 자리와 문. 낮, 비 오는 밤, 따뜻한 밤은 창밖과 불빛만 다르다.
+// 2판의 아침과 저녁은 창가 자리가 비어 있다
 
 const VALANCE_HEIGHT = 8;
 const WAINSCOT_TOP = 60;
@@ -38,6 +39,8 @@ interface Scene {
   readonly drawOutside: (p: Painter, glass: Mask) => void;
   /** 밤에는 불빛이 닿지 않는 벽과 바닥이 한 단계 어두워진다. 낮이면 null */
   readonly lights: Mask | null;
+  /** 창가 자리의 의자와 커튼까지 그려 둘지. 2판은 산 만큼만 따로 얹는다 (windowSeat.ts) */
+  readonly isSeatReady: boolean;
 }
 
 // ── 벽과 바닥 ──
@@ -125,8 +128,6 @@ function drawUpstairs(p: Painter, sky: string): void {
 
 // ── 창 ──
 
-/** 왼쪽은 말하는 사람의 큰 그림이 서는 자리라, 창가 자리를 그 오른쪽에 둔다 */
-const WINDOW: Rect = { left: 78, top: 24, width: 80, height: 48 };
 const WINDOW_GLASS = arch(WINDOW.left, WINDOW.top, WINDOW.width, WINDOW.height);
 
 /** 금색 테를 두른 크림색 아치 창틀과 창밖 하늘 */
@@ -208,19 +209,6 @@ function drawStarryOutside(p: Painter, glass: Mask): void {
   drawNeighbours(p, glass, true);
 }
 
-/** 금색 끈으로 묶은 긴 커튼. 창 바깥쪽에 걸린다 */
-const CURTAIN = {
-  widths: [
-    ...Array<number>(9).fill(18),
-    ...[17, 17, 17, 16, 16, 15, 15, 14, 13, 13, 12, 11, 10, 9],
-    ...[8, 8, 8, 8, 9, 10, 11, 12, 12, 13, 13],
-    ...Array<number>(12).fill(14),
-  ],
-  folds: [3, 4, 3, 3, 2, 1, 3, 4, 3, 2, 1, 3, 4, 3, 2, 1, 2, 1],
-  tie: { top: 23, height: 3, material: 'gold' },
-  material: 'rose',
-} as const;
-
 /** 창가 자리 뒤의 커다란 아치 창 */
 function drawWindow(p: Painter, { sky, drawOutside }: Scene): void {
   const { left, top, width, height } = WINDOW;
@@ -232,27 +220,6 @@ function drawWindow(p: Painter, { sky, drawOutside }: Scene): void {
     .rect(left, top + 22, width, 1, tone('cream', 2));
   castShadow(p, { left: left - 6, top: top + height + 4, width: width + 14, height: 2 });
   raised(p, { left: left - 8, top: top + height, width: width + 16, height: 4 }, 'cream');
-
-  const rod = { left: left - 18, top: 17, width: width + 36, height: 2 };
-  castShadow(p, { left: rod.left + 2, top: rod.top + 2, width: rod.width - 4, height: 2 });
-  const curtainTop = rod.top + 1;
-  const hemTop = curtainTop + CURTAIN.widths.length;
-  drawCurtain(p, { ...CURTAIN, outerX: left - 14, top: curtainTop }, 'left');
-  drawCurtain(p, { ...CURTAIN, outerX: left + width + 13, top: curtainTop }, 'right');
-  // 커튼 끝의 흰 단
-  for (const hemLeft of [left - 14, left + width]) {
-    p.rect(hemLeft, hemTop, 14, 2, tone('cream', 4));
-  }
-  p.rect(rod.left, rod.top, rod.width, 1, tone('gold', 3)).rect(
-    rod.left,
-    rod.top + 1,
-    rod.width,
-    1,
-    tone('gold', 1),
-  );
-  for (const x of [rod.left, rod.left + rod.width]) {
-    p.cel(ellipse(x, rod.top + 1, 2.6), 'gold', { base: 3, line: 1 });
-  }
 }
 
 // ── 문과 벽에 거는 것 ──
@@ -320,33 +287,6 @@ const LAMP_LIGHT = union(
   ellipse(CENTER_X, 120, 150, 28),
 );
 
-/**
- * 창가 자리 의자. 하트 모양 등받이만 탁자 위로 보인다.
- * 옮기면 src/scenes/story/stageLayout.ts의 window-seat도 같이 옮긴다
- */
-const CHAIR_BACK = mirrorRows([
-  '....BBBBBB......',
-  '..BBgyyyyGBB....',
-  '.BgyoPPPPoGGBB..',
-  'BgyoPpppppPoGGBB',
-  'BgoPpwppppppPoGG',
-  'BgoPpwpppppppPPo',
-  'BgoPpppppppppppP',
-  'BgoPppppppopppPp',
-  'BgoPpppppppppppp',
-  '.BgoPppppppppppp',
-  '.BgoPPpppppppopp',
-  '..BgoPpppppppppp',
-  '..BgoPPppppppppp',
-  '...BgoPPpppppppp',
-  '....BgoPPppppppp',
-  '.....BGgoPPppppp',
-  '......BGgoPPPppp',
-  '......BGgoPPPPpp',
-  '......BGgoPPPPPp',
-  '......BGgoPPPPPp',
-]);
-
 // ── 하루의 때 ──
 
 /** 불빛이 닿지 않는 곳을 한 단계 어둡게 한다. 창밖은 이미 밤이라 건드리지 않는다 */
@@ -366,10 +306,14 @@ function drawInside(scene: Scene): Painter {
   drawWall(p);
   drawFloor(p);
   drawWindow(p, scene);
+  if (scene.isSeatReady) {
+    castRodShadow(p);
+    drawCurtains(p);
+    p.stamp(HEART_CHAIR_BACK, 102, 66, SCENE_COLORS);
+  }
   drawFrame(p);
   drawDoor(p, scene.sky);
   for (const [x, y] of LAMPS) p.stamp(LAMP, x - 3, y - 4, SCENE_COLORS);
-  p.stamp(CHAIR_BACK, 102, 66, SCENE_COLORS);
   if (scene.lights) dimRoom(p, scene.lights);
   return p;
 }
@@ -382,19 +326,19 @@ const RAINY_NIGHT = drawInside({
   // 비는 움직이는 그림으로 따로 얹으니(rain.ts) 어두운 하늘만 남긴다
   drawOutside: () => {},
   lights: NO_LIGHT,
+  isSeatReady: true,
 });
+const DAY = { sky: tone('sky', 2), drawOutside: drawDayOutside, lights: null } as const;
+const WARM_NIGHT = { sky: NIGHT_SKY, drawOutside: drawStarryOutside, lights: LAMP_LIGHT } as const;
 
 export const SHOP_INSIDES: readonly SpriteSource[] = [
-  drawInside({ sky: tone('sky', 2), drawOutside: drawDayOutside, lights: null }).toSprite(
-    'stage-shop',
-  ),
+  drawInside({ ...DAY, isSeatReady: true }).toSprite('stage-shop'),
   // 색은 화면 전체에서 한꺼번에 뺀다 (src/scenes/story/ColorDrain.ts)
   RAINY_NIGHT.toSprite('stage-rainy-night'),
-  drawInside({
-    sky: NIGHT_SKY,
-    drawOutside: drawStarryOutside,
-    lights: LAMP_LIGHT,
-  }).toSprite('stage-warm-night'),
+  drawInside({ ...WARM_NIGHT, isSeatReady: true }).toSprite('stage-warm-night'),
+  // 2판의 아침과 저녁
+  drawInside({ ...DAY, isSeatReady: false }).toSprite('stage-shop-morning'),
+  drawInside({ ...WARM_NIGHT, isSeatReady: false }).toSprite('stage-shop-evening'),
 ];
 
 /** 비 오는 밤 배경 위에 겹쳐서 차례로 보여 주는 비 */

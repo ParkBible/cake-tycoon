@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buyInEvening, eveningItems } from '../../../src/core/alley/eveningShop';
 import {
   NEW_JOURNEY,
   brewTea,
@@ -9,7 +10,9 @@ import {
 import { MAX_ABILITY, STARTING_ABILITIES, type AbilityLevels } from '../../../src/data/abilities';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { GIFT_IDS, type GiftId } from '../../../src/data/alley/script';
+import { SEAT_PIECES, SEAT_STEPS } from '../../../src/data/alley/windowSeat';
 import { DAYS, type DayPlan } from '../../../src/data/days';
+import { UPGRADES } from '../../../src/data/upgrades';
 import { autoPlayDay } from '../../support/autoPlayer';
 
 // 아침에 무엇을 하고 와도 장사가 막히거나 싱거워지지 않는지 자동 플레이어로 확인한다
@@ -134,6 +137,47 @@ describe('골목을 다녀온 날의 밸런스', () => {
       const ratio = average(earnings(journeyWith(fighter, GIFT_IDS))) / earned;
       expect(ratio).toBeGreaterThan(1.05);
       expect(ratio).toBeLessThan(1.15);
+    });
+  });
+
+  describe('저녁에 쓰는 돈', () => {
+    const seatCost = SEAT_PIECES.reduce((sum, piece) => sum + SEAT_STEPS[piece].cost, 0);
+    const shopCost = Object.values(UPGRADES)
+      .flat()
+      .reduce((sum, { cost }) => sum + cost, 0);
+    /** 이웃들이 창가 자리의 남은 것을 들고 오는 날 */
+    const SEAT_DUE_DAY = 14;
+    /** 능력치를 안 올리고 아무것도 안 사도 그날 아침까지 모으는 돈 */
+    const savedBefore = (day: number) =>
+      DAYS.slice(0, day - 1).reduce((sum, plan) => sum + average(earnings(NEW_JOURNEY, plan)), 0);
+
+    it('첫날 저녁부터 살 수 있는 것이 있다', () => {
+      const firstDay = { ...NEW_JOURNEY, coins: Math.min(...earnings(NEW_JOURNEY, DAYS[0])) };
+      const canBuySomething = eveningItems(firstDay).some((id) => buyInEvening(firstDay, id));
+      expect(canBuySomething).toBe(true);
+    });
+
+    it('일주일 만에 다 살 수는 없어서 무엇부터 살지 고르게 되고, 열나흘이면 다 살 수 있다', () => {
+      expect(savedBefore(8)).toBeLessThan(seatCost + shopCost);
+      expect(savedBefore(SEAT_DUE_DAY)).toBeGreaterThan(seatCost + shopCost);
+    });
+
+    it('장사를 날마다 건너뛰어도 창가 자리는 다 꾸밀 수 있다', () => {
+      const saved = DAYS.slice(0, SEAT_DUE_DAY - 1).reduce((sum, { goals }) => sum + goals[0], 0);
+      expect(saved).toBeGreaterThan(seatCost);
+    });
+
+    it('사흘째에 가게를 다 키워 놓아도 장사가 싱거워지지 않는다', () => {
+      const upgrades = {
+        'oven-speed': 2,
+        'second-oven': 1,
+        'third-plate': 1,
+        'burn-warning': 1,
+        decor: 2,
+      };
+      const ratio = average(earnings({ ...NEW_JOURNEY, upgrades })) / IDLE;
+      expect(ratio).toBeGreaterThan(1.05);
+      expect(ratio).toBeLessThan(1.35);
     });
   });
 });

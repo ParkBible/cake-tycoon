@@ -1,6 +1,7 @@
 import type { BackdropId, SpotId } from '../../data/story';
 import type { Decoration } from '../../data/upgrades';
 import type { Rect } from '../../ui/rect';
+import { SEAT_CAKE_PLACE } from './windowSeat';
 
 // 이야기 장면 배치. 배경 그림(art/sprites/stage)과 같은 좌표로 적으면 StoryStage가 STORY_STAGE_SCALE배로 키운다.
 // 벽은 84에서 끝난다. 가로 화면에는 320×180이 보이고, 142 아래는 대화창에 가리고,
@@ -42,6 +43,8 @@ export const SPOTS: Readonly<Record<SpotId, Spot>> = {
   'beside-table': standing(222),
   door: standing(262),
   greeting: standing(212),
+  'window-left': standing(72),
+  'window-right': standing(185),
   'entry-front': standing(243),
   'entry-middle': standing(270),
   'entry-back': standing(296),
@@ -51,6 +54,8 @@ export const SPOTS: Readonly<Record<SpotId, Spot>> = {
 export interface Furniture {
   /** 창가 탁자. 병실 협탁처럼 배경에 그려진 것이면 null */
   readonly table: Place | null;
+  /** 산 만큼만 꾸민 2판의 창가 자리가 놓이는 곳인지. 어디에 놓일지는 windowSeat.ts가 정한다 */
+  readonly hasWindowSeat?: boolean;
   /** 케이크를 놓는 자리. 놓을 데가 없는 곳은 null */
   readonly cakePlace: Place | null;
   /** 상점에서 산 꾸미기 물건이 놓이는 곳인지 */
@@ -76,6 +81,7 @@ export const FURNITURE: Readonly<Record<BackdropId, Furniture>> = {
   shop: SHOP,
   'rainy-night': SHOP,
   'warm-night': SHOP,
+  'shop-evening': { ...SHOP, table: null, cakePlace: SEAT_CAKE_PLACE, hasWindowSeat: true },
 };
 
 /** 샹들리에는 천장 띠(위쪽 12) 바로 아래에 매달린다 */

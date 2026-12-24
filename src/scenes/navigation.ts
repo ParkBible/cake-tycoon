@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import type { Journey } from '../core/alley/journey';
+import type { EveningItemId } from '../core/alley/eveningShop';
+import { collectEarnings, type Journey } from '../core/alley/journey';
 import type { Stroll } from '../core/alley/stroll';
 import { parseDayResult, type Day, type DayResult } from '../core/day';
 import { isDay } from '../core/save';
@@ -82,10 +83,17 @@ export class JourneyPass {
   constructor(readonly journey: Journey) {}
 }
 
-/** 저녁 화면에 넘기는 값 */
+/** 저녁에 가게를 키우는 화면에 넘기는 값 */
+export interface EveningShopRequest {
+  /** 오늘 번 돈까지 챙긴 기록 */
+  readonly pass: JourneyPass;
+  /** 설명을 듣고 있던 것 */
+  readonly selected: EveningItemId | null;
+}
+
+/** 저녁 이야기 화면에 넘기는 값 */
 export interface EveningRequest {
   readonly pass: JourneyPass;
-  readonly earned: number;
   /** 보던 대사. StoryRequest의 resumeIndex와 같다 */
   readonly resumeIndex: number | null;
 }
@@ -155,9 +163,16 @@ export function goToAlley({ scene }: Phaser.Scene, journey: Journey): void {
   scene.start('Alley', { pass: passFor(journey) });
 }
 
-/** 장사가 끝난 뒤의 저녁. earned는 오늘 번 돈 */
+/** 장사가 끝난 뒤의 저녁. 오늘 번 돈(earned)을 챙겨서 가게부터 키운다 */
 export function goToEvening({ scene }: Phaser.Scene, journey: Journey, earned: number): void {
-  const request: EveningRequest = { pass: new JourneyPass(journey), earned, resumeIndex: null };
+  const pass = new JourneyPass(collectEarnings(journey, earned));
+  const request: EveningShopRequest = { pass, selected: null };
+  scene.start('EveningShop', request);
+}
+
+/** 가게를 다 키우고 문을 닫은 뒤의 이야기 */
+export function goToEveningStory({ scene }: Phaser.Scene, journey: Journey): void {
+  const request: EveningRequest = { pass: new JourneyPass(journey), resumeIndex: null };
   scene.start('Evening', request);
 }
 
@@ -254,8 +269,11 @@ export function readDay(data: unknown): number | null {
 
 /** 넘어온 값에서 골라 둔 업그레이드를 꺼낸다. 아무것도 안 골랐으면 null */
 export function readUpgrade(data: unknown): UpgradeId | null {
-  return (isRecord(data) && UPGRADE_IDS.find((id) => id === data.upgrade)) || null;
+  return isRecord(data) ? readUpgradeId(data.upgrade) : null;
 }
+
+const readUpgradeId = (value: unknown): UpgradeId | null =>
+  UPGRADE_IDS.find((id) => id === value) ?? null;
 
 /** 하던 날을 다시 시작한 것인지. 넘어온 값이 없으면 새로 들어온 것으로 본다 */
 export function readIsRestart(data: unknown): boolean {
@@ -277,14 +295,16 @@ export function readJourney(data: unknown): Journey | null {
   return isRecord(data) && data.pass instanceof JourneyPass ? data.pass.journey : null;
 }
 
+export function readEveningShop(data: unknown): EveningShopRequest | null {
+  if (!isRecord(data) || !(data.pass instanceof JourneyPass)) return null;
+  const selected = data.selected === 'window-seat' ? data.selected : readUpgradeId(data.selected);
+  return { pass: data.pass, selected };
+}
+
 export function readEvening(data: unknown): EveningRequest | null {
   if (!isRecord(data) || !(data.pass instanceof JourneyPass)) return null;
-  const { pass, earned, resumeIndex } = data;
-  return {
-    pass,
-    earned: typeof earned === 'number' ? earned : 0,
-    resumeIndex: typeof resumeIndex === 'number' ? resumeIndex : null,
-  };
+  const { pass, resumeIndex } = data;
+  return { pass, resumeIndex: typeof resumeIndex === 'number' ? resumeIndex : null };
 }
 
 /** 넘어온 값에서 하던 산책을 꺼낸다. 새로 시작하는 아침이면 null */

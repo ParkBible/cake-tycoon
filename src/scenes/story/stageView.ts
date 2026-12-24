@@ -28,6 +28,8 @@ const HOME_VIEW_LEFT: Readonly<Record<BackdropId, number>> = {
   'rainy-night': 74,
   // 창가 자리의 다온부터 문 앞의 새미까지 빠듯하게 들어온다
   'warm-night': 103,
+  // 창가 자리부터
+  'shop-evening': 84,
 };
 
 interface Span {

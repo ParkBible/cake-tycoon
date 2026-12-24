@@ -8,7 +8,7 @@ describe('문 열기 전에 새미가 하는 말', () => {
     const brewed = brewTea(NEW_JOURNEY, 3);
     expect(shopBriefing(NEW_JOURNEY)).toEqual(SHOP_BRIEFINGS[0]);
     expect(shopBriefing(brewed)).toEqual([...(SHOP_BRIEFINGS[0] ?? []), ...FIRST_TEA_BRIEFING]);
-    expect(shopBriefing(brewTea(nextMorning(brewed, 0), 3))).toEqual(SHOP_BRIEFINGS[1]);
+    expect(shopBriefing(brewTea(nextMorning(brewed), 3))).toEqual(SHOP_BRIEFINGS[1]);
   });
 
   it('준비한 날이 지나면 할 말이 없다', () => {

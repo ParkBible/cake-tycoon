@@ -13,7 +13,7 @@ import type { AlleyOutcome, GiftId } from '../../data/alley/script';
 import { SHOP_VISITS } from '../../data/alley/visits';
 import { DAYS, type DayPlan } from '../../data/days';
 import { PRICE_PER_PERFECT_CUP, TEA_ARRIVAL_SCALE, TEA_SERVICE } from '../../data/tea';
-import { NO_UPGRADES } from '../../data/upgrades';
+import { NO_UPGRADES, type UpgradeLevels } from '../../data/upgrades';
 import { helpWithAbilities, meetsNeed, raiseAbility } from '../abilities';
 import type { DayConfig, FreshIngredient } from '../day';
 import { dayConfigFor } from '../economy';
@@ -34,6 +34,12 @@ export interface Journey {
   /** 1부터 센다 */
   readonly day: number;
   readonly coins: number;
+  /** 저녁에 산 것. 1판의 지갑(core/economy.ts의 Wallet)과 같은 모양이라 같은 상점 규칙을 쓴다 */
+  readonly upgrades: UpgradeLevels;
+  /** 창가 자리에 새로 놓은 것의 수. 앞에서부터 차례로 놓는다 (data/alley/windowSeat.ts) */
+  readonly seatLevel: number;
+  /** 창가 자리에 놓을 때 나누는 이야기를 몇 개까지 봤는지. 놓은 날 저녁이 지나면 다 본 것이 된다 */
+  readonly seatStoriesSeen: number;
   readonly abilities: AbilityLevels;
   /** 다시 나오지 않는 일들 */
   readonly doneErrands: readonly ErrandId[];
@@ -53,6 +59,9 @@ const NEW_MORNING: Morning = {
 export const NEW_JOURNEY: Journey = {
   day: 1,
   coins: 0,
+  upgrades: NO_UPGRADES,
+  seatLevel: 0,
+  seatStoriesSeen: 0,
   abilities: STARTING_ABILITIES,
   doneErrands: [],
   brewCount: 0,
@@ -170,10 +179,10 @@ export function preparedIngredient(journey: Journey): FreshIngredient | null {
   };
 }
 
-/** 아침에 한 일까지 더한 그날 장사. 새미의 부탁은 1판에만 있어서 빼고, 대신 상구파가 찾아온다 */
+/** 저녁에 산 것과 아침에 한 일까지 더한 그날 장사. 새미의 부탁은 1판에만 있어서 빼고, 대신 상구파가 찾아온다 */
 export function shopDayFor(journey: Journey, plan: DayPlan): DayConfig {
   const visits = SHOP_VISITS[plan.day - 1] ?? [];
-  const base = { ...dayConfigFor({ ...plan, favor: null }, NO_UPGRADES), visits };
+  const base = { ...dayConfigFor({ ...plan, favor: null }, journey.upgrades), visits };
   const helped = helpWithAbilities(withTea(base, teaPrice(journey)), journey.abilities);
   return withFresh(journey.morning.gifts.reduce(withGift, helped), preparedIngredient(journey));
 }
@@ -188,12 +197,17 @@ export function coinsAfter({ coins }: Journey, earned: number): number {
   return coins + earned;
 }
 
-/** 번 돈을 챙기고 다음 날 아침으로 넘어간다. 목표를 못 채워도 날은 흘러간다 */
-export function nextMorning(journey: Journey, earned: number): Journey {
+/** 가게 문을 닫고 오늘 번 돈을 챙긴다. 챙긴 돈은 그날 저녁부터 쓸 수 있다 */
+export function collectEarnings(journey: Journey, earned: number): Journey {
+  return { ...journey, coins: coinsAfter(journey, earned) };
+}
+
+/** 다음 날 아침으로 넘어간다. 목표를 못 채워도 날은 흘러간다 */
+export function nextMorning(journey: Journey): Journey {
   return {
     ...journey,
     day: journey.day + 1,
-    coins: coinsAfter(journey, earned),
+    seatStoriesSeen: journey.seatLevel,
     morning: NEW_MORNING,
   };
 }

@@ -14,7 +14,6 @@ import { MENU } from '../data/music/menu';
 import { SHOP_DAY, SHOP_DAY_CLOSING_BPM, SHOP_DAY_RUSH_BPM } from '../data/music/shopDay';
 import { TALK_SFX } from '../data/sfx';
 import { SPEAKER_NAMES } from '../data/story';
-import { NO_UPGRADES } from '../data/upgrades';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
 import { journeyStore } from '../storage/journeyStore';
@@ -134,8 +133,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
     this.cameras.main.setBackgroundColor(UI_COLORS.background);
     const { selectedPlate, talkIndex, isRunning } = this.initialState;
     const { journey, finished } = this;
-    // 2판의 가게는 아직 아무것도 사지 않았다 (V2.2에서 저녁에 산다)
-    const upgrades = journey ? NO_UPGRADES : saveStore.data.upgrades;
+    const { upgrades } = journey ?? saveStore.data;
     const config = journey ? shopDayFor(journey, plan) : dayConfigFor(plan, upgrades);
     const day = this.dayInProgress ?? new Day(config, createRng(readSeed()));
     // 문을 닫으면 그날 돈이 이미 저장돼 있다. 정산을 못 보고 나가지 않게 그 뒤로는 막는다
@@ -246,7 +244,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
 
   /**
    * 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다.
-   * 골목을 다녀온 날은 번 돈만 적어 두고, 저녁이 지나면 모은 돈에 더한다
+   * 골목을 다녀온 날은 번 돈만 적어 두고, 저녁에 가게를 키우러 갈 때 챙긴다
    */
   private finishDay(day: Day): void {
     const result = day.result();

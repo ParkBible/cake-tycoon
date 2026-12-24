@@ -9,12 +9,17 @@ import {
 } from '../../../src/core/alley/journeySave';
 import { MAX_ABILITY } from '../../../src/data/abilities';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
+import { SEAT_PIECES } from '../../../src/data/alley/windowSeat';
 import { LAST_DAY } from '../../../src/data/days';
+import { NO_UPGRADES } from '../../../src/data/upgrades';
 
 /** 처음과 다른 값으로 다 채운 기록 */
 const PLAYED: Journey = {
   day: 2,
   coins: 150,
+  upgrades: { ...NO_UPGRADES, 'oven-speed': 1 },
+  seatLevel: 2,
+  seatStoriesSeen: 1,
   abilities: { stamina: 7, dexterity: 2, kindness: 3 },
   doneErrands: ['kitten', 'boxes', 'bori'],
   brewCount: 1,
@@ -48,7 +53,7 @@ describe('2판의 저장', () => {
     const last = journeySaveOf({ ...PLAYED, day: LAST_ALLEY_DAY }, 100);
     expect(resumePointOf(last).kind).toBe('evening');
     for (const day of [LAST_ALLEY_DAY, LAST_DAY]) {
-      const done = journeySaveOf(nextMorning({ ...PLAYED, day }, 100));
+      const done = journeySaveOf(nextMorning({ ...PLAYED, day }));
       expect(resumePointOf(done).kind).toBe('end');
       expect(parseJourneySave(serializeJourneySave(done))).toEqual(done);
     }
@@ -59,12 +64,20 @@ describe('2판의 저장', () => {
     expect(coinsIn(journeySaveOf(PLAYED, 60))).toBe(210);
   });
 
-  it.each([null, '', '{', 'null', '[]', '"글자"', '{}', '{"version":1}', '{"version":99}'])(
-    '저장이 없거나 깨졌으면 null이다: %s',
-    (text) => {
-      expect(parseJourneySave(text)).toBeNull();
-    },
-  );
+  it.each([
+    null,
+    '',
+    '{',
+    'null',
+    '[]',
+    '"글자"',
+    '{}',
+    '{"version":1}',
+    '{"version":99}',
+    '{"version":2}',
+  ])('저장이 없거나 깨졌으면 null이다: %s', (text) => {
+    expect(parseJourneySave(text)).toBeNull();
+  });
 
   it.each([
     { day: 0 },
@@ -74,8 +87,32 @@ describe('2판의 저장', () => {
     { coins: '150' },
     { abilities: null },
     { abilities: { stamina: 5, dexterity: 1 } },
-  ])('날짜나 돈이나 능력치를 못 읽으면 이어 갈 수 없다: %o', (changes) => {
+    { upgrades: null },
+    { upgrades: { ...NO_UPGRADES, decor: '한 개' } },
+  ])('날짜나 돈이나 능력치나 산 것을 못 읽으면 이어 갈 수 없다: %o', (changes) => {
     expect(readWith(changes)).toBeNull();
+  });
+
+  it('가게를 키울 수 없던 때의 저장도 모은 돈을 그대로 들고 이어 간다', () => {
+    const notYet = { upgrades: undefined, seatLevel: undefined, seatStoriesSeen: undefined };
+    const old = { ...PLAYED, ...notYet };
+    const read = (journey: unknown, earned: number | null) =>
+      parseJourneySave(JSON.stringify({ version: 1, journey, earned }));
+    const expected = { ...PLAYED, upgrades: NO_UPGRADES, seatLevel: 0, seatStoriesSeen: 0 };
+    expect(read(old, 90)).toEqual(journeySaveOf(expected, 90));
+    expect(read({ ...old, coins: '150' }, null)).toBeNull();
+    expect(read(null, null)).toBeNull();
+  });
+
+  it('창가 자리는 파는 데까지만 놓은 것으로 읽고, 안 놓은 것의 이야기는 아직 안 본 것이다', () => {
+    const read = (seatLevel: unknown, seatStoriesSeen: unknown) =>
+      readWith({ seatLevel, seatStoriesSeen })?.journey;
+    expect(read(99, 99)).toMatchObject({
+      seatLevel: SEAT_PIECES.length,
+      seatStoriesSeen: SEAT_PIECES.length,
+    });
+    expect(read(1, 3)).toMatchObject({ seatLevel: 1, seatStoriesSeen: 1 });
+    expect(read('둘', null)).toMatchObject({ seatLevel: 0, seatStoriesSeen: 0 });
   });
 
   it('능력치는 올릴 수 있는 데까지만 읽는다', () => {

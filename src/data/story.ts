@@ -37,7 +37,7 @@ export const SPEAKER_NAMES: Readonly<Record<SpeakerId, string>> = {
   stranger: '???',
 };
 
-/** 이름마다 배경 그림이 하나씩 있다 (art/sprites/stage). night-street는 shop-front의 밤이고, 뒤의 셋은 같은 가게 안의 낮과 밤이다 */
+/** 이름마다 배경 그림이 하나씩 있다 (art/sprites/stage). night-street는 shop-front의 밤이고, 뒤의 넷은 같은 가게 안이다. shop-evening은 산 만큼만 창가 자리를 꾸민 2판의 저녁이다 */
 export const BACKDROP_IDS = [
   'arena',
   'ward',
@@ -46,6 +46,7 @@ export const BACKDROP_IDS = [
   'shop',
   'rainy-night',
   'warm-night',
+  'shop-evening',
 ] as const;
 export type BackdropId = (typeof BACKDROP_IDS)[number];
 
@@ -63,6 +64,7 @@ export const BACKDROP_OUTFITS: Readonly<Record<BackdropId, Outfits>> = {
   shop: { mingu: 'apron', daon: 'dress' },
   'rainy-night': { mingu: 'apron', daon: 'dress' },
   'warm-night': { mingu: 'apron', daon: 'dress' },
+  'shop-evening': { mingu: 'apron', daon: 'dress' },
 };
 
 /** 누가 어떤 표정으로 말하는지. 해설(null)과 아직 정체를 숨긴 사람은 얼굴을 보여 주지 않으니 표정이 없다 */
@@ -92,6 +94,9 @@ export type SpotId =
   | 'opposite-seat'
   | 'beside-table'
   | 'door'
+  // 창가 자리의 왼쪽과 오른쪽
+  | 'window-left'
+  | 'window-right'
   // 셋이 문 앞에 나란히 서고, 민구가 탁자 옆에서 맞이할 때
   | 'greeting'
   | 'entry-front'

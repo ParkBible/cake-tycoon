@@ -46,7 +46,7 @@ const OUTSIDE_AT_NIGHT: readonly Actor[] = [{ person: 'hangyeol', pose: 'stand',
 export const EVENINGS: readonly (readonly StoryCut[])[] = [
   [
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: null,
       music: LEMON_CAKE,
@@ -65,7 +65,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: null,
       music: MENU,
@@ -83,7 +83,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: LATE_GUEST_AT_DOOR,
       cake: null,
       music: SMILE,
@@ -94,7 +94,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: LATE_GUEST_AT_TABLE,
       cake: null,
       music: SMILE,
@@ -113,7 +113,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: null,
       music: MENU,
@@ -127,7 +127,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: null,
       music: SMILE,
@@ -136,7 +136,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
   ],
   [
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: null,
       music: MENU,
@@ -153,7 +153,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: null,
       music: MENU,
@@ -172,7 +172,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: 'loaf',
       music: MENU,
@@ -185,7 +185,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: 'bitten',
       music: LONELY,
@@ -202,7 +202,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
   ],
   [
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: GANG_VISIT,
       cake: null,
       music: MENU,
@@ -220,7 +220,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: GANG_VISIT,
       cake: 'loaf',
       music: LEMON_CAKE,
@@ -239,7 +239,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       ],
     },
     {
-      backdrop: 'warm-night',
+      backdrop: 'shop-evening',
       actors: AFTER_WORK,
       cake: null,
       music: LEMON_CAKE,
