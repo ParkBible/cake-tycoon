@@ -69,6 +69,16 @@ function decideCake({ sheet, cream, topping }: Order, menu: Menu): Cake {
   };
 }
 
+/** 먹튀 손님을 잡고 무서운 손님을 쫓아낸다. 같은 자리를 연달아 누르는 것은 한 번으로 친다 */
+function dealWithTrouble(day: Day): boolean {
+  return day.seats.some((_, seat) => {
+    if (day.catchRunner(seat)) return true;
+    if (!day.glare(seat)) return false;
+    while (day.glare(seat));
+    return true;
+  });
+}
+
 /** 지금 할 수 있는 가장 급한 일을 하나 한다. 할 일이 없으면 false */
 function act(day: Day): boolean {
   const tasks = planTasks(day);
@@ -102,13 +112,24 @@ function act(day: Day): boolean {
   return day.bake(decideCake(mostUrgent.order, day.config.menu).sheet);
 }
 
-export function autoPlayDay(config: DayConfig, seed: number, actionMs: number): DayResult {
+export interface PlayStyle {
+  /** 말썽꾼이 와도 못 본 척하는지 */
+  readonly ignoresTrouble?: boolean;
+}
+
+export function autoPlayDay(
+  config: DayConfig,
+  seed: number,
+  actionMs: number,
+  { ignoresTrouble = false }: PlayStyle = {},
+): DayResult {
   const day = new Day(config, createRng(seed));
   let restMs = 0;
   while (day.phase !== 'closed') {
     day.update(TICK_MS);
     restMs -= TICK_MS;
-    if (restMs <= 0 && act(day)) restMs = actionMs;
+    if (restMs > 0) continue;
+    if ((!ignoresTrouble && dealWithTrouble(day)) || act(day)) restMs = actionMs;
   }
   return day.result();
 }

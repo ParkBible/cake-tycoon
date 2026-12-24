@@ -6,6 +6,7 @@ import { createRng, type Rng } from '../../src/core/rng';
 import type { CustomerTraits } from '../../src/data/customers';
 import { CLOSING_SOON_MS } from '../../src/data/days';
 import { ANYTHING, type CreamId, type Menu, type ToppingId } from '../../src/data/recipes';
+import { TROUBLE } from '../../src/data/troublemakers';
 
 const PLAIN: CustomerTraits = {
   patienceScale: 1,
@@ -46,6 +47,7 @@ const config: DayConfig = {
   goals: [30, 60, 90],
   favor: null,
   freshIngredient: null,
+  visits: [],
 };
 
 /** 언제나 첫 번째 것을 고른다. 누가 무엇을 시키는지까지 정해 놓고 볼 때 쓴다 */
@@ -89,11 +91,16 @@ function bakeOntoPlate(day: Day): number {
   return plate;
 }
 
-/** 주문대로(바닐라 + 생크림 + 체리) 만들어서 앉아 있는 첫 손님에게 내준다 */
-function serveFirstCustomer(day: Day): void {
+/** 주문대로(바닐라 + 생크림 + 체리) 만들고, 만든 접시 번호를 돌려준다 */
+function makeCake(day: Day): number {
   const plate = bakeOntoPlate(day);
   day.addCream('fresh', plate);
   day.addTopping('cherry', plate);
+  return plate;
+}
+
+function serveFirstCustomer(day: Day): void {
+  const plate = makeCake(day);
   day.serve(occupiedSeat(day), plate);
 }
 
@@ -842,4 +849,185 @@ describe('Day', () => {
       expect(day.comboStreak).toBe(0);
     });
   });
+
+  describe('무서운 손님', () => {
+    const MS_PER_HEART = 10_000;
+    /** 첫 손님이 앉고 500ms 뒤에 무서운 손님이 온다 */
+    const openWithScary = () => {
+      const day = openDay({
+        arrivalIntervalMs: [99999, 99999],
+        msPerHeart: MS_PER_HEART,
+        visits: [{ kind: 'scary', look: 'duchil', atMs: 1000 }],
+      });
+      day.update(500);
+      const guest = occupiedSeat(day);
+      day.drainEvents();
+      day.update(500);
+      return { day, guest, scary: 1 - guest };
+    };
+    const patienceAt = (day: Day, seat: number) => day.seats[seat]?.patienceMs ?? 0;
+
+    it('정해진 때에 와서 아무것도 시키지 않고 앉는다', () => {
+      const { day, scary } = openWithScary();
+      expect(day.drainEvents()).toEqual([{ type: 'scary-arrived', seat: scary }]);
+      expect(day.seats[scary]).toMatchObject({ kind: 'scary', looks: ['duchil'], orders: [] });
+      expect(day.isScared).toBe(true);
+    });
+
+    it('앉아 있는 동안 다른 손님의 인내심이 더 빨리 준다', () => {
+      const { day, guest } = openWithScary();
+      const before = patienceAt(day, guest);
+      day.update(1000);
+      expect(before - patienceAt(day, guest)).toBe(1000 * TROUBLE.scaredDrainScale);
+    });
+
+    it('째려봐서 기세를 다 꺾으면 달아나고, 다른 손님은 하트를 하나 되찾는다', () => {
+      const { day, guest, scary } = openWithScary();
+      day.update(MS_PER_HEART);
+      const before = patienceAt(day, guest);
+      const hearts = heartsLeft(day.seats[scary] ?? raise());
+      day.drainEvents();
+      for (let i = 1; i < hearts; i++) {
+        expect(day.glare(scary)).toBe(true);
+        expect(day.drainEvents()).toEqual([{ type: 'glared', seat: scary }]);
+      }
+      expect(day.glare(scary)).toBe(true);
+      expect(day.drainEvents()).toEqual([{ type: 'shooed', seat: scary }]);
+      expect(day.seats[scary]).toBeNull();
+      expect(day.isScared).toBe(false);
+      expect(patienceAt(day, guest)).toBe(before + MS_PER_HEART);
+      expect(day.glare(scary)).toBe(false);
+    });
+
+    it('쫓아낸 자리에는 밖에서 기다리던 손님이 있어도 바로 앉지 않는다', () => {
+      const day = openDay({
+        seatCount: 1,
+        firstArrivalMs: 200,
+        visits: [{ kind: 'scary', look: 'duchil', atMs: 100 }],
+      });
+      day.update(100);
+      day.update(100);
+      while (day.glare(0));
+      day.update(TROUBLE.reliefMs - 1);
+      expect(day.seats[0]).toBeNull();
+      day.update(1);
+      expect(day.seats[0]?.kind).toBe('normal');
+    });
+
+    it('되찾은 하트는 처음 왔을 때보다 많아지지 않는다', () => {
+      const { day, guest, scary } = openWithScary();
+      while (day.glare(scary));
+      expect(patienceAt(day, guest)).toBe(config.patienceHearts * MS_PER_HEART);
+    });
+
+    it('내버려 두면 제풀에 나가고, 놓친 손님으로 세거나 콤보를 끊지 않는다', () => {
+      const { day, guest } = openWithScary();
+      day.drainEvents();
+      makeCake(day);
+      expect(day.serve(guest, null)).toBe('served');
+      day.update(config.patienceHearts * TROUBLE.scaryMsPerHeart);
+      const types = day.drainEvents().map(({ type }) => type);
+      expect(types).toContain('scary-left');
+      expect(day.lostCount).toBe(0);
+      expect(day.comboStreak).toBe(1);
+    });
+
+    it('케이크를 내밀어도 받지 않고 거절도 하지 않는다', () => {
+      const { day, scary } = openWithScary();
+      const plate = bakeOntoPlate(day);
+      expect(day.serve(scary, plate)).toBe('nothing');
+      expect(day.plates[plate]).not.toBeNull();
+    });
+
+    it('보통 손님은 째려볼 수 없다', () => {
+      const { day, guest } = openWithScary();
+      expect(day.glare(guest)).toBe(false);
+    });
+
+    it('자리가 다 찼으면 날 때까지 기다렸다가 앉고, 문을 닫을 때가 되면 안 온다', () => {
+      const visits = [{ kind: 'scary', look: 'duchil', atMs: 600 }] as const;
+      const full = openDay({ seatCount: 1, arrivalIntervalMs: [99999, 99999], visits });
+      full.update(500);
+      full.update(200);
+      expect(full.isScared).toBe(false);
+      serveFirstCustomer(full);
+      full.update(10);
+      expect(full.isScared).toBe(true);
+
+      const closing = openDay({ durationMs: 550, visits });
+      closing.update(549);
+      closing.update(100);
+      expect(closing.isScared).toBe(false);
+    });
+  });
+
+  describe('먹튀 손님', () => {
+    /** 하나뿐인 자리에 먹튀 손님이 앉아 케이크를 받았다 */
+    const openWithRunner = () => {
+      const day = openDay({
+        seatCount: 1,
+        firstArrivalMs: 99_999,
+        patienceHearts: 100,
+        visits: [{ kind: 'runner', look: 'chan', atMs: 100 }],
+      });
+      day.update(100);
+      expect(day.drainEvents()).toEqual([{ type: 'customer-arrived', seat: 0 }]);
+      serveFirstCustomer(day);
+      return day;
+    };
+
+    it('케이크를 받고 돈을 안 낸다. 콤보는 이어진다', () => {
+      const day = openWithRunner();
+      const served = day.drainEvents().find(({ type }) => type === 'served');
+      expect(served).toMatchObject({ earned: null, streak: 1 });
+      expect(day.money).toBe(0);
+      expect(day.comboStreak).toBe(1);
+    });
+
+    it('다 먹고 나갈 때 잡으면 두 배를 받는다', () => {
+      const day = openWithRunner();
+      expect(day.catchRunner(0)).toBe(false);
+      day.drainEvents();
+      day.update(TROUBLE.gulpMs);
+      expect(day.drainEvents()).toEqual([{ type: 'sneaking', seat: 0 }]);
+
+      expect(day.catchRunner(0)).toBe(true);
+      // 기본 가격 30의 두 배
+      expect(day.money).toBe(30 * TROUBLE.caughtPayScale);
+      expect(day.drainEvents()).toEqual([{ type: 'caught', seat: 0, earned: day.money }]);
+      expect(day.seats[0]).toBeNull();
+      expect(day.catchRunner(0)).toBe(false);
+    });
+
+    it('못 잡으면 한 푼도 못 받지만, 콤보가 끊기거나 놓친 손님으로 세지는 않는다', () => {
+      const day = openWithRunner();
+      day.update(TROUBLE.gulpMs);
+      day.drainEvents();
+      day.update(TROUBLE.sneakMs);
+      expect(day.drainEvents()).toEqual([{ type: 'escaped', seat: 0 }]);
+      expect(day.money).toBe(0);
+      expect(day.lostCount).toBe(0);
+      expect(day.comboStreak).toBe(1);
+    });
+
+    it('먹는 동안 다른 케이크를 내밀어도 콤보가 끊기지 않는다', () => {
+      const day = openWithRunner();
+      const plate = bakeOntoPlate(day);
+      expect(day.serve(0, plate)).toBe('nothing');
+      expect(day.comboStreak).toBe(1);
+    });
+
+    it('나가는 동안에는 문을 닫지 않고 기다린다', () => {
+      const day = openWithRunner();
+      day.fastForwardToClosing();
+      day.update(10);
+      expect(day.phase).toBe('closing');
+      day.update(TROUBLE.gulpMs + TROUBLE.sneakMs);
+      expect(day.phase).toBe('closed');
+    });
+  });
 });
+
+function raise(): never {
+  throw new Error('손님이 없다');
+}

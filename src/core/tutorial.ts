@@ -103,10 +103,12 @@ function praiseStep(day: Day): TutorialStep | null {
   return isFirstJustServed && isShopEmpty ? { id: 'praise', target: null, order: null } : null;
 }
 
-/** 가장 먼저 온 손님. 번호는 온 순서대로 붙는다 */
+/** 케이크를 기다리는 손님 가운데 가장 먼저 온 사람. 번호는 온 순서대로 붙는다 */
 function firstCustomer(day: Day) {
   return day.seats
-    .flatMap((customer, seat) => (customer ? [{ customer, seat }] : []))
+    .flatMap((customer, seat) =>
+      customer && customer.orders.length > 0 ? [{ customer, seat }] : [],
+    )
     .sort((a, b) => a.customer.id - b.customer.id)[0];
 }
 

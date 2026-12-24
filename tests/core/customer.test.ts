@@ -6,6 +6,7 @@ import {
   heartsLeft,
   pickCustomerKind,
   receiveCake,
+  regainHeart,
   tickCustomer,
   type CustomerOptions,
 } from '../../src/core/customer';
@@ -39,6 +40,12 @@ describe('customer', () => {
     expect(heartsLeft(tickCustomer(customer, 999))).toBe(3);
     expect(heartsLeft(tickCustomer(customer, 1000))).toBe(2);
     expect(heartsLeft(tickCustomer(customer, 3000))).toBe(0);
+  });
+
+  it('되찾은 하트는 처음보다 많아지지 않는다', () => {
+    const waited = tickCustomer(createCustomer(options), 1500);
+    expect(regainHeart(waited, options.hearts).patienceMs).toBe(2500);
+    expect(regainHeart(regainHeart(waited, options.hearts), options.hearts).patienceMs).toBe(3000);
   });
 
   it('종류가 달라도 하트는 똑같이 가득 차서 오고, 줄어드는 빠르기만 다르다', () => {

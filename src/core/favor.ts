@@ -1,4 +1,4 @@
-import { CUSTOMER_NAMES, type CustomerKind } from '../data/customers';
+import { CUSTOMER_NAMES, type CustomerKind, type GuestKind } from '../data/customers';
 import { CREAM_NAMES, SHEET_NAMES, TOPPING_NAMES, type Ingredient } from '../data/recipes';
 import { hasIngredient, type Cake } from './order';
 import { isCount, isRecord } from './validate';
@@ -39,7 +39,7 @@ export type FavorNews =
       readonly cake: Cake;
       readonly isRushHour: boolean;
       /** 이번 케이크로 주문을 다 받은 손님. 아직 받을 것이 남았으면 null */
-      readonly finished: CustomerKind | null;
+      readonly finished: GuestKind | null;
     }
   | { readonly type: 'rejected' | 'lost' | 'burnt' | 'closed' };
 

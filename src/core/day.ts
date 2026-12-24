@@ -1,11 +1,13 @@
 import type { CustomerKind, CustomerMix, CustomerTraits } from '../data/customers';
 import { CLOSING_SOON_MS } from '../data/days';
 import type { CreamId, Ingredient, Menu, SheetId, ToppingId } from '../data/recipes';
+import { TROUBLE, type Visit } from '../data/troublemakers';
 import {
   createCustomer,
   heartsLeft,
   pickCustomerKind,
   receiveCake,
+  regainHeart,
   tickCustomer,
   type Customer,
 } from './customer';
@@ -33,6 +35,7 @@ import {
   type StarGoals,
   type Stars,
 } from './scoring';
+import { createScary, glareAt, isScary, isSneaking, startGulping } from './troublemaker';
 
 type ArrivalInterval = readonly [min: number, max: number];
 
@@ -84,6 +87,8 @@ export interface DayConfig extends ScoringRules {
   readonly favor: Favor | null;
   /** 아침에 얻어 온 것이 없으면 null */
   readonly freshIngredient: FreshIngredient | null;
+  /** 말썽꾼이 찾아오는 때. 이른 것부터 */
+  readonly visits: readonly Visit[];
 }
 
 /**
@@ -124,11 +129,20 @@ export type DayEvent =
       /** 케이크가 놓여 있던 접시 */
       readonly plate: number;
       readonly cake: Cake;
-      readonly earned: number;
+      /** 먹튀 손님은 케이크만 받고 돈을 안 낸다. 그때는 null */
+      readonly earned: number | null;
       /** 이번까지 실수 없이 연속으로 내준 케이크 수 */
       readonly streak: number;
     }
   | { readonly type: 'rejected'; readonly seat: number }
+  /** 무서운 손님이 앉았다, 째려봤다, 째려봐서 쫓아냈다, 제풀에 나갔다 */
+  | {
+      readonly type: 'scary-arrived' | 'glared' | 'shooed' | 'scary-left';
+      readonly seat: number;
+    }
+  /** 먹튀 손님이 몰래 나가기 시작했다, 놓쳤다 */
+  | { readonly type: 'sneaking' | 'escaped'; readonly seat: number }
+  | { readonly type: 'caught'; readonly seat: number; readonly earned: number }
   | { readonly type: 'rush-started' }
   /** 손님이 뜸해질 때. 러시아워인 채로 문을 닫으면 closing만 온다 */
   | { readonly type: 'rush-ended' }
@@ -162,6 +176,7 @@ export class Day {
   private currentPhase: DayPhase = 'open';
   private arrivalInMs: number;
   private nextCustomerId = 1;
+  private visitCount = 0;
   private pendingEvents: DayEvent[] = [];
 
   constructor(
@@ -247,6 +262,11 @@ export class Day {
     };
   }
 
+  /** 무서운 손님이 앉아 있어서 다른 손님들이 겁먹었는지 */
+  get isScared(): boolean {
+    return this.seatSlots.some((customer) => customer !== null && isScary(customer));
+  }
+
   /** 오븐이 깜빡여야 하는지. 타이머 경고를 샀을 때만 true가 된다 */
   isAboutToBurn(ovenIndex: number): boolean {
     const oven = this.ovenSlots[ovenIndex];
@@ -329,7 +349,7 @@ export class Day {
    */
   serve(seatIndex: number, plateIndex: number | null): ServeResult {
     const customer = this.seatSlots[seatIndex];
-    if (!customer) return 'nothing';
+    if (!customer || customer.orders.length === 0) return 'nothing';
 
     const index = plateIndex ?? this.findPlateFor(customer);
     if (index === null) return 'nothing';
@@ -353,19 +373,21 @@ export class Day {
       },
       this.config,
     );
-    const earned = earning.total + freshBonus(plate, this.config.freshIngredient);
-    this.earnedMoney += earned;
+    const price = earning.total + freshBonus(plate, this.config.freshIngredient);
+    const isRunner = customer.kind === 'runner';
+    if (!isRunner) this.earnedMoney += price;
     this.streak += 1;
     this.plateSlots[index] = null;
     const isDone = waiting.orders.length === 0;
     if (isDone) this.servedTotal += 1;
-    this.seatSlots[seatIndex] = isDone ? null : waiting;
+    const leaving = isRunner ? startGulping(waiting, price) : null;
+    this.seatSlots[seatIndex] = isDone ? leaving : waiting;
     this.pendingEvents.push({
       type: 'served',
       seat: seatIndex,
       plate: index,
       cake: plate,
-      earned,
+      earned: isRunner ? null : price,
       streak: this.streak,
     });
     this.reportToFavor({
@@ -375,6 +397,37 @@ export class Day {
       finished: isDone ? customer.kind : null,
     });
     return 'served';
+  }
+
+  /** 무서운 손님을 째려본다. 기세가 다 꺾이면 달아나고, 겁먹었던 손님들은 마음을 놓는다 */
+  glare(seatIndex: number): boolean {
+    const customer = this.seatSlots[seatIndex];
+    if (!customer || !isScary(customer)) return false;
+    const glared = glareAt(customer);
+    if (glared.patienceMs > 0) {
+      this.seatSlots[seatIndex] = glared;
+      this.pendingEvents.push({ type: 'glared', seat: seatIndex });
+      return true;
+    }
+    this.seatSlots[seatIndex] = null;
+    this.seatSlots = this.seatSlots.map((other) =>
+      other && other.owed === null ? regainHeart(other, this.config.patienceHearts) : other,
+    );
+    this.pauseArrivals();
+    this.pendingEvents.push({ type: 'shooed', seat: seatIndex });
+    return true;
+  }
+
+  /** 몰래 나가는 먹튀 손님을 잡아 돈을 더 받는다 */
+  catchRunner(seatIndex: number): boolean {
+    const customer = this.seatSlots[seatIndex];
+    if (!customer || customer.owed === null || !isSneaking(customer)) return false;
+    const earned = customer.owed * TROUBLE.caughtPayScale;
+    this.earnedMoney += earned;
+    this.seatSlots[seatIndex] = null;
+    this.pauseArrivals();
+    this.pendingEvents.push({ type: 'caught', seat: seatIndex, earned });
+    return true;
   }
 
   /** 접시를 비운다. 잘못 만든 케이크를 버릴 때 쓴다 */
@@ -401,14 +454,19 @@ export class Day {
       return next;
     });
 
+    const { isScared } = this;
     this.seatSlots = this.seatSlots.map((customer, seat) => {
       if (!customer) return null;
-      const next = tickCustomer(customer, dtMs);
+      const isWaiting = customer.orders.length > 0;
+      const next = tickCustomer(
+        customer,
+        isWaiting && isScared ? dtMs * TROUBLE.scaredDrainScale : dtMs,
+      );
+      if (isSneaking(next) && !isSneaking(customer)) {
+        this.pendingEvents.push({ type: 'sneaking', seat });
+      }
       if (next.patienceMs > 0) return next;
-      this.lostTotal += 1;
-      this.streak = 0;
-      this.pendingEvents.push({ type: 'customer-left', seat });
-      this.reportToFavor({ type: 'lost' });
+      this.leave(customer, seat);
       return null;
     });
 
@@ -421,6 +479,7 @@ export class Day {
         const rush = this.rushHour;
         if (rush && !previousRush) this.startRushHour();
         if (previousRush && !rush) this.endRushHour(previousRush);
+        this.seatVisitor();
         if (this.arrivalInMs === 0) this.seatNextCustomer();
       }
     }
@@ -473,17 +532,67 @@ export class Day {
     this.pendingEvents.push({ type: 'rush-ended' });
   }
 
-  private seatNextCustomer(): void {
-    const freeSeats = this.seatSlots.flatMap((customer, seat) => (customer ? [] : [seat]));
-    // 자리가 없으면 다음 손님은 밖에서 기다렸다가 자리가 나자마자 앉는다
-    if (freeSeats.length === 0) return;
+  /** 기다리거나 버티다가 스스로 자리를 뜬다 */
+  private leave(customer: Customer, seat: number): void {
+    // 말썽꾼이 나간 것은 손님을 놓친 것이 아니라서 콤보가 끊기지 않는다
+    if (isScary(customer)) {
+      this.pendingEvents.push({ type: 'scary-left', seat });
+      return;
+    }
+    if (customer.owed !== null) {
+      this.pendingEvents.push({ type: 'escaped', seat });
+      return;
+    }
+    this.lostTotal += 1;
+    this.streak = 0;
+    this.pendingEvents.push({ type: 'customer-left', seat });
+    this.reportToFavor({ type: 'lost' });
+  }
 
+  /** 자리가 없으면 null. 다음 손님은 밖에서 기다렸다가 자리가 나자마자 앉는다 */
+  private pickFreeSeat(): number | null {
+    const freeSeats = this.seatSlots.flatMap((customer, seat) => (customer ? [] : [seat]));
+    return freeSeats.length > 0 ? this.rng.pick(freeSeats) : null;
+  }
+
+  private pauseArrivals(): void {
+    this.arrivalInMs = Math.max(this.arrivalInMs, TROUBLE.reliefMs);
+  }
+
+  /** 찾아올 때가 된 말썽꾼을 앉힌다 */
+  private seatVisitor(): void {
+    const { config } = this;
+    const visit = config.visits[this.visitCount];
+    if (!visit || this.elapsedMs < visit.atMs) return;
+    const seat = this.pickFreeSeat();
+    if (seat === null) return;
+    this.visitCount += 1;
+    const looks = [visit.look];
+    if (visit.kind === 'scary') {
+      const id = this.nextCustomerId++;
+      this.seatSlots[seat] = createScary({ id, looks, hearts: config.patienceHearts });
+      this.pendingEvents.push({ type: 'scary-arrived', seat });
+      return;
+    }
+    // 케이크를 받을 때까지는 보통 손님과 똑같다
+    this.seatSlots[seat] = { ...this.createGuest('normal'), kind: visit.kind, looks };
+    this.pendingEvents.push({ type: 'customer-arrived', seat });
+  }
+
+  private seatNextCustomer(): void {
+    const seat = this.pickFreeSeat();
+    if (seat === null) return;
     const { config, rng } = this;
-    const seat = rng.pick(freeSeats);
     const { customerMix, arrivalIntervalMs } = this.rushHour ?? config;
-    const kind = pickCustomerKind(customerMix, rng);
+    this.seatSlots[seat] = this.createGuest(pickCustomerKind(customerMix, rng));
+    this.pendingEvents.push({ type: 'customer-arrived', seat });
+    this.arrivalInMs = rng.int(...arrivalIntervalMs);
+  }
+
+  private createGuest(kind: CustomerKind): Customer {
+    const { config, rng } = this;
     const traits = config.customerTraits[kind];
-    this.seatSlots[seat] = createCustomer({
+    return createCustomer({
       id: this.nextCustomerId++,
       kind,
       orders: Array.from({ length: traits.cakeCount }, () =>
@@ -493,8 +602,6 @@ export class Day {
       baseMsPerHeart: config.msPerHeart,
       traits,
     });
-    this.pendingEvents.push({ type: 'customer-arrived', seat });
-    this.arrivalInMs = rng.int(...arrivalIntervalMs);
   }
 
   /**

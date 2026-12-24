@@ -240,6 +240,19 @@ describe('tutorialStep', () => {
   });
 });
 
+describe('무서운 손님이 먼저 와 있을 때', () => {
+  it('케이크를 기다리는 손님의 주문을 알려 준다', () => {
+    const [plan] = DAYS;
+    if (!plan) throw new Error('1일차가 없다');
+    const visits = [{ kind: 'scary', look: 'duchil', atMs: 0 }] as const;
+    const day = new Day({ ...dayConfigFor(plan, NO_UPGRADES), visits }, createRng(1));
+    day.update(1);
+    expect(tutorialStep(day, null)).toBeNull();
+    day.update(day.config.firstArrivalMs);
+    expect(tutorialStep(day, null)?.id).toBe('bake');
+  });
+});
+
 describe('isTimeStopped', () => {
   it('누를 것을 알려 줄 때만 가게 시간이 멈춘다', () => {
     const day = openWithCustomer();

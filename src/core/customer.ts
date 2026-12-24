@@ -7,22 +7,28 @@ import {
   type CustomerMix,
   type CustomerMood,
   type CustomerTraits,
+  type GuestKind,
 } from '../data/customers';
 import { fitsOrder, type Cake, type Order } from './order';
 import type { Rng } from './rng';
 
 export interface Customer {
   readonly id: number;
-  readonly kind: CustomerKind;
+  readonly kind: GuestKind;
+  /** 자리에 앉은 사람들의 겉모습. 앉아 있는 동안 바뀌지 않는다 */
+  readonly looks: readonly CustomerLook[];
   /** 아직 못 받은 케이크. 다 받으면 자리에서 일어난다 */
   readonly orders: readonly Order[];
   readonly patienceMs: number;
   /** 하트 하나가 버티는 시간. 손님 종류마다 다르다 */
   readonly msPerHeart: number;
   readonly tipMultiplier: number;
+  /** 케이크를 먹고 아직 안 낸 돈. 먹튀 손님이 아니면 늘 null이다 (core/troublemaker.ts) */
+  readonly owed: number | null;
 }
 
-export interface CustomerOptions extends Pick<Customer, 'id' | 'kind' | 'orders'> {
+export interface CustomerOptions extends Pick<Customer, 'id' | 'orders'> {
+  readonly kind: CustomerKind;
   readonly hearts: number;
   /** 보통 손님의 하트 하나가 버티는 시간 */
   readonly baseMsPerHeart: number;
@@ -32,12 +38,26 @@ export interface CustomerOptions extends Pick<Customer, 'id' | 'kind' | 'orders'
 export function createCustomer(options: CustomerOptions): Customer {
   const { id, kind, orders, hearts, baseMsPerHeart, traits } = options;
   const msPerHeart = Math.round(baseMsPerHeart * traits.patienceScale);
-  const { tipMultiplier } = traits;
-  return { id, kind, orders, patienceMs: hearts * msPerHeart, msPerHeart, tipMultiplier };
+  return {
+    id,
+    kind,
+    looks: customerLooks({ id, kind }),
+    orders,
+    patienceMs: hearts * msPerHeart,
+    msPerHeart,
+    tipMultiplier: traits.tipMultiplier,
+    owed: null,
+  };
 }
 
 export function tickCustomer(customer: Customer, dtMs: number): Customer {
   return { ...customer, patienceMs: Math.max(0, customer.patienceMs - dtMs) };
+}
+
+/** 하트 하나를 되찾는다. 처음 왔을 때보다 많아지지는 않는다 */
+export function regainHeart(customer: Customer, maxHearts: number): Customer {
+  const { patienceMs, msPerHeart } = customer;
+  return { ...customer, patienceMs: Math.min(patienceMs + msPerHeart, maxHearts * msPerHeart) };
 }
 
 /** 남은 하트 수. 하트 하나가 조금이라도 남아 있으면 하나로 센다 */
@@ -46,10 +66,10 @@ export function heartsLeft(customer: Customer): number {
 }
 
 /**
- * 자리에 앉은 사람들의 겉모습. 번호로 정해서 앉아 있는 동안 바뀌지 않는다.
+ * 종류에 맞는 겉모습을 번호로 고른다.
  * 일행은 목록에서 멀리 떨어진 사람끼리 골라서, 비슷한 때 온 다른 손님과 되도록 겹치지 않게 한다
  */
-export function customerLooks({ id, kind }: Pick<Customer, 'id' | 'kind'>): CustomerLook[] {
+export function customerLooks({ id, kind }: Pick<CustomerOptions, 'id' | 'kind'>): CustomerLook[] {
   const { peopleCount, looks } = CUSTOMER_PARTIES[kind];
   const step = Math.floor(looks.length / peopleCount);
   const picked = Array.from(
