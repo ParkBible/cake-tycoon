@@ -578,6 +578,47 @@ describe('찻집 안', () => {
     expect(stroll.passersby.map(({ x }) => x)).toEqual(passersby);
   });
 
+  it('들어가는 순간에 골목 행인이 엉뚱한 데서 놀라지 않는다', () => {
+    for (let waitMs = 0; waitMs < 40_000; waitMs += 500) {
+      const stroll = new Stroll(toldOn(1));
+      run(stroll, waitMs);
+      stroll.approach({ kind: 'enter', id: 'teahouse' });
+      let before = stroll.passersby;
+      while (!stroll.room) {
+        before = stroll.passersby;
+        stroll.update(STEP_MS);
+      }
+      expect(stroll.passersby.map(({ isScared }) => isScared)).toEqual(
+        before.map(({ isScared }) => isScared),
+      );
+    }
+  });
+
+  it('말을 건 뒤에 한 번 더 누르면 나가지 않고 같은 사람과 또 말한다', () => {
+    const journey = finishErrand(toldOn(1), 'brew', NOTHING);
+    for (const id of ROOM_GUEST_IDS) {
+      const stroll = visit(journey);
+      stroll.approach({ kind: 'guest', id });
+      run(stroll, 3000);
+      playThrough(stroll);
+      const { x } = stroll.mingu;
+      stroll.interact();
+      run(stroll, 1000);
+      expect(stroll.room).toBe('teahouse');
+      expect(stroll.activity.kind).toBe('talk');
+      expect(stroll.mingu.x).toBe(x);
+    }
+  });
+
+  it('문 쪽을 보고 누르면 나간다', () => {
+    const stroll = visit();
+    stroll.walkTo(teahouse.walkRange.min);
+    run(stroll, 1000);
+    stroll.interact();
+    run(stroll, 1000);
+    expect(stroll.room).toBeNull();
+  });
+
   it('사람들 앞에 멈춰 서면 얼굴을 가리지 않게 비켜선다', () => {
     const stroll = visit();
     for (const id of ROOM_GUEST_IDS) {

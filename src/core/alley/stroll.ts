@@ -209,15 +209,17 @@ export class Stroll {
     this.pending = goal;
   }
 
-  /** 가장 가까운 것에 말을 건다. 손 닿는 곳에 아무것도 없으면 그대로 있는다 */
+  /**
+   * 보고 있는 쪽에서 가장 가까운 것에 말을 건다. 앞에 없으면 뒤에서 찾고, 손 닿는 곳에 없으면 그대로 있는다.
+   * 가깝기만 따지면 방금 말하던 사람 대신 등 뒤의 문을 열고 나가 버린다
+   */
   interact(): void {
-    const distance = ({ x }: Spot): number => Math.abs(x - this.mingu.x);
-    const nearest = this.spots
+    const { x: minguX, heading } = this.mingu;
+    const isBehind = ({ x }: Spot): boolean => (x - minguX) * heading < 0;
+    const distance = ({ x }: Spot): number => Math.abs(x - minguX);
+    const [nearest] = this.spots
       .filter((spot) => distance(spot) <= REACH)
-      .reduce<Spot | null>(
-        (best, spot) => (best && distance(best) <= distance(spot) ? best : spot),
-        null,
-      );
+      .sort((a, b) => Number(isBehind(a)) - Number(isBehind(b)) || distance(a) - distance(b));
     if (nearest) this.approach(nearest.target);
   }
 
@@ -292,6 +294,8 @@ export class Stroll {
     }
     this.updateCast(dtMs);
     this.updateActivity(dtMs);
+    // 방금 건물에 들어갔으면 민구의 자리는 이제 방 안의 좌표다
+    if (this.visit) return;
     this.people = passAllBy(this.people, dtMs, { minguX: this.mingu.x, ...this.fear });
     if (this.isBoriBarking && !this.wasBarking) this.events.push({ type: 'barked' });
     this.wasBarking = this.isBoriBarking;
