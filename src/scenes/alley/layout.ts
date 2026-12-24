@@ -1,4 +1,5 @@
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../../config';
+import type { Heading } from '../../core/alley/walker';
 import type { ErrandId } from '../../data/alley/errands';
 import type { Rect } from '../../ui/rect';
 
@@ -52,8 +53,10 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
 
 // ── 골목 안의 자리 ──
 
-/** 이웃과 민구의 발끝. 민구가 한 발 앞에 있어야 겹쳐도 잘 보인다 */
-export const FEET_Y = { mingu: 116, cast: 112, passerby: 106 } as const;
+/** 이웃과 민구의 발끝. 민구가 한 발 앞에 있어야 스쳐 지나갈 때도 잘 보인다 */
+export const FEET_Y = { mingu: 116, cast: 112 } as const;
+/** 행인의 발끝. 가게 쪽으로 붙어 걸어서 서 있는 이웃과 겹쳐 보이지 않는다. 처음 걷는 쪽마다 앞뒤로 갈라 마주 와도 비켜 간다 */
+export const PASSERBY_FEET_Y: Readonly<Record<Heading, number>> = { 1: 90, [-1]: 97 };
 
 /** 그림의 아래쪽 가운데를 놓는 자리 */
 interface Place {

@@ -21,6 +21,7 @@ import {
   FEET_Y,
   FLOWER_POT,
   KITTEN,
+  PASSERBY_FEET_Y,
   PERSON_AREA,
   PUDDLE_BOTTOM,
   TEA_SIGN,
@@ -62,6 +63,7 @@ export class StreetView {
   private readonly dawn: Phaser.GameObjects.Rectangle;
   private readonly mingu: WalkerImage;
   private readonly passersby: readonly {
+    readonly feetY: number;
     readonly image: WalkerImage;
     readonly sweat: Phaser.GameObjects.Image;
   }[];
@@ -106,10 +108,14 @@ export class StreetView {
     this.teaSign = this.put(SPRITE_KEYS.teaSign('broken'), TEA_SIGN.x, TEA_SIGN.bottom);
     this.pot = this.put(SPRITE_KEYS.flowerPot('broken'), FLOWER_POT.x, FLOWER_POT.bottom);
     this.kitten = this.put(SPRITE_KEYS.kitten, KITTEN.onLamp.x, KITTEN.onLamp.bottom);
-    this.passersby = PASSERSBY.map(({ look }) => ({
-      image: this.putWalker(new WalkerImage(scene, personLook(look), FEET_Y.passerby)),
-      sweat: this.put(SPRITE_KEYS.alleyMark('scared'), 0, 0),
-    }));
+    this.passersby = PASSERSBY.map(({ look, heading }) => {
+      const feetY = PASSERBY_FEET_Y[heading];
+      return {
+        feetY,
+        image: this.putWalker(new WalkerImage(scene, personLook(look), feetY)),
+        sweat: this.put(SPRITE_KEYS.alleyMark('scared'), 0, 0),
+      };
+    });
     this.truck = this.put(SPRITE_KEYS.truck, TRUCK.x, TRUCK.bottom);
     for (const x of stroll.puddles) this.put(SPRITE_KEYS.puddle, x, PUDDLE_BOTTOM);
     this.boxes = BOXES.map(({ x, bottom }) => this.put(SPRITE_KEYS.watermelonBox, x, bottom));
@@ -194,7 +200,7 @@ export class StreetView {
       person.image.show({ x, heading, isWalking: true });
       person.sweat
         .setVisible(isScared)
-        .setPosition(toScreenPixel(x + SWEAT.dx), FEET_Y.passerby - SWEAT.rise);
+        .setPosition(toScreenPixel(x + SWEAT.dx), person.feetY - SWEAT.rise);
     });
   }
 

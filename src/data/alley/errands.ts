@@ -222,6 +222,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     ...EVERY_ERRAND,
     fromDay: 3,
     x: 608,
+    standX: 604,
     opening: [
       say(
         narrate('정류장 의자가 삐걱거린다. 버스를 기다리는 사람이 앉지도 못하고 서 있다.'),

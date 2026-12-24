@@ -5,9 +5,9 @@ import { bark, deokbae, mingu, narrate, saemi, teaGrandpa, type AlleyLine } from
 export const RESIDENT_IDS = ['saemi', 'deokbae', 'tea-grandpa', 'bori'] as const;
 export type ResidentId = Extract<NeighborId | AnimalId | 'saemi', (typeof RESIDENT_IDS)[number]>;
 
-/** 골목에 서 있는 자리. 골목 좌표 */
+/** 골목에 서 있는 자리. 골목 좌표. 다른 이웃과 말하는 민구와 겹치지 않게 떨어져 선다 */
 export const RESIDENT_XS: Readonly<Record<ResidentId, number>> = {
-  saemi: 214,
+  saemi: 124,
   deokbae: 300,
   'tea-grandpa': 440,
   bori: 656,

@@ -44,17 +44,20 @@ export const PASSERSBY: readonly {
   readonly x: number;
   readonly heading: 1 | -1;
 }[] = [
-  { look: 'bob', x: 388, heading: -1 },
+  { look: 'bob', x: 340, heading: 1 },
   { look: 'short', x: 540, heading: 1 },
   { look: 'curly', x: 700, heading: -1 },
   { look: 'bun', x: 900, heading: -1 },
 ];
 /** 민구가 가까이 오면 화들짝 놀라 달아난다 */
 export const PASSERBY = {
-  walkSpeed: 20,
-  fleeSpeed: 78,
+  walkSpeed: 30,
+  /** 민구보다 빨라야 나란히 겹친 채로 달리지 않는다 */
+  fleeSpeed: 104,
   /** 이만큼 멀어지면 다시 제 걸음으로 걷는다 */
   calmDistance: 110,
+  /** 같은 쪽으로 가는 앞사람과 두는 거리 */
+  gap: 34,
 } as const;
 /** 민구에게서 이만큼 안으로 들어오면 놀란다. 날마다 조금씩 덜 무서워한다 */
 export const FEAR_DISTANCES = [52, 42, 32] as const;

@@ -44,7 +44,7 @@ import {
   todaysErrands,
   type Journey,
 } from './journey';
-import { passBy, type Passerby } from './passerby';
+import { passAllBy, type Passerby } from './passerby';
 import { PushGame } from './pushGame';
 import { RunGame } from './runGame';
 import { TimingGame } from './timingGame';
@@ -264,9 +264,7 @@ export class Stroll {
     this.updateCast(dtMs);
     this.updateActivity(dtMs);
     const fearDistance = FEAR_DISTANCES[this.current.day - 1] ?? 0;
-    this.people = this.people.map((person) =>
-      passBy(person, dtMs, { minguX: this.mingu.x, fearDistance }),
-    );
+    this.people = passAllBy(this.people, dtMs, { minguX: this.mingu.x, fearDistance });
     if (this.isBoriBarking && !this.wasBarking) this.events.push({ type: 'barked' });
     this.wasBarking = this.isBoriBarking;
   }

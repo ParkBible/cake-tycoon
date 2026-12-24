@@ -9,7 +9,7 @@ import { Stroll, isMorningOver, type StrollTarget } from '../../../src/core/alle
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { RESIDENT_XS } from '../../../src/data/alley/smallTalk';
-import { ALLEY_PLACES, TALK_DISTANCE } from '../../../src/data/alley/street';
+import { ALLEY_PLACES, TALK_DISTANCE, WALK_RANGE } from '../../../src/data/alley/street';
 
 const STEP_MS = 1000 / 60;
 const NOTHING = { gain: null, gift: null } as const;
@@ -190,6 +190,59 @@ describe('아침 산책', () => {
     const bori = friend.castNow.get('bori');
     expect(friend.isBoriBarking).toBe(false);
     expect(Math.abs((bori?.x ?? 0) - friend.mingu.x)).toBeLessThan(TALK_DISTANCE * 2);
+  });
+
+  /** 이보다 가까우면 몸이 포개져 보인다 */
+  const BODY_WIDTH = 24;
+  /** 민구와, 자리를 지키고 선 이웃 가운데 가장 가까운 거리 */
+  const crowdOf = (stroll: Stroll): number => {
+    const xs = [stroll.mingu.x, ...[...stroll.castNow.values()].map(({ x }) => x)];
+    const sorted = xs.sort((a, b) => a - b);
+    return Math.min(...sorted.slice(1).map((x, index) => x - (sorted[index] ?? 0)));
+  };
+
+  it.each([1, 2, 3])('%i일차 메인 이야기를 하는 동안 서 있는 사람들이 겹치지 않는다', (day) => {
+    const stroll = new Stroll({ ...NEW_JOURNEY, day });
+    if (day > 1) stroll.approach({ kind: 'main' });
+    while (!stroll.journey.morning.isMainDone) {
+      stroll.update(STEP_MS);
+      if (stroll.activity.kind !== 'talk') continue;
+      expect(crowdOf(stroll)).toBeGreaterThanOrEqual(BODY_WIDTH);
+      stroll.finishTalk();
+    }
+  });
+
+  it.each(ERRAND_IDS)('%s: 어느 쪽에서 와도 다른 이웃과 겹쳐 서지 않는다', (id) => {
+    for (const fromX of [WALK_RANGE.min, WALK_RANGE.max]) {
+      const stroll = new Stroll(toldOn(LAST_ALLEY_DAY));
+      stroll.walkTo(fromX);
+      run(stroll, 12_000);
+      stroll.approach(errand(id));
+      while (stroll.activity.kind === 'free') stroll.update(STEP_MS);
+      expect(crowdOf(stroll)).toBeGreaterThanOrEqual(BODY_WIDTH);
+    }
+  });
+
+  it('행인을 몰고 다녀도 두 사람이 겹친 채로 함께 걷지 않는다', () => {
+    const stroll = new Stroll(toldOn(1));
+    const togetherMs = new Map<string, number>();
+    let longestMs = 0;
+    for (const goal of [850, 160, 850, 160]) {
+      stroll.walkTo(goal);
+      for (let elapsed = 0; elapsed < 11_000; elapsed += STEP_MS) {
+        stroll.update(STEP_MS);
+        stroll.passersby.forEach((a, i) =>
+          stroll.passersby.slice(i + 1).forEach((b, j) => {
+            const isTogether = Math.abs(a.x - b.x) < BODY_WIDTH;
+            const ms = isTogether ? (togetherMs.get(`${i}-${j}`) ?? 0) + STEP_MS : 0;
+            togetherMs.set(`${i}-${j}`, ms);
+            longestMs = Math.max(longestMs, ms);
+          }),
+        );
+      }
+    }
+    // 마주 오다가 스쳐 지나가는 시간은 봐준다
+    expect(longestMs).toBeLessThan(2000);
   });
 
   it('세 번 다 도왔거나 할 수 있는 일이 없으면 아침이 끝난다', () => {
