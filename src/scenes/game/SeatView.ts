@@ -7,7 +7,7 @@ import { fly } from '../../ui/motion';
 import { centeredRowLeft, spreadAround } from '../../ui/rect';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { CakeView } from './CakeView';
-import { BUBBLE_CAKE_STEP, GROUP_STEP, HEART, bubblePlace, type KitchenLayout } from './layout';
+import { BUBBLE_ITEM_STEP, GROUP_STEP, HEART, bubblePlace, type KitchenLayout } from './layout';
 
 /** 깨진 하트 두 조각이 양옆으로 벌어지며 떨어진다 */
 const HEART_BREAK = { spread: 8, fall: 14, arcHeight: 10, durationMs: 450 } as const;
@@ -18,7 +18,7 @@ const SNEAK = { visiblePx: 12, swayPx: 2, swayMs: 120 } as const;
 const FLINCH = { offsetPx: 2, durationMs: 160, blinkMs: 40 } as const;
 
 /**
- * 손님 자리 하나. 손님과 주문 말풍선, 말풍선 속 케이크와 인내심 하트.
+ * 손님 자리 하나. 손님과 주문 말풍선, 말풍선 속 케이크와 냉차, 인내심 하트.
  * 손님은 카운터 뒤에 서서 허리 위만 보인다
  */
 export class SeatView extends Phaser.GameObjects.Container {
@@ -27,12 +27,14 @@ export class SeatView extends Phaser.GameObjects.Container {
   /** 함께 온 사람과 주문이 늘어나는 만큼 만들어 두고 다시 쓴다 */
   private readonly people: Phaser.GameObjects.Image[] = [];
   private readonly cakes: CakeView[] = [];
+  /** 냉차를 시킨 손님의 말풍선에서 케이크 오른쪽에 뜬다 */
+  private readonly icedTea: Phaser.GameObjects.Image;
   /** 무서운 손님의 말풍선에 케이크 대신 뜬다 */
   private readonly temperMark: Phaser.GameObjects.Image;
   private flinchUntilMs = 0;
   private shown: Customer | null = null;
-  /** 이 자리로 날아오고 있는 케이크 수 */
-  private incomingCakes = 0;
+  /** 이 자리로 날아오고 있는 케이크와 냉차 수 */
+  private incomingItems = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -46,6 +48,9 @@ export class SeatView extends Phaser.GameObjects.Container {
     this.temperMark = this.addImage(centerX, cakeBottom)
       .setOrigin(0.5, 1)
       .setTexture(SPRITE_KEYS.temperMark);
+    this.icedTea = this.addImage(centerX, cakeBottom)
+      .setOrigin(0.5, 1)
+      .setTexture(SPRITE_KEYS.icedTea);
     const rowLeft = centeredRowLeft(centerX, maxHearts, HEART.width, HEART.gap);
     this.hearts = Array.from({ length: maxHearts }, (_, i) =>
       this.addImage(rowLeft + i * (HEART.width + HEART.gap), heartsTop).setOrigin(0),
@@ -54,7 +59,7 @@ export class SeatView extends Phaser.GameObjects.Container {
 
   /** isScared는 무서운 손님이 와 있어서 다른 손님이 겁먹었는지 */
   show(customer: Customer | null, isScared: boolean): void {
-    if (this.incomingCakes > 0) return;
+    if (this.incomingItems > 0) return;
     const previous = this.shown;
     this.shown = customer;
     this.setVisible(customer !== null);
@@ -68,13 +73,13 @@ export class SeatView extends Phaser.GameObjects.Container {
     this.flinchUntilMs = this.scene.time.now + FLINCH.durationMs;
   }
 
-  /** 케이크가 날아오는 동안 지금 모습을 그대로 둔다. 닿으면 release를 부른다 */
+  /** 케이크나 냉차가 날아오는 동안 지금 모습을 그대로 둔다. 닿으면 release를 부른다 */
   hold(): void {
-    this.incomingCakes += 1;
+    this.incomingItems += 1;
   }
 
   release(): void {
-    this.incomingCakes -= 1;
+    this.incomingItems -= 1;
   }
 
   /** 화나서 떠난 손님의 마지막 하트. 손님이 자리에서 사라지기 전에 부른다 */
@@ -149,19 +154,21 @@ export class SeatView extends Phaser.GameObjects.Container {
   }
 
   private showOrders(customer: Customer): void {
-    const { orders, owed } = customer;
+    const { orders, owed, wantsTea } = customer;
     const isAlert = isSneaking(customer);
-    const plain = orders.length > 1 ? SPRITE_KEYS.orderBubbleWide : SPRITE_KEYS.orderBubble;
+    const itemCount = orders.length + (wantsTea ? 1 : 0);
+    const plain = itemCount > 1 ? SPRITE_KEYS.orderBubbleWide : SPRITE_KEYS.orderBubble;
     this.bubble
       .setTexture(isAlert ? SPRITE_KEYS.alertBubble : plain)
       .setVisible(owed === null || isAlert);
     this.temperMark.setVisible(isScary(customer));
-    const xs = spreadAround(this.centerX, orders.length, BUBBLE_CAKE_STEP);
+    const xs = spreadAround(this.centerX, itemCount, BUBBLE_ITEM_STEP);
     while (this.cakes.length < orders.length) this.addCake();
     this.cakes.forEach((cake, i) => {
       cake.show(orders[i] ?? null);
       cake.setX(xs[i] ?? this.centerX);
     });
+    this.icedTea.setVisible(wantsTea).setX(xs[orders.length] ?? this.centerX);
   }
 
   private addCake(): void {

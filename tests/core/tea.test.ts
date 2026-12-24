@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createRng, type Rng } from '../../src/core/rng';
 import {
   EMPTY_GLASS,
+  glassNews,
+  glassStep,
   pickTeaWish,
   pressGlass,
   tickGlass,
+  type Glass,
   type TeaService,
 } from '../../src/core/tea';
+import { GLASS_STEPS } from '../../src/data/glass';
 import { TEA_SERVICE } from '../../src/data/tea';
 
 const tea: TeaService = {
@@ -48,6 +52,34 @@ describe('냉차 잔', () => {
   it('멈출 수 있는 틈은 손이 느린 사람도 맞출 만큼 길다', () => {
     const { pourMs, readyLevel } = TEA_SERVICE;
     expect((1 - readyLevel) * pourMs).toBeGreaterThanOrEqual(600);
+  });
+});
+
+describe('잔이 차오르는 동안 생기는 일', () => {
+  const pouring = (level: number): Glass => ({ status: 'pouring', level });
+
+  it('따르기 시작하자마자 한 단계 차 보이고, 넘치기 직전에 마지막 단계가 된다', () => {
+    expect(glassStep(EMPTY_GLASS)).toBe(0);
+    expect(glassStep(pouring(0.01))).toBe(1);
+    expect(glassStep({ status: 'short', level: 0.5 })).toBe(GLASS_STEPS / 2);
+    expect(glassStep(pouring(0.99))).toBe(GLASS_STEPS);
+  });
+
+  it('한 단계 차오를 때마다 한 번씩만 알린다', () => {
+    expect(glassNews(pouring(0.11), pouring(0.15), tea)).toEqual([]);
+    expect(glassNews(pouring(0.19), pouring(0.21), tea)).toEqual([{ type: 'tea-rising', step: 3 }]);
+  });
+
+  it('내줄 수 있을 만큼 찬 순간을 알린다', () => {
+    expect(glassNews(pouring(0.69), pouring(0.7), tea)).toEqual([{ type: 'tea-enough' }]);
+    expect(glassNews(pouring(0.7), pouring(0.705), tea)).not.toContainEqual({ type: 'tea-enough' });
+  });
+
+  it('넘치면 알리고, 멈춰 있는 잔에는 아무 일도 없다', () => {
+    const spilled: Glass = { status: 'spilled' };
+    expect(glassNews(pouring(0.99), spilled, tea)).toEqual([{ type: 'tea-spilled' }]);
+    expect(glassNews(spilled, spilled, tea)).toEqual([]);
+    expect(glassNews(EMPTY_GLASS, EMPTY_GLASS, tea)).toEqual([]);
   });
 });
 

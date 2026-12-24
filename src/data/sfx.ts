@@ -1,14 +1,19 @@
 import type { Sfx } from '../audio/sfx';
 import type { GangId } from './alley/cast';
 import type { AlleySpeakerId } from './alley/script';
+import type { GLASS_STEPS } from './glass';
 import type { SpeakerId } from './story';
 
 /** 콤보가 이어질수록 이만큼씩 높인다(반음). 다섯 음만 골라서 어떤 화음과 겹쳐도 튀지 않는다 */
 export const COMBO_SEMITONES = [0, 2, 4, 7, 9, 12] as const;
 /** 글자마다 음높이를 조금씩 바꿔서(반음) 진짜 말처럼 오르내리게 한다 */
 export const TALK_SEMITONES = [0, 2, 4] as const;
-/** 찻물이 짙어지거나 냉차가 차오르는 단계마다 이만큼씩 높인다(반음) */
+/** 찻물이 짙어지는 단계마다 이만큼씩 높인다(반음) */
 export const STEEP_SEMITONES = [0, 2, 4, 7, 9, 12] as const;
+/** 냉차가 차오르는 단계(GLASS_STEPS)마다 이만큼씩 높인다(반음). 잔을 안 보고도 얼마나 찼는지 들린다 */
+export const POUR_SEMITONES = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16] as const satisfies {
+  readonly length: typeof GLASS_STEPS;
+};
 
 // 효과음 악보. 적는 법은 곡과 같다 (audio/notation.ts).
 // 장사 음악이 C장조라, 겹쳐 울려도 거슬리지 않게 좋은 일은 C장조 음으로 올라가고
@@ -215,12 +220,25 @@ export const SFX = {
     stepSec: 0.05,
     tracks: [{ kind: 'drum', volume: 0.22, steps: 'S H H' }],
   },
-  /** 찻물이 짙어지거나 잔이 차오른다. 연달아 나니 짧고 작게 */
+  /** 찻물이 짙어진다. 연달아 나니 짧고 작게 */
   drip: {
     label: '또롱',
     stepSec: 0.03,
     semitones: STEEP_SEMITONES,
     tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.16, steps: 'C5 G5 -' }],
+  },
+  /** 잔에 냉차가 차오른다. 장사 음악과 다른 소리에 섞이니 낮고 작게 */
+  pour: {
+    label: '쪼르르',
+    stepSec: 0.03,
+    semitones: POUR_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.14, steps: 'C4 G4 C4' }],
+  },
+  /** 냉차가 알맞게 찼다. 이제 멈추라는 신호 */
+  enough: {
+    label: '알맞게 참',
+    stepSec: 0.04,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.2, steps: 'E5 A5 - -' }],
   },
   /** 짐을 옮기거나 트럭을 미는 힘. 연달아 누르니 짧고 낮게 */
   push: {

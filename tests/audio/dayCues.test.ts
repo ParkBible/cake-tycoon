@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { cuesFor } from '../../src/audio/dayCues';
 import type { DayEvent } from '../../src/core/day';
 import { CAKE_FLIGHT_MS } from '../../src/data/effects';
-import { COMBO_SEMITONES } from '../../src/data/sfx';
+import { GLASS_STEPS } from '../../src/data/glass';
+import { COMBO_SEMITONES, POUR_SEMITONES } from '../../src/data/sfx';
 
 const cake = { sheet: 'vanilla', cream: 'fresh', topping: null } as const;
 const served = (streak: number) =>
@@ -32,6 +33,13 @@ describe('장사 중에 나는 소리', () => {
     const idsFor = (event: DayEvent) => cuesFor(event).map(({ id }) => id);
     expect(idsFor({ ...served(1), earned: null })).toEqual(['serve']);
     expect(idsFor({ type: 'caught', seat: 0, earned: 60 })).toContain('coin');
+  });
+
+  it('냉차는 찰수록 높은 소리가 나고, 알맞게 차면 다른 소리로 알린다', () => {
+    const pitchAt = (step: number) => cuesFor({ type: 'tea-rising', step })[0]?.semitones;
+    expect(pitchAt(1)).toBe(POUR_SEMITONES[0]);
+    expect(pitchAt(GLASS_STEPS)).toBe(POUR_SEMITONES.at(-1));
+    expect(cuesFor({ type: 'tea-enough' })).toEqual([{ id: 'enough' }]);
   });
 
   it('부탁을 해냈을 때만 부탁 소리가 난다', () => {

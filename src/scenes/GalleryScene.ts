@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SCREEN_SIZES } from '../config';
 import type { Order } from '../core/order';
 import { ABILITY_IDS, ABILITY_NAMES } from '../data/abilities';
+import { TEA_SHADE_ENDS } from '../data/alley/brewing';
 import {
   ALLEY_MARKS,
   ALLEY_PERSON_IDS,
@@ -22,6 +23,7 @@ import {
   type GangId,
   type NeighborId,
 } from '../data/alley/cast';
+import { ROOM_IDS, type RoomId } from '../data/alley/rooms';
 import { COMBO_WORD_IDS, PLAIN_WORD_IDS, type PlainWordId } from '../data/bigWords';
 import {
   CUSTOMER_LOOKS,
@@ -29,6 +31,7 @@ import {
   type CustomerLook,
   type CustomerMood,
 } from '../data/customers';
+import { GLASS_STEPS } from '../data/glass';
 import {
   DAON_MOODS,
   DAON_OUTFITS,
@@ -322,6 +325,16 @@ const folkStandingRows = (ids: readonly (NeighborId | GangId)[]) =>
     ),
   );
 
+const ROOM_LABELS: Readonly<Record<RoomId, string>> = { teahouse: '찻집 안' };
+const TEA_CUPS_PER_ROW = 4;
+const TEA_CUP_ITEMS = TEA_SHADE_ENDS.map((_, shade) =>
+  single(`${shade}`, SPRITE_KEYS.teaCup(shade)),
+);
+const TEA_GLASSES_PER_ROW = 6;
+const TEA_GLASS_ITEMS = Array.from({ length: GLASS_STEPS + 1 }, (_, step) =>
+  single(`${step}`, SPRITE_KEYS.teaGlass(step)),
+);
+
 const ALLEY_PAGES: readonly GalleryPage[] = [
   ...splitRows(
     splitRows(
@@ -404,6 +417,40 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
   {
     title: '아침 골목',
     rows: [{ bottom: BACKDROP_BOTTOM, scale: 1, items: [single('', SPRITE_KEYS.alleyBackdrop)] }],
+  },
+  ...ROOM_IDS.map((id) => ({
+    title: ROOM_LABELS[id],
+    rows: [
+      {
+        bottom: BACKDROP_BOTTOM,
+        scale: 1,
+        items: [{ label: '', layers: [SPRITE_KEYS.roomBackdrop(id), SPRITE_KEYS.roomFront(id)] }],
+      },
+    ],
+  })),
+  {
+    title: '차 우리기',
+    rows: [
+      { bottom: 110, scale: 1, items: TEA_CUP_ITEMS.slice(0, TEA_CUPS_PER_ROW) },
+      { bottom: 210, scale: 1, items: TEA_CUP_ITEMS.slice(TEA_CUPS_PER_ROW) },
+      { bottom: 290, scale: 2, items: [single('찻물 빛깔', SPRITE_KEYS.teaStrip)] },
+    ],
+  },
+  {
+    title: '가게 냉차',
+    rows: [
+      {
+        bottom: 120,
+        scale: 2,
+        items: [
+          single('통', SPRITE_KEYS.teaFlask),
+          single('주문', SPRITE_KEYS.icedTea),
+          single('넘친 잔', SPRITE_KEYS.teaGlass('spilled')),
+        ],
+      },
+      { bottom: 210, scale: 2, items: TEA_GLASS_ITEMS.slice(0, TEA_GLASSES_PER_ROW) },
+      { bottom: 300, scale: 2, items: TEA_GLASS_ITEMS.slice(TEA_GLASSES_PER_ROW) },
+    ],
   },
 ];
 

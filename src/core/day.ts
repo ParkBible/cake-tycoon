@@ -35,7 +35,15 @@ import {
   type StarGoals,
   type Stars,
 } from './scoring';
-import { EMPTY_GLASS, pressGlass, tickGlass, type Glass, type TeaService } from './tea';
+import {
+  EMPTY_GLASS,
+  glassNews,
+  pressGlass,
+  tickGlass,
+  type Glass,
+  type GlassNews,
+  type TeaService,
+} from './tea';
 import { glareAt, isScary, isSneaking, startGulping } from './troublemaker';
 
 type ArrivalInterval = readonly [min: number, max: number];
@@ -143,8 +151,7 @@ export type DayEvent =
       readonly earned: number;
       readonly streak: number;
     }
-  /** 냉차가 넘쳤다 */
-  | { readonly type: 'tea-spilled' }
+  | GlassNews
   | { readonly type: 'rejected'; readonly seat: number }
   /** 무서운 손님이 앉았다, 째려봤다, 째려봐서 쫓아냈다, 제풀에 나갔다 */
   | {
@@ -359,10 +366,13 @@ export class Day {
     return target.index;
   }
 
-  /** 냉차 잔을 누른다. 따르기 시작하거나 멈추고, 넘친 잔은 치운다 (core/tea.ts) */
-  pressGlass(): void {
+  /** 냉차 잔을 누른다. 따르기 시작하거나 멈추고, 넘친 잔은 치운다. 달라진 게 없으면 false (core/tea.ts) */
+  pressGlass(): boolean {
     const { tea } = this.config;
-    if (tea) this.currentGlass = pressGlass(this.currentGlass, tea);
+    if (!tea) return false;
+    const before = this.currentGlass;
+    this.currentGlass = pressGlass(before, tea);
+    return this.currentGlass !== before;
   }
 
   /**
@@ -450,9 +460,7 @@ export class Day {
 
     if (this.config.tea) {
       const glass = tickGlass(this.currentGlass, dtMs, this.config.tea);
-      if (glass.status === 'spilled' && this.currentGlass.status !== 'spilled') {
-        this.pendingEvents.push({ type: 'tea-spilled' });
-      }
+      this.pendingEvents.push(...glassNews(this.currentGlass, glass, this.config.tea));
       this.currentGlass = glass;
     }
 

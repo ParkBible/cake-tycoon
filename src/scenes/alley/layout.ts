@@ -56,7 +56,7 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
       },
     },
     toast: { left: 200, top: 10, width: 240, height: 62 },
-    preparation: { left: 130, top: 34, width: 380, height: 292 },
+    preparation: { left: 130, top: 20, width: 380, height: 320 },
   },
   tall: {
     streetTop: STORY_STAGE_HEADROOM * STORY_STAGE_SCALE,

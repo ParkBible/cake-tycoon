@@ -1,6 +1,6 @@
 import type { DayEvent } from '../core/day';
 import { CAKE_FLIGHT_MS } from '../data/effects';
-import { COMBO_SEMITONES, type SfxId } from '../data/sfx';
+import { COMBO_SEMITONES, POUR_SEMITONES, type SfxId } from '../data/sfx';
 import type { SfxOptions } from './gameAudio';
 
 /** 돈은 케이크가 손님에게 닿아야 나온다. 내주기 소리와 같이 나면 뭉개져서 하나로 들리기도 한다 */
@@ -30,6 +30,10 @@ export function cuesFor(event: DayEvent): readonly SfxCue[] {
         : [servedCue(event.streak), { id: 'coin', delaySec: COIN_DELAY_SEC }];
     case 'tea-served':
       return [servedCue(event.streak), { id: 'coin', delaySec: COIN_DELAY_SEC }];
+    case 'tea-rising':
+      return [{ id: 'pour', semitones: POUR_SEMITONES[event.step - 1] ?? 0 }];
+    case 'tea-enough':
+      return [{ id: 'enough' }];
     case 'tea-spilled':
       return [{ id: 'splash' }];
     case 'rejected':

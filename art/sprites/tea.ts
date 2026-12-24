@@ -110,14 +110,14 @@ const ICED_TEA_COLORS = {
   r: tone('rose', 2),
 } as const;
 
-const GLASS = { width: 26, height: 34, floor: 30, ceiling: 6 } as const;
+const GLASS = { width: 24, height: 28, floor: 25, ceiling: 4 } as const;
 
 /** 잔 바닥부터 step번째 높이까지 냉차가 찬 잔. 얼음은 물 위에 뜬다 */
 function drawGlass(step: number): SpriteSource {
   const { width, height, floor, ceiling } = GLASS;
   const p = new Painter(width, height);
-  const inside = polygon([4, 3], [22, 3], [20, floor], [6, floor]);
-  p.fill(polygon([2, 2], [24, 2], [21, floor + 2], [5, floor + 2]), tone('sky', 1));
+  const inside = polygon([3, 1], [21, 1], [19, floor], [5, floor]);
+  p.fill(polygon([1, 0], [23, 0], [20, floor + 2], [4, floor + 2]), tone('sky', 1));
   p.fill(inside, tone('sky', 4));
   const surface = Math.round(floor - ((floor - ceiling) * step) / GLASS_STEPS);
   if (step > 0) {
@@ -127,14 +127,14 @@ function drawGlass(step: number): SpriteSource {
   }
   const iceTop = Math.min(surface - 2, floor - 7);
   for (const [dx, dy] of [
-    [7, 0],
-    [13, 1],
+    [6, 0],
+    [12, 1],
   ] as const) {
     p.rect(dx, iceTop + dy, 6, 6, tone('sky', 3))
       .rect(dx, iceTop + dy, 6, 1, tone('silver', 4))
       .rect(dx, iceTop + dy, 1, 6, tone('silver', 4));
   }
-  p.rect(5, 5, 1, floor - 9, tone('silver', 4));
+  p.rect(5, 3, 1, floor - 8, tone('silver', 4));
   return p.toSprite(`tea-glass-${step}`);
 }
 
@@ -142,38 +142,37 @@ function drawGlass(step: number): SpriteSource {
 function drawSpilledGlass(): SpriteSource {
   const { width, height } = GLASS;
   const p = new Painter(width, height);
-  p.fill(ellipse(11, 30, 11, 3.4), tone('gold', 2)).fill(ellipse(9, 29, 7, 1.8), tone('gold', 4));
-  p.fill(polygon([3, 12], [25, 15], [25, 28], [3, 31]), tone('sky', 1));
-  p.fill(polygon([3, 14], [23, 17], [23, 26], [3, 29]), tone('sky', 4));
-  p.fill(polygon([3, 23], [23, 23], [23, 26], [3, 29]), tone('gold', 2));
-  p.rect(9, 17, 10, 1, tone('silver', 4));
+  p.fill(ellipse(10, 25, 10, 2.9), tone('gold', 2)).fill(ellipse(8, 24, 6, 1.6), tone('gold', 4));
+  p.fill(polygon([3, 7], [23, 10], [23, 23], [3, 26]), tone('sky', 1));
+  p.fill(polygon([3, 9], [21, 12], [21, 21], [3, 24]), tone('sky', 4));
+  p.fill(polygon([3, 18], [21, 18], [21, 21], [3, 24]), tone('gold', 2));
+  p.rect(8, 12, 10, 1, tone('silver', 4));
   for (const [x, y] of [
-    [0, 26],
-    [8, 22],
+    [0, 21],
+    [8, 17],
   ] as const) {
     p.rect(x, y, 5, 5, tone('sky', 3)).rect(x, y, 5, 1, tone('silver', 4));
   }
   return p.toSprite('tea-glass-spilled');
 }
 
-const FLASK = { width: 30, height: 48 } as const;
+const FLASK = { width: 36, height: 40 } as const;
 
-/** 찻집에서 받아 온 통. 꼭지를 누르면 잔에 냉차가 떨어진다 */
+/** 찻집에서 받아 온 통. 위를 누르면 옆으로 나온 주둥이에서 잔으로 냉차가 떨어진다 */
 function drawFlask(): SpriteSource {
   const { width, height } = FLASK;
   const p = new Painter(width, height);
-  const body = box(3, 11, 20, 34, 3);
-  p.cel(body, 'sage', { base: 3, line: 0, shade: box(17, 11, 6, 34) });
-  p.rect(6, 14, 2, 26, tone('sage', 4));
-  p.cel(box(6, 3, 14, 9, 2), 'sage', { base: 2, line: 0 });
-  p.cel(box(9, 1, 8, 3, 1), 'caramel', { base: 3, line: 0 });
-  p.rect(4, 21, 18, 13, tone('cream', 4)).rect(4, 33, 18, 1, tone('cream', 2));
-  p.stamp(['.c..c...', '..c..c..', 'cccccc..', 'ccccccc.', 'cccccc..', '.cccc...'], 9, 24, {
+  p.cel(box(0, 11, 22, 29, 3), 'sage', { base: 3, line: 0, shade: box(16, 11, 6, 29) });
+  p.rect(3, 14, 2, 22, tone('sage', 4));
+  p.rect(1, 20, 20, 13, tone('cream', 4)).rect(1, 32, 20, 1, tone('cream', 2));
+  p.stamp(['.c..c...', '..c..c..', 'cccccc..', 'ccccccc.', 'cccccc..', '.cccc...'], 7, 23, {
     c: tone('sage', 1),
   });
-  // 꼭지
-  p.cel(box(22, 34, 6, 5, 1), 'gold', { base: 2, line: 0 });
-  p.rect(25, 39, 2, 2, tone('gold', 1));
+  // 뚜껑에서 앞으로 뻗은 주둥이
+  p.cel(both(box(8, 5, 28, 6, 2), box(0, 0, width, 11)), 'sage', { base: 2, line: 0 });
+  p.rect(30, 10, 4, 2, tone('sage', 0));
+  p.cel(box(2, 4, 18, 9, 2), 'sage', { base: 2, line: 0 });
+  p.cel(box(6, 0, 10, 5, 2), 'caramel', { base: 3, line: 0 });
   return p.toSprite('tea-flask');
 }
 

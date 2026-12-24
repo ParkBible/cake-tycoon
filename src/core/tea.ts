@@ -1,3 +1,4 @@
+import { GLASS_STEPS } from '../data/glass';
 import type { Rng } from './rng';
 
 /** 냉차를 파는 날의 규칙 */
@@ -41,6 +42,35 @@ export function tickGlass(glass: Glass, dtMs: number, { pourMs }: TeaService): G
   if (glass.status !== 'pouring') return glass;
   const level = glass.level + dtMs / pourMs;
   return level >= 1 ? { status: 'spilled' } : { ...glass, level };
+}
+
+/** 잔이 몇 번째 그림만큼 찼는지. 따르기 시작하자마자 1이 돼서 눌린 것이 바로 보인다 */
+export function glassStep(glass: Glass): number {
+  return 'level' in glass ? Math.ceil(glass.level * GLASS_STEPS) : 0;
+}
+
+export type GlassNews =
+  /** 잔이 한 단계 더 찼다 */
+  | { readonly type: 'tea-rising'; readonly step: number }
+  /** 이제 멈추면 내줄 수 있다 */
+  | { readonly type: 'tea-enough' }
+  | { readonly type: 'tea-spilled' };
+
+/** 따르는 동안 잔에 생긴 일 */
+export function glassNews(
+  before: Glass,
+  after: Glass,
+  { readyLevel }: TeaService,
+): readonly GlassNews[] {
+  if (before.status !== 'pouring') return [];
+  if (after.status !== 'pouring') return [{ type: 'tea-spilled' }];
+  const step = glassStep(after);
+  return [
+    ...(step > glassStep(before) ? [{ type: 'tea-rising', step } as const] : []),
+    ...(before.level < readyLevel && after.level >= readyLevel
+      ? [{ type: 'tea-enough' } as const]
+      : []),
+  ];
 }
 
 /** 케이크 하나를 시키려던 손님이 실제로 무엇을 시킬지 */

@@ -880,6 +880,7 @@ describe('Day', () => {
       const before = day.money;
       expect(day.seats[0]).toMatchObject({ wantsTea: true });
       pour(day, 800);
+      expect(day.drainEvents()).toContainEqual({ type: 'tea-enough' });
       expect(day.serve(0, null)).toBe('tea-served');
       expect(day.money).toBe(before + tea.price);
       expect(day.drainEvents()).toEqual([
@@ -931,13 +932,13 @@ describe('Day', () => {
       const spills = day.drainEvents().filter(({ type }) => type === 'tea-spilled');
       expect(spills).toHaveLength(1);
       expect(day.comboStreak).toBe(1);
-      day.pressGlass();
+      expect(day.pressGlass()).toBe(true);
       expect(day.glass.status).toBe('empty');
     });
 
     it('냉차를 안 파는 날에는 잔을 눌러도 아무 일이 없다', () => {
       const day = openDay();
-      day.pressGlass();
+      expect(day.pressGlass()).toBe(false);
       day.update(100);
       expect(day.glass.status).toBe('empty');
     });

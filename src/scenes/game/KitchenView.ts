@@ -17,6 +17,7 @@ import { MinguView } from './MinguView';
 import { OvenView } from './OvenView';
 import { PlateView } from './PlateView';
 import { SeatView } from './SeatView';
+import { TeaView } from './TeaView';
 import {
   LEAVE_BUTTON_HIT_PADDING,
   ingredientColumnLeft,
@@ -66,6 +67,8 @@ export class KitchenView {
   private readonly seats: readonly SeatView[];
   private readonly plates: readonly PlateView[];
   private readonly ovens: readonly OvenView[];
+  /** 냉차를 안 파는 날은 null */
+  private readonly tea: TeaView | null;
   private readonly mingu: MinguView;
   private readonly trash: Phaser.GameObjects.Image;
   private readonly moneyText: PixelText;
@@ -89,7 +92,7 @@ export class KitchenView {
     addShopBackdrop(scene, layout, options.decorLevel);
     addShopSign(scene, layout, options.shopName);
 
-    const { patienceHearts, menu, favor } = day.config;
+    const { patienceHearts, menu, favor, tea } = day.config;
     const { popular } = menu;
     this.seats = day.seats.map((_, seat) => {
       const centerX = seatCenterX(layout, seat);
@@ -101,6 +104,7 @@ export class KitchenView {
     this.ovens = day.ovens.map((_, index) =>
       scene.add.existing(new OvenView(scene, ovenRect(layout, index))),
     );
+    this.tea = tea && scene.add.existing(new TeaView(scene, layout, tea.readyLevel));
     this.mingu = scene.add.existing(new MinguView(scene, layout));
     const { trash, ovenLabelY, ingredients } = layout;
     this.trash = scene.add.image(trash.left, trash.top, SPRITE_KEYS.trash).setOrigin(0);
@@ -179,6 +183,7 @@ export class KitchenView {
       const isAboutToBurn = this.day.isAboutToBurn(index);
       this.ovens[index]?.show(oven, { isAboutToBurn, isLit });
     });
+    this.tea?.show(this.day.glass);
 
     for (const { station, view } of this.buttons) view.setDimmed(!this.isStationEnabled(station));
 
@@ -248,6 +253,7 @@ export class KitchenView {
       this.addZone(ovenHitRect(layout, oven), () => this.onOven(oven));
     });
     this.addZone(layout.trashHit, () => this.onTrash());
+    if (this.tea) this.addZone(layout.teaCard, () => this.onGlass());
   }
 
   private onSeat(seat: number): void {
@@ -273,6 +279,10 @@ export class KitchenView {
     gameAudio.playSfx('click');
     // 방금 시트를 받은 접시를 골라 둬야 바로 크림·토핑을 이어서 올릴 수 있다
     this.selectedPlateIndex = plate;
+  }
+
+  private onGlass(): void {
+    if (this.day.pressGlass()) gameAudio.playSfx('click');
   }
 
   private onTrash(): void {
