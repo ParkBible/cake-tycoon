@@ -22,15 +22,20 @@ export type Glass =
 
 export const EMPTY_GLASS: Glass = { status: 'empty' };
 
+/** 지금 멈추면 손님에게 내줄 수 있을 만큼 찼는지 */
+export function isFilledEnough(level: number, { readyLevel }: TeaService): boolean {
+  return level >= readyLevel;
+}
+
 /** 잔을 누른다. 비었으면 따르고, 따르던 중이면 멈춘다. 덜 찼으면 마저 따르고, 넘쳤으면 치운다 */
-export function pressGlass(glass: Glass, { readyLevel }: TeaService): Glass {
+export function pressGlass(glass: Glass, tea: TeaService): Glass {
   switch (glass.status) {
     case 'empty':
       return { status: 'pouring', level: 0 };
     case 'short':
       return { ...glass, status: 'pouring' };
     case 'pouring':
-      return { ...glass, status: glass.level >= readyLevel ? 'ready' : 'short' };
+      return { ...glass, status: isFilledEnough(glass.level, tea) ? 'ready' : 'short' };
     case 'spilled':
       return EMPTY_GLASS;
     case 'ready':
@@ -57,17 +62,13 @@ export type GlassNews =
   | { readonly type: 'tea-spilled' };
 
 /** 따르는 동안 잔에 생긴 일 */
-export function glassNews(
-  before: Glass,
-  after: Glass,
-  { readyLevel }: TeaService,
-): readonly GlassNews[] {
+export function glassNews(before: Glass, after: Glass, tea: TeaService): readonly GlassNews[] {
   if (before.status !== 'pouring') return [];
   if (after.status !== 'pouring') return [{ type: 'tea-spilled' }];
   const step = glassStep(after);
   return [
     ...(step > glassStep(before) ? [{ type: 'tea-rising', step } as const] : []),
-    ...(before.level < readyLevel && after.level >= readyLevel
+    ...(!isFilledEnough(before.level, tea) && isFilledEnough(after.level, tea)
       ? [{ type: 'tea-enough' } as const]
       : []),
   ];

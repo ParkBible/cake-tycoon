@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { glassStep, type Glass } from '../../core/tea';
+import { glassStep, isFilledEnough, type Glass, type TeaService } from '../../core/tea';
 import { TEA_NAME } from '../../data/tea';
 import { PixelText } from '../../ui/PixelText';
 import type { Rect } from '../../ui/rect';
@@ -50,7 +50,7 @@ export class TeaView extends Phaser.GameObjects.Container {
   constructor(
     scene: Phaser.Scene,
     layout: KitchenLayout,
-    private readonly readyLevel: number,
+    private readonly tea: TeaService,
   ) {
     super(scene, 0, 0);
     const { centerX, bottom } = teaGlassPlace(layout);
@@ -91,7 +91,7 @@ export class TeaView extends Phaser.GameObjects.Container {
 
   /** 글자색을 바꾸면 글자를 새로 그려서, 달라졌을 때만 바꾼다 */
   private showStatus(glass: Glass): void {
-    const isEnough = glass.status === 'pouring' && glass.level >= this.readyLevel;
+    const isEnough = glass.status === 'pouring' && isFilledEnough(glass.level, this.tea);
     const look = STATUS_LOOKS[isEnough ? 'enough' : glass.status];
     if (look === this.shownLook) return;
     this.shownLook = look;
@@ -108,7 +108,7 @@ export class TeaView extends Phaser.GameObjects.Container {
       return { left, top: floor - filledPx, width, height: filledPx };
     };
     fillRect(this.level, upTo(1), GAUGE_COLORS.ready);
-    fillRect(this.level, upTo(this.readyLevel), GAUGE_COLORS.empty);
+    fillRect(this.level, upTo(this.tea.readyLevel), GAUGE_COLORS.empty);
     fillRect(this.level, upTo(filledPart), GAUGE_COLORS.filled);
     drawRoundFrame(this.level, upTo(1), { corner: 1, thickness: 1, color: GAUGE_COLORS.frame });
   }

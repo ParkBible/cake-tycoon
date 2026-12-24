@@ -104,7 +104,7 @@ export class KitchenView {
     this.ovens = day.ovens.map((_, index) =>
       scene.add.existing(new OvenView(scene, ovenRect(layout, index))),
     );
-    this.tea = tea && scene.add.existing(new TeaView(scene, layout, tea.readyLevel));
+    this.tea = tea && scene.add.existing(new TeaView(scene, layout, tea));
     this.mingu = scene.add.existing(new MinguView(scene, layout));
     const { trash, ovenLabelY, ingredients } = layout;
     this.trash = scene.add.image(trash.left, trash.top, SPRITE_KEYS.trash).setOrigin(0);
