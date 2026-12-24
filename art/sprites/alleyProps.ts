@@ -280,16 +280,19 @@ const drawn = (
   for (const layer of layers) layer(p);
   return p.toSprite(name);
 };
-/** 바깥선을 두르고 발밑 그림자를 깐다 */
+/** 바깥선을 두르고 발밑 그림자를 깐다. 안고 다니는 것처럼 땅에 닿지 않으면 shadowWidth는 null */
 const placed = (
   name: string,
   size: { readonly width: number; readonly height: number },
-  shadowWidth: number,
+  shadowWidth: number | null,
   ...layers: readonly Layer[]
 ): SpriteSource => {
   const p = new Painter(size.width, size.height);
   for (const layer of layers) layer(p);
-  p.silhouette().groundShadow(ellipse(size.width / 2 + 1, size.height - 2, shadowWidth / 2, 2));
+  p.silhouette();
+  if (shadowWidth !== null) {
+    p.groundShadow(ellipse(size.width / 2 + 1, size.height - 2, shadowWidth / 2, 2));
+  }
   return p.toSprite(name);
 };
 
@@ -299,7 +302,7 @@ export const ALLEY_PROPS: readonly SpriteSource[] = [
     drawn(`alley-sign-${state}`, SIGN, teaSign(state === 'broken' ? 8 : 0)),
   ),
   ...REPAIR_STATES.map((state) => placed(`alley-pot-${state}`, POT, 20, POT_PARTS[state])),
-  placed('alley-bundle', { width: 26, height: 26 }, 0.1, BUNDLE),
+  placed('alley-bundle', { width: 26, height: 26 }, null, BUNDLE),
   placed('alley-box', { width: 26, height: 21 }, 24, WATERMELON_BOX),
   drawn('alley-puddle', { width: 30, height: 9 }, PUDDLE),
   ...ALLEY_MARKS.map((mark) => drawn(`alley-mark-${mark}`, BUBBLE, MARKS[mark])),

@@ -102,6 +102,9 @@ export const walkingArm = (
   };
 };
 
+/** 오른쪽 어깨와 손의 자리를 왼쪽으로 뒤집는다 */
+export const mirroredX = ([x, y]: Point): Point => [-x, y];
+
 /** 두 발이 모이는 순간에는 다리를 뺀 몸이 살짝 올라간다 */
 export const risen = (pose: AlleyPose, ...layers: readonly Layer[]): Layer =>
   movedBy(0, -STEPS[pose].rise, ...layers);

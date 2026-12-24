@@ -20,7 +20,7 @@ import {
 } from '../mini.ts';
 import { tone, type Material, type Tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
-import { TURN, risen, walkingArm, walkingLegs } from '../walk.ts';
+import { TURN, risen, walkingArm, walkingLegs, mirroredX } from '../walk.ts';
 import { FACES, HEADS, HEAD_CANVAS, NECK, head } from './customerHeads.ts';
 import { BUTTONS, COLLAR, SAILOR, SHAWL, SHIRT_AND_TIE } from './customers.ts';
 
@@ -143,7 +143,6 @@ const OUTFITS: Readonly<Record<NeighborId | PasserbyLook, Outfit>> = {
 
 const SHOULDER: Point = [6, 28.4];
 const HAND: Point = [7, 35];
-const mirroredX = ([x, y]: Point): Point => [-x, y];
 
 function drawPerson(id: NeighborId | PasserbyLook, pose: AlleyPose): SpriteSource {
   const { head: look, leg, shoe, sleeve, sleeveLength, clothes, over = [] } = OUTFITS[id];

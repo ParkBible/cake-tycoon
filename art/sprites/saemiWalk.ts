@@ -4,7 +4,7 @@ import { box, union, type Point } from '../mask.ts';
 import { MINI_COLORS, drawMini, movedBy, type Layer } from '../mini.ts';
 import { tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
-import { TURN, risen, walkingArm, walkingLegs } from '../walk.ts';
+import { TURN, mirroredX, risen, walkingArm, walkingLegs } from '../walk.ts';
 import { AROUND, CANVAS, OPEN_EYES, backHair, face, frontHair, smile } from './saemi.ts';
 
 // 골목을 걷는 새미. 카디건과 원피스 차림 그대로 몸만 옆으로 조금 튼다.
@@ -40,8 +40,8 @@ const drawWalk = (pose: AlleyPose): SpriteSource =>
         dress,
         walkingArm(CANVAS, pose, 'near', {
           ...ARM,
-          shoulder: [-SHOULDER[0], SHOULDER[1]],
-          hand: [-HAND[0], HAND[1]],
+          shoulder: mirroredX(SHOULDER),
+          hand: mirroredX(HAND),
         }),
         face,
         movedBy(TURN, 0, smile),
