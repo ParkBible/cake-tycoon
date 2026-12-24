@@ -29,6 +29,7 @@ import { SHOP_BACKDROPS } from './sprites/shop.ts';
 import { DECOR_SPRITES, SIGN_SPRITES } from './sprites/shopDecor.ts';
 import { drawAlley, drawAlleyFront } from './sprites/stage/alley.ts';
 import { drawArena } from './sprites/stage/arena.ts';
+import { drawNightStreet } from './sprites/stage/nightStreet.ts';
 import { STAGE_PROPS } from './sprites/stage/props.ts';
 import { drawShopFront } from './sprites/stage/shopFront.ts';
 import { RAIN, SHOP_INSIDES } from './sprites/stage/shopInside.ts';
@@ -38,6 +39,7 @@ import { DAON_STANDINGS } from './sprites/standing/daon.ts';
 import { MINGU_STANDINGS } from './sprites/standing/mingu.ts';
 import { FIGHT_SPRITES } from './sprites/fight.ts';
 import { GANG_STANDINGS } from './sprites/standing/gang.ts';
+import { HANGYEOL_STANDINGS } from './sprites/standing/hangyeol.ts';
 import { NEIGHBOR_STANDINGS } from './sprites/standing/neighbors.ts';
 import { SAEMI_STANDINGS } from './sprites/standing/saemi.ts';
 import { UI_SPRITES } from './sprites/ui.ts';
@@ -52,6 +54,7 @@ export const SPRITES: readonly SpriteSource[] = [
   ...DAON_STANDINGS,
   ...NEIGHBOR_STANDINGS,
   ...GANG_STANDINGS,
+  ...HANGYEOL_STANDINGS,
   CAKE,
   ...Object.values(SHEET_LAYERS),
   BURNT_SHEET,
@@ -85,6 +88,7 @@ export const SPRITES: readonly SpriteSource[] = [
   drawArena(),
   drawWard(),
   drawShopFront(),
+  drawNightStreet(),
   ...SHOP_INSIDES,
   ...RAIN,
   ...STAGE_PROPS,

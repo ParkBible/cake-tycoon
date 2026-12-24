@@ -16,12 +16,10 @@ import { ERRANDS, ERRANDS_PER_MORNING, type ErrandId } from '../../data/alley/er
 import { ALLEY_PLACES, ALLEY_WIDTH, PASSERSBY } from '../../data/alley/street';
 import { PixelText } from '../../ui/PixelText';
 import { isBlinkOn } from '../../ui/blink';
-import { rectCenterX } from '../../ui/rect';
 import { screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
-import { centeredTextY } from '../../ui/textLayout';
 import { TEXT_COLORS, paletteColor, TEXT_OUTLINE_PX } from '../../ui/theme';
-import { SIGN_BOARD } from '../story/stageLayout';
+import { signText } from '../story/signText';
 import { SpotMarks } from './SpotMarks';
 import { WalkerImage, personLook, toScreenPixel, type WalkerLook } from './WalkerImage';
 import {
@@ -166,7 +164,7 @@ export class StreetView {
         ).setOrigin(0),
       );
     // 뒤에 있는 것부터 놓는다
-    this.addShopName(shopName);
+    this.street.add(signText(scene, shopName));
     this.teaSign = this.put(SPRITE_KEYS.teaSign('broken'), TEA_SIGN.x, TEA_SIGN.bottom);
     this.passerbyLayer = this.putLayer();
     this.passersby = PASSERSBY.map(({ look, heading }) => {
@@ -388,18 +386,6 @@ export class StreetView {
 
   private dawnAlpha(): number {
     return Math.min(errandsLeft(this.stroll.journey), ERRANDS_PER_MORNING) * DAWN.alphaPerErrand;
-  }
-
-  private addShopName(shopName: string): void {
-    this.street.add(
-      new PixelText(this.scene, {
-        x: rectCenterX(SIGN_BOARD),
-        y: centeredTextY(SIGN_BOARD.top, SIGN_BOARD.height),
-        text: shopName,
-        color: TEXT_COLORS.accent,
-        align: 'center',
-      }),
-    );
   }
 
   private addToCast(id: CastId): WalkerImage {

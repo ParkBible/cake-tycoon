@@ -9,13 +9,23 @@ export type NeighborId = (typeof NEIGHBOR_IDS)[number];
 /** 골목에서 자릿세를 뜯고 다니는 양아치 셋. 차례로 두목, 덩치, 막내 */
 export const GANG_IDS = ['sanggu', 'duchil', 'chan'] as const;
 export type GangId = (typeof GANG_IDS)[number];
-export const GANG_NAMES: Readonly<Record<GangId, string>> = {
+
+/** 이야기에 나와서 말하는 골목 사람 모두. hangyeol은 웃는 얼굴로 골목을 사들이는 악당이라 이웃도 양아치도 아니다 */
+export const FOLK_IDS = [...NEIGHBOR_IDS, ...GANG_IDS, 'hangyeol'] as const;
+export type FolkId = (typeof FOLK_IDS)[number];
+/** 이름표에 적는 이름. 아직 통성명하지 않은 사람은 보이는 대로 부른다 */
+export const FOLK_NAMES: Readonly<Record<FolkId, string>> = {
+  deokbae: '덕배',
+  'tea-grandpa': '할아버지',
+  sundeok: '할머니',
+  yuna: '학생',
   sanggu: '상구',
   duchil: '두칠',
   chan: '찬이',
+  hangyeol: '한결',
 };
 
-/** 이웃과 양아치의 큰 그림에 있는 표정. stirred는 놀라거나 반가워서 마음이 움직인 얼굴이고, 사람마다 다르다 */
+/** 큰 그림에 있는 표정. stirred는 놀라거나 반가워서 마음이 움직인 얼굴이고, 사람마다 다르다. 한결은 이때만 눈을 뜬다 */
 export const FOLK_MOODS = ['calm', 'stirred'] as const;
 export type FolkMood = (typeof FOLK_MOODS)[number];
 
@@ -23,7 +33,7 @@ export type FolkMood = (typeof FOLK_MOODS)[number];
 export const STORY_PERSON_IDS = ['saemi', 'sundeok', 'yuna'] as const;
 export type StoryPersonId = (typeof STORY_PERSON_IDS)[number];
 /** 이야기 도중에 나타나거나 자리를 옮기거나 떠나는 사람 */
-export const STAGE_IDS = [...GANG_IDS, ...STORY_PERSON_IDS] as const;
+export const STAGE_IDS = [...GANG_IDS, 'hangyeol', ...STORY_PERSON_IDS] as const;
 export type StageId = (typeof STAGE_IDS)[number];
 
 export type AnimalId = 'bori' | 'kitten';
@@ -32,13 +42,7 @@ export type AnimalId = 'bori' | 'kitten';
 export const PASSERBY_LOOKS = ['bob', 'short', 'curly', 'bun'] as const satisfies CustomerLook[];
 export type PasserbyLook = (typeof PASSERBY_LOOKS)[number];
 
-export const ALLEY_PERSON_IDS = [
-  'mingu',
-  'saemi',
-  ...NEIGHBOR_IDS,
-  ...GANG_IDS,
-  ...PASSERBY_LOOKS,
-] as const;
+export const ALLEY_PERSON_IDS = ['mingu', 'saemi', ...FOLK_IDS, ...PASSERBY_LOOKS] as const;
 export type AlleyPersonId = (typeof ALLEY_PERSON_IDS)[number];
 
 /** 모두 오른쪽을 본다. walk-1 → 2 → 3 → 2 차례로 보여 주면 걷는다 */

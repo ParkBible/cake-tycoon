@@ -71,6 +71,16 @@ export const HOOD: Layer = (p) => {
   }
   p.stamp(['c..c', 'c..c', 'c...'], CX - 2, 28, MINI_COLORS);
 };
+/** 깃을 세운 흰 양복과 넥타이, 가슴에 단 동그란 배지 */
+export const WHITE_SUIT: Layer = (p) => {
+  p.stamp(
+    ['Cc.bb.cC', '.CcbbcC.', '..CbbC..', '...CC...', '...C....', '...C....'],
+    CX - 4,
+    26,
+    MINI_COLORS,
+  );
+  p.stamp(['gg', 'Gg'], CX - 6, 30, MINI_COLORS);
+};
 const NOBLE_TRIM: Layer = (p) => {
   p.stamp(['cccccccccc', 'cCccCccCcc', '.cc....cc.'], CX - 5, 26, MINI_COLORS);
   p.stamp(['gg', 'gR', 'GG'], CX - 1, 28, MINI_COLORS);

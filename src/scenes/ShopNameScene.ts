@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import type { ScreenShape } from '../config';
-import { clipShopName, fillShopName, finishShopName, nameShop } from '../core/shopName';
+import { clipShopName, fillShopName, finishShopName, nameShop, signName } from '../core/shopName';
 import { LEMON_CAKE } from '../data/music/lemonCake';
 import { MENU } from '../data/music/menu';
 import type { SaemiMood } from '../data/people';
@@ -77,12 +77,14 @@ export class ShopNameScene extends Phaser.Scene implements ResumableScene {
   }
 
   create(): void {
-    const { shopName } = saveStore.data;
+    const { shopName, upgrades } = saveStore.data;
     const { draft } = this.request;
     const isRenaming = shopName !== null;
     // 처음 지을 때는 인트로 마지막 장면과 같은 가게 앞이라 같은 곡을, 바꿀 때는 메뉴에서 듣던 곡을 이어서 튼다
     gameAudio.playMusic(isRenaming ? MENU : LEMON_CAKE);
-    const stage = this.add.existing(new StoryStage(this, saveStore.data.upgrades.decor));
+    const stage = this.add.existing(
+      new StoryStage(this, { decorLevel: upgrades.decor, shopName: signName(shopName) }),
+    );
     stage.show(NAMING_CUT, 'saemi');
     const box = this.add.existing(new DialogBox(this));
     const say = (text: string, mood: SaemiMood) => {

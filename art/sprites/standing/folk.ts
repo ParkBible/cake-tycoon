@@ -64,9 +64,9 @@ const shineOn = (mask: Mask, dome: Mask): Mask =>
 
 export type Parting = readonly [tip: Point, middle: Point, root: Point];
 export const cap =
-  (mask: Mask, hair: Material, dome: Mask, partings: readonly Parting[]): Layer =>
+  (mask: Mask, hair: Material, dome: Mask, partings: readonly Parting[], base: Tone = 3): Layer =>
   (p) => {
-    p.cel(mask, hair, { line: 1, shade: shadeOf(mask, 1.6) });
+    p.cel(mask, hair, { base, line: 1, shade: shadeOf(mask, 1.6) });
     p.tint(shineOn(mask, dome), 1);
     for (const points of partings) drawParting(p, hair, ...points);
   };

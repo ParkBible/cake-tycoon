@@ -1,15 +1,13 @@
 import {
   ALLEY_POSES,
+  FOLK_IDS,
   GANG_IDS,
-  NEIGHBOR_IDS,
   PASSERBY_LOOKS,
   WALK_FRAMES,
   type AlleyPose,
-  type GangId,
-  type NeighborId,
+  type FolkId,
   type PasserbyLook,
 } from '../../src/data/alley/cast.ts';
-import type { CustomerLook } from '../../src/data/customers.ts';
 import { centeredOn } from '../centered.ts';
 import { shadeOf } from '../hair.ts';
 import { box, union, type Point } from '../mask.ts';
@@ -33,7 +31,7 @@ import {
   type Arm,
   type Legs,
 } from '../walk.ts';
-import { HEADS, HEAD_CANVAS, NECK, head } from './customerHeads.ts';
+import { HEADS, HEAD_CANVAS, NECK, head, type HeadId } from './customerHeads.ts';
 import {
   BUTTONS,
   COLLAR,
@@ -43,6 +41,7 @@ import {
   SHAWL,
   SHIRT_AND_TIE,
   TRACKSUIT,
+  WHITE_SUIT,
 } from './customers.ts';
 
 // 골목에서 만나는 이웃과 지나가는 사람. 머리는 가게에 오는 손님과 같고, 다리까지 다 보인다.
@@ -52,7 +51,7 @@ const CX = CANVAS.centerX;
 const { symmetric } = centeredOn(CX);
 
 export interface Outfit {
-  readonly head: CustomerLook;
+  readonly head: HeadId;
   readonly leg: Material;
   readonly shoe: Material;
   readonly sleeve: Material;
@@ -104,9 +103,9 @@ const bigShirt =
     p.cel(body, material, { base, line: 1, shade: shadeOf(body, 2) });
   };
 
-type FolkId = NeighborId | GangId | PasserbyLook;
+type WalkerId = FolkId | PasserbyLook;
 
-export const OUTFITS: Readonly<Record<FolkId, Outfit>> = {
+export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
   deokbae: {
     head: 'relaxed',
     leg: 'hazel',
@@ -165,6 +164,14 @@ export const OUTFITS: Readonly<Record<FolkId, Outfit>> = {
     sleeveLength: 0.9,
     clothes: [shirt('sky', 2), turned(HOOD)],
   },
+  hangyeol: {
+    head: 'hangyeol',
+    leg: 'cream',
+    shoe: 'night',
+    sleeve: 'cream',
+    sleeveLength: 0.9,
+    clothes: [shirt('cream', 4), turned(WHITE_SUIT)],
+  },
   bob: {
     head: 'bob',
     leg: 'skin',
@@ -222,7 +229,7 @@ export function limbsOf({ sleeve, sleeveLength, leg, shoe, extraHeight = 0 }: Ou
 /** 이마를 감싸면 울상이 되고, 감싼 손은 얼굴보다 앞에 온다 */
 function drawPerson(
   name: string,
-  id: FolkId,
+  id: WalkerId,
   pose: AlleyPose,
   isHoldingHead: boolean,
 ): SpriteSource {
@@ -256,7 +263,7 @@ function drawPerson(
 }
 
 export const ALLEY_PEOPLE: readonly SpriteSource[] = [
-  ...[...NEIGHBOR_IDS, ...GANG_IDS, ...PASSERBY_LOOKS].flatMap((id) =>
+  ...[...FOLK_IDS, ...PASSERBY_LOOKS].flatMap((id) =>
     ALLEY_POSES.map((pose) => drawPerson(`alley-${id}-${pose}`, id, pose, false)),
   ),
   ...GANG_IDS.flatMap((id) =>
