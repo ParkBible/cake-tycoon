@@ -3,7 +3,9 @@ import type { Heading } from '../../core/alley/walker';
 import type { ErrandId } from '../../data/alley/errands';
 import type { DodgeMove } from '../../data/alley/fights';
 import { KITTEN_REST_X } from '../../data/alley/street';
+import type { RoomGuestId } from '../../data/alley/rooms';
 import type { Rect } from '../../ui/rect';
+import type { TapArea } from './tapArea';
 
 // 골목 화면 배치. 골목 안의 자리는 배경 그림(art/sprites/stage/alley.ts)과 같은 골목 좌표로 적고,
 // StreetView가 STORY_STAGE_SCALE배로 키운다. LAYOUTS에 적은 것은 모두 화면 좌표다
@@ -26,6 +28,8 @@ export interface AlleyLayout {
   readonly choices: { readonly top: number; readonly width: number };
   /** 놀이하는 동안 힘과 바늘을 보여 주는 판 */
   readonly gamePanel: Pick<Rect, 'left' | 'top' | 'width'>;
+  /** 차를 우리는 판. 할아버지와 단골들 얼굴은 위로 보인다 */
+  readonly brewPanel: Rect;
   /** 싸울 때의 하트가 있는 판과, 양손 엄지에 닿는 큰 버튼 두 개 */
   readonly fight: { readonly panel: Rect; readonly buttons: Readonly<Record<DodgeMove, Rect>> };
   /** 오른 능력치나 받은 것을 잠깐 알리는 판 */
@@ -43,6 +47,7 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     openButton: { left: 536, top: 318, width: 92, height: 32 },
     choices: { top: 262, width: 220 },
     gamePanel: { left: 160, top: 264, width: 320 },
+    brewPanel: { left: 160, top: 196, width: 320, height: 158 },
     fight: {
       panel: { left: 190, top: 282, width: 260, height: 58 },
       buttons: {
@@ -51,7 +56,7 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
       },
     },
     toast: { left: 200, top: 10, width: 240, height: 62 },
-    preparation: { left: 130, top: 34, width: 380, height: 292 },
+    preparation: { left: 130, top: 20, width: 380, height: 320 },
   },
   tall: {
     streetTop: STORY_STAGE_HEADROOM * STORY_STAGE_SCALE,
@@ -62,6 +67,7 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     openButton: { left: 112, top: 576, width: 136, height: 40 },
     choices: { top: 500, width: 280 },
     gamePanel: { left: 20, top: 488, width: 320 },
+    brewPanel: { left: 20, top: 446, width: 320, height: 158 },
     fight: {
       panel: { left: 40, top: 468, width: 280, height: 58 },
       buttons: {
@@ -109,17 +115,11 @@ export const KITTEN = {
 } as const satisfies Readonly<Record<string, Place>>;
 export const PUDDLE_BOTTOM = 119;
 
-/** 누르는 범위와 "!"가 뜨는 높이. top과 bottom은 골목 좌표 */
-export interface TapArea {
-  readonly halfWidth: number;
-  readonly top: number;
-  readonly bottom: number;
-  readonly markBottom: number;
-}
-
 export const PERSON_AREA: TapArea = { halfWidth: 16, top: 44, bottom: 122, markBottom: 66 };
 export const DOG_AREA: TapArea = { halfWidth: 18, top: 68, bottom: 122, markBottom: 82 };
 export const DOOR_AREA: TapArea = { halfWidth: 20, top: 40, bottom: 104, markBottom: 44 };
+/** 다른 건물의 문. 옆에 앉은 이웃이나 간판과 겹치지 않게 좁다 */
+export const ROOM_ENTRANCE_AREA: TapArea = { halfWidth: 14, top: 38, bottom: 104, markBottom: 40 };
 /** 부탁하는 사람 없이 물건만 있는 일 */
 export const THING_AREAS: Readonly<Partial<Record<ErrandId, TapArea>>> = {
   kitten: { halfWidth: 16, top: -10, bottom: 108, markBottom: 64 },
@@ -128,4 +128,15 @@ export const THING_AREAS: Readonly<Partial<Record<ErrandId, TapArea>>> = {
   bench: { halfWidth: 22, top: 56, bottom: 112, markBottom: 80 },
   sign: { halfWidth: 20, top: 14, bottom: 72, markBottom: 36 },
   truck: { halfWidth: 44, top: 30, bottom: 112, markBottom: 48 },
+};
+
+// ── 건물 안의 자리 ──
+
+export const ROOM_DOOR_AREA: TapArea = { halfWidth: 20, top: 16, bottom: 100, markBottom: 18 };
+export const ROOM_GUEST_AREA: TapArea = { halfWidth: 15, top: 52, bottom: 114, markBottom: 56 };
+/** 그림의 아래쪽 끝. 찻상과 계산대가 그 앞을 가린다 */
+export const ROOM_GUEST_BOTTOMS: Readonly<Record<RoomGuestId, number>> = {
+  'tea-grandpa': 102,
+  auntie: 97,
+  youth: 97,
 };

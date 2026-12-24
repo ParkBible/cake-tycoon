@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { DayEvent } from '../../core/day';
 import { comboWord } from '../../data/bigWords';
 import { CAKE_FLIGHT_MS } from '../../data/effects';
+import { GLASS_STEPS } from '../../data/glass';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
 import type { Point } from '../../ui/arc';
 import { showBigWord } from '../../ui/bigWord';
@@ -20,6 +21,7 @@ import {
   plateCenterX,
   rushWordPlace,
   seatCenterX,
+  teaGlassPlace,
   type KitchenLayout,
 } from './layout';
 
@@ -27,8 +29,8 @@ const FLOATING_TEXT_MS = 700;
 const RUSH_WORD_MS = 1800;
 const COMBO_WORD_MS = 1000;
 
-/** 접시에서 손님에게 던지듯 내준다 */
-const CAKE_ARC_HEIGHT = 24;
+/** 손님에게 던지듯 내준다 */
+const SERVE_ARC_HEIGHT = 24;
 
 /** 동전은 손님이나 부탁 쪽지 앞에서 튀어 올랐다가 왼쪽 위 돈 글자로 날아간다 */
 const COIN = {
@@ -52,6 +54,7 @@ const MONEY_CENTER = { x: 6, y: 7 } as const;
 const MONEY_HOP = { height: 2, durationMs: 60 } as const;
 
 type ServedEvent = Extract<DayEvent, { readonly type: 'served' }>;
+type TeaServedEvent = Extract<DayEvent, { readonly type: 'tea-served' }>;
 
 export interface EventEffectsOptions {
   readonly layout: KitchenLayout;
@@ -86,6 +89,14 @@ export class EventEffects {
       case 'served':
         this.serveCake(event);
         return;
+      case 'tea-served':
+        this.serveTea(event);
+        return;
+      case 'tea-spilled': {
+        const { centerX } = teaGlassPlace(this.options.layout);
+        this.floatText(centerX, this.options.layout.teaCard.top, '넘쳤다!', TEXT_COLORS.angry);
+        return;
+      }
       case 'rejected':
         this.floatOverSeat(event.seat, '이게 아니야!', TEXT_COLORS.angry);
         return;
@@ -134,6 +145,8 @@ export class EventEffects {
         return;
       case 'favor-failed':
       case 'baked':
+      case 'tea-rising':
+      case 'tea-enough':
       case 'customer-arrived':
       case 'rush-ended':
       case 'closing':
@@ -142,21 +155,39 @@ export class EventEffects {
     }
   }
 
-  private serveCake({ seat, plate, cake, earned, streak }: ServedEvent): void {
-    const { layout, seats } = this.options;
-    const seatView = seats[seat];
+  private serveCake(event: ServedEvent): void {
+    const { layout } = this.options;
     const flyingCake = this.scene.add.existing(new CakeView(this.scene, 0, 0));
-    flyingCake.show(cake);
+    flyingCake.show(event.cake);
+    const from = { x: plateCenterX(layout, event.plate), y: plateCakeBottom(layout) };
+    this.throwToSeat(flyingCake, from, event);
+  }
+
+  private serveTea(event: TeaServedEvent): void {
+    const { centerX, bottom } = teaGlassPlace(this.options.layout);
+    const glass = this.scene.add
+      .image(centerX, bottom, SPRITE_KEYS.teaGlass(GLASS_STEPS))
+      .setOrigin(0.5, 1);
+    this.throwToSeat(glass, { x: centerX, y: bottom }, event);
+  }
+
+  /** 케이크나 냉차가 손님에게 날아가고, 닿으면 돈이 튀어나온다 */
+  private throwToSeat(
+    item: CakeView | Phaser.GameObjects.Image,
+    from: Point,
+    { seat, earned, streak }: Pick<ServedEvent, 'seat' | 'earned' | 'streak'>,
+  ): void {
+    const seatView = this.options.seats[seat];
     this.flyingMoney += earned ?? 0;
-    // 규칙에서는 이미 받은 케이크지만, 닿을 때까지는 받을 손님과 주문이 그대로 보여야 한다
+    // 규칙에서는 이미 받은 것이지만, 닿을 때까지는 받을 손님과 주문이 그대로 보여야 한다
     seatView?.hold();
-    fly(this.scene, flyingCake, {
-      from: { x: plateCenterX(layout, plate), y: plateCakeBottom(layout) },
+    fly(this.scene, item, {
+      from,
       to: this.seatTop(seat),
-      arcHeight: CAKE_ARC_HEIGHT,
+      arcHeight: SERVE_ARC_HEIGHT,
       durationMs: CAKE_FLIGHT_MS,
       onArrive: () => {
-        flyingCake.destroy();
+        item.destroy();
         seatView?.release();
         if (earned === null) this.floatOverSeat(seat, '냠!', TEXT_COLORS.normal);
         else {

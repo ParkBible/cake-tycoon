@@ -13,6 +13,7 @@ import type {
   RepairState,
   WalkFrame,
 } from '../data/alley/cast';
+import type { RoomId } from '../data/alley/rooms';
 import type { BigWordId } from '../data/bigWords';
 import type { CustomerLook, CustomerMood } from '../data/customers';
 import type {
@@ -61,6 +62,11 @@ export const SPRITE_KEYS = {
   heartEmpty: 'heart-empty',
   heartPiece: (side: 'left' | 'right') => `heart-${side}-piece`,
 
+  icedTea: 'iced-tea',
+  /** 냉차 잔. step은 0부터 GLASS_STEPS까지 */
+  teaGlass: (step: number | 'spilled') => `tea-glass-${step}`,
+  teaFlask: 'tea-flask',
+
   shopWall: (shape: ScreenShape) => `shop-wall-${shape}`,
   shopKitchen: (shape: ScreenShape) => `shop-kitchen-${shape}`,
   decoration: (id: Decoration) => id,
@@ -98,6 +104,12 @@ export const SPRITE_KEYS = {
   watermelonBox: 'alley-box',
   puddle: 'alley-puddle',
   alleyMark: (mark: AlleyMark) => `alley-mark-${mark}`,
+  /** 건물 안. 앞에 겹치는 그림에는 사람을 가리는 탁자와 계산대가 있다 */
+  roomBackdrop: (id: RoomId) => `stage-${id}`,
+  roomFront: (id: RoomId) => `stage-${id}-front`,
+  /** 찻집에서 우리는 찻잔. shade는 찻물이 몇 번째 빛깔인지 (data/alley/brewing.ts) */
+  teaCup: (shade: number) => `tea-cup-${shade}`,
+  teaStrip: 'tea-strip',
   sunUp: 'sun-up',
   sunDown: 'sun-down',
   abilityIcon: (id: AbilityId) => `ability-${id}`,

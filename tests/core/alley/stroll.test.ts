@@ -4,13 +4,17 @@ import {
   NEW_JOURNEY,
   finishErrand,
   finishMainStory,
+  teaPrice,
   type Journey,
 } from '../../../src/core/alley/journey';
-import { Stroll, isMorningOver, type StrollTarget } from '../../../src/core/alley/stroll';
+import type { StrollTarget } from '../../../src/core/alley/spots';
+import { Stroll, isMorningOver } from '../../../src/core/alley/stroll';
 import { MAX_ABILITY, STARTING_ABILITIES } from '../../../src/data/abilities';
+import { BREW_WISHES } from '../../../src/data/alley/brewing';
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
 import { DODGE_FOR } from '../../../src/data/alley/fights';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
+import { ROOMS, ROOM_GUEST_IDS } from '../../../src/data/alley/rooms';
 import { RESIDENT_IDS, RESIDENT_XS } from '../../../src/data/alley/smallTalk';
 import {
   ALLEY_PLACES,
@@ -30,6 +34,7 @@ const NOTHING = { gain: null, gift: null } as const;
 /** 메인 이야기까지 다 들은 뒤의 아침 */
 const toldOn = (day: number, journey: Journey = NEW_JOURNEY): Journey =>
   finishMainStory({ ...journey, day });
+const STREET_ERRAND_IDS = ERRAND_IDS.filter((id) => ERRANDS[id].room === null);
 const errand = (id: ErrandId): StrollTarget => ({ kind: 'errand', id });
 const DOOR: StrollTarget = { kind: 'door' };
 
@@ -40,14 +45,14 @@ function run(stroll: Stroll, ms: number): void {
 }
 
 /** 대사를 넘기고, choice번째 것을 고르고, 놀이를 하고, 싸움에서는 보고 피한다 */
-function goOn(stroll: Stroll, choice = 0): void {
+function goOn(stroll: Stroll, { choice = 0, isPressing = true } = {}): void {
   const { activity } = stroll;
   if (activity.kind === 'choose') stroll.choose(choice);
   else if (activity.kind !== 'fight') stroll.finishTalk();
   else if (activity.game.phase.kind === 'windup') {
     stroll.dodge(DODGE_FOR[activity.game.phase.height]);
   }
-  stroll.press();
+  if (isPressing) stroll.press();
 }
 
 const TOO_LONG_FRAMES = 60 * 180;
@@ -55,14 +60,18 @@ const TOO_LONG_FRAMES = 60 * 180;
 /** 하던 일이 끝날 때까지 한다. 한 프레임마다 무엇을 볼지 onFrame에 적는다 */
 function playThrough(
   stroll: Stroll,
-  { choice = 0, onFrame }: { choice?: number; onFrame?: () => void } = {},
+  {
+    choice = 0,
+    isPressing = true,
+    onFrame,
+  }: { choice?: number; isPressing?: boolean; onFrame?: () => void } = {},
 ): void {
   for (let frame = 0; frame < TOO_LONG_FRAMES; frame++) {
     const { activity } = stroll;
     if (activity.kind === 'free' && !stroll.mingu.isWalking && frame > 1) return;
     if (activity.kind === 'prepare') return;
     onFrame?.();
-    if (frame % 10 === 0) goOn(stroll, choice);
+    if (frame % 10 === 0) goOn(stroll, { choice, isPressing });
     stroll.update(STEP_MS);
   }
   throw new Error('3분이 지나도 끝나지 않는다');
@@ -265,7 +274,7 @@ describe('아침 산책', () => {
     expect(stroll.mingu.x).toBe(230);
   });
 
-  it.each(ERRAND_IDS)('%s: 걸어가서 시작하면 끝까지 할 수 있고 받은 것이 적힌다', (id) => {
+  it.each(STREET_ERRAND_IDS)('%s: 걸어가서 시작하면 끝까지 할 수 있고 받은 것이 적힌다', (id) => {
     const strong = { stamina: 9, dexterity: 9, kindness: 9 };
     const stroll = new Stroll(toldOn(LAST_ALLEY_DAY, { ...NEW_JOURNEY, abilities: strong }));
     stroll.approach(errand(id));
@@ -344,6 +353,10 @@ describe('아침 산책', () => {
 
   /** 자리를 지키고 선 것들 사이의 가장 가까운 거리. 졸졸 따라다니는 보리와 민구 사이는 뺀다 */
   function standingGap(stroll: Stroll): number {
+    if (stroll.room) {
+      const guests = Object.values(ROOMS[stroll.room].guests);
+      return closestGap([stroll.mingu.x, ...guests.map(({ x }) => x)]);
+    }
     const xsWithout = (left: 'mingu' | 'bori'): number[] => [
       ...(left === 'mingu' ? [] : [stroll.mingu.x]),
       ...[...stroll.castNow].filter(([id]) => id !== left).map(([, { x }]) => x),
@@ -509,4 +522,163 @@ describe('아침 산책', () => {
     );
     expect(isMorningOver(helped)).toBe(true);
   });
+});
+
+describe('찻집 안', () => {
+  const { teahouse } = ROOMS;
+  const BREW = errand('brew');
+
+  /** 골목에서 걸어가 막 들어온 산책 */
+  function visit(journey: Journey = toldOn(1)): Stroll {
+    const stroll = new Stroll(journey);
+    stroll.approach({ kind: 'enter', id: 'teahouse' });
+    for (let frame = 0; !stroll.room && frame < 60 * 20; frame++) stroll.update(STEP_MS);
+    stroll.drainEvents();
+    return stroll;
+  }
+
+  /** 손님이 말한 빛깔마다 바로 건진다 */
+  function brewPerfectly(stroll: Stroll): void {
+    playThrough(stroll, {
+      onFrame: () => {
+        const { activity } = stroll;
+        if (activity.kind !== 'brew' || !activity.game.cup) return;
+        if (activity.game.shade === BREW_WISHES[activity.game.cup.wish]) stroll.press();
+      },
+      isPressing: false,
+    });
+  }
+
+  it('찻집 문을 누르면 걸어가서 들어가고, 나오면 문 앞에 다시 선다', () => {
+    const stroll = new Stroll(toldOn(1));
+    expect(stroll.spots).toContainEqual({
+      target: { kind: 'enter', id: 'teahouse' },
+      x: teahouse.doorX,
+      mark: 'errand',
+    });
+    stroll.approach({ kind: 'enter', id: 'teahouse' });
+    run(stroll, 10_000);
+    expect(stroll.room).toBe('teahouse');
+    expect(stroll.mingu.x).toBe(teahouse.enterX);
+    expect(stroll.drainEvents()).toContainEqual({ type: 'moved' });
+
+    stroll.approach({ kind: 'exit' });
+    run(stroll, 1000);
+    expect(stroll.room).toBeNull();
+    expect(stroll.mingu.x).toBe(teahouse.doorX);
+    expect(stroll.journey).toEqual(toldOn(1));
+  });
+
+  it('안에 있는 동안 골목은 멈춰서 기다리고, 방 밖으로는 못 걸어 나간다', () => {
+    const stroll = visit();
+    const passersby = stroll.passersby.map(({ x }) => x);
+    stroll.steer(1);
+    run(stroll, 3000);
+    expect(stroll.mingu.x).toBe(teahouse.walkRange.max);
+    expect(stroll.passersby.map(({ x }) => x)).toEqual(passersby);
+  });
+
+  it('들어가는 순간에 골목 행인이 엉뚱한 데서 놀라지 않는다', () => {
+    for (let waitMs = 0; waitMs < 40_000; waitMs += 500) {
+      const stroll = new Stroll(toldOn(1));
+      run(stroll, waitMs);
+      stroll.approach({ kind: 'enter', id: 'teahouse' });
+      let before = stroll.passersby;
+      while (!stroll.room) {
+        before = stroll.passersby;
+        stroll.update(STEP_MS);
+      }
+      expect(stroll.passersby.map(({ isScared }) => isScared)).toEqual(
+        before.map(({ isScared }) => isScared),
+      );
+    }
+  });
+
+  it('말을 건 뒤에 한 번 더 누르면 나가지 않고 같은 사람과 또 말한다', () => {
+    const journey = finishErrand(toldOn(1), 'brew', NOTHING);
+    for (const id of ROOM_GUEST_IDS) {
+      const stroll = visit(journey);
+      stroll.approach({ kind: 'guest', id });
+      run(stroll, 3000);
+      playThrough(stroll);
+      const { x } = stroll.mingu;
+      stroll.interact();
+      run(stroll, 1000);
+      expect(stroll.room).toBe('teahouse');
+      expect(stroll.activity.kind).toBe('talk');
+      expect(stroll.mingu.x).toBe(x);
+    }
+  });
+
+  it('문 쪽을 보고 누르면 나간다', () => {
+    const stroll = visit();
+    stroll.walkTo(teahouse.walkRange.min);
+    run(stroll, 1000);
+    stroll.interact();
+    run(stroll, 1000);
+    expect(stroll.room).toBeNull();
+  });
+
+  it('사람들 앞에 멈춰 서면 얼굴을 가리지 않게 비켜선다', () => {
+    const stroll = visit();
+    for (const id of ROOM_GUEST_IDS) {
+      const { x } = teahouse.guests[id];
+      stroll.walkTo(x);
+      run(stroll, 3000);
+      expect(Math.abs(stroll.mingu.x - x)).toBeGreaterThanOrEqual(ELBOW_ROOM);
+    }
+  });
+
+  it('차를 우리면 도울 수 있는 횟수를 하나 쓰고, 그날부터 냉차를 판다', () => {
+    const stroll = visit();
+    stroll.approach(BREW);
+    brewPerfectly(stroll);
+    const { journey } = stroll;
+    expect(journey).toMatchObject({ brewCount: 1, morning: { errands: ['brew'], perfectCups: 3 } });
+    expect(stroll.drainEvents().at(-1)).toEqual({
+      type: 'brewed',
+      isFirst: true,
+      price: teaPrice(journey),
+    });
+    const guest = stroll.spots.find(({ x }) => x === teahouse.guests['tea-grandpa'].x);
+    expect(guest).toMatchObject({ target: { kind: 'guest', id: 'tea-grandpa' }, mark: null });
+    stroll.approach({ kind: 'exit' });
+    run(stroll, 3000);
+    const door = stroll.spots.find(({ target }) => target.kind === 'enter');
+    expect(door?.mark).toBeNull();
+  });
+
+  it('손을 놓고 있어도 언젠가 끝나고, 한 번에 맞춘 잔은 없다', () => {
+    const stroll = visit();
+    stroll.approach(BREW);
+    playThrough(stroll, { isPressing: false });
+    expect(stroll.journey).toMatchObject({ brewCount: 1, morning: { perfectCups: 0 } });
+  });
+
+  it('올 때마다 이야기가 다르고, 다 듣고 나면 마지막 이야기를 되풀이한다', () => {
+    const firstLines = [0, 1, 2, 3].map((brewCount) => {
+      const stroll = visit(toldOn(1, { ...NEW_JOURNEY, brewCount }));
+      stroll.approach(BREW);
+      run(stroll, 3000);
+      return stroll.activity.kind === 'talk' ? stroll.activity.lines[0]?.text : null;
+    });
+    expect(new Set(firstLines.slice(0, 3)).size).toBe(3);
+    expect(firstLines[3]).toBe(firstLines[2]);
+  });
+
+  it.each([1, 2, 3])(
+    '%i일차: 안에 있는 사람마다 할 말이 있고, 듣는 데는 횟수를 쓰지 않는다',
+    (day) => {
+      const journey = finishErrand(toldOn(day), 'brew', NOTHING);
+      for (const id of ROOM_GUEST_IDS) {
+        const stroll = visit(journey);
+        stroll.approach({ kind: 'guest', id });
+        run(stroll, 3000);
+        expect(stroll.activity.kind).toBe('talk');
+        expect(Math.sign(teahouse.guests[id].x - stroll.mingu.x)).toBe(stroll.mingu.heading);
+        playThrough(stroll);
+        expect(stroll.journey).toEqual(journey);
+      }
+    },
+  );
 });

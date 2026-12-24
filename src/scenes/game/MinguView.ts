@@ -17,6 +17,8 @@ const GLARE: Reaction = { pose: 'glare', durationMs: 700 };
 /** 일이 생기면 잠깐 바뀌는 자세. 없는 일은 자세를 바꾸지 않는다 */
 const REACTIONS: Readonly<Partial<Record<DayEvent['type'], Reaction>>> = {
   served: SERVE,
+  'tea-served': SERVE,
+  'tea-spilled': SULK,
   rejected: SULK,
   'customer-left': SULK,
   burnt: SULK,

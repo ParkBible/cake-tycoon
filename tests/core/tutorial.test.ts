@@ -3,6 +3,7 @@ import { Day } from '../../src/core/day';
 import { dayConfigFor } from '../../src/core/economy';
 import { createRng } from '../../src/core/rng';
 import { NEW_SAVE } from '../../src/core/save';
+import type { TeaService } from '../../src/core/tea';
 import {
   isTimeStopped,
   tutorialFor,
@@ -13,6 +14,7 @@ import {
 import type { CustomerMix } from '../../src/data/customers';
 import { DAYS } from '../../src/data/days';
 import type { CreamId, SheetId } from '../../src/data/recipes';
+import { TEA_SERVICE } from '../../src/data/tea';
 import { TUTORIALS, type TutorialLines } from '../../src/data/tutorial';
 import { NO_UPGRADES } from '../../src/data/upgrades';
 
@@ -22,6 +24,8 @@ interface OpenOptions {
   readonly cream?: CreamId;
   readonly ovenCount?: number;
   readonly customerMix?: CustomerMix;
+  readonly tea?: TeaService | null;
+  readonly seed?: number;
 }
 
 /** 진짜 1~2일차 가게에서 첫 손님이 정해 둔 케이크를 주문하게 하고, 그 손님이 앉을 때까지 기다린다 */
@@ -31,12 +35,14 @@ function openWithCustomer({
   cream = 'fresh',
   ovenCount = 1,
   customerMix = { normal: 1 },
+  tea = null,
+  seed = 1,
 }: OpenOptions = {}): Day {
   const plan = DAYS[dayNumber - 1];
   if (!plan) throw new Error(`${dayNumber}일차가 없다`);
   const menu = { ...plan.menu, sheets: [sheet], creams: [cream] };
-  const config = { ...dayConfigFor({ ...plan, menu }, NO_UPGRADES), ovenCount, customerMix };
-  const day = new Day(config, createRng(1));
+  const config = { ...dayConfigFor({ ...plan, menu }, NO_UPGRADES), ovenCount, customerMix, tea };
+  const day = new Day(config, createRng(seed));
   day.update(config.firstArrivalMs);
   return day;
 }
@@ -73,6 +79,24 @@ describe('tutorialStep', () => {
     const day = openWithCustomer({ customerMix: { easygoing: 1 } });
     expect(day.seats.some((customer) => customer?.kind === 'easygoing')).toBe(true);
     expect(tutorialStep(day, null)).toBeNull();
+  });
+
+  it('냉차만 시킨 손님이 먼저 와 있어도 케이크를 기다리는 손님을 짚는다', () => {
+    const tea = { ...TEA_SERVICE, thirstyShare: 0.5, teaOnlyShare: 1 };
+    /** 첫 손님이 떠난 뒤 냉차 손님 다음에 케이크 손님이 앉은 가게 */
+    const isTeaFirst = (day: Day): boolean => {
+      const [first, next] = day.seats
+        .filter((customer) => customer !== null)
+        .sort((a, b) => a.id - b.id);
+      return first?.orders.length === 0 && next !== undefined && next.orders.length > 0;
+    };
+    const days = Array.from({ length: 30 }, (_, seed) => {
+      const day = openWithCustomer({ tea, seed });
+      for (let ms = 0; ms < 60_000 && !isTeaFirst(day); ms += 500) day.update(500);
+      return day;
+    }).filter(isTeaFirst);
+    expect(days.length).toBeGreaterThan(0);
+    for (const day of days) expect(tutorialStep(day, null)?.id).toBe('bake');
   });
 
   it('시트 굽기부터 내주기까지 한 단계씩 짚는다', () => {
@@ -273,6 +297,16 @@ describe('isTimeStopped', () => {
 
     day.update(day.config.bakeMs);
     expect(isTimeStopped(day, tutorialStep(day, 0))).toBe(true);
+  });
+
+  it('냉차를 따르는 동안에도 시간이 흘러서, 누른 잔이 멈춰 있다가 나중에 넘치지 않는다', () => {
+    const day = openWithCustomer({ tea: TEA_SERVICE });
+    day.pressGlass();
+    expect(isTimeStopped(day, tutorialStep(day, null))).toBe(false);
+    day.update(TEA_SERVICE.pourMs * TEA_SERVICE.readyLevel);
+    day.pressGlass();
+    expect(day.glass.status).toBe('ready');
+    expect(isTimeStopped(day, tutorialStep(day, null))).toBe(true);
   });
 });
 

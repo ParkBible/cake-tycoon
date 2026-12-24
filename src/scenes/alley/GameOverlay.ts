@@ -7,6 +7,7 @@ import type { Rect } from '../../ui/rect';
 import { drawPanel, fillRect } from '../../ui/shapes';
 import { TEXT_COLORS, paletteColor } from '../../ui/theme';
 import { dotsWidth, drawDots } from './dots';
+import { drawNeedle } from './needle';
 import type { Overlay } from './overlay';
 
 export type GameActivity = Extract<Activity, { readonly kind: 'push' | 'timing' | 'run' }>;
@@ -20,7 +21,6 @@ const PANEL_HEIGHTS: Readonly<Record<GameActivity['kind'], number>> = {
 const HINT_Y = 9;
 /** 힘이 차거나 바늘이 오가는 막대. 판 위쪽 끝에서부터 잰다 */
 const GAUGE = { marginX: 24, top: 34, height: 18 } as const;
-const NEEDLE = { width: 4, overhang: 4 } as const;
 /** 맞힌 횟수를 알려 주는 점 */
 const DOT = { size: 6, gap: 6, top: 62 } as const;
 const COLORS = {
@@ -81,17 +81,7 @@ export class GameOverlay implements Overlay {
       const left = Math.round(bar.left + bar.width * target.center - width / 2);
       fillRect(gauge, { ...bar, left, width }, COLORS.target);
     }
-    const needleX = bar.left + Math.round(bar.width * needle - NEEDLE.width / 2);
-    fillRect(
-      gauge,
-      {
-        left: needleX,
-        top: bar.top - NEEDLE.overhang,
-        width: NEEDLE.width,
-        height: bar.height + NEEDLE.overhang * 2,
-      },
-      COLORS.needle,
-    );
+    drawNeedle(gauge, bar, { part: needle, color: COLORS.needle });
     drawDots(
       gauge,
       {

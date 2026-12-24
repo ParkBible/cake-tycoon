@@ -1,17 +1,12 @@
 import Phaser from 'phaser';
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE } from '../../config';
 import { errandsLeft } from '../../core/alley/journey';
-import {
-  isMorningOver,
-  type Activity,
-  type CastId,
-  type Spot,
-  type Stroll,
-} from '../../core/alley/stroll';
+import type { Spot } from '../../core/alley/spots';
+import { isMorningOver, type Activity, type Stroll } from '../../core/alley/stroll';
 import type { FightGame } from '../../core/alley/fightGame';
+import type { CastId } from '../../core/alley/streetCast';
 import {
   GANG_IDS,
-  type AlleyPersonId,
   type FighterPose,
   type FoePose,
   type GangId,
@@ -27,7 +22,8 @@ import { SPRITE_KEYS } from '../../ui/sprites';
 import { centeredTextY } from '../../ui/textLayout';
 import { TEXT_COLORS, paletteColor, TEXT_OUTLINE_PX } from '../../ui/theme';
 import { SIGN_BOARD } from '../story/stageLayout';
-import { WalkerImage, toScreenPixel, type WalkerLook } from './WalkerImage';
+import { SpotMarks } from './SpotMarks';
+import { WalkerImage, personLook, toScreenPixel, type WalkerLook } from './WalkerImage';
 import {
   BOXES,
   DOG_AREA,
@@ -38,13 +34,14 @@ import {
   PASSERBY_FEET_Y,
   PERSON_AREA,
   PUDDLE_BOTTOM,
+  ROOM_ENTRANCE_AREA,
   TEA_SIGN,
   THING_AREAS,
   TRUCK,
   TRUCK_STUCK,
   type AlleyLayout,
-  type TapArea,
 } from './layout';
+import { tapIn, type TapArea } from './tapArea';
 
 /** 아침이 덜 밝았을 때 골목에 깔리는 푸른 빛. 한 가지 도울 때마다 옅어진다 */
 const DAWN = { color: paletteColor('N'), alphaPerErrand: 0.06, fadeMs: 900 } as const;
@@ -52,8 +49,6 @@ const DAWN = { color: paletteColor('N'), alphaPerErrand: 0.06, fadeMs: 900 } as 
 const ANCHOR_EASE_MS = 160;
 /** 놀라 돌아선 행인이 앞줄과 뒷줄을 바꾸는 속도 */
 const LANE_EASE_MS = 120;
-/** "!"가 위아래로 까딱이는 것 */
-const MARK_BOB = { intervalMs: 420, distance: 2 } as const;
 const BARK_INTERVAL_MS = 220;
 /** 힘을 쓸 때 몸이 들썩이는 폭 */
 const HEAVE_PX = 1.5;
@@ -73,10 +68,6 @@ const FOE_MARK_BOTTOM = 62;
 /** 부딪히거나 스칠 때 떠올랐다 사라지는 말 */
 const POP = { top: 44, rise: 10, durationMs: 620 } as const;
 
-const personLook = (id: AlleyPersonId): WalkerLook => ({
-  stand: SPRITE_KEYS.alleyPerson(id, 'stand'),
-  walk: (frame) => SPRITE_KEYS.alleyPerson(id, `walk-${frame}`),
-});
 const BORI_LOOK: WalkerLook = {
   stand: SPRITE_KEYS.bori('sit'),
   walk: (frame) => SPRITE_KEYS.bori(frame === 2 ? 'walk-2' : 'walk-1'),
@@ -139,7 +130,7 @@ export class StreetView {
   private readonly passerbyLayer: Phaser.GameObjects.Container;
   private readonly cast = new Map<CastId, WalkerImage>();
   private readonly castLayer: Phaser.GameObjects.Container;
-  private readonly marks: Phaser.GameObjects.Container;
+  private readonly marks: SpotMarks;
   private readonly truck: Phaser.GameObjects.Image;
   private readonly teaSign: Phaser.GameObjects.Image;
   private readonly pot: Phaser.GameObjects.Image;
@@ -193,13 +184,20 @@ export class StreetView {
     this.mingu = new WalkerImage(scene, personLook('mingu'), FEET_Y.mingu);
     this.street.add(this.mingu);
     this.bundle = this.put(SPRITE_KEYS.bundle, 0, 0);
-    this.marks = this.putLayer();
+    this.marks = new SpotMarks(scene, areaOf);
+    this.street.add(this.marks);
     this.foeMark = this.put(SPRITE_KEYS.alleyMark('main'), 0, FOE_MARK_BOTTOM).setVisible(false);
     this.hand = this.put(SPRITE_KEYS.hand, ALLEY_PLACES.shop + HAND.dx, HAND.top).setOrigin(0);
 
     this.dawn = scene.add.rectangle(0, 0, width, height, DAWN.color).setOrigin(0);
     this.dawn.setAlpha(this.dawnAlpha());
     this.render(0);
+  }
+
+  /** 건물 안에 들어가 있는 동안에는 숨긴다 */
+  setVisible(isVisible: boolean): void {
+    this.street.setVisible(isVisible);
+    this.dawn.setVisible(isVisible);
   }
 
   /** 도운 일이 늘었으면 그만큼 날이 밝는다 */
@@ -236,15 +234,7 @@ export class StreetView {
 
   /** 화면에서 누른 자리에 있는 것. 없으면 그 자리의 골목 좌표를 돌려준다 */
   tapAt(screenX: number, screenY: number): Spot | number {
-    const x = (screenX - this.street.x) / STORY_STAGE_SCALE;
-    const y = (screenY - this.street.y) / STORY_STAGE_SCALE;
-    const tapped = this.stroll.spots
-      .map((spot) => ({ spot, area: this.areaOf(spot), distance: Math.abs(spot.x - x) }))
-      .filter(({ area, distance }) => {
-        return distance <= area.halfWidth && y >= area.top && y <= area.bottom;
-      })
-      .sort((a, b) => a.distance - b.distance);
-    return tapped[0]?.spot ?? x;
+    return tapIn(this.street, { x: screenX, y: screenY }, { spots: this.stroll.spots, areaOf });
   }
 
   render(deltaMs: number): void {
@@ -368,25 +358,8 @@ export class StreetView {
   private renderMarks(): void {
     const { activity, spots, journey } = this.stroll;
     const isFree = activity.kind === 'free';
-    const marked = isFree ? spots.filter(({ mark }) => mark !== null) : [];
-    while (this.marks.length < marked.length) {
-      this.marks.add(
-        new Phaser.GameObjects.Image(this.scene, 0, 0, SPRITE_KEYS.alleyMark('main')).setOrigin(
-          0.5,
-          1,
-        ),
-      );
-    }
-    const lift = isBlinkOn(this.scene.time.now, MARK_BOB.intervalMs) ? MARK_BOB.distance : 0;
-    this.marks.getAll<Phaser.GameObjects.Image>().forEach((image, index) => {
-      const spot = marked[index];
-      image.setVisible(spot !== undefined);
-      if (!spot?.mark) return;
-      image
-        .setTexture(SPRITE_KEYS.alleyMark(spot.mark))
-        .setPosition(toScreenPixel(spot.x), this.areaOf(spot).markBottom - lift);
-    });
-    this.hand.setVisible(isFree && isMorningOver(journey)).setY(HAND.top - lift);
+    this.marks.render(isFree ? spots : []);
+    this.hand.setVisible(isFree && isMorningOver(journey)).setY(HAND.top - this.marks.lift);
   }
 
   private moveCamera(deltaMs: number): void {
@@ -411,16 +384,6 @@ export class StreetView {
     const rightmost = this.viewWidth - PERSON_HALF_WIDTH - (Math.max(...sceneXs) - mingu.x);
     const leftmost = standingWidth + PERSON_HALF_WIDTH + (mingu.x - Math.min(...sceneXs));
     return Math.max(leftmost, Math.min(anchorX.talk, rightmost));
-  }
-
-  private areaOf({ target }: Spot): TapArea {
-    if (target.kind === 'door') return DOOR_AREA;
-    if (target.kind === 'errand') {
-      const thing = THING_AREAS[target.id];
-      if (thing) return thing;
-      return ERRANDS[target.id].from === 'bori' ? DOG_AREA : PERSON_AREA;
-    }
-    return target.kind === 'chat' && target.id === 'bori' ? DOG_AREA : PERSON_AREA;
   }
 
   private dawnAlpha(): number {
@@ -457,5 +420,22 @@ export class StreetView {
     const layer = new Phaser.GameObjects.Container(this.scene);
     this.street.add(layer);
     return layer;
+  }
+}
+
+function areaOf({ target }: Spot): TapArea {
+  switch (target.kind) {
+    case 'door':
+      return DOOR_AREA;
+    case 'enter':
+      return ROOM_ENTRANCE_AREA;
+    case 'errand': {
+      const { from } = ERRANDS[target.id];
+      return THING_AREAS[target.id] ?? (from === 'bori' ? DOG_AREA : PERSON_AREA);
+    }
+    case 'chat':
+      return target.id === 'bori' ? DOG_AREA : PERSON_AREA;
+    default:
+      return PERSON_AREA;
   }
 }

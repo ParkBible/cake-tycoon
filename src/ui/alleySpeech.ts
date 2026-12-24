@@ -20,8 +20,10 @@ function standingFor(line: AlleyLine): string | null {
       return SPRITE_KEYS.minguStanding('apron', line.mood);
     case 'saemi':
       return SPRITE_KEYS.saemiStanding(line.mood);
-    // 동물은 골목에 있는 모습 그대로가 더 잘 보여서 큰 그림이 없다
+    // 단골과 동물은 화면에 있는 모습 그대로가 더 잘 보여서 큰 그림이 없다
     case null:
+    case 'auntie':
+    case 'youth':
     case 'bori':
     case 'kitten':
       return null;

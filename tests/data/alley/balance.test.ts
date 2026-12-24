@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_JOURNEY, shopDayFor, type Journey } from '../../../src/core/alley/journey';
+import { NEW_JOURNEY, brewTea, shopDayFor, type Journey } from '../../../src/core/alley/journey';
 import { MAX_ABILITY, STARTING_ABILITIES, type AbilityLevels } from '../../../src/data/abilities';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { GIFT_IDS, type GiftId } from '../../../src/data/alley/script';
@@ -58,6 +58,28 @@ describe('골목을 다녀온 날의 밸런스', () => {
     const ratio = play(false) / play(true);
     expect(ratio).toBeGreaterThan(1.05);
     expect(ratio).toBeLessThan(1.4);
+  });
+
+  describe('차를 배우면', () => {
+    const PERFECT_CUPS = 3;
+    const earnedWith = (perfectCups: number, reactionMs = CASUAL_MS) =>
+      average(earnings(brewTea(NEW_JOURNEY, perfectCups), LAST_PLAN, reactionMs));
+
+    it('냉차를 팔아서 더 벌고, 잘 우리면 거기서 더 번다', () => {
+      expect(earnedWith(0) / IDLE).toBeGreaterThan(1.05);
+      expect(earnedWith(PERFECT_CUPS) / earnedWith(0)).toBeGreaterThan(1.05);
+      expect(earnedWith(PERFECT_CUPS) / IDLE).toBeLessThan(1.35);
+    });
+
+    it('손이 느린 사람도 손해가 아니다', () => {
+      const slow = average(earnings(NEW_JOURNEY, LAST_PLAN, SLOW_MS));
+      expect(earnedWith(0, SLOW_MS)).toBeGreaterThanOrEqual(slow);
+    });
+
+    it.each(ALLEY_DAYS)('$day일차: 별 1개는 딴다', (plan) => {
+      const earned = earnings(brewTea(NEW_JOURNEY, 0), plan, SLOW_MS);
+      expect(Math.min(...earned)).toBeGreaterThanOrEqual(plan.goals[0]);
+    });
   });
 
   it.each(Object.entries(SPECIALISTS))('%s만 키워도 버는 돈이 눈에 띄게 는다', (_name, levels) => {

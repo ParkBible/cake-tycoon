@@ -15,8 +15,8 @@ const MARGIN_X = 12;
 export const GROUP_STEP = 36;
 /** 말풍선 크기는 그림(art/sprites/order.ts)이 정한다. 위에 케이크, 그 아래에 하트가 들어간다 */
 const BUBBLE = { aboveCounter: 76, cakeBottom: 25, heartsTop: 28 } as const;
-/** 단체 손님이 주문한 케이크 사이 거리. 넓은 말풍선은 보통 것보다 이만큼 넓다 */
-export const BUBBLE_CAKE_STEP = 40;
+/** 둘을 시킨 손님의 케이크와 케이크, 케이크와 냉차 사이 거리. 넓은 말풍선은 보통 것보다 이만큼 넓다 */
+export const BUBBLE_ITEM_STEP = 40;
 /** width는 하트 그림의 너비 */
 export const HEART = { width: 7, gap: 1 } as const;
 /** 단체 손님의 넓은 말풍선(88px)까지 덮는다 */
@@ -57,6 +57,8 @@ const BUSY_WORD_BELOW_COUNTER = 38;
 const OVEN = { width: 88, height: 84, gap: 8 } as const;
 /** 오븐 바로 아래 상태 글자 한 줄 */
 const OVEN_STATUS_HEIGHT = 16;
+/** 냉차 자리 왼쪽 끝에서 잔 가운데까지와, 버튼 그늘을 뺀 아래쪽 여백. 잔 왼쪽에 통이, 오른쪽에 막대와 글자가 온다 */
+const TEA_GLASS = { fromLeft: 38, fromBottom: 6 } as const;
 /** 그만하기와 다시 시작은 나란히 붙어 있다. 틈의 절반씩만 넓혀서 서로 겹치지 않는다 */
 const LEAVE_BUTTON_GAP = 4;
 export const LEAVE_BUTTON_HIT_PADDING: Padding = {
@@ -117,6 +119,8 @@ export interface KitchenLayout {
     readonly button: Pick<Rect, 'width' | 'height'>;
     readonly gap: { readonly x: number; readonly y: number };
   };
+  /** 냉차 자리. 냉차를 파는 날에만 있다 */
+  readonly teaCard: Rect;
   readonly quit: PlacedButton;
   readonly restart: PlacedButton;
   /**
@@ -165,6 +169,8 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
       button: { width: 100, height: 40 },
       gap: { x: 8, y: 4 },
     },
+    // 작업대 왼쪽, 간판 아래부터 오븐 글자 위까지
+    teaCard: { left: MARGIN_X, top: 154, width: 104, height: 50 },
     // 재료 버튼 맨 아랫줄과 높이를 맞춘다. 폭이 좁아서 글자를 두 줄로 쓴다
     quit: { rect: { left: 540, top: 316, width: 42, height: 40 }, label: '그만\n하기' },
     restart: { rect: { left: 586, top: 316, width: 42, height: 40 }, label: '다시\n시작' },
@@ -206,6 +212,8 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
       button: { width: 108, height: 44 },
       gap: { x: 6, y: 4 },
     },
+    // 그만하기 왼쪽의 빈 서랍. 엄지로 누르고 멈추기 좋은 맨 아래다
+    teaCard: { left: MARGIN_X, top: 584, width: 156, height: 50 },
     quit: { rect: { left: 176, top: 592, width: 84, height: 40 }, label: '그만하기' },
     restart: { rect: { left: 264, top: 592, width: 84, height: 40 }, label: '다시 시작' },
     openingTalkTop: 347,
@@ -291,7 +299,13 @@ export function comboWordPlace(layout: KitchenLayout): BottomCenter {
   return { ...rushWordPlace(layout), centerX: plateCenterX(layout, MIDDLE_PLATE) };
 }
 
-// ── 오븐과 재료 버튼 ──
+// ── 냉차, 오븐과 재료 버튼 ──
+
+/** 냉차 잔이 놓이는 자리 */
+export function teaGlassPlace({ teaCard }: KitchenLayout): BottomCenter {
+  const { left, top, height } = teaCard;
+  return { centerX: left + TEA_GLASS.fromLeft, bottom: top + height - TEA_GLASS.fromBottom };
+}
 
 export function ovenRect({ ovenTop }: KitchenLayout, index: number): Rect {
   const { width, height, gap } = OVEN;

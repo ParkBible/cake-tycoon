@@ -17,8 +17,10 @@ export interface Customer {
   readonly kind: SeatedKind;
   /** 자리에 앉은 사람들의 겉모습. 앉아 있는 동안 바뀌지 않는다 */
   readonly looks: readonly CustomerLook[];
-  /** 아직 못 받은 케이크. 보통 손님은 다 받으면 바로 일어난다 */
+  /** 아직 못 받은 케이크. 보통 손님은 시킨 것을 다 받으면 바로 일어난다 */
   readonly orders: readonly Order[];
+  /** 냉차를 시켰는데 아직 못 받았는지 */
+  readonly wantsTea: boolean;
   /** 자리를 뜨기까지 남은 시간. 보통 손님에게는 인내심이고, 말썽꾼은 core/troublemaker.ts가 다르게 쓴다 */
   readonly patienceMs: number;
   /** 하트 하나가 버티는 시간. 손님 종류마다 다르다 */
@@ -28,7 +30,7 @@ export interface Customer {
   readonly owed: number | null;
 }
 
-export interface CustomerOptions extends Pick<Customer, 'id' | 'orders'> {
+export interface CustomerOptions extends Pick<Customer, 'id' | 'orders' | 'wantsTea'> {
   readonly kind: CustomerKind;
   readonly hearts: number;
   /** 보통 손님의 하트 하나가 버티는 시간 */
@@ -37,13 +39,14 @@ export interface CustomerOptions extends Pick<Customer, 'id' | 'orders'> {
 }
 
 export function createCustomer(options: CustomerOptions): Customer {
-  const { id, kind, orders, hearts, baseMsPerHeart, traits } = options;
+  const { id, kind, orders, wantsTea, hearts, baseMsPerHeart, traits } = options;
   const msPerHeart = Math.round(baseMsPerHeart * traits.patienceScale);
   return {
     id,
     kind,
     looks: customerLooks({ id, kind }),
     orders,
+    wantsTea,
     patienceMs: hearts * msPerHeart,
     msPerHeart,
     tipMultiplier: traits.tipMultiplier,
@@ -80,9 +83,9 @@ export function customerLooks({ id, kind }: Pick<CustomerOptions, 'id' | 'kind'>
   return picked.filter((look) => look !== undefined);
 }
 
-/** 케이크를 기다리는지. 겁만 주러 온 손님과 다 먹고 나가려는 손님은 아니다 */
-export function isWaiting({ orders }: Customer): boolean {
-  return orders.length > 0;
+/** 시킨 것을 기다리는지. 겁만 주러 온 손님과 다 먹고 나가려는 손님은 아니다 */
+export function isWaiting({ orders, wantsTea }: Customer): boolean {
+  return orders.length > 0 || wantsTea;
 }
 
 /** 기다리는 손님은 무서운 손님이 있으면 하트가 많이 남았어도 겁먹은 얼굴이 된다 */

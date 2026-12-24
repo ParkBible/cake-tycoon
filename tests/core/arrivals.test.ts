@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { Arrivals } from '../../src/core/arrivals';
+import type { DayConfig } from '../../src/core/day';
+import { dayConfigFor } from '../../src/core/economy';
+import { createRng } from '../../src/core/rng';
+import { DAYS } from '../../src/data/days';
+import { TEA_SERVICE } from '../../src/data/tea';
+import { TROUBLE } from '../../src/data/troublemakers';
+import { NO_UPGRADES } from '../../src/data/upgrades';
+
+const [FIRST_DAY] = DAYS;
+if (!FIRST_DAY) throw new Error('1일차가 없다');
+const config: DayConfig = {
+  ...dayConfigFor(FIRST_DAY, NO_UPGRADES),
+  firstArrivalMs: 500,
+  arrivalIntervalMs: [2000, 2000],
+};
+const ALWAYS_TEA = { ...TEA_SERVICE, thirstyShare: 1, teaOnlyShare: 1 };
+const open = (overrides: Partial<DayConfig> = {}) =>
+  new Arrivals({ ...config, ...overrides }, createRng(1));
+
+describe('Arrivals', () => {
+  it('때가 되면 문밖에 와 있고, 들어오면 다음 손님까지 다시 센다', () => {
+    const arrivals = open();
+    arrivals.update(499);
+    expect(arrivals.isSomeoneWaiting).toBe(false);
+    arrivals.update(1);
+    expect(arrivals.isSomeoneWaiting).toBe(true);
+    expect(arrivals.enter(null)).toMatchObject({ id: 1, kind: 'normal' });
+    expect(arrivals.isSomeoneWaiting).toBe(false);
+    arrivals.update(2000);
+    expect(arrivals.enter(null).id).toBe(2);
+  });
+
+  it('말썽꾼과 보통 손님이 함께 기다리면 말썽꾼이 먼저 들어온다', () => {
+    const arrivals = open({ visits: [{ kind: 'runner', look: 'chan', atMs: 400 }] });
+    arrivals.update(500);
+    expect(arrivals.enter(null)).toMatchObject({ kind: 'runner', looks: ['chan'] });
+    expect(arrivals.enter(null).kind).toBe('normal');
+  });
+
+  it('말썽꾼을 막은 뒤에는 기다리던 사람도 잠깐 못 들어온다', () => {
+    const arrivals = open();
+    arrivals.update(500);
+    arrivals.relieve();
+    arrivals.update(TROUBLE.reliefMs - 1);
+    expect(arrivals.isSomeoneWaiting).toBe(false);
+    arrivals.update(1);
+    expect(arrivals.isSomeoneWaiting).toBe(true);
+  });
+
+  it('러시아워에는 바로 오고, 끝나면 정해 둔 만큼 쉰다', () => {
+    const arrivals = open();
+    arrivals.hurry();
+    expect(arrivals.isSomeoneWaiting).toBe(true);
+    arrivals.rest(3000);
+    arrivals.update(2999);
+    expect(arrivals.isSomeoneWaiting).toBe(false);
+    arrivals.update(1);
+    expect(arrivals.isSomeoneWaiting).toBe(true);
+  });
+
+  describe('냉차를 파는 날', () => {
+    const comeIn = (overrides: Partial<DayConfig>, count: number) => {
+      const arrivals = open({ tea: ALWAYS_TEA, ...overrides });
+      return Array.from({ length: count }, () => arrivals.enter(null));
+    };
+
+    it('첫 손님은 케이크만 시키고, 그다음부터 냉차를 찾는다', () => {
+      const [first, second] = comeIn({}, 2);
+      expect(first).toMatchObject({ wantsTea: false });
+      expect(first?.orders).toHaveLength(1);
+      expect(second).toMatchObject({ wantsTea: true, orders: [] });
+    });
+
+    it('케이크를 여러 개 시키는 단체 손님은 냉차까지 시키지 않는다', () => {
+      const guests = comeIn({ customerMix: { group: 1 } }, 3);
+      expect(guests.every(({ wantsTea, orders }) => !wantsTea && orders.length === 2)).toBe(true);
+    });
+
+    it('먹튀 손님은 케이크만 시킨다', () => {
+      const arrivals = open({
+        tea: ALWAYS_TEA,
+        visits: [{ kind: 'runner', look: 'chan', atMs: 1000 }],
+      });
+      arrivals.enter(null);
+      arrivals.update(1000);
+      expect(arrivals.enter(null)).toMatchObject({ kind: 'runner', wantsTea: false });
+    });
+
+    it('냉차를 안 파는 날에는 아무도 찾지 않는다', () => {
+      expect(comeIn({ tea: null }, 20).some(({ wantsTea }) => wantsTea)).toBe(false);
+    });
+  });
+});

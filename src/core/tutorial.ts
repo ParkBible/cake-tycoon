@@ -1,6 +1,5 @@
 import { CREAM_NAMES, SHEET_NAMES, type CreamId, type SheetId } from '../data/recipes';
 import { TUTORIALS, type TutorialLines, type TutorialStepId } from '../data/tutorial';
-import { isWaiting } from './customer';
 import type { Day } from './day';
 import { canBecome, fitsOrder, isWholeCake, type Cake } from './order';
 import type { Oven } from './oven';
@@ -81,11 +80,12 @@ export function tutorialStep(day: Day, selectedPlate: number | null): TutorialSt
 
 /**
  * 누를 것을 알려 주는 동안은 가게 시간이 멈춘다. 설명을 읽느라 첫 손님을 놓치지 않게 하려는 것.
- * 굽는 중인 오븐이 있으면 다 구워질 때까지는 흐른다. 방금 누른 오븐이 멈춰 있으면 고장 난 것처럼 보인다
+ * 굽는 중인 오븐이나 냉차를 따르는 잔이 있으면 끝날 때까지는 흐른다. 방금 누른 것이 멈춰 있으면 고장 난 것처럼 보인다
  */
 export function isTimeStopped(day: Day, step: TutorialStep | null): boolean {
   const isBaking = day.ovens.some(({ status }) => status === 'baking');
-  return step !== null && step.target !== null && !isBaking;
+  const isPouring = day.glass.status === 'pouring';
+  return step !== null && step.target !== null && !isBaking && !isPouring;
 }
 
 /** 대사 속 {sheet}와 {cream} 자리에 주문한 재료 이름을 넣는다 */
@@ -107,7 +107,9 @@ function praiseStep(day: Day): TutorialStep | null {
 /** 케이크를 기다리는 손님 가운데 가장 먼저 온 사람. 번호는 온 순서대로 붙는다 */
 function firstCustomer(day: Day) {
   return day.seats
-    .flatMap((customer, seat) => (customer && isWaiting(customer) ? [{ customer, seat }] : []))
+    .flatMap((customer, seat) =>
+      customer && customer.orders.length > 0 ? [{ customer, seat }] : [],
+    )
     .sort((a, b) => a.customer.id - b.customer.id)[0];
 }
 

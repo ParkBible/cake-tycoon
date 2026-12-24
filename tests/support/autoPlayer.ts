@@ -79,6 +79,31 @@ function dealWithTrouble(day: Day): boolean {
   });
 }
 
+/** 잔을 이만큼 채우고 멈춘다. 넘치기까지 틈을 조금 남긴다 */
+const TEA_STOP_LEVEL = 0.85;
+
+/** 잔이 곧 차서, 다른 일을 하나 하고 오면 넘칠 때. 그때는 손을 놓고 잔만 지켜본다 */
+function isWatchingGlass({ glass, config }: Day, actionMs: number): boolean {
+  if (glass.status !== 'pouring' || !config.tea) return false;
+  const leftMs = (TEA_STOP_LEVEL - glass.level) * config.tea.pourMs;
+  return leftMs > 0 && leftMs < actionMs;
+}
+
+/** 냉차를 따르고 멈추고 내준다. 할 일이 없으면 false */
+function pourTea(day: Day): boolean {
+  const { glass } = day;
+  if (glass.status === 'pouring') {
+    if (glass.level < TEA_STOP_LEVEL) return false;
+    day.pressGlass();
+    return true;
+  }
+  const seat = day.seats.findIndex((customer) => customer?.wantsTea);
+  if (seat === -1) return false;
+  if (glass.status === 'ready') return day.serve(seat, null) !== 'nothing';
+  day.pressGlass();
+  return true;
+}
+
 /** 지금 할 수 있는 가장 급한 일을 하나 한다. 할 일이 없으면 false */
 function act(day: Day): boolean {
   const tasks = planTasks(day);
@@ -128,8 +153,8 @@ export function autoPlayDay(
   while (day.phase !== 'closed') {
     day.update(TICK_MS);
     restMs -= TICK_MS;
-    if (restMs > 0) continue;
-    if ((!ignoresTrouble && dealWithTrouble(day)) || act(day)) restMs = actionMs;
+    if (restMs > 0 || isWatchingGlass(day, actionMs)) continue;
+    if ((!ignoresTrouble && dealWithTrouble(day)) || pourTea(day) || act(day)) restMs = actionMs;
   }
   return day.result();
 }

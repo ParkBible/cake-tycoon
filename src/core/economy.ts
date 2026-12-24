@@ -55,6 +55,7 @@ export function dayConfigFor(plan: DayPlan, levels: UpgradeLevels): DayConfig {
     ...SCORING,
     customerTraits: CUSTOMER_TRAITS,
     freshIngredient: null,
+    tea: null,
     visits: [],
     ...plan,
   };

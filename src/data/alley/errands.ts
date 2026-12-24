@@ -12,7 +12,9 @@ import {
   type AlleyEvent,
   type GiftId,
 } from './script';
+import { ROOMS, type RoomId } from './rooms';
 import { RESIDENT_XS, type ResidentId } from './smallTalk';
+import { BREW_STORIES } from './teahouse';
 
 /** 아침에 도울 수 있는 동네 일의 수. 하나 할 때마다 해가 조금씩 뜬다 */
 export const ERRANDS_PER_MORNING = 3;
@@ -28,6 +30,7 @@ export const ERRAND_IDS = [
   'sign',
   'bori',
   'truck',
+  'brew',
 ] as const;
 export type ErrandId = (typeof ERRAND_IDS)[number];
 
@@ -36,7 +39,9 @@ export interface Errand extends AlleyEvent {
   readonly fromDay: number;
   /** 날마다 한 번씩 다시 할 수 있는지 */
   readonly isDaily: boolean;
-  /** "!"가 뜨는 자리. 골목 좌표 */
+  /** 건물 안에서 하는 일이면 어디인지. 골목에서 하면 null */
+  readonly room: RoomId | null;
+  /** "!"가 뜨는 자리. 골목이나 그 건물 안의 좌표 */
   readonly x: number;
   /** 이 일을 부탁하는 이웃. 그 이웃을 눌러도 시작한다. 물건만 있는 일이면 null */
   readonly from: ResidentId | null;
@@ -50,6 +55,7 @@ export interface Errand extends AlleyEvent {
 
 const EVERY_ERRAND = {
   isDaily: false,
+  room: null,
   from: null,
   standX: null,
   need: null,
@@ -342,6 +348,16 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
         gift: 'strawberry',
       },
     ],
+  },
+  /** 찻집에서 차를 우린다. 올 때마다 이야기가 달라서, 두 번째부터는 BREW_STORIES에서 꺼낸다 */
+  brew: {
+    ...EVERY_ERRAND,
+    ...BREW_STORIES[0],
+    fromDay: 1,
+    isDaily: true,
+    room: 'teahouse',
+    ...ROOMS.teahouse.guests['tea-grandpa'],
+    from: 'tea-grandpa',
   },
 };
 
