@@ -29,7 +29,7 @@ export interface Morning {
   readonly prepStars: number | null;
 }
 
-/** 하루하루 이어지는 2판의 기록. 아직 저장하지 않아서 창을 닫으면 사라진다 (V2에서 저장한다) */
+/** 하루하루 이어지는 2판의 기록. 저장할 때는 journeySave.ts가 이 모양 그대로 적는다 */
 export interface Journey {
   /** 1부터 센다 */
   readonly day: number;

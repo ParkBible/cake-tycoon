@@ -6,6 +6,7 @@ import { NEW_JOURNEY, type Journey } from '../core/alley/journey';
 import { ABILITY_IDS, ABILITY_NAMES, STARTING_ABILITIES } from '../data/abilities';
 import { LAST_ALLEY_DAY } from '../data/alley/mainStories';
 import { MENU } from '../data/music/menu';
+import { journeyStore } from '../storage/journeyStore';
 import { addPixelText } from '../ui/PixelText';
 import { addMenuButtons } from '../ui/menuButtons';
 import { addMenuBackdrop } from '../ui/menuHeader';
@@ -14,7 +15,7 @@ import { screenShapeOf } from '../ui/screen';
 import { drawPanel } from '../ui/shapes';
 import { SPRITE_KEYS } from '../ui/sprites';
 import { TEXT_COLORS } from '../ui/theme';
-import { goToAlley, goToTitle, readJourney } from './navigation';
+import { goToEraseConfirm, goToTitle, readJourney } from './navigation';
 import { addSoundButton } from './soundButton';
 
 interface Layout {
@@ -39,10 +40,12 @@ const ABILITY_ROW = { top: 58, step: 26, left: 34, iconGap: 22, helpX: 150, text
 const NOTE_Y = 148;
 const NOTE_LINE_HEIGHT = 22;
 /** 만드는 중이라는 말. V3에서 5일차까지 만들면 고친다 */
-const NOTES = [
-  '여기까지 만들었어요. 종 그림의 비밀과',
-  '한결과의 대결은 4일차에서 이어질 거예요!',
-] as const;
+const NOTE = '종 그림의 비밀과 한결과의 대결은';
+const NEXT_NOTES = {
+  saved: '4일차에서 이어져요. 기록은 남아 있어요!',
+  /** 저장이 막힌 브라우저이거나 주소에 날짜를 적고 구경하는 중이다 */
+  unsaved: '4일차에서 이어질 거예요!',
+} as const;
 
 /** 만들어 둔 날을 다 지낸 뒤에 사흘을 돌아보는 화면. 이야기를 끝까지 만들면 없앤다 */
 export class AlleyEndScene extends Phaser.Scene {
@@ -58,6 +61,7 @@ export class AlleyEndScene extends Phaser.Scene {
 
   create(): void {
     const { card, people } = LAYOUTS[screenShapeOf(this)];
+    journeyStore.keepMorning(this.journey);
     gameAudio.playMusic(MENU);
     addMenuBackdrop(this, `${LAST_ALLEY_DAY}일이 지났어요`);
     addSoundButton(this);
@@ -70,12 +74,13 @@ export class AlleyEndScene extends Phaser.Scene {
     drawPanel(this.add.graphics(), card, 'card');
     this.addCentered(card, COINS_Y, `모은 돈 ${this.journey.coins}`, TEXT_COLORS.earned, 2);
     this.addAbilities(card);
-    NOTES.forEach((note, index) =>
+    const notes = [NOTE, NEXT_NOTES[journeyStore.isPersistent ? 'saved' : 'unsaved']];
+    notes.forEach((note, index) =>
       this.addCentered(card, NOTE_Y + index * NOTE_LINE_HEIGHT, note, TEXT_COLORS.accent),
     );
     addMenuButtons(this, [
-      { label: '타이틀로', onPress: () => goToTitle(this) },
-      { label: '첫날부터', onPress: () => goToAlley(this, NEW_JOURNEY), isPrimary: true },
+      { label: '타이틀로', onPress: () => goToTitle(this, 'second'), isPrimary: true },
+      { label: '첫날부터', onPress: () => goToEraseConfirm(this, 'second') },
     ]);
   }
 

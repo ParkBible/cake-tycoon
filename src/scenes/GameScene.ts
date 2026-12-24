@@ -17,6 +17,7 @@ import { SPEAKER_NAMES } from '../data/story';
 import { NO_UPGRADES } from '../data/upgrades';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
+import { journeyStore } from '../storage/journeyStore';
 import { saveStore } from '../storage/saveStore';
 import { Talk, type TalkLine } from '../ui/Talk';
 import type { TextButton } from '../ui/TextButton';
@@ -232,11 +233,12 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
 
   /**
    * 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다.
-   * 골목을 다녀온 날은 저녁으로 넘어갈 때 돈을 챙긴다 (ResultScene)
+   * 골목을 다녀온 날은 번 돈만 적어 두고, 저녁이 지나면 모은 돈에 더한다
    */
   private finishDay(day: Day): void {
     const result = day.result();
-    if (!this.journey) saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
+    if (this.journey) journeyStore.keepEvening(this.journey, result.money);
+    else saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
     this.scheduleResult(result);
   }
 

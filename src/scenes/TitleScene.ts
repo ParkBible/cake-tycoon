@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../config';
 import { TITLE } from '../data/music/title';
-import { saveStore } from '../storage/saveStore';
 import { addPixelText } from '../ui/PixelText';
 import { addMenuButtons } from '../ui/menuButtons';
 import { addPressAnywhere } from '../ui/pressAnywhere';
@@ -13,15 +12,14 @@ import { centeredTextY } from '../ui/textLayout';
 import { TEXT_COLORS } from '../ui/theme';
 import { withClick } from '../ui/withClick';
 import {
-  goToDaySelect,
-  goToShopName,
-  readIsConfirmingErase,
-  startNewGame,
+  readTitleRequest,
+  type Edition,
   type ResumableScene,
   type TitleRequest,
 } from './navigation';
 import { addSoundButton } from './soundButton';
 import { addStorageNotice } from './storageNotice';
+import { titleChoicesOf } from './titleChoices';
 
 interface Layout {
   /** 배경 그림의 맨 위가 놓이는 높이 */
@@ -61,6 +59,7 @@ export class TitleScene extends Phaser.Scene implements ResumableScene {
   private menu: Phaser.GameObjects.GameObject[] = [];
   private layout = LAYOUTS.wide;
   private centerX = 0;
+  private edition: Edition = 'first';
   /** '정말 지울까요?'가 떠 있는지 */
   private isConfirmingErase = false;
 
@@ -69,7 +68,9 @@ export class TitleScene extends Phaser.Scene implements ResumableScene {
   }
 
   init(data: unknown): void {
-    this.isConfirmingErase = readIsConfirmingErase(data);
+    const { edition, isConfirmingErase } = readTitleRequest(data);
+    this.edition = edition;
+    this.isConfirmingErase = isConfirmingErase;
   }
 
   create(): void {
@@ -88,7 +89,8 @@ export class TitleScene extends Phaser.Scene implements ResumableScene {
 
   /** 기록을 지울지 묻는 중에 화면을 돌려도 계속 묻는다 */
   resumeData(): object {
-    const request: TitleRequest = { isConfirmingErase: this.isConfirmingErase };
+    const { edition, isConfirmingErase } = this;
+    const request: TitleRequest = { edition, isConfirmingErase };
     return request;
   }
 
@@ -137,16 +139,16 @@ export class TitleScene extends Phaser.Scene implements ResumableScene {
 
   private showMenu(): void {
     this.isConfirmingErase = false;
-    if (!saveStore.hasSave) {
-      const start = { label: '시작하기', onPress: () => startNewGame(this), isPrimary: true };
+    const { progress, resume, startOver } = titleChoicesOf(this, this.edition);
+    if (progress === null) {
+      const start = { label: '시작하기', onPress: startOver, isPrimary: true };
       this.replaceMenu(addMenuButtons(this, [start]));
       return;
     }
-    const { unlockedDay, coins } = saveStore.data;
     this.replaceMenu([
-      ...this.addMessage(`${unlockedDay}일차 · 모은 돈 ${coins}`, TEXT_COLORS.normal),
+      ...this.addMessage(progress, TEXT_COLORS.normal),
       ...addMenuButtons(this, [
-        { label: '이어하기', onPress: () => this.resume(), isPrimary: true },
+        { label: '이어하기', onPress: resume, isPrimary: true },
         { label: '처음부터 하기', onPress: () => this.showEraseConfirm() },
       ]),
     ]);
@@ -158,21 +160,10 @@ export class TitleScene extends Phaser.Scene implements ResumableScene {
     this.replaceMenu([
       ...this.addMessage('지금까지 한 기록이 모두 사라져요. 처음부터 할까요?', TEXT_COLORS.angry),
       ...addMenuButtons(this, [
-        { label: '지우고 시작', onPress: () => this.eraseAndStart() },
+        { label: '지우고 시작', onPress: titleChoicesOf(this, this.edition).startOver },
         { label: '취소', onPress: () => this.showMenu(), isPrimary: true },
       ]),
     ]);
-  }
-
-  /** 이름을 짓기 전에 창을 닫았거나 이름 짓기가 없던 때의 기록이면, 이름부터 짓고 이어서 한다 */
-  private resume(): void {
-    if (saveStore.data.shopName === null) goToShopName(this, { isNewGame: false });
-    else goToDaySelect(this);
-  }
-
-  private eraseAndStart(): void {
-    saveStore.clear();
-    startNewGame(this);
   }
 
   private replaceMenu(menu: Phaser.GameObjects.GameObject[]): void {
