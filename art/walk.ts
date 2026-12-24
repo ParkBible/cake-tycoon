@@ -1,7 +1,7 @@
 import type { AlleyPose } from '../src/data/alley/cast.ts';
 import { centeredOn } from './centered.ts';
 import { shadeOf } from './hair.ts';
-import { box, type Point } from './mask.ts';
+import { box, type Point, type StrandPoint } from './mask.ts';
 import { movedBy, type Layer, type MiniCanvas } from './mini.ts';
 import type { Painter } from './painter.ts';
 import { tone, type Material } from './ramps.ts';
@@ -78,29 +78,38 @@ export interface Arm {
   readonly sleeveLength: number;
   /** 손목에 감은 것 */
   readonly wrist?: Material;
+  /** 굽힌 팔꿈치. 없으면 곧게 뻗는다 */
+  readonly elbow?: Point;
 }
 
 type ArmSide = 'near' | 'far';
 
-/** 어깨에서 손까지 곧게 뻗은 팔 */
-export const straightArm = (
+/** 어깨에서 손까지. 앞쪽 팔이 뒤쪽 팔보다 밝다 */
+export const drawnArm = (
   { centerX }: MiniCanvas,
   side: ArmSide,
-  { shoulder, hand, radius, sleeve, sleeveLength, wrist }: Arm,
+  { shoulder, hand, radius, sleeve, sleeveLength, wrist, elbow }: Arm,
 ): Layer => {
   const { strand } = centeredOn(centerX);
   const isNear = side === 'near';
-  const [shoulderX, shoulderY] = shoulder;
-  const [handX, handY] = hand;
-  const at = (t: number): readonly [number, number, number] => [
-    shoulderX + (handX - shoulderX) * t,
-    shoulderY + (handY - shoulderY) * t,
+  const at = (from: Point, to: Point, t: number): StrandPoint => [
+    from[0] + (to[0] - from[0]) * t,
+    from[1] + (to[1] - from[1]) * t,
     radius,
   ];
   return (p) => {
-    p.cel(strand(at(0.4), at(1)), 'skin', { base: isNear ? 3 : 2, line: 1 });
-    if (wrist) p.cel(strand(at(0.7), at(0.78)), wrist, { base: isNear ? 4 : 3, line: 1 });
-    const cloth = strand(at(0), at(sleeveLength));
+    // 굽힌 팔은 팔꿈치까지 옷으로 덮고, 그 앞만 곧은 팔처럼 그린다
+    const from = elbow ?? shoulder;
+    if (elbow) p.cel(strand(at(shoulder, elbow, 0), at(shoulder, elbow, 1)), sleeve, { base: 2 });
+    p.cel(strand(at(from, hand, 0.4), at(from, hand, 1)), 'skin', {
+      base: isNear ? 3 : 2,
+      line: 1,
+    });
+    if (wrist) {
+      const band = strand(at(from, hand, 0.7), at(from, hand, 0.78));
+      p.cel(band, wrist, { base: isNear ? 4 : 3, line: 1 });
+    }
+    const cloth = strand(at(from, hand, 0), at(from, hand, sleeveLength));
     p.cel(cloth, sleeve, { base: isNear ? 3 : 2, line: 1, shade: shadeOf(cloth, 1) });
   };
 };
@@ -112,7 +121,7 @@ export const walkingArm = (canvas: MiniCanvas, pose: AlleyPose, side: ArmSide, a
   const swing = STEPS[pose].swing * (side === 'near' ? 1 : -1);
   const [handX, handY] = arm.hand;
   const hand: Point = [handX + swing * SWING_X, handY - Math.abs(swing)];
-  return straightArm(canvas, side, { ...arm, hand });
+  return drawnArm(canvas, side, { ...arm, hand });
 };
 
 /** 오른쪽 어깨와 손의 자리를 왼쪽으로 뒤집는다 */

@@ -1,13 +1,12 @@
 import Phaser from 'phaser';
 import type { Heading } from '../../core/alley/walker';
+import type { WalkFrame } from '../../data/alley/cast';
 import { STORY_STAGE_SCALE } from '../../config';
 
 /** 걷는 그림을 넘기는 차례. 두 발이 모이는 그림을 사이마다 끼운다 */
-const WALK_CYCLE = [1, 2, 3, 2] as const;
+const WALK_CYCLE: readonly WalkFrame[] = [1, 2, 3, 2];
 /** 그림 한 장을 보여 주는 동안 나아가는 거리. 빨리 걸으면 발도 빨리 움직인다 */
 const STRIDE_PX = 9;
-
-export type WalkFrame = (typeof WALK_CYCLE)[number];
 
 export interface WalkerLook {
   readonly stand: string;
@@ -26,7 +25,7 @@ export class WalkerImage extends Phaser.GameObjects.Image {
 
   constructor(
     scene: Phaser.Scene,
-    private readonly look: WalkerLook,
+    public look: WalkerLook,
     /** 땅을 디딘 발끝의 높이 */
     public feetY: number,
   ) {

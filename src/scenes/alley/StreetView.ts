@@ -9,12 +9,13 @@ import {
   type Stroll,
 } from '../../core/alley/stroll';
 import type { FightGame } from '../../core/alley/fightGame';
-import type {
-  AlleyPersonId,
-  FighterPose,
-  FoePose,
-  GangId,
-  RepairState,
+import {
+  GANG_IDS,
+  type AlleyPersonId,
+  type FighterPose,
+  type FoePose,
+  type GangId,
+  type RepairState,
 } from '../../data/alley/cast';
 import { ERRANDS, ERRANDS_PER_MORNING, type ErrandId } from '../../data/alley/errands';
 import { ALLEY_PLACES, ALLEY_WIDTH, PASSERSBY } from '../../data/alley/street';
@@ -117,6 +118,12 @@ function isTalking(activity: Activity): boolean {
   return ['talk', 'choose', 'gather'].includes(activity.kind);
 }
 const lookOf = (id: CastId): WalkerLook => (id === 'bori' ? BORI_LOOK : personLook(id));
+/** 싸움에 지고 이마를 감싼 채 달아난다 */
+const fleeingLook = (id: GangId): WalkerLook => ({
+  stand: SPRITE_KEYS.fleeing(id, 2),
+  walk: (frame) => SPRITE_KEYS.fleeing(id, frame),
+});
+const isGang = (id: CastId): id is GangId => GANG_IDS.some((gang) => gang === id);
 /** 이번 프레임에 남은 거리의 얼마만큼 갈지 */
 const eased = (deltaMs: number, easeMs: number): number => 1 - Math.exp(-deltaMs / easeMs);
 
@@ -222,6 +229,7 @@ export class StreetView {
       targets: word,
       y: POP.top - POP.rise,
       duration: POP.durationMs,
+      onUpdate: () => word.setY(toScreenPixel(word.y)),
       onComplete: () => word.destroy(),
     });
   }
@@ -270,6 +278,7 @@ export class StreetView {
     }
     for (const [id, walker] of castNow) {
       const image = this.cast.get(id) ?? this.addToCast(id);
+      if (isGang(id) && this.stroll.isLeaving(id)) image.look = fleeingLook(id);
       image.show(walker);
       if (id !== 'bori' || walker.isWalking) continue;
       const isOpen = isBlinkOn(this.scene.time.now, BARK_INTERVAL_MS);

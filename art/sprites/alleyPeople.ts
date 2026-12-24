@@ -3,6 +3,7 @@ import {
   GANG_IDS,
   NEIGHBOR_IDS,
   PASSERBY_LOOKS,
+  WALK_FRAMES,
   type AlleyPose,
   type GangId,
   type NeighborId,
@@ -22,7 +23,16 @@ import {
 } from '../mini.ts';
 import { tone, type Material, type Tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
-import { TURN, risen, walkingArm, walkingLegs, mirroredX } from '../walk.ts';
+import {
+  TURN,
+  drawnArm,
+  mirroredX,
+  risen,
+  walkingArm,
+  walkingLegs,
+  type Arm,
+  type Legs,
+} from '../walk.ts';
 import { HEADS, HEAD_CANVAS, NECK, head } from './customerHeads.ts';
 import {
   BUTTONS,
@@ -191,31 +201,54 @@ export const OUTFITS: Readonly<Record<FolkId, Outfit>> = {
 
 export const SHOULDER: Point = [6, 28.4];
 const HAND: Point = [7, 35];
+/** 딱밤 맞은 이마를 감싼 손. 곧게 뻗으면 팔이 얼굴만큼 길어 보여서 팔꿈치를 굽힌다 */
+export const HOLDING_HEAD = {
+  elbow: [11, 24],
+  hand: [6, 15],
+  sleeveLength: 0.45,
+} as const satisfies Partial<Arm>;
 
-function drawPerson(id: FolkId, pose: AlleyPose): SpriteSource {
+/** 옷에 맞춘 팔과 다리 */
+export function limbsOf({ sleeve, sleeveLength, leg, shoe, extraHeight = 0 }: Outfit): {
+  readonly arm: Omit<Arm, 'shoulder' | 'hand'>;
+  readonly legs: Legs;
+} {
+  return {
+    arm: { radius: 2.2, sleeve, sleeveLength },
+    legs: { hipY: 35 - extraHeight, radius: 2.4, leg, shoe },
+  };
+}
+
+/** 이마를 감싸면 울상이 되고, 감싼 손은 얼굴보다 앞에 온다 */
+function drawPerson(
+  name: string,
+  id: FolkId,
+  pose: AlleyPose,
+  isHoldingHead: boolean,
+): SpriteSource {
   const outfit = OUTFITS[id];
-  const { head: look, leg, shoe, sleeve, sleeveLength, clothes } = outfit;
-  const { over = [], extraHeight = 0 } = outfit;
+  const { head: look, clothes, over = [], extraHeight = 0 } = outfit;
   const { behind, hairline, front, worn, faces } = HEADS[look];
-  const arm = { radius: 2.2, sleeve, sleeveLength };
+  const { arm, legs } = limbsOf(outfit);
+  const farArm = { ...arm, shoulder: SHOULDER };
+  const nearArm = { ...arm, shoulder: mirroredX(SHOULDER), hand: mirroredX(HAND) };
   const onBody = (...layers: readonly Layer[]) => movedBy(0, -extraHeight, risen(pose, ...layers));
-  return drawMini(`alley-${id}-${pose}`, CANVAS, {
+  return drawMini(name, CANVAS, {
     body: [
-      onBody(walkingArm(CANVAS, pose, 'far', { ...arm, shoulder: SHOULDER, hand: HAND })),
-      walkingLegs(CANVAS, pose, { hipY: 35 - extraHeight, radius: 2.4, leg, shoe }),
+      ...(isHoldingHead
+        ? []
+        : [onBody(walkingArm(CANVAS, pose, 'far', { ...farArm, hand: HAND }))]),
+      walkingLegs(CANVAS, pose, legs),
       onBody(
         NECK,
         ...clothes,
-        walkingArm(CANVAS, pose, 'near', {
-          ...arm,
-          shoulder: mirroredX(SHOULDER),
-          hand: mirroredX(HAND),
-        }),
+        walkingArm(CANVAS, pose, 'near', nearArm),
         ...over,
         ...behind,
         head(hairline),
         ...front,
-        turned(faces.calm, ...worn),
+        turned(faces[isHoldingHead ? 'upset' : 'calm'], ...worn),
+        ...(isHoldingHead ? [drawnArm(CANVAS, 'far', { ...farArm, ...HOLDING_HEAD })] : []),
       ),
     ],
     around: [groundShadow(CANVAS, 20)],
@@ -223,7 +256,10 @@ function drawPerson(id: FolkId, pose: AlleyPose): SpriteSource {
 }
 
 export const ALLEY_PEOPLE: readonly SpriteSource[] = [
-  ...NEIGHBOR_IDS,
-  ...GANG_IDS,
-  ...PASSERBY_LOOKS,
-].flatMap((id) => ALLEY_POSES.map((pose) => drawPerson(id, pose)));
+  ...[...NEIGHBOR_IDS, ...GANG_IDS, ...PASSERBY_LOOKS].flatMap((id) =>
+    ALLEY_POSES.map((pose) => drawPerson(`alley-${id}-${pose}`, id, pose, false)),
+  ),
+  ...GANG_IDS.flatMap((id) =>
+    WALK_FRAMES.map((frame) => drawPerson(`alley-${id}-flee-${frame}`, id, `walk-${frame}`, true)),
+  ),
+];

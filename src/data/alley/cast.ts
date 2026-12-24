@@ -44,6 +44,9 @@ export type AlleyPersonId = (typeof ALLEY_PERSON_IDS)[number];
 /** 모두 오른쪽을 본다. walk-1 → 2 → 3 → 2 차례로 보여 주면 걷는다 */
 export const ALLEY_POSES = ['stand', 'walk-1', 'walk-2', 'walk-3'] as const;
 export type AlleyPose = (typeof ALLEY_POSES)[number];
+/** 양아치가 이마를 감싸고 달아나는 그림. 넘기는 차례는 걷는 그림과 같다 */
+export const WALK_FRAMES = [1, 2, 3] as const;
+export type WalkFrame = (typeof WALK_FRAMES)[number];
 
 /** 싸울 때의 자세. 모두 오른쪽을 본다. high는 머리를 노리는 주먹, low는 다리를 거는 발 */
 export const FOE_POSES = [

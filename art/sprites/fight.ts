@@ -18,7 +18,7 @@ import {
 } from '../mini.ts';
 import { tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
-import { TURN, mirroredX, standingLegs, straightArm, type Footing } from '../walk.ts';
+import { TURN, drawnArm, mirroredX, standingLegs, type Arm, type Footing } from '../walk.ts';
 import { centeredOn } from '../centered.ts';
 import * as folk from './alleyPeople.ts';
 import { HEADS, NECK, head } from './customerHeads.ts';
@@ -43,6 +43,22 @@ interface Stance extends Footing {
 }
 
 const foot = (x: number, lift = 0) => ({ x, lift });
+/** 걷는 그림에서 가져온 몸과 팔을 이 도화지에 놓는다. drop은 걷는 그림보다 내려오는 거리 */
+function placedBody(from: MiniCanvas, drop: number, [dx, dy]: Point) {
+  const top = drop + dy;
+  const moved = ([x, y]: Point): Point => [x + dx, y + top];
+  return {
+    onBody: (...layers: readonly Layer[]): Layer =>
+      pasted(from, CX - from.centerX + dx, top, ...layers),
+    armOf: (side: 'near' | 'far', { shoulder, hand, elbow, ...arm }: Arm): Layer =>
+      drawnArm(CANVAS, side, {
+        ...arm,
+        shoulder: moved(shoulder),
+        hand: moved(hand),
+        ...(elbow && { elbow: moved(elbow) }),
+      }),
+  };
+}
 const WIND = tone('cream', 4);
 /** 밝은 하늘 앞에서도 또렷하게 바깥선까지 그려 둔다 */
 const STAR = [
@@ -136,7 +152,7 @@ const FOE_STANCES: Readonly<Record<FoePose, Stance & { readonly mood: CustomerMo
     far: foot(6, 3),
     shift: [-6, 1],
     nearHand: [-14, 27],
-    farHand: [7, 15],
+    farHand: folk.HOLDING_HEAD.hand,
     mood: 'upset',
     effects: [impactAt(9, 25)],
   },
@@ -144,36 +160,26 @@ const FOE_STANCES: Readonly<Record<FoePose, Stance & { readonly mood: CustomerMo
 
 function drawFoe(id: GangId, pose: FoePose): SpriteSource {
   const { near, far, shift, nearHand, farHand, mood, effects = [] } = FOE_STANCES[pose];
-  const {
-    head: look,
-    leg,
-    shoe,
-    sleeve,
-    sleeveLength,
-    clothes,
-    extraHeight = 0,
-  } = folk.OUTFITS[id];
+  const outfit = folk.OUTFITS[id];
+  const { head: look, clothes, extraHeight = 0 } = outfit;
   const { behind, hairline, front, worn, faces } = HEADS[look];
-  const arm = { radius: 2.2, sleeve, sleeveLength };
-  const [dx, dy] = shift;
-  const drop = CANVAS.groundY - folk.CANVAS.groundY - extraHeight;
-  const onBody = (...layers: readonly Layer[]) =>
-    pasted(folk.CANVAS, CX - folk.CANVAS.centerX + dx, drop + dy, ...layers);
-  const armOf = (side: 'near' | 'far', shoulder: Point, [handX, handY]: Point) =>
-    straightArm(CANVAS, side, {
-      ...arm,
-      shoulder: [shoulder[0] + dx, shoulder[1] + drop + dy],
-      hand: [handX + dx, handY + drop + dy],
-    });
+  const { arm, legs } = folk.limbsOf(outfit);
+  const drop = CANVAS.groundY - folk.CANVAS.groundY;
+  const { onBody, armOf } = placedBody(folk.CANVAS, drop - extraHeight, shift);
   // 이마를 감싼 손은 얼굴보다 앞에 온다
   const isHoldingHead = pose === 'ouch';
-  const farArm = armOf('far', folk.SHOULDER, farHand);
+  const farArm = armOf('far', {
+    ...arm,
+    shoulder: folk.SHOULDER,
+    hand: farHand,
+    ...(isHoldingHead && folk.HOLDING_HEAD),
+  });
   return drawMini(`fight-${id}-${pose}`, CANVAS, {
     body: [
       ...(isHoldingHead ? [] : [farArm]),
-      standingLegs(CANVAS, { near, far }, { hipY: 35 + drop + dy, radius: 2.4, leg, shoe }),
+      standingLegs(CANVAS, { near, far }, { ...legs, hipY: legs.hipY + drop + shift[1] }),
       onBody(NECK, ...clothes),
-      armOf('near', mirroredX(folk.SHOULDER), nearHand),
+      armOf('near', { ...arm, shoulder: mirroredX(folk.SHOULDER), hand: nearHand }),
       onBody(...behind, head(hairline), ...front, folk.turned(faces[mood], ...worn)),
       ...(isHoldingHead ? [farArm] : []),
     ],
@@ -250,10 +256,9 @@ const CROUCH_Y = 6;
 
 function drawFighter(pose: FighterPose): SpriteSource {
   const { near, far, shift, nearHand, farHand, face, effects = [] } = FIGHTER_STANCES[pose];
-  const [dx, dy] = shift;
+  const [, dy] = shift;
   const drop = CANVAS.groundY - mingu.CANVAS.groundY;
-  const onBody = (...layers: readonly Layer[]) =>
-    pasted(mingu.CANVAS, CX - mingu.CANVAS.centerX + dx, drop + dy, ...layers);
+  const { onBody, armOf } = placedBody(mingu.CANVAS, drop, shift);
   // 몸을 낮추면 앞치마가 땅에 닿는 데서 끝나고, 무릎을 굽힌 발이 그 앞에 온다
   const lowestY = CANVAS.groundY - HEM_GAP;
   const legs = standingLegs(
@@ -263,17 +268,11 @@ function drawFighter(pose: FighterPose): SpriteSource {
   );
   const torso = pasted({ ...CANVAS, height: lowestY }, 0, 0, onBody(walk.torso));
   const isCrouching = dy >= CROUCH_Y;
-  const armOf = (side: 'near' | 'far', shoulder: Point, [handX, handY]: Point) =>
-    straightArm(CANVAS, side, {
-      ...walk.ARM,
-      shoulder: [shoulder[0] + dx, shoulder[1] + drop + dy],
-      hand: [handX + dx, handY + drop + dy],
-    });
   return drawMini(`fight-mingu-${pose}`, CANVAS, {
     body: [
-      armOf('far', walk.SHOULDER, farHand),
+      armOf('far', { ...walk.ARM, shoulder: walk.SHOULDER, hand: farHand }),
       ...(isCrouching ? [torso, legs] : [legs, torso]),
-      armOf('near', mirroredX(walk.SHOULDER), nearHand),
+      armOf('near', { ...walk.ARM, shoulder: mirroredX(walk.SHOULDER), hand: nearHand }),
       onBody(mingu.headWith(face, TURN)),
     ],
     around: [groundShadow(CANVAS, 30), ...effects],

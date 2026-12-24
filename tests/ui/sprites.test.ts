@@ -13,6 +13,7 @@ import {
   GANG_IDS,
   NEIGHBOR_IDS,
   REPAIR_STATES,
+  WALK_FRAMES,
 } from '../../src/data/alley/cast';
 import { BIG_WORD_IDS } from '../../src/data/bigWords';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
@@ -67,6 +68,7 @@ const USED_NAMES = Object.entries({
   ),
   minguFight: FIGHTER_POSES.map(SPRITE_KEYS.minguFight),
   foe: GANG_IDS.flatMap((id) => FOE_POSES.map((pose) => SPRITE_KEYS.foe(id, pose))),
+  fleeing: GANG_IDS.flatMap((id) => WALK_FRAMES.map((it) => SPRITE_KEYS.fleeing(id, it))),
   bori: BORI_POSES.map(SPRITE_KEYS.bori),
   teaSign: REPAIR_STATES.map(SPRITE_KEYS.teaSign),
   flowerPot: REPAIR_STATES.map(SPRITE_KEYS.flowerPot),

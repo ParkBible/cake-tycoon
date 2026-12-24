@@ -13,7 +13,6 @@ import type { SpriteSource } from '../../sprite.ts';
 import {
   FACE_COLORS,
   HEART,
-  SMILING_EYES,
   STANDING,
   SWEAT,
   WIDE_EYES,
@@ -310,12 +309,6 @@ const MOODS: Readonly<Record<MinguMood, readonly Layer[]>> = {
     SWEAT,
   ],
   glare: [gloom, FIRM_EYES, mouth(['.QQQQQ.', 'Q.....Q'], 44), hair, GLARING_BROWS],
-  smile: [
-    SMILING_EYES,
-    mouth(['Q.....Q', 'QQQQQQQ', '.QRTRQ.', '..QQQ..'], 42),
-    hair,
-    RAISED_BROWS,
-  ],
 };
 
 export const MINGU_STANDINGS: readonly SpriteSource[] = MINGU_OUTFITS.flatMap((outfit) =>

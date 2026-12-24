@@ -11,8 +11,10 @@ import {
   FOE_POSES,
   FOLK_MOODS,
   GANG_IDS,
+  GANG_NAMES,
   NEIGHBOR_IDS,
   REPAIR_STATES,
+  WALK_FRAMES,
   type AlleyPersonId,
   type FighterPose,
   type FoePose,
@@ -127,9 +129,7 @@ const LOOK_LABELS: Readonly<Record<CustomerLook, string>> = {
   relaxed: '털털한 손님',
   hurried: '급한 손님',
   noble: 'VIP',
-  sanggu: '상구',
-  duchil: '두칠',
-  chan: '찬이',
+  ...GANG_NAMES,
 };
 
 const MOOD_TITLES: Readonly<Record<CustomerMood, string>> = {
@@ -226,7 +226,6 @@ const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = 
   sad: '울음',
   surprised: '놀람',
   glare: '노려봄',
-  smile: '활짝',
 };
 const OUTFIT_LABELS: Readonly<Record<MinguOutfit | DaonOutfit, string>> = {
   fighter: '선수',
@@ -274,9 +273,7 @@ const ALLEY_PERSON_LABELS: Readonly<Record<AlleyPersonId, string>> = {
   'tea-grandpa': '찻집 할아버지',
   sundeok: '순덕 할머니',
   yuna: '유나',
-  sanggu: '상구',
-  duchil: '두칠',
-  chan: '찬이',
+  ...GANG_NAMES,
   bob: '단발',
   short: '짧은 머리',
   curly: '곱슬머리',
@@ -311,6 +308,7 @@ const FOE_POSE_LABELS: Readonly<Record<FoePose, string>> = {
   dizzy: '빈틈',
   ouch: '아야',
 };
+const FIGHT_ROWS = { firstBottom: 98, step: 76 } as const;
 const FOLK_MOOD_LABELS: Readonly<Record<FolkMood, string>> = { calm: '평소', stirred: '흔들림' };
 /** 표정마다 한 줄 */
 const folkStandingRows = (ids: readonly (NeighborId | GangId)[]) =>
@@ -332,20 +330,32 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
     ALLEY_ROWS_PER_PAGE,
   ).map((rows) => ({
     title: '골목을 걷는 사람들',
-    rows: rows.map((items, i) => ({
-      bottom: ALLEY_PEOPLE_ROWS.firstBottom + i * ALLEY_PEOPLE_ROWS.step,
-      scale: 1,
-      items,
-    })),
+    rows: stackRows(rows, ALLEY_PEOPLE_ROWS),
   })),
   {
     title: '골목 싸움',
-    rows: [
-      FIGHTER_POSES.map((pose) => single(FIGHTER_POSE_LABELS[pose], SPRITE_KEYS.minguFight(pose))),
-      ...GANG_IDS.map((id) =>
-        FOE_POSES.map((pose) => single(FOE_POSE_LABELS[pose], SPRITE_KEYS.foe(id, pose))),
+    rows: stackRows(
+      [
+        FIGHTER_POSES.map((pose) =>
+          single(FIGHTER_POSE_LABELS[pose], SPRITE_KEYS.minguFight(pose)),
+        ),
+        ...GANG_IDS.map((id) =>
+          FOE_POSES.map((pose) => single(FOE_POSE_LABELS[pose], SPRITE_KEYS.foe(id, pose))),
+        ),
+      ],
+      FIGHT_ROWS,
+    ),
+  },
+  {
+    title: '달아나는 양아치',
+    rows: stackRows(
+      GANG_IDS.map((id) =>
+        WALK_FRAMES.map((frame) =>
+          single(`${GANG_NAMES[id]} ${frame}`, SPRITE_KEYS.fleeing(id, frame)),
+        ),
       ),
-    ].map((items, i) => ({ bottom: 98 + i * 76, scale: 1, items })),
+      FIGHT_ROWS,
+    ),
   },
   standingPage('이웃 큰 그림', folkStandingRows(NEIGHBOR_IDS)),
   standingPage('양아치 큰 그림', folkStandingRows(GANG_IDS)),
