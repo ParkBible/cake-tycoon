@@ -279,7 +279,7 @@ src/
 │   ├── PreloadScene.ts    # 그림을 다 불러온 뒤 첫 화면으로 (소리는 파일 없이 합성해서 불러올 것이 없다)
 │   ├── TitleScene.ts
 │   ├── StoryScene.ts      # 인트로, 주차 사이 대화, 엔딩
-│   ├── story/             # 이야기 장면 무대: 자리 배치(stageLayout.ts), 화면에 보일 자리 고르기(stageView.ts), 배경·비·사람 놓기(StoryStage.ts), 색 빼기(ColorDrain.ts)
+│   ├── story/             # 이야기 장면 무대: 대사 따라 장면 넘기기(Cutscene.ts), 자리 배치(stageLayout.ts), 화면에 보일 자리 고르기(stageView.ts), 배경·비·사람 놓기(StoryStage.ts), 색 빼기(ColorDrain.ts)
 │   ├── ShopNameScene.ts   # 가게 이름 짓기·바꾸기
 │   ├── StoryListScene.ts  # 이야기 다시 보기
 │   ├── DaySelectScene.ts  # 날짜 고르기 (별 표시)
@@ -314,7 +314,7 @@ art/                       # 픽셀 아트 원본 (글자 격자 + 팔레트). N
 ├── sprite.ts              # 글자 격자 → 픽셀, 테두리 자동, 좌우 대칭 펼치기, 색 바꾸기
 ├── canvas.ts              # 로고와 말풍선을 네모와 무늬로 그리는 도화지
 ├── painter.ts, mask.ts    # 모양과 소재로 명암을 넣어 칠하는 도화지. 사람과 배경에 쓴다
-├── mini.ts, standing.ts, hair.ts, centered.ts  # 서 있는 작은 사람, 대화할 때 뜨는 큰 그림, 머리카락의 조각
+├── mini.ts, walk.ts, standing.ts, hair.ts, centered.ts  # 서 있거나 걷는 작은 사람, 대화할 때 뜨는 큰 그림, 머리카락의 조각
 ├── scenery.ts             # 지붕 기와, 돌바닥, 나뭇잎처럼 배경에 되풀이되는 것을 그리는 붓
 ├── frosting.ts            # 로고와 큰 말의 획을 크림 얹은 케이크처럼 칠하기
 ├── motifs.ts              # 여러 그림이 같이 쓰는 무늬
