@@ -25,5 +25,8 @@ export const TEXT_COLORS = {
   outline: PALETTE.C,
 } as const;
 
+/** 그림 위에 바로 얹는 글자의 테두리 굵기. 글자 바깥으로는 절반만 보인다 */
+export const TEXT_OUTLINE_PX = 4;
+
 /** 누를 수 없는 것의 글자와 그림을 흐리게 그리는 정도 */
 export const DISABLED_ALPHA = 0.5;

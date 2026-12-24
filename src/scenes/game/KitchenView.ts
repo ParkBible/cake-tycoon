@@ -167,7 +167,8 @@ export class KitchenView {
     }
     this.mingu.show(this.day.ovens.some((oven) => oven.status === 'baking'));
 
-    this.seats.forEach((view, seat) => view.show(this.day.seats[seat] ?? null));
+    const { isScared } = this.day;
+    this.seats.forEach((view, seat) => view.show(this.day.seats[seat] ?? null, isScared));
     this.plates.forEach((view, index) =>
       view.show(this.day.plates[index] ?? null, index === this.selectedPlateIndex),
     );
@@ -250,6 +251,7 @@ export class KitchenView {
   }
 
   private onSeat(seat: number): void {
+    if (this.day.glare(seat) || this.day.catchRunner(seat)) return;
     const result = this.day.serve(seat, this.selectedPlateIndex);
     if (result === 'served') this.selectedPlateIndex = null;
   }

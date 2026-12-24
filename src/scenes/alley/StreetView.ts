@@ -25,7 +25,7 @@ import { rectCenterX } from '../../ui/rect';
 import { screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { centeredTextY } from '../../ui/textLayout';
-import { TEXT_COLORS, paletteColor } from '../../ui/theme';
+import { TEXT_COLORS, paletteColor, TEXT_OUTLINE_PX } from '../../ui/theme';
 import { SIGN_BOARD } from '../story/stageLayout';
 import { WalkerImage, toScreenPixel, type WalkerLook } from './WalkerImage';
 import {
@@ -71,7 +71,7 @@ const DUCK_DROP = 9;
 /** 덤비려는 사람 머리 위에 뜨는 "!" */
 const FOE_MARK_BOTTOM = 62;
 /** 부딪히거나 스칠 때 떠올랐다 사라지는 말 */
-const POP = { top: 44, rise: 10, durationMs: 620, outlinePx: 4 } as const;
+const POP = { top: 44, rise: 10, durationMs: 620 } as const;
 
 const personLook = (id: AlleyPersonId): WalkerLook => ({
   stand: SPRITE_KEYS.alleyPerson(id, 'stand'),
@@ -223,7 +223,7 @@ export class StreetView {
       text,
       color: TEXT_COLORS.accent,
       align: 'center',
-    }).setStroke(TEXT_COLORS.outline, POP.outlinePx);
+    }).setStroke(TEXT_COLORS.outline, TEXT_OUTLINE_PX);
     this.street.add(word);
     this.scene.tweens.add({
       targets: word,

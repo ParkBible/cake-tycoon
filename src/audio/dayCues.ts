@@ -6,6 +6,9 @@ import type { SfxOptions } from './gameAudio';
 /** 돈은 케이크가 손님에게 닿아야 나온다. 내주기 소리와 같이 나면 뭉개져서 하나로 들리기도 한다 */
 const COIN_DELAY_SEC = CAKE_FLIGHT_MS / 1000;
 
+/** 째려본 다음에 달아난다 */
+const SCAMPER_DELAY_SEC = 0.1;
+
 export interface SfxCue extends SfxOptions {
   readonly id: SfxId;
 }
@@ -20,13 +23,28 @@ export function cuesFor(event: DayEvent): readonly SfxCue[] {
     case 'burnt':
       return [{ id: 'burnt' }];
     case 'served':
-      return [servedCue(event.streak), { id: 'coin', delaySec: COIN_DELAY_SEC }];
+      return event.earned === null
+        ? [servedCue(event.streak)]
+        : [servedCue(event.streak), { id: 'coin', delaySec: COIN_DELAY_SEC }];
     case 'rejected':
       return [{ id: 'rejected' }];
     case 'customer-left':
       return [{ id: 'angry' }];
+    case 'scary-arrived':
+      return [{ id: 'thud' }];
+    case 'glared':
+      return [{ id: 'glare' }];
+    case 'shooed':
+      return [{ id: 'glare' }, { id: 'scamper', delaySec: SCAMPER_DELAY_SEC }];
+    case 'sneaking':
+      return [{ id: 'sneak' }];
+    case 'caught':
+      return [{ id: 'caught' }, { id: 'coin', delaySec: COIN_DELAY_SEC }];
+    case 'escaped':
+      return [{ id: 'scamper' }];
     case 'favor-done':
       return [{ id: 'favor' }];
+    case 'scary-left':
     case 'favor-failed':
     case 'rush-started':
     case 'rush-ended':

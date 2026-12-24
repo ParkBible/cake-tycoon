@@ -83,6 +83,44 @@ export const SFX = {
     stepSec: 0.06,
     tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.16, steps: 'C#4 . C#4 - -' }],
   },
+  /** 무서운 손님이 털썩 앉는다 */
+  thud: {
+    label: '털썩',
+    stepSec: 0.07,
+    tracks: [
+      { kind: 'drum', volume: 0.3, steps: 'K . . .' },
+      { kind: 'tone', wave: 'triangle', volume: 0.24, steps: 'C3 . D#3 -' },
+    ],
+  },
+  /** 연달아 누르니 짧게 */
+  glare: {
+    label: '찌릿',
+    stepSec: 0.025,
+    tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.12, steps: 'C6 G5 C6 G5' }],
+  },
+  /** 먹튀 손님이 살금살금 나간다 */
+  sneak: {
+    label: '살금살금',
+    stepSec: 0.06,
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.13, steps: 'E4 . F4 . E4 . F4 .' }],
+  },
+  caught: {
+    label: '잡았다',
+    stepSec: 0.05,
+    tracks: [
+      { kind: 'drum', volume: 0.25, steps: 'S . . . . .' },
+      { kind: 'tone', wave: 'pulse25', volume: 0.14, steps: 'G4 G4 C5 . E5 -' },
+    ],
+  },
+  /** 후다닥 달아난다 */
+  scamper: {
+    label: '후다닥',
+    stepSec: 0.035,
+    tracks: [
+      { kind: 'drum', volume: 0.14, steps: 'H . H . H . H .' },
+      { kind: 'tone', wave: 'triangle', volume: 0.16, steps: 'C5 A4 C5 A4 F4 D4 C4 -' },
+    ],
+  },
   'talk-mingu': {
     label: '민구 말',
     stepSec: 0.04,
