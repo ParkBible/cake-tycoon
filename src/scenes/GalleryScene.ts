@@ -182,7 +182,7 @@ const MINGU_ITEMS: readonly GalleryItem[] = MINGU_POSES.map((pose) =>
 const FIRST_STORY_POSE = MINGU_POSES.indexOf('fighter');
 const KITCHEN_POSE_ITEMS = MINGU_ITEMS.slice(0, FIRST_STORY_POSE);
 const STORY_POSE_ITEMS = MINGU_ITEMS.slice(FIRST_STORY_POSE);
-const STORY_POSES_PER_ROW = 3;
+const POSES_PER_ROW = 3;
 
 const BACKDROP_LABELS: Readonly<Record<BackdropId, string>> = {
   arena: '경기장',
@@ -474,7 +474,7 @@ const PAGES: readonly GalleryPage[] = [
     title: '주문',
     rows: [
       {
-        bottom: 136,
+        bottom: 118,
         scale: 2,
         items: [
           single('말풍선', SPRITE_KEYS.orderBubble),
@@ -482,9 +482,9 @@ const PAGES: readonly GalleryPage[] = [
           single('먹튀 말풍선', SPRITE_KEYS.alertBubble),
         ],
       },
-      { bottom: 236, scale: 2, items: EASYGOING_ORDERS },
+      { bottom: 206, scale: 2, items: EASYGOING_ORDERS },
       {
-        bottom: 296,
+        bottom: 300,
         scale: 4,
         items: [
           single('하트', SPRITE_KEYS.heartFull),
@@ -540,13 +540,16 @@ const PAGES: readonly GalleryPage[] = [
   },
   {
     title: '민구 (주방)',
-    rows: [{ bottom: 220, scale: 2, items: KITCHEN_POSE_ITEMS }],
+    rows: [
+      { bottom: 156, scale: 2, items: KITCHEN_POSE_ITEMS.slice(0, POSES_PER_ROW) },
+      { bottom: 300, scale: 2, items: KITCHEN_POSE_ITEMS.slice(POSES_PER_ROW) },
+    ],
   },
   {
     title: '민구 (이야기)',
     rows: [
-      { bottom: 156, scale: 2, items: STORY_POSE_ITEMS.slice(0, STORY_POSES_PER_ROW) },
-      { bottom: 300, scale: 2, items: STORY_POSE_ITEMS.slice(STORY_POSES_PER_ROW) },
+      { bottom: 156, scale: 2, items: STORY_POSE_ITEMS.slice(0, POSES_PER_ROW) },
+      { bottom: 300, scale: 2, items: STORY_POSE_ITEMS.slice(POSES_PER_ROW) },
     ],
   },
   {
