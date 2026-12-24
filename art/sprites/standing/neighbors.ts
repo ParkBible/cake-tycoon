@@ -1,27 +1,18 @@
 import { NEIGHBOR_IDS, type NeighborId } from '../../../src/data/alley/cast.ts';
 import { shadeOf } from '../../hair.ts';
-import {
-  both,
-  box,
-  ellipse,
-  polygon,
-  shifted,
-  union,
-  without,
-  type Mask,
-  type Point,
-} from '../../mask.ts';
+import { both, box, ellipse, polygon, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
-import { tone, type Material, type Tone } from '../../ramps.ts';
+import { tone } from '../../ramps.ts';
 import type { SpriteSource } from '../../sprite.ts';
 import {
   FACE_COLORS,
   RIBBON,
+  SMILING_EYES,
   STANDING,
+  SWEAT,
+  WIDE_EYES,
   blush,
   drawLockPair,
-  drawParting,
-  drawStanding,
   facing,
   mouth,
   openEyes,
@@ -31,60 +22,11 @@ import {
   stroke,
   symmetric,
 } from '../../standing.ts';
+import { EARS, NECK, cap, clothed, face, folkStandings, type Folk, type Parting } from './folk.ts';
 
 // 골목 이웃들의 큰 그림. 골목에 서 있는 작은 그림(alleyPeople.ts)과 머리 모양과 옷이 같다.
 
 const CX = STANDING.centerX;
-
-// ── 같이 쓰는 몸 ──
-
-const NECK: Layer = (p) =>
-  void p.cel(symmetric([4, 44], [4, 54], [3, 57]), 'skin', { base: 2, line: 1 });
-
-const FACE = symmetric([12, 18], [16, 27], [16, 36], [13, 42], [7, 46], [1, 47.6]);
-/** hairline은 머리카락이나 모자가 끝나는 높이. 그 아래까지 그늘이 진다 */
-const face =
-  (hairline: number): Layer =>
-  (p) =>
-    void p.cel(FACE, 'skin', { line: 1, shade: box(0, 0, STANDING.width, hairline + 2) });
-const EARS: Layer = (p) => {
-  for (const ear of pair(ellipse(CX - 16.4, 35, 3, 4))) p.cel(ear, 'skin', { line: 1 });
-};
-
-/** 어깨에서 대화창 아래까지 곧게 내린 팔과 몸통. half는 어깨너비의 반 */
-const clothed =
-  (material: Material, half: number, base: Tone = 3): Layer =>
-  (p) => {
-    const body = symmetric([6, 50], [half - 3, 53], [half, 60], [half - 1, 98], [8, 100]);
-    p.cel(body, material, { base, line: 1, shade: shadeOf(body, 3) });
-    for (const side of [-1, 1]) {
-      const sleeve = strand(
-        [(half - 3) * side, 58, 4.6],
-        [(half + 2) * side, 70, 5],
-        [(half + 2.6) * side, 98, 4.6],
-      );
-      p.cel(sleeve, material, { base, line: 1, shade: shadeOf(sleeve, 2) });
-    }
-  };
-
-/** 머리를 둥글게 감싸는 윤기 */
-const shineOn = (mask: Mask, dome: Mask): Mask =>
-  both(
-    mask,
-    without(
-      without(dome, shifted(dome, 0, 3)),
-      union(box(CX - 5, 0, 2, 40), box(CX + 8, 0, 2, 40)),
-    ),
-  );
-
-type Parting = readonly [tip: Point, middle: Point, root: Point];
-const cap =
-  (mask: Mask, hair: Material, dome: Mask, partings: readonly Parting[]): Layer =>
-  (p) => {
-    p.cel(mask, hair, { line: 1, shade: shadeOf(mask, 1.6) });
-    p.tint(shineOn(mask, dome), 1);
-    for (const points of partings) drawParting(p, hair, ...points);
-  };
 
 // ── 덕배: 밀짚모자를 쓴 과일 장수 ──
 
@@ -134,36 +76,45 @@ const STRAW_HAT: Layer = (p) => {
     p.rect(CX + x, y, 3, 1, tone('gold', 2)).rect(CX + x + 1, y + 1, 3, 1, tone('gold', 4));
   }
 };
-const DEOKBAE: readonly Layer[] = [
-  NECK,
-  STRIPED_SHIRT,
-  FRUIT_APRON,
-  EARS,
-  face(25),
-  blush(8, 39),
-  (p) =>
-    drawLockPair(
-      p,
-      [
-        [15, 24, 3],
-        [16.4, 31, 2.4],
-        [15.4, 37, 0.8],
-      ],
-      { hair: 'choco', base: 2 },
-    ),
-  openEyes({
-    rows: ['.KKKK.', 'KPPPPK', '.PPPP.', '.PmmP.', '.mllm.', '..ll..'],
-    apart: 4,
-    top: 32,
-    iris: 'amber',
-    shine: [1, 1],
-  }),
-  facing(['...KKK', 'KKKK..'], 4, 28),
-  mouth(['q.....q', '.qqqqq.', '..RRR..'], 41),
-  // 까칠한 턱
-  (p) => void p.stamp(['s.s.s.s', '.s.s.s.'], CX - 3, 44, { s: tone('skin', 2) }),
-  STRAW_HAT,
-];
+/** 까칠한 턱 */
+const STUBBLE: Layer = (p) =>
+  void p.stamp(['s.s.s.s', '.s.s.s.'], CX - 3, 44, { s: tone('skin', 2) });
+const DEOKBAE: Folk = {
+  behind: [
+    NECK,
+    STRIPED_SHIRT,
+    FRUIT_APRON,
+    EARS,
+    face(25),
+    blush(8, 39),
+    (p) =>
+      drawLockPair(
+        p,
+        [
+          [15, 24, 3],
+          [16.4, 31, 2.4],
+          [15.4, 37, 0.8],
+        ],
+        { hair: 'choco', base: 2 },
+      ),
+  ],
+  moods: {
+    calm: [
+      openEyes({
+        rows: ['.KKKK.', 'KPPPPK', '.PPPP.', '.PmmP.', '.mllm.', '..ll..'],
+        apart: 4,
+        top: 32,
+        iris: 'amber',
+        shine: [1, 1],
+      }),
+      facing(['...KKK', 'KKKK..'], 4, 28),
+      mouth(['q.....q', '.qqqqq.', '..RRR..'], 41),
+      STUBBLE,
+    ],
+    stirred: [WIDE_EYES, STUBBLE, mouth(['.qqqq.', 'qRRRRq', 'qRTTRq', '.qqqq.'], 41), SWEAT],
+  },
+  front: [STRAW_HAT],
+};
 
 // ── 찻집 할아버지: 흰머리와 콧수염 ──
 
@@ -222,29 +173,27 @@ const VEST: Layer = (p) => {
 };
 /** 나이 든 사람의 가늘게 뜬 눈 */
 const NARROW_EYES = facing(['.KKKKK.', 'K.KKKK.', '...KK..'], 4, 33);
-const TEA_GRANDPA: readonly Layer[] = [
-  NECK,
-  VEST,
-  EARS,
-  face(20),
-  blush(9, 39),
-  NARROW_EYES,
-  (p) => {
-    const white = { x: tone('silver', 3), X: tone('silver', 1) };
-    for (const [rows, left] of [
-      [['..xxxx.', 'xxxxXXX', 'xXX....'], CX - 12],
-      [['.xxxx..', 'XXXxxxx', '....XXx'], CX + 5],
-    ] as const) {
-      p.stamp(rows, left, 27, white);
-    }
-    const mustache = shape([0, 38.6], [6, 39.4], [10, 43], [5, 43.6], [0, 42]);
-    for (const half of pair(mustache)) p.cel(half, 'silver', { line: 1 });
+const BUSHY: Layer = (p) => {
+  const white = { x: tone('silver', 3), X: tone('silver', 1) };
+  for (const [rows, left] of [
+    [['..xxxx.', 'xxxxXXX', 'xXX....'], CX - 12],
+    [['.xxxx..', 'XXXxxxx', '....XXx'], CX + 5],
+  ] as const) {
+    p.stamp(rows, left, 27, white);
+  }
+  const mustache = shape([0, 38.6], [6, 39.4], [10, 43], [5, 43.6], [0, 42]);
+  for (const half of pair(mustache)) p.cel(half, 'silver', { line: 1 });
+};
+/** 눈가의 주름 */
+const CROWS_FEET = facing(['r', '.', 'r'], 13, 33);
+const TEA_GRANDPA: Folk = {
+  behind: [NECK, VEST, EARS, face(20), blush(9, 39)],
+  moods: {
+    calm: [NARROW_EYES, BUSHY, mouth(['qqq'], 44), CROWS_FEET],
+    stirred: [SMILING_EYES, BUSHY, mouth(['qqqqq', '.RRR.'], 44), CROWS_FEET],
   },
-  mouth(['qqq'], 44),
-  // 눈가의 주름
-  facing(['r', '.', 'r'], 13, 33),
-  swept,
-];
+  front: [swept],
+};
 
 // ── 할머니: 쪽 찐 머리에 안경 ──
 
@@ -285,23 +234,19 @@ const ROUND_GLASSES: Layer = (p) => {
   for (const lens of pair(rims)) p.fill(lens, rim);
   p.rect(CX - 3, 34, 6, 1, rim);
 };
-const SUNDEOK: readonly Layer[] = [
-  NECK,
-  KNIT,
-  BUN,
-  face(20),
-  blush(9, 41),
-  NARROW_EYES,
-  // 옅은 눈썹
-  (p) => {
-    const brow = { x: tone('silver', 1) };
-    p.stamp(['...xxx', 'xxx...'], CX - 11, 28, brow).stamp(['xxx...', '...xxx'], CX + 5, 28, brow);
+const THIN_BROWS: Layer = (p) => {
+  const brow = { x: tone('silver', 1) };
+  p.stamp(['...xxx', 'xxx...'], CX - 11, 28, brow).stamp(['xxx...', '...xxx'], CX + 5, 28, brow);
+};
+const SUNDEOK: Folk = {
+  behind: [NECK, KNIT, BUN, face(20), blush(9, 41), THIN_BROWS],
+  moods: {
+    // 무뚝뚝하게 다문 입
+    calm: [NARROW_EYES, mouth(['.qqqq.', 'q....q'], 43)],
+    stirred: [SMILING_EYES, blush(8, 40), mouth(['q....q', '.qqqq.', '..RR..'], 42)],
   },
-  // 무뚝뚝하게 다문 입
-  mouth(['.qqqq.', 'q....q'], 43),
-  ROUND_GLASSES,
-  swept,
-];
+  front: [ROUND_GLASSES, swept],
+};
 
 // ── 학생: 양 갈래 머리 ──
 
@@ -387,42 +332,52 @@ const UNIFORM: Layer = (p) => {
   }
   p.cel(symmetric([13, 86], [16, 98], [6, 100]), 'navy', { base: 2, line: 1 });
 };
-const YUNA: readonly Layer[] = [
-  PIGTAILS,
-  NECK,
-  UNIFORM,
-  face(30),
-  blush(9, 41),
-  openEyes({
-    rows: [
-      '..KKKKK..',
-      '.KKKKKKK.',
-      'KKKPPPPKK',
-      'K.wPPPPK.',
-      '..wPPPPK.',
-      '..wPmmPK.',
-      '..wmllmK.',
-      '...LLll..',
-    ],
-    apart: 4,
-    top: 32,
-    iris: 'amber',
-    shine: [3, 2],
-  }),
-  mouth(['qqqq'], 43),
+const YUNA_EYES = openEyes({
+  rows: [
+    '..KKKKK..',
+    '.KKKKKKK.',
+    'KKKPPPPKK',
+    'K.wPPPPK.',
+    '..wPPPPK.',
+    '..wPmmPK.',
+    '..wmllmK.',
+    '...LLll..',
+  ],
+  apart: 4,
+  top: 32,
+  iris: 'amber',
+  shine: [3, 2],
+});
+/** 눈썹이 앞머리 위로 비쳐야 해서 앞머리까지 표정에 넣는다 */
+const YUNA_HAIR: readonly Layer[] = [
   cap(YUNA_FRINGE, 'hazel', ellipse(CX, 32, 19, 18), YUNA_PARTINGS),
   HAIR_TIES,
-  // 못마땅한 눈썹
-  facing(['KK...', '..KKK'], 5, 28),
 ];
+const YUNA: Folk = {
+  behind: [PIGTAILS, NECK, UNIFORM, face(30), blush(9, 41)],
+  moods: {
+    // 못마땅한 눈썹
+    calm: [YUNA_EYES, mouth(['qqqq'], 43), ...YUNA_HAIR, facing(['KK...', '..KKK'], 5, 28)],
+    stirred: [
+      YUNA_EYES,
+      // 눈동자에 별이 뜬다
+      facing(['.c.', 'ccc', '.c.'], 6, 34),
+      blush(8, 41),
+      mouth(['qqqqqqq', 'qRRRRRq', '.qTTTq.', '..qqq..'], 42),
+      ...YUNA_HAIR,
+      facing(['.KKK.', 'K...K'], 5, 26),
+    ],
+  },
+  front: [],
+};
 
-const LOOKS: Readonly<Record<NeighborId, readonly Layer[]>> = {
+const LOOKS: Readonly<Record<NeighborId, Folk>> = {
   deokbae: DEOKBAE,
   'tea-grandpa': TEA_GRANDPA,
   sundeok: SUNDEOK,
   yuna: YUNA,
 };
 
-export const NEIGHBOR_STANDINGS: readonly SpriteSource[] = NEIGHBOR_IDS.map((id) =>
-  drawStanding(`standing-${id}`, LOOKS[id]),
+export const NEIGHBOR_STANDINGS: readonly SpriteSource[] = NEIGHBOR_IDS.flatMap((id) =>
+  folkStandings(id, LOOKS[id]),
 );

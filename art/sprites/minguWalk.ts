@@ -13,7 +13,7 @@ import { CANVAS, FIRM, SHADOW, headWith } from './mingu.ts';
 const CX = CANVAS.centerX;
 const { symmetric, shape } = centeredOn(CX);
 
-const torso: Layer = (p) => {
+export const torso: Layer = (p) => {
   const shirt = symmetric([4.6, 29], [9.6, 31], [9.8, 40], [9, 48], [4, 49]);
   p.cel(shirt, 'navy', { line: 1, shade: shadeOf(shirt, 2) });
   p.stamp(['ssssss', '.ssss.'], CX - 2, 30, { s: tone('skin', 2) });
@@ -29,20 +29,21 @@ const torso: Layer = (p) => {
   p.fill(box(CX - 4, 42, 13, 1), tone('cream', 4));
   p.stamp(['h.h', 'hhh', '.h.'], CX + 2, 37, MINI_COLORS);
 };
-const ARM = {
+export const ARM = {
   radius: 2.8,
   sleeve: 'navy',
   sleeveLength: 0.4,
   wrist: 'cream',
 } as const;
-const SHOULDER: Point = [8.4, 33];
+export const SHOULDER: Point = [8.4, 33];
 const HAND: Point = [9.4, 43];
+export const LEGS = { hipY: 46, radius: 3, leg: 'night', shoe: 'choco' } as const;
 
 const drawWalk = (pose: AlleyPose): SpriteSource =>
   drawMini(`alley-mingu-${pose}`, CANVAS, {
     body: [
       risen(pose, walkingArm(CANVAS, pose, 'far', { ...ARM, shoulder: SHOULDER, hand: HAND })),
-      walkingLegs(CANVAS, pose, { hipY: 46, radius: 3, leg: 'night', shoe: 'choco' }),
+      walkingLegs(CANVAS, pose, LEGS),
       risen(
         pose,
         torso,

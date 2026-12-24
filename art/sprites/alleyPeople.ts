@@ -1,8 +1,10 @@
 import {
   ALLEY_POSES,
+  GANG_IDS,
   NEIGHBOR_IDS,
   PASSERBY_LOOKS,
   type AlleyPose,
+  type GangId,
   type NeighborId,
   type PasserbyLook,
 } from '../../src/data/alley/cast.ts';
@@ -21,16 +23,25 @@ import {
 import { tone, type Material, type Tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
 import { TURN, risen, walkingArm, walkingLegs, mirroredX } from '../walk.ts';
-import { FACES, HEADS, HEAD_CANVAS, NECK, head } from './customerHeads.ts';
-import { BUTTONS, COLLAR, SAILOR, SHAWL, SHIRT_AND_TIE } from './customers.ts';
+import { HEADS, HEAD_CANVAS, NECK, head } from './customerHeads.ts';
+import {
+  BUTTONS,
+  COLLAR,
+  GOLD_CHAIN,
+  HOOD,
+  SAILOR,
+  SHAWL,
+  SHIRT_AND_TIE,
+  TRACKSUIT,
+} from './customers.ts';
 
 // 골목에서 만나는 이웃과 지나가는 사람. 머리는 가게에 오는 손님과 같고, 다리까지 다 보인다.
 
-const CANVAS: MiniCanvas = { ...HEAD_CANVAS, height: 44, groundY: 42 };
+export const CANVAS: MiniCanvas = { ...HEAD_CANVAS, height: 44, groundY: 42 };
 const CX = CANVAS.centerX;
 const { symmetric } = centeredOn(CX);
 
-interface Outfit {
+export interface Outfit {
   readonly head: CustomerLook;
   readonly leg: Material;
   readonly shoe: Material;
@@ -41,6 +52,8 @@ interface Outfit {
   readonly clothes: readonly Layer[];
   /** 앞쪽 팔까지 덮는 옷 */
   readonly over?: readonly Layer[];
+  /** 남들보다 큰 키. 다리를 뺀 몸이 이만큼 올라간다 */
+  readonly extraHeight?: number;
 }
 
 const shirt =
@@ -71,9 +84,19 @@ const STRIPES: Layer = (p) => {
   }
 };
 
-const turned = (...layers: readonly Layer[]): Layer => movedBy(TURN, 0, ...layers);
+export const turned = (...layers: readonly Layer[]): Layer => movedBy(TURN, 0, ...layers);
 
-const OUTFITS: Readonly<Record<NeighborId | PasserbyLook, Outfit>> = {
+/** 덩치가 큰 사람의 품이 넓은 웃옷 */
+const bigShirt =
+  (material: Material, base: Tone): Layer =>
+  (p) => {
+    const body = symmetric([4, 24], [9, 26], [11, 31], [10.6, 38], [4, 39.6]);
+    p.cel(body, material, { base, line: 1, shade: shadeOf(body, 2) });
+  };
+
+type FolkId = NeighborId | GangId | PasserbyLook;
+
+export const OUTFITS: Readonly<Record<FolkId, Outfit>> = {
   deokbae: {
     head: 'relaxed',
     leg: 'hazel',
@@ -106,6 +129,31 @@ const OUTFITS: Readonly<Record<NeighborId | PasserbyLook, Outfit>> = {
     sleeve: 'cream',
     sleeveLength: 0.8,
     clothes: [shirt('cream', 4), skirt('navy', 37.6), turned(SAILOR)],
+  },
+  sanggu: {
+    head: 'sanggu',
+    leg: 'cream',
+    shoe: 'berry',
+    sleeve: 'lilac',
+    sleeveLength: 0.9,
+    clothes: [shirt('lilac', 2), turned(GOLD_CHAIN)],
+  },
+  duchil: {
+    head: 'duchil',
+    leg: 'night',
+    shoe: 'cream',
+    sleeve: 'night',
+    sleeveLength: 0.9,
+    clothes: [bigShirt('night', 2), turned(TRACKSUIT)],
+    extraHeight: 3,
+  },
+  chan: {
+    head: 'chan',
+    leg: 'navy',
+    shoe: 'red',
+    sleeve: 'sky',
+    sleeveLength: 0.9,
+    clothes: [shirt('sky', 2), turned(HOOD)],
   },
   bob: {
     head: 'bob',
@@ -141,19 +189,21 @@ const OUTFITS: Readonly<Record<NeighborId | PasserbyLook, Outfit>> = {
   },
 };
 
-const SHOULDER: Point = [6, 28.4];
+export const SHOULDER: Point = [6, 28.4];
 const HAND: Point = [7, 35];
 
-function drawPerson(id: NeighborId | PasserbyLook, pose: AlleyPose): SpriteSource {
-  const { head: look, leg, shoe, sleeve, sleeveLength, clothes, over = [] } = OUTFITS[id];
-  const { behind, hairline, front, worn } = HEADS[look];
+function drawPerson(id: FolkId, pose: AlleyPose): SpriteSource {
+  const outfit = OUTFITS[id];
+  const { head: look, leg, shoe, sleeve, sleeveLength, clothes } = outfit;
+  const { over = [], extraHeight = 0 } = outfit;
+  const { behind, hairline, front, worn, faces } = HEADS[look];
   const arm = { radius: 2.2, sleeve, sleeveLength };
+  const onBody = (...layers: readonly Layer[]) => movedBy(0, -extraHeight, risen(pose, ...layers));
   return drawMini(`alley-${id}-${pose}`, CANVAS, {
     body: [
-      risen(pose, walkingArm(CANVAS, pose, 'far', { ...arm, shoulder: SHOULDER, hand: HAND })),
-      walkingLegs(CANVAS, pose, { hipY: 35, radius: 2.4, leg, shoe }),
-      risen(
-        pose,
+      onBody(walkingArm(CANVAS, pose, 'far', { ...arm, shoulder: SHOULDER, hand: HAND })),
+      walkingLegs(CANVAS, pose, { hipY: 35 - extraHeight, radius: 2.4, leg, shoe }),
+      onBody(
         NECK,
         ...clothes,
         walkingArm(CANVAS, pose, 'near', {
@@ -165,13 +215,15 @@ function drawPerson(id: NeighborId | PasserbyLook, pose: AlleyPose): SpriteSourc
         ...behind,
         head(hairline),
         ...front,
-        turned(FACES.calm, ...worn),
+        turned(faces.calm, ...worn),
       ),
     ],
     around: [groundShadow(CANVAS, 20)],
   });
 }
 
-export const ALLEY_PEOPLE: readonly SpriteSource[] = [...NEIGHBOR_IDS, ...PASSERBY_LOOKS].flatMap(
-  (id) => ALLEY_POSES.map((pose) => drawPerson(id, pose)),
-);
+export const ALLEY_PEOPLE: readonly SpriteSource[] = [
+  ...NEIGHBOR_IDS,
+  ...GANG_IDS,
+  ...PASSERBY_LOOKS,
+].flatMap((id) => ALLEY_POSES.map((pose) => drawPerson(id, pose)));

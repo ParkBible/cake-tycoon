@@ -7,9 +7,18 @@ import {
   ALLEY_PERSON_IDS,
   ALLEY_POSES,
   BORI_POSES,
+  FIGHTER_POSES,
+  FOE_POSES,
+  FOLK_MOODS,
+  GANG_IDS,
   NEIGHBOR_IDS,
   REPAIR_STATES,
   type AlleyPersonId,
+  type FighterPose,
+  type FoePose,
+  type FolkMood,
+  type GangId,
+  type NeighborId,
 } from '../data/alley/cast';
 import { COMBO_WORD_IDS, PLAIN_WORD_IDS, type PlainWordId } from '../data/bigWords';
 import {
@@ -118,13 +127,17 @@ const LOOK_LABELS: Readonly<Record<CustomerLook, string>> = {
   relaxed: '털털한 손님',
   hurried: '급한 손님',
   noble: 'VIP',
+  sanggu: '상구',
+  duchil: '두칠',
+  chan: '찬이',
 };
 
 const MOOD_TITLES: Readonly<Record<CustomerMood, string>> = {
   calm: '손님',
   upset: '화난 손님',
 };
-const CUSTOMERS_PER_ROW = 6;
+const CUSTOMERS_PER_ROW = 5;
+const CUSTOMER_ROW_BOTTOMS = [110, 200, 290] as const;
 
 function customerPage(mood: CustomerMood): GalleryPage {
   const items = CUSTOMER_LOOKS.map((look) =>
@@ -132,10 +145,10 @@ function customerPage(mood: CustomerMood): GalleryPage {
   );
   return {
     title: MOOD_TITLES[mood],
-    rows: [
-      { bottom: 144, scale: 2, items: items.slice(0, CUSTOMERS_PER_ROW) },
-      { bottom: 264, scale: 2, items: items.slice(CUSTOMERS_PER_ROW) },
-    ],
+    rows: CUSTOMER_ROW_BOTTOMS.map((bottom, row) => {
+      const start = row * CUSTOMERS_PER_ROW;
+      return { bottom, scale: 2, items: items.slice(start, start + CUSTOMERS_PER_ROW) };
+    }),
   };
 }
 
@@ -212,6 +225,8 @@ const MOOD_LABELS: Readonly<Record<MinguMood | SaemiMood | DaonMood, string>> = 
   worried: '걱정',
   sad: '울음',
   surprised: '놀람',
+  glare: '노려봄',
+  smile: '활짝',
 };
 const OUTFIT_LABELS: Readonly<Record<MinguOutfit | DaonOutfit, string>> = {
   fighter: '선수',
@@ -259,6 +274,9 @@ const ALLEY_PERSON_LABELS: Readonly<Record<AlleyPersonId, string>> = {
   'tea-grandpa': '찻집 할아버지',
   sundeok: '순덕 할머니',
   yuna: '유나',
+  sanggu: '상구',
+  duchil: '두칠',
+  chan: '찬이',
   bob: '단발',
   short: '짧은 머리',
   curly: '곱슬머리',
@@ -277,6 +295,34 @@ const REPAIR_LABELS = {
   pot: { broken: '깨진 화분', fixed: '고친 화분' },
 } as const;
 
+const FIGHTER_POSE_LABELS: Readonly<Record<FighterPose, string>> = {
+  guard: '버티기',
+  duck: '숙이기',
+  jump: '뛰기',
+  flick: '딱밤',
+  hurt: '맞음',
+  down: '주저앉음',
+};
+const FOE_POSE_LABELS: Readonly<Record<FoePose, string>> = {
+  'wind-high': '주먹 준비',
+  'strike-high': '주먹',
+  'wind-low': '발 준비',
+  'strike-low': '발',
+  dizzy: '빈틈',
+  ouch: '아야',
+};
+const FOLK_MOOD_LABELS: Readonly<Record<FolkMood, string>> = { calm: '평소', stirred: '흔들림' };
+/** 표정마다 한 줄 */
+const folkStandingRows = (ids: readonly (NeighborId | GangId)[]) =>
+  FOLK_MOODS.map((mood) =>
+    ids.map((id) =>
+      single(
+        `${ALLEY_PERSON_LABELS[id]} ${FOLK_MOOD_LABELS[mood]}`,
+        SPRITE_KEYS.folkStanding(id, mood),
+      ),
+    ),
+  );
+
 const ALLEY_PAGES: readonly GalleryPage[] = [
   ...splitRows(
     splitRows(
@@ -292,9 +338,17 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
       items,
     })),
   })),
-  standingPage('이웃 큰 그림', [
-    NEIGHBOR_IDS.map((id) => single(ALLEY_PERSON_LABELS[id], SPRITE_KEYS.neighborStanding(id))),
-  ]),
+  {
+    title: '골목 싸움',
+    rows: [
+      FIGHTER_POSES.map((pose) => single(FIGHTER_POSE_LABELS[pose], SPRITE_KEYS.minguFight(pose))),
+      ...GANG_IDS.map((id) =>
+        FOE_POSES.map((pose) => single(FOE_POSE_LABELS[pose], SPRITE_KEYS.foe(id, pose))),
+      ),
+    ].map((items, i) => ({ bottom: 98 + i * 76, scale: 1, items })),
+  },
+  standingPage('이웃 큰 그림', folkStandingRows(NEIGHBOR_IDS)),
+  standingPage('양아치 큰 그림', folkStandingRows(GANG_IDS)),
   {
     title: '골목 동물과 물건',
     rows: [

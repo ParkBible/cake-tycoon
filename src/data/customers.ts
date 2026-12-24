@@ -56,7 +56,15 @@ const EVERYDAY_LOOKS = [
 ] as const;
 
 /** 손님 그림 하나하나의 이름. 그림은 art/sprites/customers.ts에 있다 */
-export const CUSTOMER_LOOKS = [...EVERYDAY_LOOKS, 'relaxed', 'hurried', 'noble'] as const;
+export const CUSTOMER_LOOKS = [
+  ...EVERYDAY_LOOKS,
+  'relaxed',
+  'hurried',
+  'noble',
+  'sanggu',
+  'duchil',
+  'chan',
+] as const;
 export type CustomerLook = (typeof CUSTOMER_LOOKS)[number];
 
 export const CUSTOMER_MOODS = ['calm', 'upset'] as const;

@@ -32,6 +32,8 @@ import { TITLE_BACKDROP } from './sprites/stage/title.ts';
 import { drawWard } from './sprites/stage/ward.ts';
 import { DAON_STANDINGS } from './sprites/standing/daon.ts';
 import { MINGU_STANDINGS } from './sprites/standing/mingu.ts';
+import { FIGHT_SPRITES } from './sprites/fight.ts';
+import { GANG_STANDINGS } from './sprites/standing/gang.ts';
 import { NEIGHBOR_STANDINGS } from './sprites/standing/neighbors.ts';
 import { SAEMI_STANDINGS } from './sprites/standing/saemi.ts';
 import { UI_SPRITES } from './sprites/ui.ts';
@@ -45,6 +47,7 @@ export const SPRITES: readonly SpriteSource[] = [
   ...SAEMI_STANDINGS,
   ...DAON_STANDINGS,
   ...NEIGHBOR_STANDINGS,
+  ...GANG_STANDINGS,
   CAKE,
   ...Object.values(SHEET_LAYERS),
   BURNT_SHEET,
@@ -67,6 +70,7 @@ export const SPRITES: readonly SpriteSource[] = [
   ...MINGU_WALKS,
   ...SAEMI_WALKS,
   ...ALLEY_PEOPLE,
+  ...FIGHT_SPRITES,
   ...ANIMALS,
   ...ALLEY_PROPS,
   drawArena(),

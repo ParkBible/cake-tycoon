@@ -129,7 +129,7 @@ const hair: Layer = (p) => {
   drawParting(p, HAIR, [3, 13], [3, 10], [4, 6]);
 };
 
-interface Face {
+export interface Face {
   readonly brows: readonly string[];
   readonly eyes: Layer;
   readonly mouth: readonly string[];
@@ -147,16 +147,22 @@ export const FIRM: Face = {
   }),
   mouth: ['qqqq'],
 };
-const PROUD: Face = {
+export const PROUD: Face = {
   brows: ['.....', '.KKKK', 'KKK..'],
   eyes: miniEyes(CANVAS, { rows: ['.KK.', 'K..K'], apart: 3, top: 22 }),
   mouth: ['q..q', '.qq.'],
 };
 /** 눈썹 안쪽이 올라가고 눈을 감는다 */
-const GLOOMY: Face = {
+export const GLOOMY: Face = {
   brows: ['...KK', '.KKK.', 'KK...'],
   eyes: miniEyes(CANVAS, { rows: ['K..K', '.KK.'], apart: 3, top: 22 }),
   mouth: ['.qq.', 'q..q'],
+};
+/** 아파서 질끈 감은 눈 */
+export const WINCING: Face = {
+  brows: ['.....', 'KK...', '..KKK'],
+  eyes: miniEyes(CANVAS, { rows: ['KK..', '..KK', 'KK..'], apart: 3, top: 21 }),
+  mouth: ['.qq.', 'qRRq'],
 };
 const SHOCKED: Face = {
   brows: ['.KKK.', 'K....', '.....'],

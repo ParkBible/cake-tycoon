@@ -7,6 +7,10 @@ import {
   ALLEY_PERSON_IDS,
   ALLEY_POSES,
   BORI_POSES,
+  FIGHTER_POSES,
+  FOE_POSES,
+  FOLK_MOODS,
+  GANG_IDS,
   NEIGHBOR_IDS,
   REPAIR_STATES,
 } from '../../src/data/alley/cast';
@@ -58,7 +62,11 @@ const USED_NAMES = Object.entries({
   alleyPerson: ALLEY_PERSON_IDS.flatMap((id) =>
     ALLEY_POSES.map((pose) => SPRITE_KEYS.alleyPerson(id, pose)),
   ),
-  neighborStanding: NEIGHBOR_IDS.map(SPRITE_KEYS.neighborStanding),
+  folkStanding: [...NEIGHBOR_IDS, ...GANG_IDS].flatMap((id) =>
+    FOLK_MOODS.map((mood) => SPRITE_KEYS.folkStanding(id, mood)),
+  ),
+  minguFight: FIGHTER_POSES.map(SPRITE_KEYS.minguFight),
+  foe: GANG_IDS.flatMap((id) => FOE_POSES.map((pose) => SPRITE_KEYS.foe(id, pose))),
   bori: BORI_POSES.map(SPRITE_KEYS.bori),
   teaSign: REPAIR_STATES.map(SPRITE_KEYS.teaSign),
   flowerPot: REPAIR_STATES.map(SPRITE_KEYS.flowerPot),

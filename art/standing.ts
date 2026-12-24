@@ -94,6 +94,26 @@ export const facing =
   (p) =>
     stampMirrored(p, rows, { apart, top }, FACE_COLORS);
 
+/** 깜짝 놀라 동그래진 눈 */
+export const WIDE_EYES = facing(
+  [
+    '..KKKKK..',
+    '.KcccccK.',
+    'KcccccccK',
+    'KccKKcccK',
+    'KccKKcccK',
+    'KcccccccK',
+    '.KcccccK.',
+    '..KKKKK..',
+  ],
+  3,
+  30,
+);
+/** 관자놀이에 맺힌 식은땀 */
+export const SWEAT = facing(['..t..', '.twt.', 'twuut', 'tuuut', '.ttt.'], 16, 22);
+/** 활짝 웃느라 감긴 눈 */
+export const SMILING_EYES = facing(['..KKKKK..', '.KKKKKKK.', 'KK.....KK', 'K.......K'], 4, 33);
+
 /** 얼굴 가운데에 놓는 입 */
 export const mouth =
   (rows: readonly string[], top: number): Layer =>

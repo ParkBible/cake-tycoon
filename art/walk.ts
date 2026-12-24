@@ -13,7 +13,7 @@ import { tone, type Material } from './ramps.ts';
 export const TURN = 2;
 
 /** 발이 놓인 자리. x는 가운데에서 잰 거리, lift는 땅에서 뗀 높이 */
-interface Foot {
+export interface Foot {
   readonly x: number;
   readonly lift: number;
 }
@@ -34,20 +34,23 @@ const STEPS: Readonly<Record<AlleyPose, Step>> = {
   'walk-3': { near: { x: -5, lift: 1 }, far: { x: 5, lift: 0 }, rise: 0, swing: 1 },
 };
 
-interface Legs {
+/** 앞쪽 발과 뒤쪽 발 */
+export type Footing = Pick<Step, 'near' | 'far'>;
+
+export interface Legs {
   readonly hipY: number;
   readonly radius: number;
   readonly leg: Material;
   readonly shoe: Material;
 }
 
-export const walkingLegs = (
+/** 두 발을 딛고 선 다리 */
+export const standingLegs = (
   { centerX, groundY }: MiniCanvas,
-  pose: AlleyPose,
+  { near, far }: Footing,
   { hipY, radius, leg, shoe }: Legs,
 ): Layer => {
   const { strand } = centeredOn(centerX);
-  const { near, far } = STEPS[pose];
   const drawLeg = (p: Painter, foot: Foot, hipX: number, isNear: boolean): void => {
     const soleY = groundY - foot.lift;
     const base = isNear ? 3 : 2;
@@ -62,9 +65,12 @@ export const walkingLegs = (
   };
 };
 
-interface Arm {
+export const walkingLegs = (canvas: MiniCanvas, pose: AlleyPose, legs: Legs): Layer =>
+  standingLegs(canvas, STEPS[pose], legs);
+
+export interface Arm {
   readonly shoulder: Point;
-  /** 팔을 늘어뜨렸을 때 손의 자리 */
+  /** 손의 자리. 걸을 때는 팔을 늘어뜨린 자리 */
   readonly hand: Point;
   readonly radius: number;
   readonly sleeve: Material;
@@ -74,21 +80,18 @@ interface Arm {
   readonly wrist?: Material;
 }
 
-const SWING_X = 4;
+type ArmSide = 'near' | 'far';
 
-/** 앞쪽 팔이 pose에 맞춰 흔들린다. 뒤쪽 팔은 반대로 흔들리며 몸에 거의 가린다 */
-export const walkingArm = (
+/** 어깨에서 손까지 곧게 뻗은 팔 */
+export const straightArm = (
   { centerX }: MiniCanvas,
-  pose: AlleyPose,
-  side: 'near' | 'far',
+  side: ArmSide,
   { shoulder, hand, radius, sleeve, sleeveLength, wrist }: Arm,
 ): Layer => {
   const { strand } = centeredOn(centerX);
   const isNear = side === 'near';
-  const swing = STEPS[pose].swing * (isNear ? 1 : -1);
   const [shoulderX, shoulderY] = shoulder;
-  const handX = hand[0] + swing * SWING_X;
-  const handY = hand[1] - Math.abs(swing);
+  const [handX, handY] = hand;
   const at = (t: number): readonly [number, number, number] => [
     shoulderX + (handX - shoulderX) * t,
     shoulderY + (handY - shoulderY) * t,
@@ -100,6 +103,16 @@ export const walkingArm = (
     const cloth = strand(at(0), at(sleeveLength));
     p.cel(cloth, sleeve, { base: isNear ? 3 : 2, line: 1, shade: shadeOf(cloth, 1) });
   };
+};
+
+const SWING_X = 4;
+
+/** 앞쪽 팔이 pose에 맞춰 흔들린다. 뒤쪽 팔은 반대로 흔들리며 몸에 거의 가린다 */
+export const walkingArm = (canvas: MiniCanvas, pose: AlleyPose, side: ArmSide, arm: Arm): Layer => {
+  const swing = STEPS[pose].swing * (side === 'near' ? 1 : -1);
+  const [handX, handY] = arm.hand;
+  const hand: Point = [handX + swing * SWING_X, handY - Math.abs(swing)];
+  return straightArm(canvas, side, { ...arm, hand });
 };
 
 /** 오른쪽 어깨와 손의 자리를 왼쪽으로 뒤집는다 */
