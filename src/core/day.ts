@@ -546,6 +546,7 @@ export class Day {
     this.currentGlass = EMPTY_GLASS;
     const earned = this.handOver(seat, { ...customer, wantsTea: false }, total) ?? 0;
     this.pendingEvents.push({ type: 'tea-served', seat, earned, streak: this.streak });
+    this.reportToFavor({ type: 'tea-served' });
   }
 
   /** 팁까지 더한 값 */

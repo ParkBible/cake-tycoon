@@ -909,6 +909,16 @@ describe('Day', () => {
       expect(day.servedCount).toBe(2);
     });
 
+    it('콤보를 잇는 부탁은 냉차를 내줘도 이어진다', () => {
+      const favor = { goal: { kind: 'combo', count: 3 }, reward: 20 } as const;
+      const day = openWithThirsty({ favor });
+      pour(day, 800);
+      day.serve(0, null);
+      expect(day.favorProgress).toEqual({ count: 2, status: 'ongoing' });
+      day.serve(0, makeCake(day));
+      expect(day.favorProgress).toEqual({ count: 3, status: 'done' });
+    });
+
     it('냉차만 시킨 손님은 냉차를 받으면 바로 일어난다', () => {
       const day = openWithThirsty({ tea: { ...tea, teaOnlyShare: 1 } });
       pour(day, 800);
