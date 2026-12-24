@@ -1,6 +1,6 @@
 import { CUSTOMER_NAMES, type CustomerKind } from '../data/customers';
 import { CREAM_NAMES, SHEET_NAMES, TOPPING_NAMES, type Ingredient } from '../data/recipes';
-import type { Cake } from './order';
+import { hasIngredient, type Cake } from './order';
 import { isCount, isRecord } from './validate';
 
 // 오늘의 부탁: 새미가 날마다 하나씩 거는 도전. 못 해도 잃는 것은 없고, 해내면 돈을 더 번다.
@@ -114,7 +114,7 @@ function countAfter(
     case 'rush':
       return news.isRushHour ? count + 1 : count;
     case 'sell':
-      return news.cake[goal.ingredient.kind] === goal.ingredient.id ? count + 1 : count;
+      return hasIngredient(news.cake, goal.ingredient) ? count + 1 : count;
     case 'guest':
       return news.finished === goal.guest ? count + 1 : count;
   }
