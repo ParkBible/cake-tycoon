@@ -1,5 +1,5 @@
 import type { AnimalId, NeighborId } from './cast';
-import { bark, deokbae, mingu, saemi, teaGrandpa, type AlleyLine } from './script';
+import { bark, deokbae, mingu, narrate, saemi, teaGrandpa, type AlleyLine } from './script';
 
 /** 늘 골목에 있어서, 부탁이 없을 때도 말을 걸 수 있는 이웃 */
 export const RESIDENT_IDS = ['saemi', 'deokbae', 'tea-grandpa', 'bori'] as const;
@@ -32,3 +32,9 @@ export const SMALL_TALK: Readonly<Record<ResidentId, readonly (readonly AlleyLin
   ],
   bori: [[bark('왈! 왈왈!')], [bark('으르르….')], [bark('왈?')]],
 };
+
+/** 보리와 친해진 뒤에 쓰다듬으면 */
+export const BORI_FRIEND_TALK: readonly AlleyLine[] = [
+  bark('왈! 왈!'),
+  narrate('보리가 꼬리를 살랑살랑 흔든다.'),
+];

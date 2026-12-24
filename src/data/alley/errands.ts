@@ -12,6 +12,7 @@ import {
   type AlleyEvent,
   type GiftId,
 } from './script';
+import type { ResidentId } from './smallTalk';
 
 /** 아침에 도울 수 있는 동네 일의 수. 하나 할 때마다 해가 조금씩 뜬다 */
 export const ERRANDS_PER_MORNING = 3;
@@ -36,19 +37,30 @@ export interface Errand extends AlleyEvent {
   readonly isDaily: boolean;
   /** "!"가 뜨는 자리. 골목 좌표 */
   readonly x: number;
+  /** 이 일을 부탁하는 이웃. 그 이웃을 눌러도 시작한다. 물건만 있는 일이면 null */
+  readonly from: ResidentId | null;
+  /** 민구가 꼭 서야 하는 자리. null이면 오던 쪽 옆에 선다 */
+  readonly standX: number | null;
   /** 모자라면 회색 "!"로 보인다 */
   readonly need: AbilityNeed | null;
   /** 아직 못 할 때 누르면 민구가 하는 생각. 뒤에 무엇이 모자란지 붙는다 */
   readonly lockedText: string | null;
 }
 
-const EVERY_ERRAND = { isDaily: false, need: null, lockedText: null } as const;
+const EVERY_ERRAND = {
+  isDaily: false,
+  from: null,
+  standX: null,
+  need: null,
+  lockedText: null,
+} as const;
 
 export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
   boxes: {
     ...EVERY_ERRAND,
     fromDay: 1,
     x: 300,
+    from: 'deokbae',
     opening: [
       say(
         deokbae('아이고, 허리야. 수박 상자는 왜 이렇게 무거운지….'),
@@ -102,6 +114,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     ...EVERY_ERRAND,
     fromDay: 1,
     x: 214,
+    from: 'saemi',
     opening: [
       say(
         saemi('어, 앞치마 단추 떨어졌다! 네가 달아 볼래? 케이크 장식도 결국 손끝으로 하는 거야.'),
@@ -129,6 +142,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     fromDay: 1,
     isDaily: true,
     x: 724,
+    standX: 724,
     opening: [
       say(
         narrate('밤새 비가 왔는지 길에 물웅덩이가 남아 있다. 새벽 공기가 시원하다.'),
@@ -149,6 +163,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     ...EVERY_ERRAND,
     fromDay: 2,
     x: 440,
+    from: 'tea-grandpa',
     opening: [
       say(
         teaGrandpa('흠, 이 수가 맞나…. 어이, 거기 덩치. 자네라면 어디에 두겠나?'),
@@ -228,6 +243,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     ...EVERY_ERRAND,
     fromDay: 1,
     x: 656,
+    from: 'bori',
     need: { ability: 'kindness', level: 2 },
     lockedText: '강아지가 으르렁거린다. 지금 다가가면 더 무서워할 것 같다.',
     opening: [
@@ -263,6 +279,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     ...EVERY_ERRAND,
     fromDay: 3,
     x: 356,
+    standX: 412,
     need: { ability: 'stamina', level: 7 },
     lockedText: '트럭 바퀴가 도랑에 빠졌다. 지금 힘으로는 꿈쩍도 안 한다.',
     opening: [

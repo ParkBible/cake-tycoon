@@ -34,7 +34,7 @@ export interface MainStory {
 export const MAIN_STORIES: readonly MainStory[] = [
   {
     person: 'saemi',
-    x: 192,
+    x: 194,
     leavesTo: 214,
     staysAround: true,
     isCarrying: false,
