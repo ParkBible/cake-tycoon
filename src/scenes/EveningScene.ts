@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { eveningCuts } from '../core/alley/evening';
 import { isPastLastDay, nextMorning } from '../core/alley/journey';
 import { NO_UPGRADES } from '../data/upgrades';
+import { journeyStore } from '../storage/journeyStore';
 import { saveStore } from '../storage/saveStore';
 import {
   goToAlley,
@@ -30,12 +31,13 @@ export class EveningScene extends Phaser.Scene implements ResumableScene {
   create(): void {
     // 어느 날 저녁인지 모르고 들어오면 보여 줄 게 없으니 타이틀로 돌려보낸다
     if (!this.request) {
-      goToTitle(this);
+      goToTitle(this, 'second');
       return;
     }
     const { request } = this;
-    const { resumeIndex } = request;
-    const cuts = eveningCuts(request.pass.journey.day);
+    const { pass, earned, resumeIndex } = request;
+    journeyStore.keepEvening(pass.journey, earned);
+    const cuts = eveningCuts(pass.journey.day);
     // 이야기가 없는 날이거나, 다 보고 나가려는 참에 화면을 돌렸다
     if ((resumeIndex ?? 0) >= lineCountOf(cuts)) {
       this.goNext(request);

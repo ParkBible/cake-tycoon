@@ -1,0 +1,105 @@
+import {
+  ABILITY_IDS,
+  MAX_ABILITY,
+  STARTING_ABILITIES,
+  type AbilityLevels,
+} from '../../data/abilities';
+import { ERRAND_IDS } from '../../data/alley/errands';
+import { GIFT_IDS } from '../../data/alley/script';
+import { LAST_DAY } from '../../data/days';
+import { isStars } from '../scoring';
+import { isCount, isRecord, parseJson } from '../validate';
+import { NEW_JOURNEY, coinsAfter, isPastLastDay, type Journey, type Morning } from './journey';
+
+const JOURNEY_SAVE_VERSION = 1;
+
+/**
+ * 2판에서 이어 할 기록. 날짜를 고르는 1판의 기록(core/save.ts)과는 모양이 달라서 따로 둔다.
+ * 모양이 바뀌면 version을 올리고, 예전 저장을 바꿔 주는 코드와 테스트를 같이 넣는다
+ */
+export interface JourneySave {
+  readonly version: typeof JOURNEY_SAVE_VERSION;
+  readonly journey: Journey;
+  /** 장사를 마친 뒤면 그날 번 돈. 저녁이 지나야 모은 돈에 더해진다. 아직 아침이면 null */
+  readonly earned: number | null;
+}
+
+/** 이어서 할 때 여는 데. 만들어 둔 날을 다 지냈으면 end이고, 뒷날이 생기면 그날 아침이 된다 */
+export type ResumePoint =
+  { readonly kind: 'morning' | 'end' } | { readonly kind: 'evening'; readonly earned: number };
+
+export function journeySaveOf(journey: Journey, earned: number | null = null): JourneySave {
+  return { version: JOURNEY_SAVE_VERSION, journey, earned };
+}
+
+export function resumePointOf({ journey, earned }: JourneySave): ResumePoint {
+  if (isPastLastDay(journey)) return { kind: 'end' };
+  return earned === null ? { kind: 'morning' } : { kind: 'evening', earned };
+}
+
+/** 오늘 번 돈까지 합쳐 지금 가진 돈 */
+export function coinsIn({ journey, earned }: JourneySave): number {
+  return coinsAfter(journey, earned ?? 0);
+}
+
+export function serializeJourneySave(save: JourneySave): string {
+  return JSON.stringify(save);
+}
+
+/** 저장된 글자를 읽는다. 저장이 없거나 깨졌으면 null이고, 어떤 글자가 와도 오류를 던지지 않는다 */
+export function parseJourneySave(text: string | null): JourneySave | null {
+  const data = parseJson(text);
+  if (!isRecord(data) || data.version !== JOURNEY_SAVE_VERSION) return null;
+  const journey = parseJourney(data.journey);
+  return journey && journeySaveOf(journey, isCount(data.earned) ? data.earned : null);
+}
+
+/** 날짜와 돈과 능력치를 못 읽으면 이어 갈 수 없다. 나머지는 이상해도 진행을 잃지 않게 처음 값으로 읽는다 */
+function parseJourney(value: unknown): Journey | null {
+  if (!isRecord(value)) return null;
+  const { day, coins, brewCount } = value;
+  const abilities = parseAbilities(value.abilities);
+  if (!isJourneyDay(day) || !isCount(coins) || !abilities) return null;
+  return {
+    day,
+    coins,
+    abilities,
+    doneErrands: knownIds(value.doneErrands, ERRAND_IDS),
+    brewCount: isCount(brewCount) ? brewCount : 0,
+    morning: parseMorning(value.morning),
+  };
+}
+
+/** 마지막 날까지 다 지내면 그다음 날이 적힌다 */
+function isJourneyDay(value: unknown): value is number {
+  return isCount(value) && value >= 1 && value <= LAST_DAY + 1;
+}
+
+function parseAbilities(value: unknown): AbilityLevels | null {
+  if (!isRecord(value)) return null;
+  const levels = { ...STARTING_ABILITIES };
+  for (const id of ABILITY_IDS) {
+    const level = value[id];
+    if (!isCount(level)) return null;
+    levels[id] = Math.min(level, MAX_ABILITY);
+  }
+  return levels;
+}
+
+function parseMorning(value: unknown): Morning {
+  if (!isRecord(value)) return NEW_JOURNEY.morning;
+  const { isMainDone, perfectCups, prepStars } = value;
+  return {
+    isMainDone: isMainDone === true,
+    errands: knownIds(value.errands, ERRAND_IDS),
+    gifts: knownIds(value.gifts, GIFT_IDS),
+    perfectCups: isCount(perfectCups) ? perfectCups : null,
+    prepStars: isStars(prepStars) ? prepStars : null,
+  };
+}
+
+/** 동네 일을 빼거나 이름을 바꿨을 때 저장을 통째로 잃지 않게, 모르는 것은 버리고 읽는다 */
+function knownIds<T extends string>(value: unknown, ids: readonly T[]): readonly T[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((saved: unknown) => ids.find((id) => id === saved) ?? []);
+}

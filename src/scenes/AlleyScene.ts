@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { strollCueFor } from '../audio/strollCues';
 import { abilityHelp } from '../core/abilities';
-import { NEW_JOURNEY, earningsWhenSkipped, journeyFrom } from '../core/alley/journey';
+import { earningsWhenSkipped, journeyFrom, type Journey } from '../core/alley/journey';
 import type { PrepRun } from '../core/alley/prepGame';
 import type { StrollTarget } from '../core/alley/spots';
 import { Stroll, isMorningOver, type Activity, type StrollEvent } from '../core/alley/stroll';
@@ -16,6 +16,7 @@ import { MENU } from '../data/music/menu';
 import { SMILE } from '../data/music/smile';
 import { TEA_NAME } from '../data/tea';
 import { readStartDay } from '../debug/urlOptions';
+import { journeyStore } from '../storage/journeyStore';
 import { saveStore } from '../storage/saveStore';
 import { TextButton } from '../ui/TextButton';
 import type { Rect } from '../ui/rect';
@@ -41,6 +42,7 @@ import {
   StrollProgress,
   goToEvening,
   goToGame,
+  goToTitle,
   readJourney,
   readStrollProgress,
   type ResumableScene,
@@ -76,7 +78,8 @@ interface Session {
 
 /** 2판의 아침 골목. 규칙은 모두 Stroll에 있고, 여기서는 그리고 누른 것을 전한다 */
 export class AlleyScene extends Phaser.Scene implements ResumableScene {
-  private stroll = new Stroll(NEW_JOURNEY);
+  /** 이어 갈 기록 없이 열었으면 null */
+  private stroll: Stroll | null = null;
   private session: Session | null = null;
   /** 지금 화면에 얹은 것이 어떤 일을 위한 것인지. 일이 바뀔 때만 새로 얹는다 */
   private shownActivity: Activity | null = null;
@@ -92,7 +95,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 
   init(data: unknown): void {
     const progress = readStrollProgress(data);
-    this.stroll = progress?.stroll ?? new Stroll(readJourney(data) ?? journeyFrom(readStartDay()));
+    const journey = readJourney(data) ?? visitedJourney();
+    this.stroll = progress?.stroll ?? (journey && new Stroll(journey));
     this.talkIndex = progress?.talkIndex ?? 0;
     this.session = null;
     this.shownActivity = null;
@@ -102,12 +106,18 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
   }
 
   resumeData(): object {
-    const { overlay } = this;
+    const { overlay, stroll } = this;
+    if (!stroll) return {};
     const talkIndex = overlay instanceof TalkOverlay ? overlay.lineIndex : 0;
-    return { progress: new StrollProgress(this.stroll, talkIndex) };
+    return { progress: new StrollProgress(stroll, talkIndex) };
   }
 
   create(): void {
+    // 주소로 바로 열면 이어 갈 기록이 없다. 이어서 할지 처음부터 할지 타이틀에서 고른다
+    if (!this.stroll) {
+      goToTitle(this, 'second');
+      return;
+    }
     const { stroll } = this;
     const layout = LAYOUTS[screenShapeOf(this)];
     const street = new StreetView(this, layout, stroll, signName(saveStore.data.shopName));
@@ -136,7 +146,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
       exitButtons: { shop: addExitButton(upperButton), teahouse: addExitButton(mainButton) },
       skipButton: addSkipButton(this, () => stroll.skip()),
     };
-    this.listenToKeys();
+    this.listenToKeys(stroll);
     addSoundButton(this);
     // 소리 크기 화면에 덮여 멈춘 채로 돌리면 update가 불리지 않는다. 빈 골목으로 보이지 않게 한 번 그려 둔다
     this.update(0, 0);
@@ -149,6 +159,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     this.input.enabled = this.quietMs === 0;
     this.overlay?.update(deltaMs);
     stroll.update(deltaMs);
+    journeyStore.keepMorning(stroll.journey);
     for (const event of stroll.drainEvents()) this.showEvent(this.session, event);
     this.showActivity(this.session);
     const isFree = stroll.activity.kind === 'free';
@@ -178,10 +189,9 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     else stroll.approach(tapped.target);
   }
 
-  private listenToKeys(): void {
+  private listenToKeys(stroll: Stroll): void {
     const { keyboard } = this.input;
     if (!keyboard) return;
-    const { stroll } = this;
     const held = new Set<Heading>();
     const steer = () => stroll.steer([...held].at(-1) ?? null);
     // 소리 크기 화면이 덮거나 창을 벗어난 사이에 손을 떼면 keyup이 오지 않는다. 혼자 계속 걷지 않게 멈춘다
@@ -308,8 +318,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         });
       case 'prepare':
         return new PreparationOverlay(this, layout.preparation, stroll.journey, {
-          onOpen: () => this.openShop(),
-          onSkip: () => this.skipShop(),
+          onOpen: () => this.openShop(stroll),
+          onSkip: () => this.skipShop(stroll),
           onBack: () => stroll.stopPreparing(),
         });
       default:
@@ -328,17 +338,21 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     }
   }
 
-  private openShop(): void {
+  private openShop({ journey }: Stroll): void {
     this.isLeaving = true;
-    const { journey } = this.stroll;
     goToGame(this, journey.day, journey);
   }
 
-  private skipShop(): void {
+  private skipShop({ journey }: Stroll): void {
     this.isLeaving = true;
-    const { journey } = this.stroll;
     goToEvening(this, journey, earningsWhenSkipped(journey));
   }
+}
+
+/** 주소에 날짜를 적었으면 그날 아침. 안 적었으면 null */
+function visitedJourney(): Journey | null {
+  const day = readStartDay();
+  return day === null ? null : journeyFrom(day);
 }
 
 function flawlessMessage({

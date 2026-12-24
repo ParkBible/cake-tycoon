@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Journey } from '../core/alley/journey';
 import type { Stroll } from '../core/alley/stroll';
-import type { Day, DayResult } from '../core/day';
+import { parseDayResult, type Day, type DayResult } from '../core/day';
 import { isDay } from '../core/save';
 import { isRecord } from '../core/validate';
 import { STORY_IDS, type StoryId } from '../data/story';
@@ -10,9 +10,14 @@ import { UPGRADE_IDS, type UpgradeId } from '../data/upgrades';
 // 화면을 옮길 때는 여기 함수만 쓴다. Phaser는 화면에 넘기는 값의 타입을 지켜 주지 않아서,
 // 무엇을 넘겨야 하는지는 여기서 정하고 받는 쪽은 확인하고 쓴다.
 
+/** 1판은 날짜를 골라서 하고, 2판은 골목에서 날이 흘러간다. 2판을 다 만들면 1판 자리를 대신한다 */
+export type Edition = 'first' | 'second';
+
 /** 타이틀 화면에 넘기는 값 */
 export interface TitleRequest {
-  /** '처음부터 할까요?'라고 묻는 중이었는지. 화면을 돌려서 새로 만들 때만 켜진다 */
+  /** 어느 판을 시작하거나 이어서 할지 */
+  readonly edition: Edition;
+  /** '처음부터 할까요?'라고 묻는 중인지 */
   readonly isConfirmingErase: boolean;
 }
 
@@ -70,7 +75,7 @@ export class GameProgress {
 }
 
 /**
- * 2판에서 하루하루 이어지는 기록. 아직 저장하지 않아서 화면끼리 손에서 손으로 넘긴다 (V2에서 저장한다).
+ * 2판에서 하루하루 이어지는 기록. 저장된 것(storage/journeyStore.ts)은 타이틀에서 이어 할 때만 읽고, 그 뒤로는 화면끼리 넘긴다.
  * 이것이 있으면 골목을 다녀온 날이고, 없으면 날짜를 골라 하는 1판의 장사다
  */
 export class JourneyPass {
@@ -99,9 +104,15 @@ export interface ResumableScene {
   resumeData(): object;
 }
 
-export function goToTitle({ scene }: Phaser.Scene): void {
+export function goToTitle({ scene }: Phaser.Scene, edition: Edition = 'first'): void {
   // 안 넘기면 Phaser가 지난번 값을 다시 넘겨서, 돌렸던 확인 창이 또 뜬다
-  const request: TitleRequest = { isConfirmingErase: false };
+  const request: TitleRequest = { edition, isConfirmingErase: false };
+  scene.start('Title', request);
+}
+
+/** 기록을 지우고 처음부터 할지 타이틀에서 묻는다 */
+export function goToEraseConfirm({ scene }: Phaser.Scene, edition: Edition): void {
+  const request: TitleRequest = { edition, isConfirmingErase: true };
   scene.start('Title', request);
 }
 
@@ -118,13 +129,17 @@ export function goToGame(
   scene.start('Game', { day, pass: passFor(journey) });
 }
 
-/** 하던 날을 처음부터 다시 한다. 방금 들은 새미의 설명은 건너뛴다 */
+/**
+ * 하던 날을 처음부터 다시 한다. 방금 들은 새미의 설명은 건너뛴다.
+ * finished는 이미 끝까지 한 그날 장사. 다시 하다가 그만두면 그 정산으로 돌아간다
+ */
 export function restartGame(
   { scene }: Phaser.Scene,
   day: number,
   journey: Journey | null = null,
+  finished: DayResult | null = null,
 ): void {
-  scene.start('Game', { day, isRestart: true, pass: passFor(journey) });
+  scene.start('Game', { day, isRestart: true, pass: passFor(journey), finished });
 }
 
 export function goToResult(
@@ -223,9 +238,13 @@ export function readOpener(data: unknown): string | null {
   return isRecord(data) && typeof data.opener === 'string' ? data.opener : null;
 }
 
-/** 타이틀에서 기록을 지울지 묻는 중이었는지. 넘어온 값이 없으면 처음 연 것으로 본다 */
-export function readIsConfirmingErase(data: unknown): boolean {
-  return isRecord(data) && data.isConfirmingErase === true;
+/** 넘어온 값이 없으면 1판을 처음 연 것으로 본다 */
+export function readTitleRequest(data: unknown): TitleRequest {
+  if (!isRecord(data)) return { edition: 'first', isConfirmingErase: false };
+  return {
+    edition: data.edition === 'second' ? 'second' : 'first',
+    isConfirmingErase: data.isConfirmingErase === true,
+  };
 }
 
 /** 넘어온 값에서 날짜를 꺼낸다. 주소의 ?scene= 으로 바로 열면 넘어온 값이 없어서 null이다 */
@@ -241,6 +260,11 @@ export function readUpgrade(data: unknown): UpgradeId | null {
 /** 하던 날을 다시 시작한 것인지. 넘어온 값이 없으면 새로 들어온 것으로 본다 */
 export function readIsRestart(data: unknown): boolean {
   return isRecord(data) && data.isRestart === true;
+}
+
+/** 다시 하기 전에 끝까지 한 그날 장사를 꺼낸다. 처음 하는 장사면 null */
+export function readFinished(data: unknown): DayResult | null {
+  return isRecord(data) ? parseDayResult(data.finished) : null;
 }
 
 /** 넘어온 값에서 하던 장사를 꺼낸다. 새로 시작하는 날이면 null */
