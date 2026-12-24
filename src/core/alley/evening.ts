@@ -1,8 +1,20 @@
 import { EVENINGS, TOMORROW_LINES } from '../../data/alley/evenings';
+import { SEAT_STORIES } from '../../data/alley/seatStories';
+import { SEAT_PIECES } from '../../data/alley/windowSeat';
 import type { StoryCut } from '../../data/story';
+import type { Journey } from './journey';
 
-/** 그날 저녁에 볼 장면. 맨 끝에 내일을 알리는 한 줄이 붙는다. 이야기가 없는 날이면 비어 있다 */
-export function eveningCuts(day: number): readonly StoryCut[] {
+/** 오늘 저녁에 볼 장면. 창가 자리에 새것을 놓았으면 그 이야기부터 하고, 그날 이야기가 뒤를 잇는다 */
+export function eveningCuts(
+  journey: Pick<Journey, 'day' | 'seatLevel' | 'seatStoriesSeen'>,
+): readonly StoryCut[] {
+  const { day, seatLevel, seatStoriesSeen } = journey;
+  const placed = SEAT_PIECES.slice(seatStoriesSeen, seatLevel);
+  return [...placed.map((piece) => SEAT_STORIES[piece]), ...storyOf(day)];
+}
+
+/** 그날 이야기. 맨 끝에 내일을 알리는 한 줄이 붙는다. 이야기가 없는 날이면 비어 있다 */
+function storyOf(day: number): readonly StoryCut[] {
   const cuts = EVENINGS[day - 1] ?? [];
   const last = cuts.at(-1);
   const tomorrow = TOMORROW_LINES[day - 1];

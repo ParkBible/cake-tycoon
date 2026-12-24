@@ -34,7 +34,7 @@ const COIN_LINES: Readonly<Record<ScreenShape, CoinLine>> = {
 };
 const LEFT_BUTTON_MARGIN = 8;
 
-export interface MenuHeader {
+export interface CoinCounter {
   setCoins(coins: number): void;
 }
 
@@ -52,10 +52,19 @@ export function addMenuBackdrop(scene: Phaser.Scene, title: string): void {
 }
 
 /** 메뉴 배경에 모은 돈까지 적는다. 배경이 들어 있어서 이것도 가장 먼저 그린다 */
-export function addMenuHeader(scene: Phaser.Scene, title: string, coins: number): MenuHeader {
+export function addMenuHeader(scene: Phaser.Scene, title: string, coins: number): CoinCounter {
   addMenuBackdrop(scene, title);
   const { top, height, right } = COIN_LINES[screenShapeOf(scene)];
-  const coinLeft = right(screenSizeOf(scene).width) - COIN.width;
+  return addCoinCounter(scene, { top, height, right: right(screenSizeOf(scene).width) }, coins);
+}
+
+/** 모은 돈. right는 동전 그림이 끝나는 자리 */
+export function addCoinCounter(
+  scene: Phaser.Scene,
+  { top, height, right }: { readonly top: number; readonly height: number; readonly right: number },
+  coins: number,
+): CoinCounter {
+  const coinLeft = right - COIN.width;
   scene.add.image(coinLeft, top + (height - COIN.height) / 2, SPRITE_KEYS.coin).setOrigin(0);
   const coinsText = addPixelText(scene, {
     x: coinLeft - COIN.textGap,

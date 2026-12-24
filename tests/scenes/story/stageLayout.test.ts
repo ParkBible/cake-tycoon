@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCREEN_SIZES, STORY_STAGE_SCALE } from '../../../src/config';
 import { EVENINGS } from '../../../src/data/alley/evenings';
+import { SEAT_STORIES } from '../../../src/data/alley/seatStories';
 import { STORIES, STORY_IDS } from '../../../src/data/story';
 import { SPOTS } from '../../../src/scenes/story/stageLayout';
 import { cutViewLeft } from '../../../src/scenes/story/stageView';
@@ -14,7 +15,8 @@ const SAEMI_HALF_WIDTH = 20;
 
 describe('이야기 장면의 자리', () => {
   it('가로 화면에서 말하는 사람의 큰 그림이 무대에 있는 사람의 얼굴을 가리지 않는다', () => {
-    const cuts = [...STORY_IDS.flatMap((id) => STORIES[id].cuts), ...EVENINGS.flat()];
+    const stories = STORY_IDS.flatMap((id) => STORIES[id].cuts);
+    const cuts = [...stories, ...EVENINGS.flat(), ...Object.values(SEAT_STORIES)];
     const actors = cuts.flatMap((cut) => cut.actors);
     const hidden = actors.filter(
       ({ spot }) => SPOTS[spot].centerX - FACE_HALF_WIDTH < SPEAKER_RIGHT,

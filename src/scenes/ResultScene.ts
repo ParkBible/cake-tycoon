@@ -145,7 +145,7 @@ export class ResultScene extends Phaser.Scene {
       );
     }
     this.addCenteredText(MONEY_Y, `번 돈 ${result.money}`, TEXT_COLORS.earned, 2);
-    // 1판은 문을 닫을 때 이미 챙겼고, 2판은 저녁이 지나야 챙긴다
+    // 1판은 문을 닫을 때 이미 챙겼고, 2판은 저녁으로 넘어갈 때 챙긴다
     const coins = journey ? coinsAfter(journey, result.money) : save.coins;
     this.addCenteredText(COINS_Y, `모은 돈 ${coins}`, TEXT_COLORS.normal);
 

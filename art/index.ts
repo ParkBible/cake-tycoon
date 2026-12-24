@@ -31,6 +31,7 @@ import { drawAlley, drawAlleyFront } from './sprites/stage/alley.ts';
 import { drawArena } from './sprites/stage/arena.ts';
 import { drawNightStreet } from './sprites/stage/nightStreet.ts';
 import { STAGE_PROPS } from './sprites/stage/props.ts';
+import { WINDOW_SEAT } from './sprites/stage/windowSeat.ts';
 import { drawShopFront } from './sprites/stage/shopFront.ts';
 import { RAIN, SHOP_INSIDES } from './sprites/stage/shopInside.ts';
 import { TITLE_BACKDROP } from './sprites/stage/title.ts';
@@ -92,6 +93,7 @@ export const SPRITES: readonly SpriteSource[] = [
   ...SHOP_INSIDES,
   ...RAIN,
   ...STAGE_PROPS,
+  ...WINDOW_SEAT,
   ...UI_SPRITES,
   TITLE_BACKDROP,
   ...LOGO_SPRITES,

@@ -3,7 +3,12 @@ import { SCREEN_SIZES, STORY_STAGE_SCALE } from '../../../src/config';
 import { EVENINGS } from '../../../src/data/alley/evenings';
 import { STORIES, STORY_IDS, type SpeakerId } from '../../../src/data/story';
 import { SPOTS } from '../../../src/scenes/story/stageLayout';
-import { cutViewLeft, speakerViewLeft, type StageCut } from '../../../src/scenes/story/stageView';
+import {
+  centeredViewLeft,
+  cutViewLeft,
+  speakerViewLeft,
+  type StageCut,
+} from '../../../src/scenes/story/stageView';
 
 const WIDE_VIEW = SCREEN_SIZES.wide.width / STORY_STAGE_SCALE;
 const TALL_VIEW = SCREEN_SIZES.tall.width / STORY_STAGE_SCALE;
@@ -94,5 +99,13 @@ describe('모든 이야기', () => {
         expect(speakerViewLeft(viewLeft, cut, speaker, WIDE_VIEW)).toBe(0);
       }
     }
+  });
+});
+
+describe('centeredViewLeft', () => {
+  it('보려는 곳을 가운데에 두되, 무대 밖은 보이지 않게 끝에서 멈춘다', () => {
+    expect(centeredViewLeft(WIDE_VIEW / 2, 100)).toBe(WIDE_VIEW / 2 - 50);
+    expect(centeredViewLeft(10, 100)).toBe(0);
+    expect(centeredViewLeft(WIDE_VIEW - 10, 100)).toBe(WIDE_VIEW - 100);
   });
 });

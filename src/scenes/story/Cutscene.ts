@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../../audio/gameAudio';
+import type { WindowSeat } from '../../core/alley/eveningShop';
 import { fillShopName, signName } from '../../core/shopName';
 import { NARRATOR_SFX, TALK_SFX, type SfxId } from '../../data/sfx';
 import { SPEAKER_NAMES, type StoryCut, type StoryLine } from '../../data/story';
@@ -27,6 +28,8 @@ export interface CutsceneOptions {
   readonly shopName: string | null;
   /** 지금까지 산 꾸미기 단계 */
   readonly decorLevel: number;
+  /** 2판의 창가 자리 (StoryStage) */
+  readonly windowSeat?: WindowSeat;
   /** 화면을 돌리기 전에 보던 대사. 0부터 센다. 처음부터 보면 null */
   readonly resumeIndex: number | null;
   /** 다음 화면이 같은 곡을 쓰면 끄지 않고 이어지게 둔다 */
@@ -51,10 +54,10 @@ export class Cutscene {
     private readonly scene: Phaser.Scene,
     private readonly options: CutsceneOptions,
   ) {
-    const { cuts, shopName, decorLevel, resumeIndex } = options;
+    const { cuts, shopName, decorLevel, windowSeat, resumeIndex } = options;
     this.pages = cuts.flatMap((cut) => cut.lines.map((line) => ({ cut, line })));
     this.stage = scene.add.existing(
-      new StoryStage(scene, { decorLevel, shopName: signName(shopName) }),
+      new StoryStage(scene, { decorLevel, windowSeat, shopName: signName(shopName) }),
     );
     this.talk = new Talk(
       scene,

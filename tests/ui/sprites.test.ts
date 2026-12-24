@@ -18,6 +18,7 @@ import {
 import { TEA_SHADE_ENDS } from '../../src/data/alley/brewing';
 import { CUTS, DIRECTIONS, LEMON_SHADES, WHISK, ZEST } from '../../src/data/alley/prep';
 import { ROOM_IDS } from '../../src/data/alley/rooms';
+import { SEAT_PART_IDS } from '../../src/data/alley/windowSeat';
 import { BIG_WORD_IDS } from '../../src/data/bigWords';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
 import { GLASS_STEPS } from '../../src/data/glass';
@@ -62,6 +63,7 @@ const USED_NAMES = Object.entries({
     DAON_MOODS.map((mood) => SPRITE_KEYS.daonStanding(outfit, mood)),
   ),
   stageBackdrop: BACKDROP_IDS.map(SPRITE_KEYS.stageBackdrop),
+  seatPart: SEAT_PART_IDS.map(SPRITE_KEYS.seatPart),
   stageRain: RAIN_FRAMES.map(SPRITE_KEYS.stageRain),
   lemonCake: LEMON_CAKES.map(SPRITE_KEYS.lemonCake),
   alleyPerson: ALLEY_PERSON_IDS.flatMap((id) =>
@@ -98,7 +100,6 @@ const USED_NAMES = Object.entries({
 describe('SPRITE_KEYS', () => {
   it('화면이 쓰는 이름과 만드는 그림이 하나도 빠짐없이 짝이 맞는다', () => {
     const made = SPRITES.map(({ name }) => name);
-    // 우리 가게 안은 이야기 장면의 배경을 같이 쓴다
-    expect([...new Set(USED_NAMES)].sort()).toEqual(made.sort());
+    expect([...USED_NAMES].sort()).toEqual(made.sort());
   });
 });

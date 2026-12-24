@@ -207,6 +207,7 @@ const BACKDROP_LABELS: Readonly<Record<BackdropId, string>> = {
   shop: '가게 안 (낮)',
   'rainy-night': '가게 안 (비 오는 밤)',
   'warm-night': '가게 안 (따뜻한 밤)',
+  'shop-evening': '2판의 가게 안 (저녁)',
 };
 
 const PLAIN_WORD_LABELS: Readonly<Record<PlainWordId, string>> = {
@@ -459,6 +460,30 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
       },
     ],
   })),
+  {
+    title: '창가 자리',
+    rows: [
+      {
+        bottom: 150,
+        scale: 2,
+        items: [
+          single('낡은 의자', SPRITE_KEYS.seatPart('old-chair')),
+          single('낡은 탁자', SPRITE_KEYS.seatPart('old-table')),
+          single('예약 종이', SPRITE_KEYS.seatPart('card')),
+          single('레이스 탁자', SPRITE_KEYS.seatPart('table')),
+        ],
+      },
+      {
+        bottom: 300,
+        scale: 2,
+        items: [
+          single('하트 의자', SPRITE_KEYS.seatPart('chair')),
+          single('레이스 커튼', SPRITE_KEYS.seatPart('curtain')),
+          single('왕관 등', SPRITE_KEYS.seatPart('lamp')),
+        ],
+      },
+    ],
+  },
   {
     title: '차 우리기',
     rows: [

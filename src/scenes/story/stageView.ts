@@ -7,7 +7,7 @@ import { FURNITURE, SPOTS } from './stageLayout';
 // 좌표는 stageLayout.ts와 같은 무대 좌표다
 
 /** 무대에 올릴 것. 이야기의 한 장면에서 대사와 소리를 뺀 것 */
-export type StageCut = Pick<StoryCut, 'backdrop' | 'actors' | 'cake'>;
+export type StageCut = Pick<StoryCut, 'backdrop' | 'actors' | 'cake' | 'hasCard'>;
 
 const STAGE_WIDTH = SCREEN_SIZES.wide.width / STORY_STAGE_SCALE;
 /** 가운데에서 한쪽 끝까지. 가장 넓은 사람 그림에 맞춘다 */
@@ -28,6 +28,8 @@ const HOME_VIEW_LEFT: Readonly<Record<BackdropId, number>> = {
   'rainy-night': 74,
   // 창가 자리의 다온부터 문 앞의 새미까지 빠듯하게 들어온다
   'warm-night': 103,
+  // 창가 자리부터
+  'shop-evening': 84,
 };
 
 interface Span {
@@ -59,6 +61,11 @@ export function speakerViewLeft(
   if (!actor) return viewLeft;
   const span = personSpan(SPOTS[actor.spot].centerX);
   return keepOnStage(moveToShow(viewLeft, span, viewWidth), viewWidth);
+}
+
+/** centerX가 가운데에 오는 범위. 무대 끝에서는 무대 밖이 보이지 않을 만큼만 다가간다 */
+export function centeredViewLeft(centerX: number, viewWidth: number): number {
+  return keepOnStage(centerX - viewWidth / 2, viewWidth);
 }
 
 function personSpan(centerX: number): Span {

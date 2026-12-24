@@ -46,6 +46,6 @@ function isUseful(when: HintCondition, save: SaveData, day: number): boolean {
 }
 
 /** 타이머 경고는 시트가 타지 않는 날에는 할 일이 없다 */
-function isHelpfulOn(id: UpgradeId, day: number): boolean {
+export function isHelpfulOn(id: UpgradeId, day: number): boolean {
   return id !== 'burn-warning' || DAYS[day - 1]?.burnMs !== null;
 }

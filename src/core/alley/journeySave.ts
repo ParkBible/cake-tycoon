@@ -6,12 +6,16 @@ import {
 } from '../../data/abilities';
 import { ERRAND_IDS } from '../../data/alley/errands';
 import { GIFT_IDS } from '../../data/alley/script';
+import { SEAT_PIECES } from '../../data/alley/windowSeat';
 import { LAST_DAY } from '../../data/days';
+import { NO_UPGRADES } from '../../data/upgrades';
+import { parseKnownUpgrades } from '../economy';
+import { migrate, type Migrations } from '../migrate';
 import { isStars } from '../scoring';
 import { isCount, isRecord, parseJson } from '../validate';
 import { NEW_JOURNEY, coinsAfter, isPastLastDay, type Journey, type Morning } from './journey';
 
-const JOURNEY_SAVE_VERSION = 1;
+const JOURNEY_SAVE_VERSION = 2;
 
 /**
  * 2판에서 이어 할 기록. 날짜를 고르는 1판의 기록(core/save.ts)과는 모양이 달라서 따로 둔다.
@@ -20,9 +24,20 @@ const JOURNEY_SAVE_VERSION = 1;
 export interface JourneySave {
   readonly version: typeof JOURNEY_SAVE_VERSION;
   readonly journey: Journey;
-  /** 장사를 마친 뒤면 그날 번 돈. 저녁이 지나야 모은 돈에 더해진다. 아직 아침이면 null */
+  /** 장사를 마쳤으면 그날 번 돈 가운데 아직 안 챙긴 것. 저녁에 챙기고 나면 0이고, 아직 아침이면 null */
   readonly earned: number | null;
 }
+
+/** 예전 버전 → 다음 버전 */
+const MIGRATIONS: Migrations = {
+  // 저녁에 가게를 키울 수 없던 때의 기록. 모은 돈은 그대로 두고 다음 저녁부터 쓴다
+  1: (old) => ({
+    ...old,
+    journey: isRecord(old.journey)
+      ? { ...old.journey, upgrades: NO_UPGRADES, seatLevel: 0, seatStoriesSeen: 0 }
+      : null,
+  }),
+};
 
 /** 이어서 할 때 여는 데. 만들어 둔 날을 다 지냈으면 end이고, 뒷날이 생기면 그날 아침이 된다 */
 export type ResumePoint =
@@ -48,8 +63,9 @@ export function serializeJourneySave(save: JourneySave): string {
 
 /** 저장된 글자를 읽는다. 저장이 없거나 깨졌으면 null이고, 어떤 글자가 와도 오류를 던지지 않는다 */
 export function parseJourneySave(text: string | null): JourneySave | null {
-  const data = parseJson(text);
-  if (!isRecord(data) || data.version !== JOURNEY_SAVE_VERSION) return null;
+  const saved = parseJson(text);
+  const data = isRecord(saved) ? migrate(saved, JOURNEY_SAVE_VERSION, MIGRATIONS) : null;
+  if (!data) return null;
   const journey = parseJourney(data.journey);
   return journey && journeySaveOf(journey, isCount(data.earned) ? data.earned : null);
 }
@@ -60,9 +76,14 @@ function parseJourney(value: unknown): Journey | null {
   const { day, coins, brewCount } = value;
   const abilities = parseAbilities(value.abilities);
   if (!isJourneyDay(day) || !isCount(coins) || !abilities) return null;
+  const seatLevel = parseSeatCount(value.seatLevel);
   return {
     day,
     coins,
+    upgrades: parseKnownUpgrades(value.upgrades),
+    seatLevel,
+    // 안 놓은 것의 이야기를 본 것으로 읽으면 나중에 놓아도 이야기가 안 나온다
+    seatStoriesSeen: Math.min(parseSeatCount(value.seatStoriesSeen), seatLevel),
     abilities,
     doneErrands: knownIds(value.doneErrands, ERRAND_IDS),
     brewCount: isCount(brewCount) ? brewCount : 0,
@@ -84,6 +105,10 @@ function parseAbilities(value: unknown): AbilityLevels | null {
     levels[id] = Math.min(level, MAX_ABILITY);
   }
   return levels;
+}
+
+function parseSeatCount(value: unknown): number {
+  return isCount(value) ? Math.min(value, SEAT_PIECES.length) : 0;
 }
 
 function parseMorning(value: unknown): Morning {

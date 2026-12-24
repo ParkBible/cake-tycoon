@@ -21,7 +21,7 @@ import {
   todaysErrands,
   type Journey,
 } from '../../../src/core/alley/journey';
-import { dayConfigFor } from '../../../src/core/economy';
+import { addCoins, dayConfigFor } from '../../../src/core/economy';
 import {
   ERRANDS,
   ERRANDS_PER_MORNING,
@@ -35,7 +35,7 @@ import type { GiftId } from '../../../src/data/alley/script';
 import { SHOP_VISITS } from '../../../src/data/alley/visits';
 import { DAYS } from '../../../src/data/days';
 import { PRICE_PER_PERFECT_CUP, TEA_SERVICE } from '../../../src/data/tea';
-import { NO_UPGRADES } from '../../../src/data/upgrades';
+import { NO_UPGRADES, UPGRADES } from '../../../src/data/upgrades';
 
 const NOTHING = { gain: null, gift: null } as const;
 const THIRD_DAY = DAYS[2];
@@ -88,7 +88,7 @@ describe('아침 골목', () => {
   });
 
   it('한 번 한 일은 다시 안 나오고, 못 한 일은 다음 날에도 남는다', () => {
-    const tomorrow = nextMorning(doAll(NEW_JOURNEY, ['boxes', 'button']), 0);
+    const tomorrow = nextMorning(doAll(NEW_JOURNEY, ['boxes', 'button']));
     expect(seenIds(tomorrow)).not.toContain('boxes');
     expect(seenIds(tomorrow)).toContain('kitten');
   });
@@ -96,7 +96,7 @@ describe('아침 골목', () => {
   it('새벽 달리기는 날마다 한 번씩 할 수 있다', () => {
     const ran = doAll(NEW_JOURNEY, ['run']);
     expect(seenIds(ran)).not.toContain('run');
-    expect(seenIds(nextMorning(ran, 0))).toContain('run');
+    expect(seenIds(nextMorning(ran))).toContain('run');
   });
 
   it('일을 마치면 능력치가 오르고 받은 것이 쌓인다', () => {
@@ -116,7 +116,7 @@ describe('아침 골목', () => {
       gain: 'stamina',
       gift: 'strawberry',
     });
-    const tomorrow = nextMorning(helped, 230);
+    const tomorrow = nextMorning(addCoins(helped, 230));
     expect(tomorrow).toMatchObject({ day: 2, coins: 230, abilities: helped.abilities });
     expect(tomorrow.morning).toEqual(NEW_JOURNEY.morning);
   });
@@ -128,11 +128,11 @@ describe('아침 골목', () => {
     journey = gain(journey, 'boxes', 'stamina');
     journey = gain(journey, 'button', 'dexterity');
     journey = gain(journey, 'kitten', 'kindness');
-    journey = nextMorning(journey, 0);
+    journey = nextMorning(journey);
     journey = gain(journey, 'run', 'stamina');
     journey = gain(journey, 'pot', 'dexterity');
     journey = gain(journey, 'janggi', 'kindness');
-    journey = nextMorning(journey, 0);
+    journey = nextMorning(journey);
     expect(openIds(journey)).toEqual(['run', 'bench', 'sign', 'bori', 'truck', 'brew']);
   });
 
@@ -155,13 +155,18 @@ describe('아침 골목', () => {
   it('만들어 둔 마지막 날의 다음 날이면 다 지낸 것이다', () => {
     const last = { ...NEW_JOURNEY, day: LAST_ALLEY_DAY };
     expect(isPastLastDay(last)).toBe(false);
-    expect(isPastLastDay(nextMorning(last, 0))).toBe(true);
+    expect(isPastLastDay(nextMorning(last))).toBe(true);
   });
 
-  it('정산에서 보여 주는 모은 돈과 다음 날 아침의 돈이 같다', () => {
+  it('정산에서 보여 주는 모은 돈은 저녁에 챙기는 돈과 같다', () => {
     const journey = { ...NEW_JOURNEY, coins: 300 };
-    expect(coinsAfter(journey, 120)).toBe(420);
-    expect(nextMorning(journey, 120).coins).toBe(coinsAfter(journey, 120));
+    expect(coinsAfter(journey, 120)).toBe(addCoins(journey, 120).coins);
+  });
+
+  it('저녁에 산 것은 다음 날에도 남고, 창가 자리를 놓은 이야기는 본 것이 된다', () => {
+    const upgrades = { ...NO_UPGRADES, 'oven-speed': 1 };
+    const evening = { ...NEW_JOURNEY, upgrades, seatLevel: 2, seatStoriesSeen: 1 };
+    expect(nextMorning(evening)).toMatchObject({ upgrades, seatLevel: 2, seatStoriesSeen: 2 });
   });
 
   it('앞의 날을 건너뛰고 시작하면 그날 아침이고, 만들어 둔 날을 벗어나지 않는다', () => {
@@ -193,6 +198,13 @@ describe('골목을 다녀온 날의 장사', () => {
     });
   });
 
+  it('저녁에 산 것이 다음 날 장사에 쓰인다', () => {
+    const upgrades = { ...NO_UPGRADES, 'third-plate': 1, 'oven-speed': 1 };
+    const config = shopDayFor({ ...NEW_JOURNEY, upgrades }, THIRD_DAY);
+    expect(config.plateCount).toBe(UPGRADES['third-plate'][0]?.effect.plateCount);
+    expect(config.bakeMs).toBeLessThan(shopDayFor(NEW_JOURNEY, THIRD_DAY).bakeMs);
+  });
+
   it('오른 능력치가 장사에 더해진다', () => {
     const abilities = { ...NEW_JOURNEY.abilities, stamina: NEW_JOURNEY.abilities.stamina + 1 };
     const config = shopDayFor({ ...NEW_JOURNEY, abilities }, THIRD_DAY);
@@ -212,15 +224,15 @@ describe('골목을 다녀온 날의 장사', () => {
     it('한 번에 맞춘 잔이 많을수록 그날만 비싸게 팔린다', () => {
       const brewed = brewTea(NEW_JOURNEY, 3);
       expect(teaPrice(brewed)).toBe(TEA_SERVICE.price + 3 * PRICE_PER_PERFECT_CUP);
-      expect(teaPrice(nextMorning(brewed, 0))).toBe(TEA_SERVICE.price);
+      expect(teaPrice(nextMorning(brewed))).toBe(TEA_SERVICE.price);
     });
 
     it('처음 배운 날만 처음 파는 날이다', () => {
       const brewed = brewTea(NEW_JOURNEY, 0);
       expect(isFirstTeaDay(NEW_JOURNEY)).toBe(false);
       expect(isFirstTeaDay(brewed)).toBe(true);
-      expect(isFirstTeaDay(nextMorning(brewed, 0))).toBe(false);
-      expect(isFirstTeaDay(brewTea(nextMorning(brewed, 0), 1))).toBe(false);
+      expect(isFirstTeaDay(nextMorning(brewed))).toBe(false);
+      expect(isFirstTeaDay(brewTea(nextMorning(brewed), 1))).toBe(false);
     });
   });
 
@@ -234,7 +246,7 @@ describe('골목을 다녀온 날의 장사', () => {
       expect(todaysPrep(done)).toBe('whisk');
       expect(errandsLeft(done)).toBe(errandsLeft(NEW_JOURNEY));
       expect(finishPrep(done, 3)).toBe(done);
-      expect(waitingPrep(nextMorning(done, 0))).toBe('zest');
+      expect(waitingPrep(nextMorning(done))).toBe('zest');
     });
 
     it('만들어 둔 날이 지나면 손질할 것이 없다', () => {
@@ -259,7 +271,7 @@ describe('골목을 다녀온 날의 장사', () => {
         { ingredient: strawberry, bonus: GIFT_EFFECTS.strawberryBonus },
         { ingredient: strawberry, bonus: PREP_BONUS.base + 3 * PREP_BONUS.perStar },
       ]);
-      expect(shopDayFor(nextMorning(ready, 0), THIRD_DAY).freshIngredients).toEqual([]);
+      expect(shopDayFor(nextMorning(ready), THIRD_DAY).freshIngredients).toEqual([]);
     });
   });
 

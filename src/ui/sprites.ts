@@ -15,6 +15,7 @@ import type {
 } from '../data/alley/cast';
 import type { Cut, Direction, LemonShade } from '../data/alley/prep';
 import type { RoomId } from '../data/alley/rooms';
+import type { SeatPartId } from '../data/alley/windowSeat';
 import type { BigWordId } from '../data/bigWords';
 import type { CustomerLook, CustomerMood } from '../data/customers';
 import type {
@@ -84,6 +85,7 @@ export const SPRITE_KEYS = {
   stageBackdrop: (id: BackdropId) => `stage-${id}`,
   stageRain: (frame: RainFrame) => `stage-rain-${frame}`,
   stageTable: 'stage-table',
+  seatPart: (id: SeatPartId) => `seat-${id}`,
   lemonCake: (form: LemonCake) => `lemon-cake-${form}`,
   cake: 'cake',
 
@@ -105,8 +107,8 @@ export const SPRITE_KEYS = {
   watermelonBox: 'alley-box',
   puddle: 'alley-puddle',
   alleyMark: (mark: AlleyMark) => `alley-mark-${mark}`,
-  /** 건물 안. 우리 가게는 이야기 장면(stageBackdrop)과 같은 그림을 쓴다 */
-  roomBackdrop: (id: RoomId) => `stage-${id}`,
+  /** 건물 안. 우리 가게는 창가 자리(seatPart)를 산 만큼 따로 얹는다 */
+  roomBackdrop: (id: RoomId) => (id === 'shop' ? 'stage-shop-morning' : `stage-${id}`),
   /** 사람을 가리는 탁자와 계산대. 건물 안 그림에 겹쳐 놓는다 */
   roomFurniture: (id: RoomId) => `stage-${id}-furniture`,
   /** 찻집에서 우리는 찻잔. shade는 찻물이 몇 번째 빛깔인지 (data/alley/brewing.ts) */

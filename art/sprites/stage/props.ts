@@ -1,7 +1,6 @@
-import { box } from '../../mask.ts';
-import { Painter } from '../../painter.ts';
 import { tone } from '../../ramps.ts';
 import { outlined, recolor, type SpriteSource } from '../../sprite.ts';
+import { drawLaceTable } from './windowSeat.ts';
 
 // 이야기 장면에 놓이는 물건. 사람처럼 배경 앞에 나와 있어서 테두리를 두른다
 
@@ -76,46 +75,12 @@ const LEMON_CAKE_BITTEN = lemonCake('bitten', [
   '........................',
 ]);
 
-const TABLE_LACE = ['ccccccc', 'cocococ', '.ccccc.', '..dcd..'];
-const TABLE = { width: 88, height: 36, topHeight: 8 } as const;
-
-/** 창가 탁자. 바닥까지 내려오는 식탁보가 뒤에 앉은 사람의 다리를 가린다 */
-function drawTable(): SpriteSource {
-  const { width, height, topHeight } = TABLE;
-  const p = new Painter(width, height);
-  const cloth = box(3, topHeight - 1, width - 6, height - topHeight + 1);
-  p.cel(cloth, 'rose', { line: 0 });
-  // 천이 접힌 자리. 위에서 아래로 갈수록 벌어진다
-  for (let x = 10; x < width - 6; x += 11) {
-    p.stroke(tone('rose', 2), [x, topHeight + 4], [x - 1, height - 4])
-      .stroke(tone('rose', 2), [x + 1, topHeight + 8], [x + 1, height - 4])
-      .stroke(tone('rose', 4), [x + 4, topHeight + 5], [x + 4, height - 4]);
-  }
-  p.tint(box(width - 13, topHeight, 9, height - topHeight - 1), -1);
-  for (let x = 4; x < width - 4; x += 4) {
-    p.rect(x, height - 4, 3, 2, tone('cream', 4)).set(x + 3, height - 4, tone('cream', 4));
-  }
-  p.rect(4, height - 5, width - 8, 1, tone('cream', 4));
-
-  // 둥근 상판에 덮은 흰 레이스
-  p.cel(box(0, 0, width, topHeight, 4), 'cream', {
-    base: 4,
-    line: 1,
-    shade: box(0, topHeight - 3, width, 2),
-  });
-  for (let x = 2; x + 7 <= width - 1; x += 7) {
-    p.stamp(TABLE_LACE, x, topHeight - 1, {
-      c: tone('cream', 4),
-      d: tone('cream', 2),
-      o: tone('rose', 2),
-    });
-  }
-  return p.toSprite('stage-table');
-}
+/** 1판의 창가 탁자 */
+const TABLE_WIDTH = 88;
 
 export const STAGE_PROPS: readonly SpriteSource[] = [
   LEMON_CAKE_LOAF,
   LEMON_CAKE_SLICE,
   LEMON_CAKE_BITTEN,
-  drawTable(),
+  drawLaceTable('stage-table', TABLE_WIDTH),
 ];

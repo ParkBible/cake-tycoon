@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 import { eveningCuts } from '../core/alley/evening';
+import { windowSeatOf } from '../core/alley/eveningShop';
 import { isPastLastDay, nextMorning } from '../core/alley/journey';
-import { NO_UPGRADES } from '../data/upgrades';
-import { journeyStore } from '../storage/journeyStore';
 import { saveStore } from '../storage/saveStore';
 import {
   goToAlley,
@@ -14,7 +13,7 @@ import {
 } from './navigation';
 import { Cutscene, lineCountOf } from './story/Cutscene';
 
-/** 문을 닫은 뒤의 짧은 이야기. 다 보면 번 돈을 챙기고 다음 날 아침이 된다 */
+/** 문을 닫은 뒤의 짧은 이야기. 다 보면 다음 날 아침이 된다. 보다가 창을 닫으면 가게를 키우던 데(EveningShopScene)서 이어진다 */
 export class EveningScene extends Phaser.Scene implements ResumableScene {
   private request: EveningRequest | null = null;
   private cutscene: Cutscene | null = null;
@@ -35,9 +34,9 @@ export class EveningScene extends Phaser.Scene implements ResumableScene {
       return;
     }
     const { request } = this;
-    const { pass, earned, resumeIndex } = request;
-    journeyStore.keepEvening(pass.journey, earned);
-    const cuts = eveningCuts(pass.journey.day);
+    const { pass, resumeIndex } = request;
+    const { journey } = pass;
+    const cuts = eveningCuts(journey);
     // 이야기가 없는 날이거나, 다 보고 나가려는 참에 화면을 돌렸다
     if ((resumeIndex ?? 0) >= lineCountOf(cuts)) {
       this.goNext(request);
@@ -46,7 +45,8 @@ export class EveningScene extends Phaser.Scene implements ResumableScene {
     this.cutscene = new Cutscene(this, {
       cuts,
       shopName: saveStore.data.shopName,
-      decorLevel: NO_UPGRADES.decor,
+      decorLevel: journey.upgrades.decor,
+      windowSeat: windowSeatOf(journey),
       resumeIndex,
       onLeave: () => this.goNext(request),
     });
@@ -62,8 +62,8 @@ export class EveningScene extends Phaser.Scene implements ResumableScene {
     return request;
   }
 
-  private goNext({ pass, earned }: EveningRequest): void {
-    const tomorrow = nextMorning(pass.journey, earned);
+  private goNext({ pass }: EveningRequest): void {
+    const tomorrow = nextMorning(pass.journey);
     if (isPastLastDay(tomorrow)) goToAlleyEnd(this, tomorrow);
     else goToAlley(this, tomorrow);
   }

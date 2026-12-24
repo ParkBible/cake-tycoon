@@ -1,6 +1,7 @@
 import type { Kitchen } from './kitchen';
 
-// 저장 데이터가 이 id를 쓴다. 더하거나 빼거나 이름을 바꾸면 core/save.ts의 version도 올린다
+// 두 판의 저장 데이터가 이 id를 쓴다. 더하거나 빼거나 이름을 바꾸면
+// core/save.ts와 core/alley/journeySave.ts의 version도 올린다
 export const UPGRADE_IDS = [
   'oven-speed',
   'second-oven',
@@ -13,12 +14,16 @@ export type UpgradeId = (typeof UPGRADE_IDS)[number];
 /** 업그레이드마다 산 단계 수. 0이면 아직 안 샀다 */
 export type UpgradeLevels = Readonly<Record<UpgradeId, number>>;
 
-export interface UpgradeStep {
+/** 상점에서 한 번에 사는 만큼 */
+export interface ShopStep {
   readonly name: string;
   readonly description: string;
   /** 상점에서 이 줄을 누르면 새미가 하는 말 */
   readonly explanation: string;
   readonly cost: number;
+}
+
+export interface UpgradeStep extends ShopStep {
   /** 이 단계를 사면 가게가 이 값으로 바뀐다 (앞 단계에 더하는 게 아니라 덮어쓴다) */
   readonly effect: Partial<Kitchen>;
 }
