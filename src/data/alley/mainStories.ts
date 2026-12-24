@@ -7,6 +7,7 @@ import {
   duchil,
   fight,
   gather,
+  hangyeol,
   leave,
   mingu,
   narrate,
@@ -46,6 +47,9 @@ const FOE_X = ALLEY_PLACES.ambush + FIGHT_DISTANCE;
 const SECOND_X = FOE_X + ELBOW_ROOM;
 const THIRD_X = SECOND_X + ELBOW_ROOM;
 const BEHIND_MINGU_X = ALLEY_PLACES.ambush - 31;
+// 빵집 앞에서 웃는 얼굴의 남자와 마주쳤을 때. 할머니가 민구 등 뒤로 물러나 소매를 붙든다
+const SMILING_MAN_X = ALLEY_PLACES.bakery + FIGHT_DISTANCE;
+const HOLDING_SLEEVE_X = ALLEY_PLACES.bakery - 31;
 
 /** 1일차부터 차례로 */
 export const MAIN_STORIES: readonly MainStory[] = [
@@ -257,6 +261,38 @@ export const MAIN_STORIES: readonly MainStory[] = [
         sundeok('그 앞치마는 누가 골랐어.'),
         mingu('제가 골랐습니다.'),
         sundeok('…취향 한번.', 'stirred'),
+      ),
+      gather({ sundeok: HOLDING_SLEEVE_X, hangyeol: SMILING_MAN_X }),
+      say(
+        narrate('빵집 모퉁이에서 하얀 양복을 입은 남자가 줄자를 감으며 걸어 나왔다.'),
+        hangyeol('어머님! 아침부터 부지런하시네요.'),
+        narrate('상구파 앞에서도 꿈쩍 않던 할머니가 민구의 소매를 꼭 붙들었다.'),
+        hangyeol('그 짐 이리 주세요. 제가 댁까지 들어 드릴게요.'),
+        sundeok('…내 짐에 손대지 마.', 'stirred'),
+        hangyeol('하하. 어머님은 한결같으세요. 저처럼요.'),
+        hangyeol('옆에 계신 분은… 아, 분홍 가게 사장님! 어제 케이크 잘 먹었습니다.'),
+      ),
+      ask(
+        option(
+          '"줄자로 뭘 재십니까."',
+          mingu('줄자로 뭘 재십니까.'),
+          hangyeol('골목이 얼마나 넓은지 재 보고 있어요. 곧 좋은 게 들어올 거거든요.'),
+        ),
+        option(
+          '"싫다고 하십니다."',
+          mingu('할머니가 싫다고 하십니다.', 'glare'),
+          hangyeol('어머, 무서워라. …농담이에요. 저는 웃는 분이 좋더라고요.'),
+        ),
+      ),
+      say(
+        hangyeol('어머님, 그 일은 천천히 생각해 보세요. 끝난 건 빨리 치울수록 좋으니까요.'),
+        hangyeol('그럼 좋은 하루 보내세요!'),
+      ),
+      leave('hangyeol'),
+      say(
+        narrate('남자는 끝까지 웃으며 멀어졌다. 할머니는 그제야 소매를 놓았다.'),
+        mingu('할머니, 아는 사람입니까.'),
+        sundeok('…저런 건 안다고 하는 게 아니야.'),
       ),
       returnBundle,
       say(

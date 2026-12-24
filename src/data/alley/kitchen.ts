@@ -134,6 +134,8 @@ export const KITCHEN_TALK: readonly (readonly AlleyLine[])[] = [
     saemi('어제 어떤 손님이, 네가 인사할 때 심장이 멎는 줄 알았대.'),
     mingu('…그 정도인가.'),
     saemi('그러고는 두 조각을 더 포장해 갔어. 심장은 괜찮은가 봐!', 'laugh'),
+    saemi('참, 어제 그 명함 버렸어? 아침에 문틈에 새 게 또 꽂혀 있던데.'),
+    mingu('…부지런한 사람이네.'),
   ],
   [
     saemi('덕배 아저씨한테 들었어! 아까 그 학생, 네 팬이라며? 방에 포스터도 있대!', 'laugh'),
