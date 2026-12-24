@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import type { ScreenShape } from '../config';
-import type { Journey } from '../core/alley/journey';
+import { coinsAfter, type Journey } from '../core/alley/journey';
 import { parseDayResult, type DayResult } from '../core/day';
 import { nextOpenDay } from '../core/save';
 import { MAX_STARS, isCleared, type Stars } from '../core/scoring';
@@ -146,7 +146,7 @@ export class ResultScene extends Phaser.Scene {
     }
     this.addCenteredText(MONEY_Y, `번 돈 ${result.money}`, TEXT_COLORS.earned, 2);
     // 1판은 문을 닫을 때 이미 챙겼고, 2판은 저녁으로 넘어갈 때 챙긴다
-    const coins = journey ? journey.coins + result.money : save.coins;
+    const coins = journey ? coinsAfter(journey, result.money) : save.coins;
     this.addCenteredText(COINS_Y, `모은 돈 ${coins}`, TEXT_COLORS.normal);
 
     const [one, two, three] = result.goals;

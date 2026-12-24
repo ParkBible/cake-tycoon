@@ -42,6 +42,8 @@ const BARK_INTERVAL_MS = 220;
 const HEAVE_PX = 1.5;
 /** 짐은 가슴 앞에 안는다. 할머니는 키가 작아서 낮게 든다. rise는 발끝에서 잰 높이 */
 const BUNDLE = { dx: 8, rise: { mingu: 10, cast: 2 } } as const;
+/** 놀란 행인의 머리 옆에 튀는 땀방울. rise는 발끝에서 잰 높이 */
+const SWEAT = { dx: 12, rise: 34 } as const;
 const HAND = { dx: 4, top: 44 } as const;
 
 const personLook = (id: AlleyPersonId): WalkerLook => ({
@@ -190,7 +192,9 @@ export class StreetView {
       const person = this.passersby[index];
       if (!person) return;
       person.image.show({ x, heading, isWalking: true });
-      person.sweat.setVisible(isScared).setPosition(toScreenPixel(x + 12), FEET_Y.passerby - 34);
+      person.sweat
+        .setVisible(isScared)
+        .setPosition(toScreenPixel(x + SWEAT.dx), FEET_Y.passerby - SWEAT.rise);
     });
   }
 

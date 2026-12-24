@@ -7,6 +7,7 @@ import {
   type Errand,
   type ErrandId,
 } from '../../data/alley/errands';
+import { LAST_ALLEY_DAY } from '../../data/alley/mainStories';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
 import type { DayPlan } from '../../data/days';
 import { NO_UPGRADES } from '../../data/upgrades';
@@ -65,6 +66,12 @@ export function todaysErrands(journey: Journey): readonly TodaysErrand[] {
     .map((found) => ({ ...found, isOpen: meetsNeed(abilities, found.errand.need) }));
 }
 
+/** 지금 능력치로 오늘 더 도울 수 있는 횟수 */
+export function helpableCount(journey: Journey): number {
+  const open = todaysErrands(journey).filter(({ isOpen }) => isOpen);
+  return Math.min(errandsLeft(journey), open.length);
+}
+
 export function finishMainStory(journey: Journey): Journey {
   return { ...journey, morning: { ...journey.morning, isMainDone: true } };
 }
@@ -95,14 +102,24 @@ export function shopDayFor(journey: Journey, plan: DayPlan): DayConfig {
   return journey.morning.gifts.reduce(withGift, helpWithAbilities(base, journey.abilities));
 }
 
+/** 오늘 번 돈까지 더하면 얼마인지 */
+export function coinsAfter({ coins }: Journey, earned: number): number {
+  return coins + earned;
+}
+
 /** 번 돈을 챙기고 다음 날 아침으로 넘어간다. 목표를 못 채워도 날은 흘러간다 */
 export function nextMorning(journey: Journey, earned: number): Journey {
   return {
     ...journey,
     day: journey.day + 1,
-    coins: journey.coins + earned,
+    coins: coinsAfter(journey, earned),
     morning: NEW_MORNING,
   };
+}
+
+/** 만들어 둔 마지막 날까지 다 지냈는지 */
+export function isPastLastDay({ day }: Journey): boolean {
+  return day > LAST_ALLEY_DAY;
 }
 
 function withGift(config: DayConfig, gift: GiftId): DayConfig {
@@ -115,11 +132,11 @@ function withGift(config: DayConfig, gift: GiftId): DayConfig {
           bonus: GIFT_EFFECTS.strawberryBonus,
         },
       };
-    case 'rumor': {
-      const [min, max] = config.arrivalIntervalMs;
-      const sooner = (ms: number) => Math.round(ms * GIFT_EFFECTS.rumorArrivalScale);
-      return { ...config, arrivalIntervalMs: [sooner(min), sooner(max)] };
-    }
+    case 'teaguests':
+      return {
+        ...config,
+        msPerHeart: Math.round(config.msPerHeart * GIFT_EFFECTS.teaGuestPatienceScale),
+      };
     case 'bori':
       return { ...config, tipPerHeart: config.tipPerHeart + GIFT_EFFECTS.boriTipPerHeart };
   }

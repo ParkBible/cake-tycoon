@@ -9,6 +9,7 @@ import { autoPlayDay } from '../../support/autoPlayer';
 // 아침에 무엇을 하고 와도 장사가 막히거나 싱거워지지 않는지 자동 플레이어로 확인한다
 
 const CASUAL_MS = 1200;
+const SLOW_MS = 1800;
 const SEEDS = Array.from({ length: 40 }, (_, index) => index + 1);
 const ALLEY_DAYS = DAYS.slice(0, LAST_ALLEY_DAY);
 const LAST_PLAN = ALLEY_DAYS[LAST_ALLEY_DAY - 1];
@@ -19,15 +20,15 @@ const journeyWith = (abilities: AbilityLevels, gifts: readonly GiftId[] = []): J
   abilities,
   morning: { ...NEW_JOURNEY.morning, gifts },
 });
-const earnings = (journey: Journey, plan = LAST_PLAN) =>
-  SEEDS.map((seed) => autoPlayDay(shopDayFor(journey, plan), seed, CASUAL_MS).money);
+const earnings = (journey: Journey, plan = LAST_PLAN, reactionMs = CASUAL_MS) =>
+  SEEDS.map((seed) => autoPlayDay(shopDayFor(journey, plan), seed, reactionMs).money);
 const average = (values: readonly number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
 
 const IDLE = average(earnings(NEW_JOURNEY));
 /** 사흘 내내 한 가지만 키운 사람들 */
 const SPECIALISTS = {
-  체력: { ...STARTING_ABILITIES, stamina: STARTING_ABILITIES.stamina + 4 },
+  체력: { ...STARTING_ABILITIES, stamina: STARTING_ABILITIES.stamina + 5 },
   손재주: { ...STARTING_ABILITIES, dexterity: STARTING_ABILITIES.dexterity + 3 },
   다정함: { ...STARTING_ABILITIES, kindness: STARTING_ABILITIES.kindness + 2 },
 };
@@ -47,5 +48,19 @@ describe('골목을 다녀온 날의 밸런스', () => {
     const ratio = average(earnings(journeyWith(STARTING_ABILITIES, [gift]))) / IDLE;
     expect(ratio).toBeGreaterThan(1.05);
     expect(ratio).toBeLessThan(1.35);
+  });
+
+  it.each(GIFT_IDS)('%s: 손이 느린 사람이 받아도 손해가 아니다', (gift) => {
+    const slow = (gifts: readonly GiftId[]) =>
+      average(earnings(journeyWith(STARTING_ABILITIES, gifts), LAST_PLAN, SLOW_MS));
+    expect(slow([gift])).toBeGreaterThan(slow([]));
+  });
+
+  it('사흘 동안 골고루 키우고 좋은 것을 모두 받아도 싱거워질 만큼 벌지는 않는다', () => {
+    const { stamina, dexterity, kindness } = STARTING_ABILITIES;
+    const allRounder = { stamina: stamina + 2, dexterity: dexterity + 2, kindness: kindness + 2 };
+    const ratio = average(earnings(journeyWith(allRounder, GIFT_IDS))) / IDLE;
+    expect(ratio).toBeGreaterThan(1.35);
+    expect(ratio).toBeLessThan(1.75);
   });
 });

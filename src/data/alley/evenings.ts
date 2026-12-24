@@ -1,23 +1,10 @@
 import { LEMON_CAKE } from '../music/lemonCake';
 import { LONELY } from '../music/lonely';
 import { MENU } from '../music/menu';
-import type { MinguMood, SaemiMood } from '../people';
-import type { Actor, StoryCut, StoryLine } from '../story';
+import { mingu, narrate, saemi, type Actor, type StoryCut } from '../story';
 
 // 문을 닫은 뒤의 짧은 이야기. 내일 아침이 궁금해지는 말로 끝낸다.
 // 엔딩의 반전 때문에 새미는 말을 돌리기는 해도 거짓말은 하지 않는다 (PLAN2.md 4장)
-
-const narrate = (text: string): StoryLine => ({ speaker: null, text });
-const mingu = (text: string, mood: MinguMood = 'calm'): StoryLine => ({
-  speaker: 'mingu',
-  mood,
-  text,
-});
-const saemi = (text: string, mood: SaemiMood = 'calm'): StoryLine => ({
-  speaker: 'saemi',
-  mood,
-  text,
-});
 
 const AFTER_WORK: readonly Actor[] = [
   { person: 'mingu', pose: 'stand', spot: 'beside-table' },
@@ -64,7 +51,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
         mingu('…이 맛이 아니다.'),
         saemi('난 맛있는데?'),
         mingu('맛은 있다. 근데 그 맛이 아니야.'),
-        narrate('주머니에서 낮에 받은 레몬 사탕 껍질이 바스락거렸다.'),
+        narrate('주머니에서 아침에 받은 레몬 사탕 껍질이 바스락거렸다.'),
       ],
     },
   ],
@@ -75,12 +62,12 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       cake: null,
       music: LEMON_CAKE,
       lines: [
-        saemi('짠. 병실에서 먹은 그 케이크 상자야. 예뻐서 안 버리고 뒀지.', 'laugh'),
+        saemi('짠. 병실에서 먹은 그 케이크 상자야. 내가 안 버리고 뒀지.', 'laugh'),
         narrate('낡은 상자 뚜껑에 작은 종이 하나 그려져 있었다.'),
         mingu('가게 이름은 없네.'),
         saemi('…응. 종 그림뿐이야. 잘 봐 봐. 어디서 본 것 같지 않아?'),
         mingu('종….'),
-        narrate('그러고 보니 오늘 아침 골목 어딘가에서 본 것도 같았다.'),
+        narrate('그러고 보니 골목 어딘가에서 본 것도 같았다.'),
       ],
     },
   ],

@@ -37,7 +37,13 @@ import {
   type AlleyPlaceId,
 } from '../../data/alley/street';
 import { EventRun, type AlleyMoment } from './eventRun';
-import { errandsLeft, finishErrand, finishMainStory, todaysErrands, type Journey } from './journey';
+import {
+  finishErrand,
+  finishMainStory,
+  helpableCount,
+  todaysErrands,
+  type Journey,
+} from './journey';
 import { passBy, type Passerby } from './passerby';
 import { PushGame } from './pushGame';
 import { RunGame } from './runGame';
@@ -148,7 +154,7 @@ export class Stroll {
     const { story, happening } = this;
     if (!story?.isCarrying || !this.cast.has(story.person)) return null;
     if (happening?.target.kind !== 'main') return story.person;
-    const { momentIndex } = happening.run.position;
+    const { momentIndex } = happening.run;
     const walks = story.steps.flatMap(({ kind }, index) => (kind === 'walk' ? [index] : []));
     const isBetweenWalks = momentIndex >= Math.min(...walks) && momentIndex <= Math.max(...walks);
     return isBetweenWalks ? 'mingu' : story.person;
@@ -186,23 +192,6 @@ export class Stroll {
       })),
       { target: { kind: 'door' }, x: ALLEY_PLACES.shop, mark: null },
     ];
-  }
-
-  /** 이 이웃을 누르면 무엇을 하는지 */
-  spotOf(person: CastId): Spot | null {
-    const isTheirs = ({ target }: Spot): boolean => {
-      switch (target.kind) {
-        case 'main':
-          return this.waitingStory?.person === person;
-        case 'errand':
-          return ERRANDS[target.id].from === person;
-        case 'chat':
-          return target.id === person;
-        case 'door':
-          return false;
-      }
-    };
-    return this.spots.find(isTheirs) ?? null;
   }
 
   /** 가까이 가서 말을 걸거나 만진다. 메인 이야기를 안 듣고 문을 열려고 하면 먼저 들으러 간다 */
@@ -307,6 +296,20 @@ export class Stroll {
     return this.current.morning.isMainDone ? null : this.story;
   }
 
+  /** 누구와 하는 일인지. 물건만 있는 일이거나 가게 문이면 null */
+  private personOf(target: StrollTarget): CastId | null {
+    switch (target.kind) {
+      case 'main':
+        return this.waitingStory?.person ?? null;
+      case 'errand':
+        return ERRANDS[target.id].from;
+      case 'chat':
+        return target.id;
+      case 'door':
+        return null;
+    }
+  }
+
   private xOf(person: CastId): number {
     return this.cast.get(person)?.x ?? ALLEY_PLACES.shop;
   }
@@ -317,7 +320,7 @@ export class Stroll {
       const { x, standX } = ERRANDS[target.id];
       return standX ?? this.besideX(x);
     }
-    const person = target.kind === 'main' ? this.waitingStory?.person : target.id;
+    const person = this.personOf(target);
     return person ? this.besideX(this.xOf(person)) : this.mingu.x;
   }
 
@@ -359,12 +362,10 @@ export class Stroll {
   }
 
   private faceEachOther(target: Happening['target']): void {
-    const from = target.kind === 'errand' ? ERRANDS[target.id].from : null;
-    const person = target.kind === 'main' ? this.waitingStory?.person : from;
-    const partner = target.kind === 'chat' ? target.id : person;
-    if (partner) {
-      this.mingu.face(this.xOf(partner));
-      this.cast.get(partner)?.face(this.mingu.x);
+    const person = this.personOf(target);
+    if (person) {
+      this.mingu.face(this.xOf(person));
+      this.cast.get(person)?.face(this.mingu.x);
     } else if (target.kind === 'errand') {
       this.mingu.face(ERRANDS[target.id].x);
     }
@@ -466,7 +467,7 @@ export class Stroll {
     if (!bori) return;
     const behindX = mingu.x - mingu.heading * BORI.followDistance;
     // 민구가 제자리에서 돌아설 때마다 우왕좌왕하지 않게, 멀어졌을 때만 따라간다
-    if (Math.abs(bori.x - mingu.x) > BORI.followDistance * 1.5) bori.walkTo(behindX);
+    if (Math.abs(bori.x - mingu.x) > BORI.leashLength) bori.walkTo(behindX);
     else if (!bori.isWalking) bori.face(mingu.x);
   }
 }
@@ -492,8 +493,5 @@ function lockedLines({ need, lockedText }: Errand, abilities: AbilityLevels): re
 
 /** 오늘 골목에서 더 할 일이 없는지. 그러면 가게 문을 열라고 알려 준다 */
 export function isMorningOver(journey: Journey): boolean {
-  return (
-    journey.morning.isMainDone &&
-    (errandsLeft(journey) === 0 || todaysErrands(journey).every(({ isOpen }) => !isOpen))
-  );
+  return journey.morning.isMainDone && helpableCount(journey) === 0;
 }

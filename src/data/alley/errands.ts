@@ -12,7 +12,7 @@ import {
   type AlleyEvent,
   type GiftId,
 } from './script';
-import type { ResidentId } from './smallTalk';
+import { RESIDENT_XS, type ResidentId } from './smallTalk';
 
 /** 아침에 도울 수 있는 동네 일의 수. 하나 할 때마다 해가 조금씩 뜬다 */
 export const ERRANDS_PER_MORNING = 3;
@@ -24,6 +24,7 @@ export const ERRAND_IDS = [
   'run',
   'janggi',
   'pot',
+  'bench',
   'sign',
   'bori',
   'truck',
@@ -59,7 +60,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
   boxes: {
     ...EVERY_ERRAND,
     fromDay: 1,
-    x: 300,
+    x: RESIDENT_XS.deokbae,
     from: 'deokbae',
     opening: [
       say(
@@ -113,7 +114,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
   button: {
     ...EVERY_ERRAND,
     fromDay: 1,
-    x: 214,
+    x: RESIDENT_XS.saemi,
     from: 'saemi',
     opening: [
       say(
@@ -162,7 +163,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
   janggi: {
     ...EVERY_ERRAND,
     fromDay: 2,
-    x: 440,
+    x: RESIDENT_XS['tea-grandpa'],
     from: 'tea-grandpa',
     opening: [
       say(
@@ -217,6 +218,41 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
       },
     ],
   },
+  bench: {
+    ...EVERY_ERRAND,
+    fromDay: 3,
+    x: 608,
+    opening: [
+      say(
+        narrate('정류장 의자가 삐걱거린다. 버스를 기다리는 사람이 앉지도 못하고 서 있다.'),
+        mingu('…….'),
+      ),
+    ],
+    outcomes: [
+      {
+        label: '나사를 조인다',
+        steps: [
+          say(
+            narrate('민구가 손끝으로 나사를 조이자 의자가 조용해졌다.'),
+            mingu('…이제 앉으셔도 됩니다.'),
+          ),
+        ],
+        gain: 'dexterity',
+        gift: null,
+      },
+      {
+        label: '옆에서 같이 기다린다',
+        steps: [
+          say(
+            narrate('한참 만에 그 사람이 먼저 입을 열었다. "…버스, 늦네요."'),
+            mingu('그러네요.'),
+          ),
+        ],
+        gain: 'kindness',
+        gift: null,
+      },
+    ],
+  },
   sign: {
     ...EVERY_ERRAND,
     fromDay: 1,
@@ -226,7 +262,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     opening: [
       say(
         teaGrandpa('저 간판이 기운 지 삼 년째라네. …고쳐 주겠다고? 그 손으로?'),
-        mingu('단추도 달아 봤습니다.'),
+        mingu('…살살 하겠습니다.'),
       ),
       play('sign'),
     ],
@@ -235,14 +271,14 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
         label: null,
         steps: [say(teaGrandpa('허허, 반듯하구먼! 우리 손님들한테 자네 가게 이야기를 해 두지.'))],
         gain: null,
-        gift: 'rumor',
+        gift: 'teaguests',
       },
     ],
   },
   bori: {
     ...EVERY_ERRAND,
     fromDay: 1,
-    x: 656,
+    x: RESIDENT_XS.bori,
     from: 'bori',
     need: { ability: 'kindness', level: 2 },
     lockedText: '강아지가 으르렁거린다. 지금 다가가면 더 무서워할 것 같다.',
@@ -303,18 +339,19 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
 /** 그날 장사에 보태는 것. 초기값이고 자동 플레이어로 맞춘다 */
 export const GIFT_EFFECTS = {
   /** 딸기를 올린 케이크마다 더 받는 돈 */
-  strawberryBonus: 8,
-  /** 손님이 오는 간격에 곱한다 */
-  rumorArrivalScale: 0.85,
+  strawberryBonus: 5,
+  /** 손님의 하트 하나가 버티는 시간에 곱한다 */
+  teaGuestPatienceScale: 1.3,
   /** 남은 하트 하나마다 더 받는 팁 */
-  boriTipPerHeart: 1,
+  boriTipPerHeart: 0.6,
 } as const;
 
+/** name은 오늘의 준비에서 설명과 붙지 않게 다섯 글자 안팎으로 짓는다 */
 export const GIFTS: Readonly<Record<GiftId, { readonly name: string; readonly help: string }>> = {
   strawberry: {
     name: '새벽 딸기',
     help: `딸기 케이크를 ${GIFT_EFFECTS.strawberryBonus} 더 비싸게 팔아요`,
   },
-  rumor: { name: '찻집 입소문', help: '손님이 더 자주 와요' },
+  teaguests: { name: '찻집 손님', help: '느긋해서 더 오래 기다려 줘요' },
   bori: { name: '가게 앞 보리', help: '구경하던 손님이 팁을 더 줘요' },
 };

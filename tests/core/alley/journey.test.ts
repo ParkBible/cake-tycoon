@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   NEW_JOURNEY,
+  coinsAfter,
   errandsLeft,
   finishErrand,
   finishMainStory,
+  helpableCount,
+  isPastLastDay,
   nextMorning,
   shopDayFor,
   todaysErrands,
@@ -11,11 +14,13 @@ import {
 } from '../../../src/core/alley/journey';
 import { dayConfigFor } from '../../../src/core/economy';
 import {
+  ERRANDS,
   ERRANDS_PER_MORNING,
   ERRAND_IDS,
   GIFT_EFFECTS,
   type ErrandId,
 } from '../../../src/data/alley/errands';
+import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import type { GiftId } from '../../../src/data/alley/script';
 import { DAYS } from '../../../src/data/days';
 import { NO_UPGRADES } from '../../../src/data/upgrades';
@@ -107,7 +112,33 @@ describe('아침 골목', () => {
     journey = gain(journey, 'pot', 'dexterity');
     journey = gain(journey, 'janggi', 'kindness');
     journey = nextMorning(journey, 0);
-    expect(openIds(journey)).toEqual(['run', 'sign', 'bori', 'truck']);
+    expect(openIds(journey)).toEqual(['run', 'bench', 'sign', 'bori', 'truck']);
+  });
+
+  it('더 도울 수 있는 횟수는 남은 횟수와 지금 할 수 있는 일 가운데 적은 쪽이다', () => {
+    expect(helpableCount(NEW_JOURNEY)).toBe(ERRANDS_PER_MORNING);
+    const others = ERRAND_IDS.filter((id) => !['run', 'sign', 'bori'].includes(id));
+    // 첫날에 달리기 하나만 남고 나머지는 능력치가 모자란 아침
+    const almostDone = { ...NEW_JOURNEY, doneErrands: others };
+    expect(helpableCount(almostDone)).toBe(1);
+    expect(helpableCount(doAll(almostDone, ['run']))).toBe(0);
+  });
+
+  it('무엇을 먼저 했든 셋째 날에도 바로 할 수 있는 일이 둘은 있다', () => {
+    const early = ERRAND_IDS.filter((id) => ERRANDS[id].fromDay < 3 && !ERRANDS[id].isDaily);
+    expect(openIds({ ...NEW_JOURNEY, day: 3, doneErrands: early }).length).toBe(2);
+  });
+
+  it('만들어 둔 마지막 날의 다음 날이면 다 지낸 것이다', () => {
+    const last = { ...NEW_JOURNEY, day: LAST_ALLEY_DAY };
+    expect(isPastLastDay(last)).toBe(false);
+    expect(isPastLastDay(nextMorning(last, 0))).toBe(true);
+  });
+
+  it('정산에서 보여 주는 모은 돈과 다음 날 아침의 돈이 같다', () => {
+    const journey = { ...NEW_JOURNEY, coins: 300 };
+    expect(coinsAfter(journey, 120)).toBe(420);
+    expect(nextMorning(journey, 120).coins).toBe(coinsAfter(journey, 120));
   });
 
   it('목록에 적은 순서대로 보여 준다', () => {
@@ -128,16 +159,16 @@ describe('골목을 다녀온 날의 장사', () => {
     expect(config.durationMs).toBeGreaterThan(THIRD_DAY.durationMs);
   });
 
-  it('받은 것은 딸기 값, 손님이 오는 간격, 팁을 하나씩 바꾼다', () => {
+  it('받은 것은 딸기 값, 손님이 기다리는 시간, 팁을 하나씩 바꾼다', () => {
     const plain = shopDayFor(withGifts(), THIRD_DAY);
     const { strawberryBonus, boriTipPerHeart } = GIFT_EFFECTS;
     expect(shopDayFor(withGifts('strawberry'), THIRD_DAY).freshIngredient).toEqual({
       ingredient: { kind: 'topping', id: 'strawberry' },
       bonus: strawberryBonus,
     });
-    const [min, max] = shopDayFor(withGifts('rumor'), THIRD_DAY).arrivalIntervalMs;
-    expect(min).toBeLessThan(plain.arrivalIntervalMs[0]);
-    expect(max).toBeLessThan(plain.arrivalIntervalMs[1]);
+    expect(shopDayFor(withGifts('teaguests'), THIRD_DAY).msPerHeart).toBeGreaterThan(
+      plain.msPerHeart,
+    );
     expect(shopDayFor(withGifts('bori'), THIRD_DAY).tipPerHeart).toBeCloseTo(
       plain.tipPerHeart + boriTipPerHeart,
     );

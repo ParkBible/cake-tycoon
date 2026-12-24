@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
-import { nextMorning } from '../core/alley/journey';
-import { LAST_ALLEY_DAY } from '../data/alley/mainStories';
 import { eveningCuts } from '../core/alley/evening';
+import { isPastLastDay, nextMorning } from '../core/alley/journey';
 import { NO_UPGRADES } from '../data/upgrades';
 import { saveStore } from '../storage/saveStore';
 import {
@@ -63,7 +62,7 @@ export class EveningScene extends Phaser.Scene implements ResumableScene {
 
   private goNext({ pass, earned }: EveningRequest): void {
     const tomorrow = nextMorning(pass.journey, earned);
-    if (tomorrow.day > LAST_ALLEY_DAY) goToAlleyEnd(this, tomorrow);
+    if (isPastLastDay(tomorrow)) goToAlleyEnd(this, tomorrow);
     else goToAlley(this, tomorrow);
   }
 }

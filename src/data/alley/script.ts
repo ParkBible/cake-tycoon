@@ -40,7 +40,7 @@ export type AlleyStep =
   | { readonly kind: 'play'; readonly game: ErrandGameId };
 
 /** 아침에 받아 와서 그날 장사에만 쓰는 것 */
-export const GIFT_IDS = ['strawberry', 'rumor', 'bori'] as const;
+export const GIFT_IDS = ['strawberry', 'teaguests', 'bori'] as const;
 export type GiftId = (typeof GIFT_IDS)[number];
 
 export interface AlleyOutcome {

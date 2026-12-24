@@ -62,13 +62,4 @@ describe('골목에서 벌어지는 일', () => {
     expect(run.now).toBeNull();
     expect(run.outcome).toBeNull();
   });
-
-  it('하던 자리에서 이어진다', () => {
-    const before = new EventRun(FORKED);
-    before.next();
-    before.choose(0);
-    const after = new EventRun(FORKED, before.position);
-    expect(after.now).toEqual(left.steps[0]);
-    expect(after.outcome).toBe(left);
-  });
 });

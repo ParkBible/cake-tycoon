@@ -96,6 +96,7 @@ export const THING_AREAS: Readonly<Partial<Record<ErrandId, TapArea>>> = {
   kitten: { halfWidth: 16, top: -10, bottom: 108, markBottom: 64 },
   run: { halfWidth: 20, top: 60, bottom: 124, markBottom: 92 },
   pot: { halfWidth: 16, top: 56, bottom: 116, markBottom: 78 },
+  bench: { halfWidth: 22, top: 56, bottom: 112, markBottom: 80 },
   sign: { halfWidth: 20, top: 14, bottom: 72, markBottom: 36 },
   truck: { halfWidth: 44, top: 30, bottom: 112, markBottom: 48 },
 };

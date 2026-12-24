@@ -31,7 +31,7 @@ import {
 } from './navigation';
 import { addSoundButton } from './soundButton';
 
-/** 대사를 빠르게 넘기던 손이 바로 또 말을 걸지 않게 잠깐 기다린다 */
+/** 대사를 빠르게 넘기던 손이 새로 뜬 버튼을 고르거나 또 말을 걸지 않게, 하는 일이 바뀌면 잠깐 기다린다 */
 const QUIET_MS = 350;
 const OPEN_HIT_PADDING = { horizontal: 8, vertical: 6 } as const;
 
@@ -112,6 +112,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     if (!this.session || this.isLeaving) return;
     const { stroll, street, openButton } = this.session;
     this.quietMs = Math.max(0, this.quietMs - deltaMs);
+    this.input.enabled = this.quietMs === 0;
     this.overlay?.update(deltaMs);
     stroll.update(deltaMs);
     for (const event of stroll.drainEvents()) this.showEvent(this.session, event);
@@ -135,6 +136,17 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     const { stroll } = this;
     const held = new Set<Heading>();
     const steer = () => stroll.steer([...held].at(-1) ?? null);
+    // 소리 크기 화면이 덮거나 창을 벗어난 사이에 손을 떼면 keyup이 오지 않는다. 혼자 계속 걷지 않게 멈춘다
+    const release = () => {
+      held.clear();
+      steer();
+    };
+    this.events.on(Phaser.Scenes.Events.PAUSE, release);
+    this.game.events.on(Phaser.Core.Events.BLUR, release);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, release);
+      this.game.events.off(Phaser.Core.Events.BLUR, release);
+    });
     for (const [key, heading] of [
       ['LEFT', -1],
       ['RIGHT', 1],
@@ -174,6 +186,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     this.overlay = this.createOverlay(session, activity);
     this.shownActivity = activity;
     this.quietMs = QUIET_MS;
+    this.input.enabled = false;
   }
 
   private createOverlay({ stroll, layout }: Session, activity: Activity): Overlay | null {

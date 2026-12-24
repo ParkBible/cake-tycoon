@@ -35,7 +35,7 @@ const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
 };
 // 카드에 적는 것들의 높이. 카드 위쪽 끝에서부터 잰다
 const COINS_Y = 14;
-const ABILITY_ROW = { top: 58, step: 26, left: 34, iconGap: 22, helpX: 150 } as const;
+const ABILITY_ROW = { top: 58, step: 26, left: 34, iconGap: 22, helpX: 150, textY: -1 } as const;
 const NOTE_Y = 148;
 const NOTE_LINE_HEIGHT = 22;
 /** 만드는 중이라는 말. V3에서 5일차까지 만들면 고친다 */
@@ -86,7 +86,7 @@ export class AlleyEndScene extends Phaser.Scene {
       const y = card.top + ABILITY_ROW.top + index * ABILITY_ROW.step;
       this.add.image(x, y, SPRITE_KEYS.abilityIcon(id)).setOrigin(0);
       const levels = `${ABILITY_NAMES[id]} ${STARTING_ABILITIES[id]} → ${abilities[id]}`;
-      const text = { y: y - 1, color: TEXT_COLORS.normal } as const;
+      const text = { y: y + ABILITY_ROW.textY, color: TEXT_COLORS.normal } as const;
       addPixelText(this, { ...text, x: x + ABILITY_ROW.iconGap, text: levels });
       addPixelText(this, {
         ...text,

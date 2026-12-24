@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { errandsLeft, type Journey } from '../../core/alley/journey';
+import type { Journey } from '../../core/alley/journey';
 import { ABILITY_IDS } from '../../data/abilities';
 import { ERRANDS_PER_MORNING } from '../../data/alley/errands';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
@@ -13,7 +13,7 @@ const DAY_Y = 7;
 const SUN = { right: 8, top: 7, step: 17 } as const;
 const ABILITY = { top: 26, step: 52, textGap: 18, textY: 25 } as const;
 
-/** 왼쪽 위에 오늘이 며칠인지, 몇 번 더 도울 수 있는지, 능력치가 얼마인지 적는다 */
+/** 왼쪽 위에 오늘이 며칠인지, 해가 얼마나 떴는지, 능력치가 얼마인지 적는다 */
 export class StatusView {
   private readonly suns: readonly Phaser.GameObjects.Image[];
   private readonly levels: readonly PixelText[];
@@ -28,7 +28,7 @@ export class StatusView {
     });
     const sunsLeft = left + width - SUN.right - SUN.step * ERRANDS_PER_MORNING;
     this.suns = Array.from({ length: ERRANDS_PER_MORNING }, (_, index) =>
-      scene.add.image(sunsLeft + index * SUN.step, top + SUN.top, SPRITE_KEYS.sunUp).setOrigin(0),
+      scene.add.image(sunsLeft + index * SUN.step, top + SUN.top, SPRITE_KEYS.sunDown).setOrigin(0),
     );
     this.levels = ABILITY_IDS.map((id, index) => {
       const x = left + PADDING_X + index * ABILITY.step;
@@ -43,14 +43,14 @@ export class StatusView {
     this.render(journey);
   }
 
-  render(journey: Journey): void {
-    const left = errandsLeft(journey);
+  /** 하나 도울 때마다 해가 하나씩 떠오른다 */
+  render({ morning, abilities }: Journey): void {
     this.suns.forEach((sun, index) =>
-      sun.setTexture(index < left ? SPRITE_KEYS.sunUp : SPRITE_KEYS.sunDown),
+      sun.setTexture(index < morning.errands.length ? SPRITE_KEYS.sunUp : SPRITE_KEYS.sunDown),
     );
     this.levels.forEach((label, index) => {
       const id = ABILITY_IDS[index];
-      if (id) label.setText(`${journey.abilities[id]}`);
+      if (id) label.setText(`${abilities[id]}`);
     });
   }
 }

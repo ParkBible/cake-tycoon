@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { errandsLeft, type Journey } from '../../core/alley/journey';
+import { errandsLeft, helpableCount, type Journey } from '../../core/alley/journey';
 import { abilityHelp } from '../../core/abilities';
 import { ABILITY_IDS, ABILITY_NAMES } from '../../data/abilities';
 import { GIFTS } from '../../data/alley/errands';
@@ -18,7 +18,7 @@ const TITLE_Y = 14;
 const MARGIN_X = 20;
 const DIVIDER_Y = 48;
 /** 능력치 한 줄. 판 위쪽 끝에서부터 잰다 */
-const ROW = { top: 60, step: 24, nameX: 22, helpX: 92 } as const;
+const ROW = { top: 60, step: 24, nameX: 22, helpX: 92, textY: -1 } as const;
 const GIFTS_GAP = 10;
 const NOTE_FROM_BUTTONS = 24;
 const BUTTONS = { width: 128, height: 36, gap: 16, bottomMargin: 14 } as const;
@@ -69,12 +69,11 @@ export class PreparationOverlay implements Overlay {
     this.addGifts(journey);
 
     const buttonsTop = rect.top + rect.height - BUTTONS.bottomMargin - BUTTONS.height;
-    const left = errandsLeft(journey);
     this.parts.push(
       addPixelText(scene, {
         x: rectCenterX(rect),
         y: buttonsTop - NOTE_FROM_BUTTONS,
-        text: left > 0 ? `아직 ${left}번 더 도울 수 있어요` : '해가 다 떴어요!',
+        text: sunNote(journey),
         color: TEXT_COLORS.normal,
         align: 'center',
       }),
@@ -126,11 +125,17 @@ export class PreparationOverlay implements Overlay {
       this.scene.add.image(left, top, icon).setOrigin(0),
       addPixelText(this.scene, {
         x: left + ROW.nameX,
-        y: top - 1,
+        y: top + ROW.textY,
         text: name,
         color: TEXT_COLORS.normal,
       }),
-      addPixelText(this.scene, { x: left + ROW.helpX, y: top - 1, text: help, color }),
+      addPixelText(this.scene, { x: left + ROW.helpX, y: top + ROW.textY, text: help, color }),
     );
   }
+}
+
+function sunNote(journey: Journey): string {
+  if (errandsLeft(journey) === 0) return '해가 다 떴어요!';
+  const count = helpableCount(journey);
+  return count > 0 ? `아직 ${count}번 더 도울 수 있어요` : '오늘 할 수 있는 일은 다 했어요';
 }

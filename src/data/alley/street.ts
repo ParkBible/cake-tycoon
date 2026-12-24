@@ -64,4 +64,6 @@ export const BORI = {
   barkDistance: 70,
   /** 친해진 뒤에는 이만큼 뒤에서 따라온다 */
   followDistance: 26,
+  /** 이보다 멀어지면 다시 쫓아온다 */
+  leashLength: 39,
 } as const;

@@ -1,4 +1,4 @@
-import type { TimingRules } from '../../data/alley/games';
+import { GAME_LIMIT_MS, type TimingRules } from '../../data/alley/games';
 
 type TimingTarget = TimingRules['targets'][number];
 
@@ -41,6 +41,8 @@ export class TimingGame {
   }
 
   update(dtMs: number): void {
-    if (!this.isDone) this.elapsedMs += dtMs;
+    if (this.isDone) return;
+    this.elapsedMs += dtMs;
+    if (this.elapsedMs >= GAME_LIMIT_MS) this.hits = this.goalCount;
   }
 }

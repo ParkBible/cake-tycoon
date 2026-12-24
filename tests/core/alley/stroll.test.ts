@@ -8,6 +8,7 @@ import {
 import { Stroll, isMorningOver, type StrollTarget } from '../../../src/core/alley/stroll';
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
+import { RESIDENT_XS } from '../../../src/data/alley/smallTalk';
 import { ALLEY_PLACES, TALK_DISTANCE } from '../../../src/data/alley/street';
 
 const STEP_MS = 1000 / 60;
@@ -148,10 +149,11 @@ describe('아침 산책', () => {
   });
 
   it('이웃을 누르면 부탁이 있을 때는 부탁을, 없을 때는 그냥 말을 나눈다', () => {
+    const spotAt = (stroll: Stroll) => stroll.spots.find(({ x }) => x === RESIDENT_XS.deokbae);
     const before = new Stroll(toldOn(1));
-    expect(before.spotOf('deokbae')).toMatchObject({ target: errand('boxes'), mark: 'errand' });
+    expect(spotAt(before)).toMatchObject({ target: errand('boxes'), mark: 'errand' });
     const after = new Stroll(finishErrand(toldOn(1), 'boxes', NOTHING));
-    const chat = after.spotOf('deokbae');
+    const chat = spotAt(after);
     expect(chat).toMatchObject({ target: { kind: 'chat', id: 'deokbae' }, mark: null });
     if (chat) after.approach(chat.target);
     playThrough(after);
