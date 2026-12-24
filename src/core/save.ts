@@ -1,8 +1,9 @@
 import { LAST_DAY } from '../data/days';
 import { STORY_IDS, type StoryId } from '../data/story';
-import { NO_UPGRADES, UPGRADES, UPGRADE_IDS, type UpgradeLevels } from '../data/upgrades';
+import { NO_UPGRADES } from '../data/upgrades';
 import type { DayResult } from './day';
-import type { Wallet } from './economy';
+import { parseUpgrades, type Wallet } from './economy';
+import { migrate, type Migrations } from './migrate';
 import { isCleared, isStars, type Stars } from './scoring';
 import { finishShopName } from './shopName';
 import { isCount, isRecord, parseJson } from './validate';
@@ -39,9 +40,7 @@ export const NEW_SAVE: SaveData = {
  * 예전 버전의 저장을 바로 다음 버전 모양으로 바꾸는 방법. 열쇠는 바꾸기 전 버전이다.
  * 값이 올바른지는 지금 버전까지 다 바꾼 뒤에 한꺼번에 확인한다
  */
-const MIGRATIONS: Readonly<
-  Record<number, (old: Record<string, unknown>) => Record<string, unknown>>
-> = {
+const MIGRATIONS: Migrations = {
   1: (old) => ({ ...old, seenStories: [] }),
   2: (old) => ({ ...old, shopName: null }),
   3: (old) => ({ ...old, failCounts: {} }),
@@ -106,18 +105,6 @@ function parseFailCounts(value: unknown): Record<number, number> {
   return failCounts;
 }
 
-function parseUpgrades(value: unknown): UpgradeLevels | null {
-  if (!isRecord(value)) return null;
-  const levels = { ...NO_UPGRADES };
-  for (const id of UPGRADE_IDS) {
-    const level = value[id];
-    if (!isCount(level)) return null;
-    // 밸런스를 고치면서 단계가 줄었을 때 저장을 통째로 잃지 않게, 남은 단계까지만 산 것으로 읽는다
-    levels[id] = Math.min(level, UPGRADES[id].length);
-  }
-  return levels;
-}
-
 function parseSeenStories(value: unknown): StoryId[] | null {
   // 이야기를 빼거나 이름을 바꿨을 때 저장을 통째로 잃지 않게, 모르는 이야기는 버리고 읽는다
   return Array.isArray(value) ? STORY_IDS.filter((id) => value.includes(id)) : null;
@@ -128,23 +115,10 @@ function parseShopName(value: unknown): string | null {
   return typeof value === 'string' ? finishShopName(value) : null;
 }
 
-/** 지금 버전 모양으로 바꾼다. 바꾸는 방법이 없는 버전이면 null */
-function migrate(data: Record<string, unknown>): Record<string, unknown> | null {
-  let current = data;
-  while (current.version !== SAVE_VERSION) {
-    const { version } = current;
-    if (!isCount(version)) return null;
-    const toNext = MIGRATIONS[version];
-    if (!toNext) return null;
-    current = { ...toNext(current), version: version + 1 };
-  }
-  return current;
-}
-
 /** 저장된 글자를 읽는다. 저장이 없거나 깨졌으면 null이고, 어떤 글자가 와도 오류를 던지지 않는다 */
 export function parseSave(text: string | null): SaveData | null {
   const saved = parseJson(text);
-  const data = isRecord(saved) ? migrate(saved) : null;
+  const data = isRecord(saved) ? migrate(saved, SAVE_VERSION, MIGRATIONS) : null;
   if (!data) return null;
 
   const { coins, unlockedDay } = data;

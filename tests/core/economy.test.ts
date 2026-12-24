@@ -5,6 +5,7 @@ import {
   canBuyUpgrade,
   dayConfigFor,
   nextUpgradeStep,
+  upgradeOffer,
   upgradedKitchen,
   type Wallet,
 } from '../../src/core/economy';
@@ -53,6 +54,27 @@ describe('buyUpgrade', () => {
   it('지갑 말고 다른 저장 내용은 그대로 둔다', () => {
     const save = { coins: firstCost, upgrades: NO_UPGRADES, unlockedDay: 4 };
     expect(buyUpgrade(save, 'oven-speed')?.unlockedDay).toBe(4);
+  });
+});
+
+describe('upgradeOffer', () => {
+  const offerAt = (level: number, coins: number) =>
+    upgradeOffer({ coins, upgrades: { ...NO_UPGRADES, 'oven-speed': level } }, 'oven-speed');
+
+  it('다음에 살 단계를 보여 주고, 돈이 되면 살 수 있다', () => {
+    expect(offerAt(0, firstCost)).toEqual({
+      step: firstOven,
+      level: 0,
+      stepCount: 2,
+      isSoldOut: false,
+      canBuy: true,
+    });
+    expect(offerAt(1, secondCost - 1)).toMatchObject({ step: secondOven, canBuy: false });
+  });
+
+  it('다 샀으면 마지막으로 산 단계를 그대로 보여 준다', () => {
+    const soldOut = { step: secondOven, level: 2, isSoldOut: true, canBuy: false };
+    expect(offerAt(2, 999_999)).toMatchObject(soldOut);
   });
 });
 

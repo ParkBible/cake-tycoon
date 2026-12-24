@@ -13,12 +13,16 @@ export type UpgradeId = (typeof UPGRADE_IDS)[number];
 /** 업그레이드마다 산 단계 수. 0이면 아직 안 샀다 */
 export type UpgradeLevels = Readonly<Record<UpgradeId, number>>;
 
-export interface UpgradeStep {
+/** 상점에서 한 번에 사는 만큼 */
+export interface ShopStep {
   readonly name: string;
   readonly description: string;
   /** 상점에서 이 줄을 누르면 새미가 하는 말 */
   readonly explanation: string;
   readonly cost: number;
+}
+
+export interface UpgradeStep extends ShopStep {
   /** 이 단계를 사면 가게가 이 값으로 바뀐다 (앞 단계에 더하는 게 아니라 덮어쓴다) */
   readonly effect: Partial<Kitchen>;
 }

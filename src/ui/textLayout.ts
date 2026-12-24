@@ -4,7 +4,7 @@
  */
 const GLYPH = { top: 3, height: 11 } as const;
 /** 줄 간격을 따로 주지 않았을 때 한 줄이 차지하는 높이 */
-const LINE_HEIGHT = 16;
+export const LINE_HEIGHT = 16;
 
 /** 글자가 top부터 height만큼인 칸의 위아래 가운데로 보이게 하는 PixelText의 y */
 export function centeredTextY(top: number, height: number, lineCount = 1): number {
