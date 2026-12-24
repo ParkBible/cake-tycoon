@@ -24,6 +24,7 @@ import {
   PASSERBY,
   PASSERSBY,
   REACH,
+  SKIPPED_MS,
   STANDOFF_FEAR,
   WALK_RANGE,
   WALK_SPEED,
@@ -46,7 +47,7 @@ import {
   todaysPrep,
   type Journey,
 } from './journey';
-import { passAllBy, type Passerby } from './passerby';
+import { passAllBy, passFor, type Passerby, type Threat } from './passerby';
 import { startPrep, type PrepEvent, type PrepRun } from './prepGame';
 import { PushGame } from './pushGame';
 import { RunGame } from './runGame';
@@ -69,11 +70,9 @@ export type Activity =
   /** 재료를 손질한다 */
   | { readonly kind: 'cook'; readonly run: PrepRun };
 
+const HANDS_ON_KINDS = ['fight', 'push', 'timing', 'run', 'brew', 'cook'] as const;
 /** 손으로 하는 것. 건너뛰면 여기서 한 번 멈춘다 */
-type HandsOn = Extract<
-  Activity,
-  { readonly kind: 'fight' | 'push' | 'timing' | 'run' | 'brew' | 'cook' }
->;
+type HandsOn = Extract<Activity, { readonly kind: (typeof HANDS_ON_KINDS)[number] }>;
 
 /** 화면이 소리를 내거나 잠깐 보여 줄 일 */
 export type StrollEvent =
@@ -147,7 +146,7 @@ export class Stroll {
       return { x, heading, isScared: false, isWalking: true };
     });
 
-    if (this.isBoriFriend) this.bori?.moveTo(boriRestX(this.mingu, this.takenXs));
+    this.seatBori();
     // 첫날에는 새미가 가게 앞에서 먼저 말을 건다
     if (story && Math.abs(story.x - this.mingu.x) <= REACH) this.begin({ kind: 'main' });
   }
@@ -315,7 +314,7 @@ export class Stroll {
 
   /** 이야기나 놀이를 하는 중이라 건너뛸 것이 있는지. 받는 것이 달라지는 고르기만은 직접 골라야 한다 */
   get canSkip(): boolean {
-    return this.happening !== null && !this.happening.run.isChoosingOutcome;
+    return this.happening !== null && !this.happening.run.isChoosingReward;
   }
 
   /**
@@ -324,8 +323,16 @@ export class Stroll {
    */
   skip(): void {
     if (!this.canSkip) return;
-    if (isHandsOn(this.doing)) this.finishHandsOn(this.doing);
-    else while (this.canSkip && !isHandsOn(this.doing)) this.skipMoment();
+    if (isHandsOn(this.doing)) {
+      this.finishHandsOn(this.doing);
+    } else {
+      while (this.canSkip && !isHandsOn(this.doing)) this.skipMoment();
+      this.cast.settle();
+    }
+    if (!this.visit) {
+      this.seatBori();
+      this.people = passFor(this.people, SKIPPED_MS, this.threat);
+    }
     this.events.push({ type: 'skipped' });
   }
 
@@ -344,7 +351,7 @@ export class Stroll {
     this.updateActivity(dtMs);
     // 방금 건물에 들어갔으면 민구의 자리는 이제 방 안의 좌표다
     if (this.visit) return;
-    this.people = passAllBy(this.people, dtMs, { minguX: this.mingu.x, ...this.fear });
+    this.people = passAllBy(this.people, dtMs, this.threat);
     if (this.isBoriBarking && !this.wasBarking) this.events.push({ type: 'barked' });
     this.wasBarking = this.isBoriBarking;
   }
@@ -361,10 +368,12 @@ export class Stroll {
     return this.pending && isShopDoor(this.pending) ? WALK_SPEED.home : WALK_SPEED.mingu;
   }
 
-  /** 행인이 얼마나 가까워지면 놀라고 얼마나 멀어지면 마음을 놓는지 */
-  private get fear(): { readonly fearDistance: number; readonly calmDistance: number } {
-    if (this.cast.hasIntruder) return STANDOFF_FEAR;
+  /** 행인이 민구와 얼마나 가까워지면 놀라고 얼마나 멀어지면 마음을 놓는지 */
+  private get threat(): Threat {
+    const { x: minguX } = this.mingu;
+    if (this.cast.hasIntruder) return { minguX, ...STANDOFF_FEAR };
     return {
+      minguX,
       fearDistance: FEAR_DISTANCES[this.current.day - 1] ?? 0,
       calmDistance: PASSERBY.calmDistance,
     };
@@ -496,7 +505,7 @@ export class Stroll {
   /** 말 한 자리나 걷기 하나를 넘긴다 */
   private skipMoment(): void {
     if (this.doing.kind === 'choose') {
-      // 대답만 달라지는 고르기라 무엇을 골라도 이야기는 같다
+      // 받는 것은 어느 쪽이든 같아서 첫 번째로 답한 것으로 한다
       this.choose(0);
       return;
     }
@@ -683,6 +692,14 @@ export class Stroll {
     if (this.story && this.current.morning.isMainDone) this.cast.dismiss(this.story);
   }
 
+  /** 친해진 보리를 민구 곁의 빈자리에 바로 앉힌다 */
+  private seatBori(): void {
+    const { bori, mingu } = this;
+    if (!bori || !this.isBoriFriend) return;
+    bori.moveTo(boriRestX(mingu, this.takenXs));
+    bori.face(mingu.x);
+  }
+
   /** 짖을 때는 민구를 보고, 도와주러 왔을 때는 상대를 본다 */
   private updateBori(): void {
     const { bori, doing, mingu } = this;
@@ -700,7 +717,7 @@ function raisedFrom(before: Journey, after: Journey, id: AbilityId): AbilityId |
 }
 
 function isHandsOn(activity: Activity): activity is HandsOn {
-  return ['fight', 'push', 'timing', 'run', 'brew', 'cook'].includes(activity.kind);
+  return HANDS_ON_KINDS.some((kind) => kind === activity.kind);
 }
 
 /** 가게로 들어가는 문인지 */

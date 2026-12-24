@@ -19,6 +19,7 @@ import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
 import { saveStore } from '../storage/saveStore';
 import { Talk, type TalkLine } from '../ui/Talk';
+import type { TextButton } from '../ui/TextButton';
 import { showBigWord } from '../ui/bigWord';
 import { screenShapeOf } from '../ui/screen';
 import { SPRITE_KEYS } from '../ui/sprites';
@@ -40,6 +41,7 @@ import {
   type GameProgressState,
   type ResumableScene,
 } from './navigation';
+import { addSkipButton } from './skipButton';
 import { addSoundButton } from './soundButton';
 
 /** "READY..."를 보여 주고 문을 열기까지. 하루의 시간이 흐르기 전의 연출이고, 주방 버튼은 미리 눌러 둘 수 있다 */
@@ -62,13 +64,18 @@ const NEW_DAY_STATE: GameProgressState = {
 /** 하던 날을 다시 시작할 때. 방금 들은 말이라 새미가 되풀이하지 않는다 */
 const RESTARTED_DAY_STATE: GameProgressState = { ...NEW_DAY_STATE, talkIndex: null };
 
+interface Opening {
+  readonly talk: Talk;
+  readonly skipButton: TextButton;
+}
+
 interface Session {
   readonly day: Day;
   readonly view: KitchenView;
   /** 새미가 짚어 주지 않는 날은 null */
   readonly tutorial: TutorialView | null;
   /** 문 열기 전에 새미가 하는 말. 할 말이 없는 날이거나 다 들었으면 null */
-  talk: Talk | null;
+  opening: Opening | null;
   /** READY가 사라지고 하루의 시간이 흐르는지 */
   isRunning: boolean;
 }
@@ -101,10 +108,10 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
   resumeData(): object {
     const pass = this.journey && new JourneyPass(this.journey);
     if (!this.session) return { day: this.dayNumber, pass };
-    const { day, view, talk, isRunning } = this.session;
+    const { day, view, opening, isRunning } = this.session;
     const progress = new GameProgress(day, {
       selectedPlate: view.selectedPlate,
-      talkIndex: talk && talk.lineIndex,
+      talkIndex: opening && opening.talk.lineIndex,
       isRunning,
       speed: this.speed,
     });
@@ -141,9 +148,9 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
     });
     const lines = tutorialFor(saveStore.data, this.dayNumber);
     const tutorial = lines && new TutorialView(this, view, lines);
-    const talk = talkIndex === null ? null : this.openTalk(layout.openingTalkTop, talkIndex);
-    this.session = { day, view, tutorial, talk, isRunning };
-    if (talk) gameAudio.playMusic(MENU);
+    const opening = talkIndex === null ? null : this.openTalk(layout.openingTalkTop, talkIndex);
+    this.session = { day, view, tutorial, opening, isRunning };
+    if (opening) gameAudio.playMusic(MENU);
     else if (!isRunning) this.announceOpening(this.session);
     if (day.phase === 'closed') this.scheduleResult(day.result());
     addSoundButton(this);
@@ -162,18 +169,20 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.session) return;
-    const { isRunning, talk, view, tutorial } = this.session;
+    const { isRunning, opening, view, tutorial } = this.session;
     if (isRunning) {
       this.updateDay(this.session, deltaMs);
       return;
     }
     view.render([]);
     tutorial?.render(null);
-    if (talk) this.updateTalk(this.session, talk, deltaMs);
+    if (!opening) return;
+    opening.talk.update(deltaMs);
+    if (opening.talk.isFinished) this.closeTalk();
   }
 
   /** 문 열기 전에 새미가 할 말이 있으면 대화창을 띄운다 */
-  private openTalk(boxTop: number, startIndex: number): Talk | null {
+  private openTalk(boxTop: number, startIndex: number): Opening | null {
     const texts = this.journey
       ? shopBriefing(this.journey)
       : openingLines(saveStore.data, this.dayNumber);
@@ -183,17 +192,21 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
       text,
       voice: TALK_SFX.saemi,
     }));
-    return lines.length > 0
-      ? new Talk(this, lines, { boxTop, startIndex, isBackgroundDimmed: true })
-      : null;
+    if (lines.length === 0) return null;
+    return {
+      talk: new Talk(this, lines, { boxTop, startIndex, isBackgroundDimmed: true }),
+      skipButton: addSkipButton(this, () => this.closeTalk(), { dialogTop: boxTop }),
+    };
   }
 
-  private updateTalk(session: Session, talk: Talk, deltaMs: number): void {
-    talk.update(deltaMs);
-    if (!talk.isFinished) return;
+  /** 새미의 말을 다 들었거나 건너뛰었다. 이제 문을 연다 */
+  private closeTalk(): void {
+    if (!this.session?.opening) return;
+    const { talk, skipButton } = this.session.opening;
     talk.destroy();
-    session.talk = null;
-    this.announceOpening(session);
+    skipButton.destroy();
+    this.session.opening = null;
+    this.announceOpening(this.session);
   }
 
   private announceOpening(session: Session): void {

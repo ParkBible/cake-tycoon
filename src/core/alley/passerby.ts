@@ -1,6 +1,8 @@
 import { ALLEY_WIDTH, OFFSTAGE, PASSERBY } from '../../data/alley/street';
 import type { Heading } from './walker';
 
+const STEP_MS = 50;
+
 /** 골목을 지나가는 이름 없는 동네 사람 */
 export interface Passerby {
   readonly x: number;
@@ -11,7 +13,7 @@ export interface Passerby {
   readonly isWalking: boolean;
 }
 
-interface Threat {
+export interface Threat {
   readonly minguX: number;
   /** 이 안으로 들어오면 놀라서 뛴다 */
   readonly fearDistance: number;
@@ -42,6 +44,19 @@ export function passAllBy(
     const stride = Math.min(room, (speed * dtMs) / 1000);
     return { ...person, x: wrap(person.x + person.heading * stride), isWalking: stride > 0 };
   });
+}
+
+/** ms가 한꺼번에 흐른 것으로 친다 */
+export function passFor(
+  people: readonly Passerby[],
+  ms: number,
+  threat: Threat,
+): readonly Passerby[] {
+  let now = people;
+  // 한 걸음에 다 가면 민구를 지나치고도 못 알아보니 잘게 나눠 걷는다
+  for (let left = ms; left > 0; left -= STEP_MS)
+    now = passAllBy(now, Math.min(left, STEP_MS), threat);
+  return now;
 }
 
 function watchMingu(person: Passerby, { minguX, fearDistance, calmDistance }: Threat): Passerby {

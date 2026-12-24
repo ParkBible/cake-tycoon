@@ -14,10 +14,10 @@ export function isDebugMode(): boolean {
   return params().get('debug') === '1';
 }
 
-/** 주소 뒤에 ?scene=alley&day=3 처럼 붙이면 2판을 그날 아침부터 시작한다. 안 붙이면 첫날이다 */
+/** 주소 뒤에 ?scene=alley&day=3 처럼 붙이면 2판을 그날 아침부터 시작한다. 숫자가 아니면 첫날이다 */
 export function readStartDay(): number {
   const day = Number(params().get('day'));
-  return Number.isInteger(day) && day > 0 ? day : 1;
+  return Number.isInteger(day) ? day : 1;
 }
 
 /** 주소 뒤에 ?scene=gallery 처럼 붙인 장면 이름. 어떤 장면이 있는지는 main.ts가 안다 */

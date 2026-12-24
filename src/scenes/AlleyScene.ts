@@ -36,7 +36,6 @@ import { WhiskOverlay } from './alley/WhiskOverlay';
 import { ZestOverlay } from './alley/ZestOverlay';
 import { LAYOUTS, type AlleyLayout } from './alley/layout';
 import type { Overlay } from './alley/overlay';
-import { addSkipButton } from './alley/skipButton';
 import { showToast, type ToastMessage } from './alley/toast';
 import {
   StrollProgress,
@@ -46,13 +45,14 @@ import {
   readStrollProgress,
   type ResumableScene,
 } from './navigation';
+import { addSkipButton } from './skipButton';
 import { addSoundButton } from './soundButton';
 
 /** 대사를 빠르게 넘기던 손이 새로 뜬 버튼을 고르거나 또 말을 걸지 않게, 하는 일이 바뀌면 잠깐 기다린다 */
 const QUIET_MS = 350;
 const OPEN_HIT_PADDING = { horizontal: 8, vertical: 6 } as const;
 /** 문을 드나들거나 건너뛰어서 화면이 확 바뀔 때 어두운 데서 서서히 밝아진다 */
-const MOVE_FADE = {
+const CUT_FADE = {
   durationMs: 260,
   color: Phaser.Display.Color.IntegerToRGB(paletteColor('H')),
 } as const;
@@ -264,8 +264,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
   }
 
   private fadeIntoView(): void {
-    const { r, g, b } = MOVE_FADE.color;
-    this.cameras.main.fadeIn(MOVE_FADE.durationMs, r, g, b);
+    const { r, g, b } = CUT_FADE.color;
+    this.cameras.main.fadeIn(CUT_FADE.durationMs, r, g, b);
     this.quietMs = QUIET_MS;
   }
 

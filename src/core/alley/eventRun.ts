@@ -32,9 +32,11 @@ export class EventRun {
     return this.chosen;
   }
 
-  /** 여러 결과 가운데 하나를 골라야 하는 차례인지. 대답만 달라지는 고르기는 치지 않는다 */
-  get isChoosingOutcome(): boolean {
-    return this.steps.length === 0 && this.isOutcomeOpen;
+  /** 무엇을 받을지 고르는 차례인지. 대답만 달라지거나 어느 쪽이든 같은 것을 받는 고르기는 치지 않는다 */
+  get isChoosingReward(): boolean {
+    if (this.steps.length > 0 || !this.isOutcomeOpen) return false;
+    const [first, ...others] = this.event.outcomes;
+    return others.some(({ gain, gift }) => gain !== first?.gain || gift !== first.gift);
   }
 
   /** 지금 하던 것을 마쳤다. 고를 차례에는 고르기 전까지 넘어가지 않는다 */

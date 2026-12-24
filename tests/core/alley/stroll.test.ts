@@ -16,11 +16,12 @@ import { DODGE_FOR } from '../../../src/data/alley/fights';
 import { RUN_GAME } from '../../../src/data/alley/games';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { PREP_BY_DAY } from '../../../src/data/alley/prep';
-import { ROOMS, TEA_DRINKER_IDS } from '../../../src/data/alley/rooms';
+import { ROOMS, TEA_DRINKER_IDS, type RoomId } from '../../../src/data/alley/rooms';
 import { RESIDENT_IDS, RESIDENT_XS } from '../../../src/data/alley/smallTalk';
 import {
   ALLEY_PLACES,
   ALLEY_WIDTH,
+  BORI,
   ELBOW_ROOM,
   FIGHT_DISTANCE,
   KITTEN_REST_X,
@@ -79,24 +80,28 @@ function playThrough(
   throw new Error('3분이 지나도 끝나지 않는다');
 }
 
-/** 메인 이야기를 하는 동안 그 일이 벌어질 때까지 간다 */
-function playUntil(stroll: Stroll, isThere: () => boolean): void {
+/** 그 일이 벌어질 때까지 한다. isIdle이면 아무것도 안 누르고 기다린다 */
+function playUntil(stroll: Stroll, isThere: () => boolean, { isIdle = false } = {}): void {
   for (let frame = 0; frame < TOO_LONG_FRAMES; frame++) {
     if (isThere()) return;
-    if (frame % 10 === 0) goOn(stroll);
+    if (!isIdle && frame % 10 === 0) goOn(stroll);
     stroll.update(STEP_MS);
   }
   throw new Error('3분이 지나도 그런 일이 없다');
 }
 
-/** 싸움에서 손을 놓고 있어서 보리가 달려올 때까지 간다 */
-function playUntilRescued(stroll: Stroll): void {
-  const isRescued = (): boolean =>
-    stroll.activity.kind === 'fight' && stroll.activity.game.isRescued;
-  for (let frame = 0; !isRescued(); frame++) {
-    if (frame > TOO_LONG_FRAMES) throw new Error('3분이 지나도 보리가 안 온다');
-    stroll.update(STEP_MS);
-  }
+/** 걸어가서 무언가를 시작할 때까지 기다린다 */
+function waitUntilBusy(stroll: Stroll): void {
+  playUntil(stroll, () => stroll.activity.kind !== 'free', { isIdle: true });
+}
+
+/** 골목에서 걸어가 막 건물에 들어온 산책 */
+function enterRoom(id: RoomId, journey: Journey): Stroll {
+  const stroll = new Stroll(journey);
+  stroll.approach({ kind: 'enter', id });
+  playUntil(stroll, () => stroll.room !== null, { isIdle: true });
+  stroll.drainEvents();
+  return stroll;
 }
 
 /** ms 동안 어떤 행인도 이야기하는 사람과 겹치지 않는지 본다 */
@@ -114,8 +119,25 @@ function expectPassersbyKeepAway(stroll: Stroll, ms: number): void {
 function storyOn(day: number, journey: Journey = NEW_JOURNEY): Stroll {
   const stroll = new Stroll({ ...journey, day });
   if (day > 1) stroll.approach({ kind: 'main' });
-  while (stroll.activity.kind === 'free') stroll.update(STEP_MS);
+  waitUntilBusy(stroll);
   return stroll;
+}
+
+/** 자리를 지키고 선 것들 사이의 가장 가까운 거리. 졸졸 따라다니는 보리와 민구 사이는 뺀다 */
+function standingGap(stroll: Stroll): number {
+  if (stroll.room) {
+    const guests = Object.values(ROOMS[stroll.room].guests);
+    return closestGap([stroll.mingu.x, ...guests.map(({ x }) => x)]);
+  }
+  const xsWithout = (left: 'mingu' | 'bori'): number[] => [
+    ...(left === 'mingu' ? [] : [stroll.mingu.x]),
+    ...[...stroll.castNow].filter(([id]) => id !== left).map(([, { x }]) => x),
+    ...(stroll.journey.doneErrands.includes('kitten') ? [KITTEN_REST_X] : []),
+  ];
+  const crowds = stroll.isBoriFriend
+    ? [xsWithout('mingu'), xsWithout('bori')]
+    : [xsWithout('bori').concat(stroll.castNow.get('bori')?.x ?? [])];
+  return Math.min(...crowds.map(closestGap));
 }
 
 describe('아침 산책', () => {
@@ -383,23 +405,6 @@ describe('아침 산책', () => {
     expect(Math.abs((bori?.x ?? 0) - friend.mingu.x)).toBeLessThan(TALK_DISTANCE * 2);
   });
 
-  /** 자리를 지키고 선 것들 사이의 가장 가까운 거리. 졸졸 따라다니는 보리와 민구 사이는 뺀다 */
-  function standingGap(stroll: Stroll): number {
-    if (stroll.room) {
-      const guests = Object.values(ROOMS[stroll.room].guests);
-      return closestGap([stroll.mingu.x, ...guests.map(({ x }) => x)]);
-    }
-    const xsWithout = (left: 'mingu' | 'bori'): number[] => [
-      ...(left === 'mingu' ? [] : [stroll.mingu.x]),
-      ...[...stroll.castNow].filter(([id]) => id !== left).map(([, { x }]) => x),
-      ...(stroll.journey.doneErrands.includes('kitten') ? [KITTEN_REST_X] : []),
-    ];
-    const crowds = stroll.isBoriFriend
-      ? [xsWithout('mingu'), xsWithout('bori')]
-      : [xsWithout('bori').concat(stroll.castNow.get('bori')?.x ?? [])];
-    return Math.min(...crowds.map(closestGap));
-  }
-
   /** 걸어가서 무언가 시작할 때까지 기다린 다음, 따라온 보리가 앉을 틈을 준다 */
   function arrive(stroll: Stroll, target: StrollTarget): void {
     stroll.approach(target);
@@ -560,14 +565,7 @@ describe('찻집 안', () => {
   const { teahouse } = ROOMS;
   const BREW = errand('brew');
 
-  /** 골목에서 걸어가 막 들어온 산책 */
-  function visit(journey: Journey = toldOn(1)): Stroll {
-    const stroll = new Stroll(journey);
-    stroll.approach({ kind: 'enter', id: 'teahouse' });
-    for (let frame = 0; !stroll.room && frame < 60 * 20; frame++) stroll.update(STEP_MS);
-    stroll.drainEvents();
-    return stroll;
-  }
+  const visit = (journey: Journey = toldOn(1)): Stroll => enterRoom('teahouse', journey);
 
   /** 손님이 말한 빛깔마다 바로 건진다 */
   function brewPerfectly(stroll: Stroll): void {
@@ -718,13 +716,7 @@ describe('찻집 안', () => {
 describe('우리 가게 들어가기', () => {
   const { shop } = ROOMS;
 
-  function visit(journey: Journey = toldOn(1)): Stroll {
-    const stroll = new Stroll(journey);
-    stroll.approach(SHOP_DOOR);
-    for (let frame = 0; !stroll.room && frame < 60 * 20; frame++) stroll.update(STEP_MS);
-    stroll.drainEvents();
-    return stroll;
-  }
+  const visit = (journey: Journey = toldOn(1)): Stroll => enterRoom('shop', journey);
 
   /** 새미와 재료를 손질하기 시작해서 놀이가 나올 때까지 간다 */
   function cookOn(day: number): Stroll {
@@ -825,19 +817,16 @@ describe('건너뛰기', () => {
   function begin(id: ErrandId): Stroll {
     const stroll = new Stroll(readyForAll());
     stroll.approach(errand(id));
-    while (stroll.activity.kind === 'free') stroll.update(STEP_MS);
+    waitUntilBusy(stroll);
     stroll.drainEvents();
     return stroll;
   }
 
   /** 건물에 들어가서 막 말을 건 산책 */
-  function beginInside(room: 'shop' | 'teahouse', target: StrollTarget): Stroll {
-    const stroll = new Stroll(readyForAll());
-    stroll.approach({ kind: 'enter', id: room });
-    while (!stroll.room) stroll.update(STEP_MS);
+  function beginInside(room: RoomId, target: StrollTarget): Stroll {
+    const stroll = enterRoom(room, readyForAll());
     stroll.approach(target);
-    while (stroll.activity.kind === 'free') stroll.update(STEP_MS);
-    stroll.drainEvents();
+    waitUntilBusy(stroll);
     return stroll;
   }
 
@@ -872,6 +861,40 @@ describe('건너뛰기', () => {
     expect(skipped.isVillainHere).toBe(false);
   });
 
+  it('이야기를 끝까지 건너뛰면 양아치와 한결은 이미 떠나고 없다', () => {
+    const stroll = storyOn(2);
+    while (stroll.canSkip) stroll.skip();
+    // 막 이야기가 끝난 할머니만 아직 곁에 있다
+    expect([...stroll.castNow.keys()].sort()).toEqual([...RESIDENT_IDS, 'sundeok'].sort());
+    expect(stroll.isVillainHere).toBe(false);
+  });
+
+  it.each([2, 3])('%i일차: 건너뛸 때마다 친해진 보리는 바로 곁의 빈자리에 앉아 있다', (day) => {
+    const stroll = storyOn(day, { ...NEW_JOURNEY, doneErrands: ['bori', 'kitten'] });
+    while (stroll.canSkip) {
+      stroll.skip();
+      const bori = stroll.castNow.get('bori');
+      if (!bori) throw new Error('보리가 없다');
+      expect(bori.isWalking).toBe(false);
+      expect(Math.abs(bori.x - stroll.mingu.x)).toBeLessThanOrEqual(BORI.farDistance);
+      expect(standingGap(stroll)).toBeGreaterThanOrEqual(ELBOW_ROOM);
+    }
+  });
+
+  it.each(ALLEY_DAYS)('%i일차: 언제 건너뛰어도 행인은 싸움 뒤에서 이미 비켜나 있다', (day) => {
+    for (let waitedMs = 0; waitedMs < 20_000; waitedMs += 500) {
+      const stroll = new Stroll({ ...NEW_JOURNEY, day });
+      if (day > 1) {
+        run(stroll, waitedMs);
+        stroll.approach({ kind: 'main' });
+        waitUntilBusy(stroll);
+      } else run(stroll, waitedMs);
+      stroll.skip();
+      expect(stroll.activity.kind).toBe('fight');
+      expectPassersbyKeepAway(stroll, STEP_MS);
+    }
+  });
+
   it('건너뛴 싸움은 한 대도 안 맞았어도 잘 싸운 것으로 치지 않는다', () => {
     const stroll = storyOn(1);
     while (stroll.canSkip) stroll.skip();
@@ -884,7 +907,9 @@ describe('건너뛰기', () => {
   it('보리가 도우러 온 싸움을 건너뛰면 보리는 제자리로 돌아간다', () => {
     const stroll = storyOn(1);
     stroll.skip();
-    playUntilRescued(stroll);
+    const { activity } = stroll;
+    if (activity.kind !== 'fight') throw new Error('싸우고 있지 않다');
+    playUntil(stroll, () => activity.game.isRescued, { isIdle: true });
     while (stroll.canSkip) stroll.skip();
     run(stroll, 10_000);
     expect(stroll.castNow.get('bori')?.x).toBe(RESIDENT_XS.bori);
@@ -913,6 +938,13 @@ describe('건너뛰기', () => {
     stroll.skip();
     expect(stroll.journey.morning.errands).toEqual(['kitten']);
     expect(stroll.journey.abilities.stamina).toBe(10);
+  });
+
+  it('어느 쪽을 골라도 같은 것을 받는 일은 고르기까지 건너뛴다', () => {
+    const stroll = begin('bori');
+    stroll.skip();
+    expect(stroll.journey.morning.gifts).toEqual(['bori']);
+    expect(stroll.canSkip).toBe(false);
   });
 
   it('달리기를 건너뛰면 다 달린 자리에 가 있다', () => {

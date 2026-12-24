@@ -105,10 +105,11 @@ describe('StreetCast', () => {
     expect(cast.now.has(story.person)).toBe(false);
   });
 
-  it('건너뛰면 걸어오던 사람은 바로 와서 마주 보고, 떠나던 사람은 마저 걸어간다', () => {
+  it('바로 옮기면 걸어오던 사람은 서서 마주 보고, 떠나던 사람은 사라진다', () => {
     const { cast, mingu } = openStreet({ minguX: 300 });
     cast.direct({ kind: 'gather', xs: { chan: 640 } });
-    cast.arrive();
+    cast.settle();
+    expect(cast.xOf('chan')).toBe(640);
     cast.direct({ kind: 'leave', who: ['chan'] });
     cast.walkTogether(500);
     cast.direct({ kind: 'gather', xs: { duchil: 560 } });
@@ -119,7 +120,6 @@ describe('StreetCast', () => {
     expect(cast.xOf('duchil')).toBe(560);
     expect(mingu.heading).toBe(1);
     expect(cast.now.get('duchil')?.heading).toBe(-1);
-    expect(cast.isLeaving('chan')).toBe(true);
-    expect(cast.xOf('chan')).toBe(640);
+    expect(cast.now.has('chan')).toBe(false);
   });
 });
