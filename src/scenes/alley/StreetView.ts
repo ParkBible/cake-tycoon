@@ -1,14 +1,9 @@
 import Phaser from 'phaser';
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE } from '../../config';
 import { errandsLeft } from '../../core/alley/journey';
-import {
-  isMorningOver,
-  type Activity,
-  type CastId,
-  type Spot,
-  type Stroll,
-} from '../../core/alley/stroll';
+import { isMorningOver, type Activity, type Spot, type Stroll } from '../../core/alley/stroll';
 import type { FightGame } from '../../core/alley/fightGame';
+import type { CastId } from '../../core/alley/streetCast';
 import {
   GANG_IDS,
   type AlleyPersonId,

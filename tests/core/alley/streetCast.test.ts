@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { StreetCast } from '../../../src/core/alley/streetCast';
+import { Walker } from '../../../src/core/alley/walker';
+import { MAIN_STORIES, type MainStory } from '../../../src/data/alley/mainStories';
+import { RESIDENT_IDS } from '../../../src/data/alley/smallTalk';
+import { ENTER_DISTANCE, TALK_DISTANCE, WALK_RANGE } from '../../../src/data/alley/street';
+
+const STORY = MAIN_STORIES.find(({ person, staysAround }) => person !== 'saemi' && !staysAround);
+if (!STORY) throw new Error('떠나는 사람이 나오는 이야기가 없다');
+const story: MainStory = STORY;
+const SPEEDS = { boriSpeed: 100, isInStory: true };
+
+function openStreet({ minguX = 600, isStoryWaiting = true } = {}) {
+  const mingu = new Walker(minguX, WALK_RANGE);
+  return { mingu, cast: new StreetCast(mingu, story, isStoryWaiting) };
+}
+
+describe('StreetCast', () => {
+  it('늘 있는 이웃이 나와 있고, 아직 안 들은 이야기가 있으면 그 사람도 나와 있다', () => {
+    expect([...openStreet().cast.now.keys()]).toEqual([...RESIDENT_IDS, story.person]);
+    const told = openStreet({ isStoryWaiting: false }).cast;
+    expect([...told.now.keys()]).toEqual(RESIDENT_IDS);
+    expect(told.partner).toBeNull();
+  });
+
+  it('불려 나온 사람은 화면 밖에서 걸어와 서고, 민구와 마주 본다', () => {
+    const { cast, mingu } = openStreet();
+    cast.direct({ kind: 'gather', xs: { chan: 640 } });
+    expect(cast.xOf('chan')).toBe(640 + ENTER_DISTANCE);
+    expect(cast.isEntering).toBe(true);
+    expect(cast.hasGang).toBe(true);
+    expect(cast.stagedXs).toEqual([640]);
+
+    cast.update(10_000, SPEEDS);
+    cast.update(1, SPEEDS);
+    expect(cast.isEntering).toBe(false);
+    expect(cast.xOf('chan')).toBe(640);
+    cast.faceScene();
+    expect(mingu.heading).toBe(1);
+    expect(cast.now.get('chan')?.heading).toBe(-1);
+  });
+
+  it('떠난 사람은 화면 밖까지 가면 골목에서 사라진다', () => {
+    const { cast } = openStreet();
+    cast.direct({ kind: 'gather', xs: { chan: 640 } });
+    cast.update(10_000, SPEEDS);
+    cast.direct({ kind: 'leave', who: ['chan'] });
+    expect(cast.isLeaving('chan')).toBe(true);
+    expect(cast.stagedXs).toEqual([]);
+    cast.update(10_000, SPEEDS);
+    cast.update(1, SPEEDS);
+    expect(cast.now.has('chan')).toBe(false);
+  });
+
+  it('함께 걷는 사람은 가는 쪽으로 한 걸음 앞선다', () => {
+    const { cast, mingu } = openStreet({ minguX: 300 });
+    cast.walkTogether(500);
+    mingu.update(10_000, 100);
+    cast.update(10_000, SPEEDS);
+    expect(mingu.x).toBe(500);
+    expect(cast.partner?.x).toBe(500 + TALK_DISTANCE);
+  });
+
+  it('이야기를 마친 사람은 갈 데까지 간 다음에 사라진다', () => {
+    const { cast } = openStreet();
+    cast.sendOff(story);
+    cast.dismiss(story);
+    expect(cast.now.has(story.person)).toBe(true);
+    cast.update(10_000, SPEEDS);
+    cast.dismiss(story);
+    expect(cast.now.has(story.person)).toBe(false);
+  });
+});
