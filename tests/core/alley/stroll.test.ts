@@ -13,6 +13,7 @@ import { MAX_ABILITY, STARTING_ABILITIES } from '../../../src/data/abilities';
 import { BREW_WISHES } from '../../../src/data/alley/brewing';
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
 import { DODGE_FOR } from '../../../src/data/alley/fights';
+import { RUN_GAME } from '../../../src/data/alley/games';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { PREP_BY_DAY } from '../../../src/data/alley/prep';
 import { ROOMS, TEA_DRINKER_IDS } from '../../../src/data/alley/rooms';
@@ -86,6 +87,16 @@ function playUntil(stroll: Stroll, isThere: () => boolean): void {
     stroll.update(STEP_MS);
   }
   throw new Error('3분이 지나도 그런 일이 없다');
+}
+
+/** 싸움에서 손을 놓고 있어서 보리가 달려올 때까지 간다 */
+function playUntilRescued(stroll: Stroll): void {
+  const isRescued = (): boolean =>
+    stroll.activity.kind === 'fight' && stroll.activity.game.isRescued;
+  for (let frame = 0; !isRescued(); frame++) {
+    if (frame > TOO_LONG_FRAMES) throw new Error('3분이 지나도 보리가 안 온다');
+    stroll.update(STEP_MS);
+  }
 }
 
 /** ms 동안 어떤 행인도 이야기하는 사람과 겹치지 않는지 본다 */
@@ -797,5 +808,143 @@ describe('우리 가게 들어가기', () => {
     run(stroll, 1000);
     expect(stroll.room).toBe('shop');
     expect(stroll.activity.kind).toBe('prepare');
+  });
+});
+
+describe('건너뛰기', () => {
+  const FOES = { 1: 'chan', 2: 'duchil', 3: 'sanggu' } as const;
+  const ALLEY_DAYS = [1, 2, 3] as const;
+  /** 어떤 부탁이든 들어줄 수 있는 마지막 날 아침 */
+  const readyForAll = (): Journey =>
+    toldOn(LAST_ALLEY_DAY, {
+      ...NEW_JOURNEY,
+      abilities: { stamina: 9, dexterity: 9, kindness: 9 },
+    });
+
+  /** 걸어가서 막 시작한 부탁 */
+  function begin(id: ErrandId): Stroll {
+    const stroll = new Stroll(readyForAll());
+    stroll.approach(errand(id));
+    while (stroll.activity.kind === 'free') stroll.update(STEP_MS);
+    stroll.drainEvents();
+    return stroll;
+  }
+
+  /** 건물에 들어가서 막 말을 건 산책 */
+  function beginInside(room: 'shop' | 'teahouse', target: StrollTarget): Stroll {
+    const stroll = new Stroll(readyForAll());
+    stroll.approach({ kind: 'enter', id: room });
+    while (!stroll.room) stroll.update(STEP_MS);
+    stroll.approach(target);
+    while (stroll.activity.kind === 'free') stroll.update(STEP_MS);
+    stroll.drainEvents();
+    return stroll;
+  }
+
+  it.each(ALLEY_DAYS)('%i일차: 한 번 누르면 싸움까지, 두 번이면 싸움을 넘긴다', (day) => {
+    const stroll = storyOn(day);
+    stroll.skip();
+    expect(stroll.activity).toMatchObject({ kind: 'fight', foe: FOES[day] });
+    const foe = stroll.castNow.get(FOES[day]);
+    if (!foe) throw new Error('싸울 상대가 없다');
+    // 걷지 않고 왔어도 제자리에 마주 서 있다
+    expect(foe.isWalking).toBe(false);
+    expect(foe.x + foe.heading * FIGHT_DISTANCE).toBe(stroll.mingu.x);
+    expect(foe.heading).toBe(-stroll.mingu.heading);
+
+    stroll.skip();
+    expect(stroll.activity.kind).not.toBe('fight');
+    expect(stroll.canSkip).toBe(true);
+    stroll.skip();
+    expect(stroll.activity.kind).toBe('free');
+    expect(stroll.canSkip).toBe(false);
+    expect(stroll.journey).toEqual(toldOn(day));
+  });
+
+  it.each(ALLEY_DAYS)('%i일차: 다 건너뛰어도 끝까지 들은 것과 같은 골목이 된다', (day) => {
+    const [heard, skipped] = [storyOn(day), storyOn(day)];
+    playThrough(heard);
+    while (skipped.canSkip) skipped.skip();
+    for (const stroll of [heard, skipped]) run(stroll, 20_000);
+    expect([...skipped.castNow.keys()].sort()).toEqual([...heard.castNow.keys()].sort());
+    expect(skipped.mingu.x).toBe(heard.mingu.x);
+    expect(skipped.bundleHolder).toBe(heard.bundleHolder);
+    expect(skipped.isVillainHere).toBe(false);
+  });
+
+  it('건너뛴 싸움은 한 대도 안 맞았어도 잘 싸운 것으로 치지 않는다', () => {
+    const stroll = storyOn(1);
+    while (stroll.canSkip) stroll.skip();
+    const types = stroll.drainEvents().map(({ type }) => type);
+    expect(types).not.toContain('flawless');
+    expect(types).toContain('skipped');
+    expect(stroll.journey.abilities).toEqual(STARTING_ABILITIES);
+  });
+
+  it('보리가 도우러 온 싸움을 건너뛰면 보리는 제자리로 돌아간다', () => {
+    const stroll = storyOn(1);
+    stroll.skip();
+    playUntilRescued(stroll);
+    while (stroll.canSkip) stroll.skip();
+    run(stroll, 10_000);
+    expect(stroll.castNow.get('bori')?.x).toBe(RESIDENT_XS.bori);
+  });
+
+  it('부탁은 놀이에서 한 번 멈추고, 놀이를 건너뛰어도 받을 것은 받는다', () => {
+    const stroll = begin('boxes');
+    stroll.skip();
+    expect(stroll.activity.kind).toBe('push');
+    stroll.skip();
+    expect(stroll.activity.kind).toBe('talk');
+    stroll.skip();
+    expect(stroll.journey.morning.errands).toEqual(['boxes']);
+    expect(stroll.drainEvents().at(-2)).toEqual({ type: 'rewarded', gain: 'stamina', gift: null });
+  });
+
+  it('받는 것이 달라지는 고르기는 건너뛰지 못하고 직접 고른다', () => {
+    const stroll = begin('kitten');
+    stroll.skip();
+    const { activity } = stroll;
+    expect(activity.kind).toBe('choose');
+    expect(stroll.canSkip).toBe(false);
+    stroll.skip();
+    expect(stroll.activity).toBe(activity);
+    stroll.choose(1);
+    stroll.skip();
+    expect(stroll.journey.morning.errands).toEqual(['kitten']);
+    expect(stroll.journey.abilities.stamina).toBe(10);
+  });
+
+  it('달리기를 건너뛰면 다 달린 자리에 가 있다', () => {
+    const stroll = begin('run');
+    stroll.skip();
+    expect(stroll.activity.kind).toBe('run');
+    stroll.skip();
+    expect(stroll.mingu.x).toBe(RUN_GAME.toX);
+  });
+
+  it('차 우리기와 재료 손질은 건너뛰기 전까지 잘한 것만 친다', () => {
+    const brewing = beginInside('teahouse', errand('brew'));
+    while (brewing.canSkip) brewing.skip();
+    expect(brewing.journey.brewCount).toBe(1);
+    expect(brewing.journey.morning.perfectCups).toBe(0);
+
+    const cooking = beginInside('shop', { kind: 'prep' });
+    while (cooking.canSkip) cooking.skip();
+    expect(cooking.journey.morning.prepStars).toBe(0);
+    expect(cooking.activity.kind).toBe('free');
+  });
+
+  it('걸어 다니거나 장사를 준비하는 동안에는 건너뛸 것이 없다', () => {
+    const stroll = new Stroll(toldOn(1));
+    expect(stroll.canSkip).toBe(false);
+    stroll.skip();
+    expect(stroll.drainEvents()).toEqual([]);
+    stroll.approach(SHOP_DOOR);
+    run(stroll, 100);
+    stroll.approach({ kind: 'open' });
+    run(stroll, 1000);
+    expect(stroll.activity.kind).toBe('prepare');
+    expect(stroll.canSkip).toBe(false);
   });
 });

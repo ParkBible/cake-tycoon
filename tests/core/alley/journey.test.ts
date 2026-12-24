@@ -3,6 +3,7 @@ import {
   NEW_JOURNEY,
   brewTea,
   coinsAfter,
+  earningsWhenSkipped,
   errandsLeft,
   finishErrand,
   finishMainStory,
@@ -10,6 +11,7 @@ import {
   helpableCount,
   isFirstTeaDay,
   isPastLastDay,
+  journeyFrom,
   nextMorning,
   preparedIngredient,
   shopDayFor,
@@ -160,6 +162,20 @@ describe('아침 골목', () => {
     const journey = { ...NEW_JOURNEY, coins: 300 };
     expect(coinsAfter(journey, 120)).toBe(420);
     expect(nextMorning(journey, 120).coins).toBe(coinsAfter(journey, 120));
+  });
+
+  it('앞의 날을 건너뛰고 시작하면 그날 아침이고, 만들어 둔 날을 벗어나지 않는다', () => {
+    expect(journeyFrom(1)).toEqual(NEW_JOURNEY);
+    expect(journeyFrom(3)).toEqual({ ...NEW_JOURNEY, day: 3 });
+    expect(journeyFrom(0).day).toBe(1);
+    expect(journeyFrom(99).day).toBe(LAST_ALLEY_DAY);
+  });
+
+  it('장사를 건너뛰면 별 하나를 딸 만큼 번 것으로 친다', () => {
+    for (let day = 1; day <= LAST_ALLEY_DAY; day++) {
+      const goals = DAYS[day - 1]?.goals;
+      expect(earningsWhenSkipped(journeyFrom(day))).toBe(goals?.[0]);
+    }
   });
 
   it('목록에 적은 순서대로 보여 준다', () => {

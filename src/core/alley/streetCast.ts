@@ -116,6 +116,16 @@ export class StreetCast {
     this.partner?.walkTo(goalX + ahead);
   }
 
+  /** 걸어오던 사람과 함께 걷던 사람을 설 자리에 바로 세운다. 떠나는 사람은 마저 걸어간다 */
+  arrive(): void {
+    this.partner?.arrive();
+    for (const [id, { role }] of this.staged) {
+      if (role === 'entering') this.walkers.get(id)?.arrive();
+    }
+    this.updateStaged();
+    this.faceScene();
+  }
+
   /** 메인 이야기가 끝나서 함께 있던 사람이 갈 데로 간다 */
   sendOff({ person, leavesTo }: MainStory): void {
     this.walkers.get(person)?.walkTo(leavesTo);

@@ -57,6 +57,13 @@ export class Walker {
     if (x !== this.currentX) this.currentHeading = x > this.currentX ? 1 : -1;
   }
 
+  /** 가던 데가 있으면 거기로 바로 옮긴다 */
+  arrive(): void {
+    if (this.goalX === null) return;
+    this.face(this.goalX);
+    this.moveTo(this.goalX);
+  }
+
   /** 걷지 않고 바로 옮긴다 */
   moveTo(x: number): void {
     this.stop();

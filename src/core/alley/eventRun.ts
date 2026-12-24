@@ -32,6 +32,11 @@ export class EventRun {
     return this.chosen;
   }
 
+  /** 여러 결과 가운데 하나를 골라야 하는 차례인지. 대답만 달라지는 고르기는 치지 않는다 */
+  get isChoosingOutcome(): boolean {
+    return this.steps.length === 0 && this.isOutcomeOpen;
+  }
+
   /** 지금 하던 것을 마쳤다. 고를 차례에는 고르기 전까지 넘어가지 않는다 */
   next(): void {
     const [step, ...rest] = this.steps;

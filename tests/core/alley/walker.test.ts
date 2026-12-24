@@ -58,4 +58,13 @@ describe('Walker', () => {
     walker.face(50);
     expect(walker.heading).toBe(-1);
   });
+
+  it('가던 데로 바로 옮기면 그쪽을 보고 선다. 가던 데가 없으면 그대로 있는다', () => {
+    const walker = new Walker(50, RANGE);
+    walker.arrive();
+    expect(walker).toMatchObject({ x: 50, heading: 1 });
+    walker.walkTo(20);
+    walker.arrive();
+    expect(walker).toMatchObject({ x: 20, heading: -1, isWalking: false });
+  });
 });

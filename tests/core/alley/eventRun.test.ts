@@ -85,4 +85,18 @@ describe('골목에서 벌어지는 일', () => {
     expect(run.now).toBeNull();
     expect(run.outcome).toBeNull();
   });
+
+  it('결과를 고르는 차례와 대답만 달라지는 고르기를 구별한다', () => {
+    const forked = new EventRun(FORKED);
+    expect(forked.isChoosingOutcome).toBe(false);
+    forked.next();
+    expect(forked.isChoosingOutcome).toBe(true);
+    forked.choose(0);
+    expect(forked.isChoosingOutcome).toBe(false);
+
+    const answers = ask(option('응', narrate('응')), option('아니', narrate('아니')));
+    const asking = new EventRun({ opening: [answers], outcomes: [left, right] });
+    expect(asking.now?.kind).toBe('choose');
+    expect(asking.isChoosingOutcome).toBe(false);
+  });
 });
