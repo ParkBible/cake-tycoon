@@ -14,7 +14,7 @@ import {
   scatter,
   sunken,
 } from '../../scenery.ts';
-import type { SpriteSource } from '../../sprite.ts';
+import { TRANSPARENT, type SpriteSource } from '../../sprite.ts';
 import { drawShopBuilding, drawShopPath } from './shopBuilding.ts';
 import { FLOOR_TOP, STAGE_BOTTOM, STAGE_TOP } from './size.ts';
 import {
@@ -173,11 +173,11 @@ function drawJanggiTable(p: Painter, centerX: number, bottom: number): void {
 
 // ── 버스 정류장 ──
 
+const BUS_STOP = { left: 582, width: 54, bottom: 98 } as const;
+
 function drawBusStop(p: Painter): void {
-  const left = 582;
-  const width = 54;
+  const { left, width, bottom } = BUS_STOP;
   const roofTop = 38;
-  const bottom = 98;
   castShadow(p, { left: left - 2, top: bottom - 2, width: width + 8, height: 3 });
   // 유리 벽
   for (const [x, w] of [
@@ -205,13 +205,16 @@ function drawBusStop(p: Painter): void {
     [left + 41, roofTop + 24],
     [left + 43, roofTop + 28],
   );
-  // 긴 의자
-  raised(p, { left: left + 6, top: bottom - 14, width: width - 14, height: 4 }, 'caramel');
-  for (const x of [left + 10, left + width - 14]) p.rect(x, bottom - 10, 2, 9, tone('silver', 0));
   // 지붕
   raised(p, { left: left - 5, top: roofTop, width: width + 9, height: 5 }, 'sage', 2);
   p.rect(left - 5, roofTop + 5, width + 9, 1, tone('sage', 0));
   castShadow(p, { left: left + 4, top: roofTop + 6, width: width - 9, height: 3 });
+}
+
+function drawBusSeat(p: Painter): void {
+  const { left, width, bottom } = BUS_STOP;
+  raised(p, { left: left + 6, top: bottom - 14, width: width - 14, height: 4 }, 'caramel');
+  for (const x of [left + 10, left + width - 14]) p.rect(x, bottom - 10, 2, 9, tone('silver', 0));
 }
 
 /** 버스 그림이 그려진 둥근 표지판 */
@@ -481,16 +484,29 @@ export function drawAlley(): SpriteSource {
   drawPark(p);
   drawBakery(p);
 
-  drawStreetLamp(p, 38, 100);
   drawTopiary(p, 130, 93);
+  drawBusStop(p);
+  drawFrontProps(p);
+  return p.toSprite('stage-alley');
+}
+
+/** 지나가는 사람보다 앞에 놓인 것들 */
+function drawFrontProps(p: Painter): void {
+  drawStreetLamp(p, 38, 100);
   drawTopiary(p, 256, 96);
   drawJanggiTable(p, 462, 106);
   drawTopiary(p, 414, 97);
   drawStreetLamp(p, 556, 104);
-  drawBusStop(p);
+  drawBusSeat(p);
   drawBusSign(p, 646, 104);
   drawBench(p, 744, 106);
   drawStreetLamp(p, 800, 104);
   drawFadedPot(p, 896, 96);
-  return p.toSprite('stage-alley');
+}
+
+/** 배경과 같은 자리에 앞쪽 물건만 한 번 더 그린 것. 사이에 행인을 놓으면 의자 뒤로 지나간다 */
+export function drawAlleyFront(): SpriteSource {
+  const p = new Painter(ALLEY_WIDTH, STAGE_BOTTOM - STAGE_TOP, TRANSPARENT, STAGE_TOP);
+  drawFrontProps(p);
+  return p.toSprite('stage-alley-front');
 }

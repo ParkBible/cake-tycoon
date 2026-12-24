@@ -36,6 +36,8 @@ import {
 const DAWN = { color: paletteColor('N'), alphaPerErrand: 0.06, fadeMs: 900 } as const;
 /** 걷다가 말을 걸 때 화면이 옆으로 비키는 속도. 이 시간마다 남은 거리의 3분의 2쯤 간다 */
 const ANCHOR_EASE_MS = 160;
+/** 놀라 돌아선 행인이 앞줄과 뒷줄을 바꾸는 속도 */
+const LANE_EASE_MS = 120;
 /** "!"가 위아래로 까딱이는 것 */
 const MARK_BOB = { intervalMs: 420, distance: 2 } as const;
 const BARK_INTERVAL_MS = 220;
@@ -56,6 +58,8 @@ const BORI_LOOK: WalkerLook = {
   walk: (frame) => SPRITE_KEYS.bori(frame === 2 ? 'walk-2' : 'walk-1'),
 };
 const lookOf = (id: CastId): WalkerLook => (id === 'bori' ? BORI_LOOK : personLook(id));
+/** 이번 프레임에 남은 거리의 얼마만큼 갈지 */
+const eased = (deltaMs: number, easeMs: number): number => 1 - Math.exp(-deltaMs / easeMs);
 
 /** 골목 그림 전부. Stroll이 정한 대로 그리고, 누른 자리에 무엇이 있는지 알려 준다 */
 export class StreetView {
@@ -63,10 +67,10 @@ export class StreetView {
   private readonly dawn: Phaser.GameObjects.Rectangle;
   private readonly mingu: WalkerImage;
   private readonly passersby: readonly {
-    readonly feetY: number;
     readonly image: WalkerImage;
     readonly sweat: Phaser.GameObjects.Image;
   }[];
+  private readonly passerbyLayer: Phaser.GameObjects.Container;
   private readonly cast = new Map<CastId, WalkerImage>();
   private readonly castLayer: Phaser.GameObjects.Container;
   private readonly marks: Phaser.GameObjects.Container;
@@ -106,25 +110,23 @@ export class StreetView {
     // 뒤에 있는 것부터 놓는다
     this.addShopName(shopName);
     this.teaSign = this.put(SPRITE_KEYS.teaSign('broken'), TEA_SIGN.x, TEA_SIGN.bottom);
+    this.passerbyLayer = this.putLayer();
+    this.passersby = PASSERSBY.map(({ look, heading }) => {
+      const image = new WalkerImage(scene, personLook(look), PASSERBY_FEET_Y[heading]);
+      this.passerbyLayer.add(image);
+      return { image, sweat: this.put(SPRITE_KEYS.alleyMark('scared'), 0, 0) };
+    });
+    this.put(SPRITE_KEYS.alleyFront, 0, -STORY_STAGE_HEADROOM).setOrigin(0);
     this.pot = this.put(SPRITE_KEYS.flowerPot('broken'), FLOWER_POT.x, FLOWER_POT.bottom);
     this.kitten = this.put(SPRITE_KEYS.kitten, KITTEN.onLamp.x, KITTEN.onLamp.bottom);
-    this.passersby = PASSERSBY.map(({ look, heading }) => {
-      const feetY = PASSERBY_FEET_Y[heading];
-      return {
-        feetY,
-        image: this.putWalker(new WalkerImage(scene, personLook(look), feetY)),
-        sweat: this.put(SPRITE_KEYS.alleyMark('scared'), 0, 0),
-      };
-    });
     this.truck = this.put(SPRITE_KEYS.truck, TRUCK.x, TRUCK.bottom);
     for (const x of stroll.puddles) this.put(SPRITE_KEYS.puddle, x, PUDDLE_BOTTOM);
     this.boxes = BOXES.map(({ x, bottom }) => this.put(SPRITE_KEYS.watermelonBox, x, bottom));
-    this.castLayer = new Phaser.GameObjects.Container(scene);
-    this.street.add(this.castLayer);
-    this.mingu = this.putWalker(new WalkerImage(scene, personLook('mingu'), FEET_Y.mingu));
+    this.castLayer = this.putLayer();
+    this.mingu = new WalkerImage(scene, personLook('mingu'), FEET_Y.mingu);
+    this.street.add(this.mingu);
     this.bundle = this.put(SPRITE_KEYS.bundle, 0, 0);
-    this.marks = new Phaser.GameObjects.Container(scene);
-    this.street.add(this.marks);
+    this.marks = this.putLayer();
     this.hand = this.put(SPRITE_KEYS.hand, ALLEY_PLACES.shop + HAND.dx, HAND.top).setOrigin(0);
 
     this.dawn = scene.add.rectangle(0, 0, width, height, DAWN.color).setOrigin(0);
@@ -169,7 +171,7 @@ export class StreetView {
       height,
     );
     this.renderCast();
-    this.renderPassersby();
+    this.renderPassersby(deltaMs);
     this.renderThings();
     this.renderBundle();
     this.renderMarks();
@@ -193,15 +195,18 @@ export class StreetView {
     }
   }
 
-  private renderPassersby(): void {
-    this.stroll.passersby.forEach(({ x, heading, isScared }, index) => {
-      const person = this.passersby[index];
-      if (!person) return;
-      person.image.show({ x, heading, isWalking: true });
-      person.sweat
-        .setVisible(isScared)
-        .setPosition(toScreenPixel(x + SWEAT.dx), person.feetY - SWEAT.rise);
+  private renderPassersby(deltaMs: number): void {
+    this.stroll.passersby.forEach((person, index) => {
+      const { image, sweat } = this.passersby[index] ?? {};
+      if (!image || !sweat) return;
+      image.feetY += (PASSERBY_FEET_Y[person.heading] - image.feetY) * eased(deltaMs, LANE_EASE_MS);
+      image.show(person);
+      sweat
+        .setVisible(person.isScared)
+        .setPosition(toScreenPixel(person.x + SWEAT.dx), image.y - SWEAT.rise);
     });
+    // 돌아서서 줄을 바꾼 사람도 앞에 있으면 앞에 보인다
+    this.passerbyLayer.sort('y');
   }
 
   /** 동네 일을 하면 모습이 바뀌는 것들 */
@@ -269,8 +274,7 @@ export class StreetView {
   }
 
   private moveCamera(deltaMs: number): void {
-    const eased = 1 - Math.exp(-deltaMs / ANCHOR_EASE_MS);
-    this.anchorX += (this.wantedAnchorX() - this.anchorX) * eased;
+    this.anchorX += (this.wantedAnchorX() - this.anchorX) * eased(deltaMs, ANCHOR_EASE_MS);
     const viewLeft = Phaser.Math.Clamp(
       toScreenPixel(this.stroll.mingu.x) - toScreenPixel(this.anchorX),
       0,
@@ -324,8 +328,10 @@ export class StreetView {
     return image;
   }
 
-  private putWalker(image: WalkerImage): WalkerImage {
-    this.street.add(image);
-    return image;
+  /** 그 안에서 앞뒤가 바뀌거나 수가 달라지는 것들을 담는 겹 */
+  private putLayer(): Phaser.GameObjects.Container {
+    const layer = new Phaser.GameObjects.Container(this.scene);
+    this.street.add(layer);
+    return layer;
   }
 }

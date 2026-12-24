@@ -7,6 +7,8 @@ export interface Passerby {
   readonly heading: Heading;
   /** 민구를 보고 놀라 달아나는 중인지 */
   readonly isScared: boolean;
+  /** 앞사람이 비킬 때까지 서서 기다리면 false */
+  readonly isWalking: boolean;
 }
 
 interface Threat {
@@ -14,32 +16,46 @@ interface Threat {
   readonly fearDistance: number;
 }
 
-/** 행인 모두가 한 걸음씩 간다. 같은 쪽으로 가는 사람끼리는 앞사람을 따라잡지 않아서, 겹친 채로 함께 걷지 않는다 */
+/**
+ * 행인 모두가 한 걸음씩 간다. 제 갈 길을 가다가 민구가 fearDistance 안으로 들어오면 반대쪽으로 뛴다.
+ * 같은 쪽으로 가는 앞사람은 앞지르지 않아서, 겹친 채로 함께 걷지 않는다
+ */
 export function passAllBy(
   people: readonly Passerby[],
   dtMs: number,
   threat: Threat,
 ): readonly Passerby[] {
-  const moved = people.map((person) => passBy(person, dtMs, threat));
-  return moved.map((person, index) => {
-    const isBlocked = moved.some((other, otherIndex) => {
-      if (otherIndex === index || other.heading !== person.heading) return false;
-      const ahead = (other.x - person.x) * person.heading;
-      // 똑같은 자리에 있으면 먼저 적힌 사람이 앞선다
-      return ahead === 0 ? otherIndex < index : ahead > 0 && ahead < PASSERBY.gap;
+  const alert = people.map((person) => watchMingu(person, threat));
+  const startled = alert.map((person, index) => {
+    const isNudged = alert.some((other, otherIndex) => {
+      return other.isScared && leadOver(alert, otherIndex, index) <= PASSERBY.nudgeDistance;
     });
-    return isBlocked ? { ...person, x: people[index]?.x ?? person.x } : person;
+    return isNudged ? { ...person, isScared: true } : person;
+  });
+  return startled.map((person, index) => {
+    const leads = startled.map((_, otherIndex) => leadOver(startled, index, otherIndex));
+    const room = Math.max(0, Math.min(...leads) - PASSERBY.gap);
+    const speed = person.isScared ? PASSERBY.fleeSpeed : PASSERBY.walkSpeed;
+    const stride = Math.min(room, (speed * dtMs) / 1000);
+    return { ...person, x: wrap(person.x + person.heading * stride), isWalking: stride > 0 };
   });
 }
 
-/** 제 갈 길을 가다가 민구가 fearDistance 안으로 들어오면 반대쪽으로 뛴다 */
-export function passBy(person: Passerby, dtMs: number, { minguX, fearDistance }: Threat): Passerby {
+function watchMingu(person: Passerby, { minguX, fearDistance }: Threat): Passerby {
   const distance = Math.abs(person.x - minguX);
-  const isScared = person.isScared ? distance < PASSERBY.calmDistance : distance < fearDistance;
+  const isScared = distance < (person.isScared ? PASSERBY.calmDistance : fearDistance);
   const away: Heading = person.x >= minguX ? 1 : -1;
-  const heading = isScared ? away : person.heading;
-  const speed = isScared ? PASSERBY.fleeSpeed : PASSERBY.walkSpeed;
-  return { x: wrap(person.x + (heading * speed * dtMs) / 1000), heading, isScared };
+  return { ...person, isScared, heading: isScared ? away : person.heading };
+}
+
+/** 같은 쪽으로 가는 other가 얼마나 앞서 있는지. 뒤에 있거나 반대쪽으로 가면 길을 막지 않으니 Infinity */
+function leadOver(people: readonly Passerby[], index: number, otherIndex: number): number {
+  const person = people[index];
+  const other = people[otherIndex];
+  if (!person || !other || person.heading !== other.heading) return Infinity;
+  const lead = (other.x - person.x) * person.heading;
+  // 똑같은 자리에 있으면 먼저 적힌 사람이 앞선다
+  return lead > 0 || (lead === 0 && otherIndex < index) ? lead : Infinity;
 }
 
 /** 골목 끝을 넘어가면 반대쪽 끝에서 다시 들어온다 */

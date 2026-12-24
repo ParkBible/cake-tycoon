@@ -27,7 +27,9 @@ import {
   ALLEY_PLACES,
   ALLEY_WIDTH,
   BORI,
+  ELBOW_ROOM,
   FEAR_DISTANCES,
+  KITTEN_REST_X,
   OFFSTAGE,
   PASSERSBY,
   REACH,
@@ -111,14 +113,15 @@ export class Stroll {
     this.current = journey;
     this.mingu = new Walker(ALLEY_PLACES.shop, WALK_RANGE);
     for (const id of RESIDENT_IDS) this.cast.set(id, new Walker(RESIDENT_XS[id], CAST_RANGE, -1));
-    if (this.isBoriFriend) this.bori?.moveTo(ALLEY_PLACES.shop - BORI.followDistance);
-    this.people = PASSERSBY.map(({ x, heading }) => ({ x, heading, isScared: false }));
+    this.people = PASSERSBY.map(({ x, heading }) => {
+      return { x, heading, isScared: false, isWalking: true };
+    });
 
     const story = this.waitingStory;
-    if (!story) return;
-    this.cast.set(story.person, new Walker(story.x, CAST_RANGE, -1));
+    if (story) this.cast.set(story.person, new Walker(story.x, CAST_RANGE, -1));
+    if (this.isBoriFriend) this.bori?.moveTo(this.boriRestX);
     // 첫날에는 새미가 가게 앞에서 먼저 말을 건다
-    if (Math.abs(story.x - this.mingu.x) <= REACH) this.begin({ kind: 'main' });
+    if (story && Math.abs(story.x - this.mingu.x) <= REACH) this.begin({ kind: 'main' });
   }
 
   get journey(): Journey {
@@ -322,9 +325,34 @@ export class Stroll {
     return person ? this.besideX(this.xOf(person)) : this.mingu.x;
   }
 
-  /** 오던 쪽 옆에 선다 */
+  /** 오던 쪽 옆에 선다. 거기 다른 사람이 있으면 반대쪽으로 돌아가 선다 */
   private besideX(x: number): number {
-    return x + (this.mingu.x > x ? TALK_DISTANCE : -TALK_DISTANCE);
+    const near = x + (this.mingu.x > x ? TALK_DISTANCE : -TALK_DISTANCE);
+    const far = 2 * x - near;
+    return !this.isRoomy(near) && this.isRoomy(far) ? far : near;
+  }
+
+  /** 서 있으면 겹쳐 보이는 것들의 자리. 걷는 사람은 곧 지나가고, 친해진 보리는 알아서 비켜 앉는다 */
+  private get takenXs(): readonly number[] {
+    const standing = [...this.cast]
+      .filter(([id, walker]) => !walker.isWalking && !(id === 'bori' && this.isBoriFriend))
+      .map(([, { x }]) => x);
+    return this.current.doneErrands.includes('kitten') ? [...standing, KITTEN_REST_X] : standing;
+  }
+
+  private isRoomy(x: number): boolean {
+    return this.takenXs.every((taken) => Math.abs(taken - x) >= ELBOW_ROOM);
+  }
+
+  /** 아무 데나 멈춰 섰는데 누구와 겹치면, 가장 가까운 빈자리로 한 걸음 비킨다 */
+  private stepAside(): void {
+    const { x } = this.mingu;
+    if (this.isRoomy(x)) return;
+    const [nearest] = this.takenXs
+      .flatMap((taken) => [taken - ELBOW_ROOM, taken + ELBOW_ROOM])
+      .filter((free) => free >= WALK_RANGE.min && free <= WALK_RANGE.max && this.isRoomy(free))
+      .sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+    if (nearest !== undefined) this.mingu.walkTo(nearest);
   }
 
   private begin(target: StrollTarget): void {
@@ -424,7 +452,9 @@ export class Stroll {
     const { doing } = this;
     switch (doing.kind) {
       case 'free':
-        if (this.pending && !this.mingu.isWalking) this.begin(this.pending);
+        if (this.mingu.isWalking) return;
+        if (this.pending) this.begin(this.pending);
+        else this.stepAside();
         return;
       case 'walk':
         if (!this.mingu.isWalking && !this.partner?.isWalking) this.nextMoment();
@@ -446,11 +476,10 @@ export class Stroll {
   private updateCast(dtMs: number): void {
     if (this.isBoriFriend) this.followMingu();
     const { story, happening } = this;
-    const isTogether = happening?.target.kind === 'main';
+    const partnerSpeed = happening?.target.kind === 'main' ? WALK_SPEED.together : WALK_SPEED.leave;
+    const boriSpeed = Math.max(WALK_SPEED.follow, this.minguSpeed);
     for (const [id, walker] of this.cast) {
-      const isPartner = isTogether && id === story?.person;
-      const hurrySpeed = Math.max(WALK_SPEED.hurry, this.minguSpeed);
-      walker.update(dtMs, isPartner ? WALK_SPEED.together : hurrySpeed);
+      walker.update(dtMs, id === 'bori' ? boriSpeed : partnerSpeed);
       const hasLeft =
         id === story?.person &&
         !story.staysAround &&
@@ -463,10 +492,23 @@ export class Stroll {
   private followMingu(): void {
     const { bori, mingu } = this;
     if (!bori) return;
-    const behindX = mingu.x - mingu.heading * BORI.followDistance;
-    // 민구가 제자리에서 돌아설 때마다 우왕좌왕하지 않게, 멀어졌을 때만 따라간다
-    if (Math.abs(bori.x - mingu.x) > BORI.leashLength) bori.walkTo(behindX);
-    else if (!bori.isWalking) bori.face(mingu.x);
+    // 민구가 제자리에서 돌아설 때마다 우왕좌왕하지 않게, 멀어졌거나 누구와 겹쳐 앉았을 때만 움직인다
+    const distance = Math.abs(bori.x - mingu.x);
+    const isSqueezed = distance < BORI.followDistance || !this.isRoomy(bori.x);
+    if (distance > BORI.leashLength || (isSqueezed && !mingu.isWalking)) {
+      bori.walkTo(this.boriRestX);
+    }
+    if (!bori.isWalking) bori.face(mingu.x);
+  }
+
+  /** 보리가 민구를 따라가서 앉을 자리. 바로 뒤에 누가 있으면 그 너머나 민구 앞에 앉는다 */
+  private get boriRestX(): number {
+    const { x, heading, isWalking } = this.mingu;
+    const { followDistance, farDistance } = BORI;
+    const behindX = x - heading * followDistance;
+    if (isWalking) return behindX;
+    const otherXs = [-farDistance, followDistance, farDistance].map((away) => x + heading * away);
+    return [behindX, ...otherXs].find((restX) => this.isRoomy(restX)) ?? behindX;
   }
 }
 
