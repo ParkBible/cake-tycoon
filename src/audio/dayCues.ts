@@ -5,6 +5,8 @@ import type { SfxOptions } from './gameAudio';
 
 /** 돈은 케이크가 손님에게 닿아야 나온다. 내주기 소리와 같이 나면 뭉개져서 하나로 들리기도 한다 */
 const COIN_DELAY_SEC = CAKE_FLIGHT_MS / 1000;
+/** 덥석 잡는 소리에 묻히지 않게 한 박자 늦춘다 */
+const CAUGHT_COIN_DELAY_SEC = 0.12;
 
 /** 째려본 다음에 달아난다 */
 const SCAMPER_DELAY_SEC = 0.1;
@@ -39,7 +41,7 @@ export function cuesFor(event: DayEvent): readonly SfxCue[] {
     case 'sneaking':
       return [{ id: 'sneak' }];
     case 'caught':
-      return [{ id: 'caught' }, { id: 'coin', delaySec: COIN_DELAY_SEC }];
+      return [{ id: 'caught' }, { id: 'coin', delaySec: CAUGHT_COIN_DELAY_SEC }];
     case 'escaped':
       return [{ id: 'scamper' }];
     case 'favor-done':

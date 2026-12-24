@@ -119,7 +119,13 @@ describe('customerLooks', () => {
 describe('customerMood', () => {
   it('하트가 두 개 남으면 얼굴을 찡그린다', () => {
     const customer = createCustomer(options);
-    expect(customerMood(customer)).toBe('calm');
-    expect(customerMood(tickCustomer(customer, 1000))).toBe('upset');
+    expect(customerMood(customer, false)).toBe('calm');
+    expect(customerMood(tickCustomer(customer, 1000), false)).toBe('upset');
+  });
+
+  it('무서운 손님이 있으면 하트가 남았어도 겁먹지만, 다 먹은 손님은 태연하다', () => {
+    const customer = createCustomer(options);
+    expect(customerMood(customer, true)).toBe('upset');
+    expect(customerMood({ ...customer, orders: [] }, true)).toBe('calm');
   });
 });

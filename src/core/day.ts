@@ -5,6 +5,7 @@ import { TROUBLE, type Visit } from '../data/troublemakers';
 import {
   createCustomer,
   heartsLeft,
+  isWaiting,
   pickCustomerKind,
   receiveCake,
   regainHeart,
@@ -177,6 +178,8 @@ export class Day {
   private arrivalInMs: number;
   private nextCustomerId = 1;
   private visitCount = 0;
+  /** 말썽꾼을 막은 뒤 아무도 안 앉는 남은 시간 */
+  private reliefLeftMs = 0;
   private pendingEvents: DayEvent[] = [];
 
   constructor(
@@ -349,7 +352,7 @@ export class Day {
    */
   serve(seatIndex: number, plateIndex: number | null): ServeResult {
     const customer = this.seatSlots[seatIndex];
-    if (!customer || customer.orders.length === 0) return 'nothing';
+    if (!customer || !isWaiting(customer)) return 'nothing';
 
     const index = plateIndex ?? this.findPlateFor(customer);
     if (index === null) return 'nothing';
@@ -411,9 +414,9 @@ export class Day {
     }
     this.seatSlots[seatIndex] = null;
     this.seatSlots = this.seatSlots.map((other) =>
-      other && other.owed === null ? regainHeart(other, this.config.patienceHearts) : other,
+      other && isWaiting(other) ? regainHeart(other, this.config.patienceHearts) : other,
     );
-    this.pauseArrivals();
+    this.reliefLeftMs = TROUBLE.reliefMs;
     this.pendingEvents.push({ type: 'shooed', seat: seatIndex });
     return true;
   }
@@ -425,7 +428,7 @@ export class Day {
     const earned = customer.owed * TROUBLE.caughtPayScale;
     this.earnedMoney += earned;
     this.seatSlots[seatIndex] = null;
-    this.pauseArrivals();
+    this.reliefLeftMs = TROUBLE.reliefMs;
     this.pendingEvents.push({ type: 'caught', seat: seatIndex, earned });
     return true;
   }
@@ -457,11 +460,8 @@ export class Day {
     const { isScared } = this;
     this.seatSlots = this.seatSlots.map((customer, seat) => {
       if (!customer) return null;
-      const isWaiting = customer.orders.length > 0;
-      const next = tickCustomer(
-        customer,
-        isWaiting && isScared ? dtMs * TROUBLE.scaredDrainScale : dtMs,
-      );
+      const drainScale = isScared && isWaiting(customer) ? TROUBLE.scaredDrainScale : 1;
+      const next = tickCustomer(customer, dtMs * drainScale);
       if (isSneaking(next) && !isSneaking(customer)) {
         this.pendingEvents.push({ type: 'sneaking', seat });
       }
@@ -479,8 +479,8 @@ export class Day {
         const rush = this.rushHour;
         if (rush && !previousRush) this.startRushHour();
         if (previousRush && !rush) this.endRushHour(previousRush);
-        this.seatVisitor();
-        if (this.arrivalInMs === 0) this.seatNextCustomer();
+        this.reliefLeftMs = Math.max(0, this.reliefLeftMs - dtMs);
+        if (this.reliefLeftMs === 0) this.seatArrivals();
       }
     }
 
@@ -555,8 +555,10 @@ export class Day {
     return freeSeats.length > 0 ? this.rng.pick(freeSeats) : null;
   }
 
-  private pauseArrivals(): void {
-    this.arrivalInMs = Math.max(this.arrivalInMs, TROUBLE.reliefMs);
+  /** 밖에서 기다리던 말썽꾼이 보통 손님보다 먼저 앉는다 */
+  private seatArrivals(): void {
+    this.seatVisitor();
+    if (this.arrivalInMs === 0) this.seatNextCustomer();
   }
 
   /** 찾아올 때가 된 말썽꾼을 앉힌다 */

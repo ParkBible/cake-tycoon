@@ -914,6 +914,66 @@ describe('Day', () => {
       expect(day.seats[0]?.kind).toBe('normal');
     });
 
+    it('쫓아내자마자 다음 말썽꾼이 그 자리에 앉지도 않는다', () => {
+      const day = openDay({
+        seatCount: 1,
+        firstArrivalMs: 99_999,
+        visits: [
+          { kind: 'scary', look: 'duchil', atMs: 100 },
+          { kind: 'runner', look: 'chan', atMs: 200 },
+        ],
+      });
+      day.update(100);
+      day.update(100);
+      while (day.glare(0));
+      day.update(TROUBLE.reliefMs - 1);
+      expect(day.seats[0]).toBeNull();
+      day.update(1);
+      expect(day.seats[0]?.kind).toBe('runner');
+    });
+
+    it('쫓아낸 때 러시아워가 시작돼도 잠깐은 아무도 안 앉는다', () => {
+      const day = openDay({
+        seatCount: 1,
+        firstArrivalMs: 99_999,
+        visits: [{ kind: 'scary', look: 'duchil', atMs: 100 }],
+        rushHours: [
+          {
+            startMs: 200,
+            durationMs: 5000,
+            arrivalIntervalMs: [99_999, 99_999],
+            customerMix: { normal: 1 },
+            restMs: 0,
+          },
+        ],
+      });
+      day.update(100);
+      while (day.glare(0));
+      day.update(TROUBLE.reliefMs - 1);
+      expect(day.isRushHour).toBe(true);
+      expect(day.seats[0]).toBeNull();
+      day.update(1);
+      expect(day.seats[0]?.kind).toBe('normal');
+    });
+
+    it('쫓아내도 다 먹고 나가려는 먹튀 손님은 시간을 벌지 못한다', () => {
+      const day = openDay({
+        firstArrivalMs: 99_999,
+        visits: [
+          { kind: 'runner', look: 'chan', atMs: 100 },
+          { kind: 'scary', look: 'duchil', atMs: 200 },
+        ],
+      });
+      day.update(100);
+      const runner = occupiedSeat(day);
+      makeCake(day);
+      expect(day.serve(runner, null)).toBe('served');
+      day.update(100);
+      const before = patienceAt(day, runner);
+      while (day.glare(1 - runner));
+      expect(patienceAt(day, runner)).toBe(before);
+    });
+
     it('되찾은 하트는 처음 왔을 때보다 많아지지 않는다', () => {
       const { day, guest, scary } = openWithScary();
       while (day.glare(scary));
@@ -963,12 +1023,13 @@ describe('Day', () => {
 
   describe('먹튀 손님', () => {
     /** 하나뿐인 자리에 먹튀 손님이 앉아 케이크를 받았다 */
-    const openWithRunner = () => {
+    const openWithRunner = (overrides: Partial<DayConfig> = {}) => {
       const day = openDay({
         seatCount: 1,
         firstArrivalMs: 99_999,
         patienceHearts: 100,
         visits: [{ kind: 'runner', look: 'chan', atMs: 100 }],
+        ...overrides,
       });
       day.update(100);
       expect(day.drainEvents()).toEqual([{ type: 'customer-arrived', seat: 0 }]);
@@ -997,6 +1058,16 @@ describe('Day', () => {
       expect(day.drainEvents()).toEqual([{ type: 'caught', seat: 0, earned: day.money }]);
       expect(day.seats[0]).toBeNull();
       expect(day.catchRunner(0)).toBe(false);
+    });
+
+    it('잡은 자리에도 새 손님이 바로 앉지 않는다', () => {
+      const day = openWithRunner({ firstArrivalMs: 200 });
+      day.update(TROUBLE.gulpMs);
+      expect(day.catchRunner(0)).toBe(true);
+      day.update(TROUBLE.reliefMs - 1);
+      expect(day.seats[0]).toBeNull();
+      day.update(1);
+      expect(day.seats[0]?.kind).toBe('normal');
     });
 
     it('못 잡으면 한 푼도 못 받지만, 콤보가 끊기거나 놓친 손님으로 세지는 않는다', () => {

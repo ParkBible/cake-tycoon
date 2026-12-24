@@ -7,18 +7,19 @@ import {
   type CustomerMix,
   type CustomerMood,
   type CustomerTraits,
-  type GuestKind,
+  type SeatedKind,
 } from '../data/customers';
 import { fitsOrder, type Cake, type Order } from './order';
 import type { Rng } from './rng';
 
 export interface Customer {
   readonly id: number;
-  readonly kind: GuestKind;
+  readonly kind: SeatedKind;
   /** 자리에 앉은 사람들의 겉모습. 앉아 있는 동안 바뀌지 않는다 */
   readonly looks: readonly CustomerLook[];
-  /** 아직 못 받은 케이크. 다 받으면 자리에서 일어난다 */
+  /** 아직 못 받은 케이크. 보통 손님은 다 받으면 바로 일어난다 */
   readonly orders: readonly Order[];
+  /** 자리를 뜨기까지 남은 시간. 보통 손님에게는 인내심이고, 말썽꾼은 core/troublemaker.ts가 다르게 쓴다 */
   readonly patienceMs: number;
   /** 하트 하나가 버티는 시간. 손님 종류마다 다르다 */
   readonly msPerHeart: number;
@@ -79,7 +80,14 @@ export function customerLooks({ id, kind }: Pick<CustomerOptions, 'id' | 'kind'>
   return picked.filter((look) => look !== undefined);
 }
 
-export function customerMood(customer: Customer): CustomerMood {
+/** 케이크를 기다리는지. 겁만 주러 온 손님과 다 먹고 나가려는 손님은 아니다 */
+export function isWaiting({ orders }: Customer): boolean {
+  return orders.length > 0;
+}
+
+/** 기다리는 손님은 무서운 손님이 있으면 하트가 많이 남았어도 겁먹은 얼굴이 된다 */
+export function customerMood(customer: Customer, isScared: boolean): CustomerMood {
+  if (isScared && isWaiting(customer)) return 'upset';
   return heartsLeft(customer) <= UPSET_HEARTS ? 'upset' : 'calm';
 }
 

@@ -118,8 +118,7 @@ export class SeatView extends Phaser.GameObjects.Container {
 
   private showPeople(customer: Customer, isScared: boolean): void {
     const { looks } = customer;
-    const isAfraid = isScared && !isScary(customer);
-    const mood = isAfraid ? 'upset' : customerMood(customer);
+    const mood = customerMood(customer, isScared);
     const xs = spreadAround(this.centerX, looks.length, GROUP_STEP);
     while (this.people.length < looks.length) {
       this.people.push(this.addImage(this.centerX, this.layout.counterTop).setOrigin(0.5, 1));
