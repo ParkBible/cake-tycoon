@@ -4,6 +4,7 @@ import { LONELY } from './lonely';
 import { MENU } from './menu';
 import { REUNION } from './reunion';
 import { SHOP_DAY, SHOP_DAY_TEMPOS } from './shopDay';
+import { SMILE } from './smile';
 import { TITLE } from './title';
 
 export interface Tempo {
@@ -29,4 +30,5 @@ export const PLAYLIST: readonly PlaylistEntry[] = [
   atOwnTempo(LONELY),
   atOwnTempo(LEMON_CAKE),
   atOwnTempo(REUNION),
+  atOwnTempo(SMILE),
 ];
