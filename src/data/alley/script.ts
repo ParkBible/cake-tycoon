@@ -88,6 +88,16 @@ export interface AlleyEvent {
   readonly outcomes: readonly AlleyOutcome[];
 }
 
+/** 말을 나누다가 놀이를 하고, 잘했든 못했든 같은 말로 맺는 이야기. 능력치도 받는 것도 없다 */
+export const gameStory = (
+  game: AlleyGameId,
+  opening: readonly AlleyStep[],
+  after: readonly AlleyLine[],
+): AlleyEvent => ({
+  opening: [...opening, play(game)],
+  outcomes: [{ label: null, steps: [say(...after)], gain: null, gift: null }],
+});
+
 export const say = (...lines: readonly AlleyLine[]): AlleyStep => ({ kind: 'talk', lines });
 export const walkTo = (to: AlleyPlaceId, ...lines: readonly AlleyLine[]): AlleyStep => ({
   kind: 'walk',

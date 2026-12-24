@@ -14,7 +14,7 @@ import {
 } from '../../../src/core/alley/spots';
 import type { CastId } from '../../../src/core/alley/streetCast';
 import { ERRANDS_PER_MORNING } from '../../../src/data/alley/errands';
-import { ROOMS, SHOP_SIGN } from '../../../src/data/alley/rooms';
+import { ROOMS } from '../../../src/data/alley/rooms';
 import { RESIDENT_IDS } from '../../../src/data/alley/smallTalk';
 import { ALLEY_PLACES } from '../../../src/data/alley/street';
 
@@ -90,7 +90,7 @@ describe('가게 안에서 누를 수 있는 것', () => {
 
   it('손질을 안 해도 문을 열거나 다시 나갈 수 있다', () => {
     const spots = roomSpots(NEW_JOURNEY, 'shop');
-    expect(spotFor(spots, { kind: 'open' })?.x).toBe(SHOP_SIGN.x);
+    expect(spotFor(spots, { kind: 'open' })?.x).toBe(ROOMS.shop.sign.x);
     expect(spotFor(spots, { kind: 'exit' })?.x).toBe(ROOMS.shop.exit.x);
   });
 });

@@ -15,7 +15,7 @@ import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/erra
 import { DODGE_FOR } from '../../../src/data/alley/fights';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { PREP_BY_DAY } from '../../../src/data/alley/prep';
-import { ROOMS, SHOP_SIGN, TEA_DRINKER_IDS } from '../../../src/data/alley/rooms';
+import { ROOMS, TEA_DRINKER_IDS } from '../../../src/data/alley/rooms';
 import { RESIDENT_IDS, RESIDENT_XS } from '../../../src/data/alley/smallTalk';
 import {
   ALLEY_PLACES,
@@ -730,7 +730,7 @@ describe('우리 가게 들어가기', () => {
     const { journey } = stroll;
     expect(journey.morning).toMatchObject({ prepStars: 0, errands: [] });
     expect(stroll.drainEvents().at(-1)).toMatchObject({
-      type: 'prepared',
+      type: 'prepped',
       id: PREP_BY_DAY[day - 1],
       stars: 0,
     });
@@ -753,7 +753,7 @@ describe('우리 가게 들어가기', () => {
     expect(stroll.journey.morning.prepStars).toBe(3);
     const types = stroll.drainEvents().map(({ type }) => type);
     expect(types.filter((type) => type === 'sliced')).toHaveLength(6);
-    expect(types.at(-1)).toBe('prepared');
+    expect(types.at(-1)).toBe('prepped');
   });
 
   it('재료를 손질할 때와 마치고 말을 걸 때 모두 새미를 보고 선다', () => {
@@ -767,9 +767,18 @@ describe('우리 가게 들어가기', () => {
     expect(stroll.mingu.heading).toBe(-1);
   });
 
+  it('조리대가 넓어도, 말을 마친 자리에서 한 번 더 누르면 새미와 또 말한다', () => {
+    const stroll = cookOn(1);
+    playThrough(stroll, { isPressing: false });
+    stroll.interact();
+    run(stroll, 1000);
+    expect(stroll.room).toBe('shop');
+    expect(stroll.activity.kind).toBe('talk');
+  });
+
   it('입간판 앞에서 한 번 더 누르면 나가지 않고 문을 연다', () => {
     const stroll = visit();
-    stroll.walkTo(SHOP_SIGN.standX);
+    stroll.walkTo(ROOMS.shop.sign.standX);
     run(stroll, 1000);
     stroll.interact();
     run(stroll, 1000);

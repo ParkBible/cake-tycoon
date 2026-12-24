@@ -38,7 +38,7 @@ export interface PreparationActions {
   readonly onBack: () => void;
 }
 
-/** 가게 문 앞에서 보는 "오늘의 준비". 아침에 한 일이 장사에 어떻게 도움이 되는지 알려 준다 */
+/** 입간판을 내놓기 전에 보는 "오늘의 준비". 아침에 한 일이 장사에 어떻게 도움이 되는지 알려 준다 */
 export class PreparationOverlay implements Overlay {
   private readonly parts: Phaser.GameObjects.GameObject[] = [];
 
@@ -49,7 +49,7 @@ export class PreparationOverlay implements Overlay {
     { onOpen, onBack }: PreparationActions,
   ) {
     const screen: Rect = { left: 0, top: 0, ...screenSizeOf(scene) };
-    // 뒤에 있는 골목이 눌리지 않게 덮는다
+    // 뒤에 있는 가게가 눌리지 않게 덮는다
     const blocker = addHitZone(scene, screen, () => undefined);
     const panel = scene.add.graphics();
     panel.fillStyle(paletteColor('H'), DIM_ALPHA).fillRect(0, 0, screen.width, screen.height);

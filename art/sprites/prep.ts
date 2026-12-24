@@ -6,6 +6,7 @@ import {
   ZEST,
   type Cut,
   type Direction,
+  type LemonShade,
 } from '../../src/data/alley/prep.ts';
 import { blob, both, box, ellipse, polygon, shifted, union, without, type Mask } from '../mask.ts';
 import { Painter } from '../painter.ts';
@@ -193,7 +194,7 @@ const LEMON_BODY = blob(
 const LEMON_FACE = ellipse(31, 26, 19, 14);
 
 /** 갈수록 노란 껍질이 벗겨지는 레몬. 가운데 면의 빛깔이 곧 놀이의 답이다 */
-function drawLemon(shade: number): SpriteSource {
+function drawLemon(shade: LemonShade): SpriteSource {
   const { width, height } = LEMON;
   const p = new Painter(width, height);
   p.cel(LEMON_BODY, 'gold', {
@@ -207,17 +208,17 @@ function drawLemon(shade: number): SpriteSource {
     }
   }
   p.fill(ellipse(18, 14, 5, 2.4), tone('gold', 4));
-  if (shade === 0) return p.toSprite('prep-lemon-0');
-  if (shade === 1) {
+  if (shade === 'yellow') return p.toSprite('prep-lemon-yellow');
+  if (shade === 'fading') {
     // 껍질이 얇아지면서 밝은 줄이 생긴다
     for (let y = 15; y < 38; y += 3) {
       const row = both(LEMON_FACE, box(14 + (y % 4), y, 32, 1));
       p.fill(row, tone('gold', 4));
     }
-    return p.toSprite('prep-lemon-1');
+    return p.toSprite('prep-lemon-fading');
   }
-  p.fill(LEMON_FACE, tone('gold', shade === 2 ? 4 : 2));
-  if (shade === 2) {
+  p.fill(LEMON_FACE, tone('gold', shade === 'ready' ? 4 : 2));
+  if (shade === 'ready') {
     p.fill(without(LEMON_FACE, ellipse(31, 25, 18, 13)), tone('gold', 2));
     for (const [x, y] of [
       [22, 21],
@@ -228,7 +229,7 @@ function drawLemon(shade: number): SpriteSource {
     ] as const) {
       p.rect(x, y, 4, 1, tone('cream', 4));
     }
-    return p.toSprite('prep-lemon-2');
+    return p.toSprite('prep-lemon-ready');
   }
   p.fill(ellipse(31, 26, 18, 13), tone('silver', 4));
   for (const [x, y, w] of [
@@ -240,7 +241,7 @@ function drawLemon(shade: number): SpriteSource {
   ] as const) {
     p.rect(x, y, w, 1, tone('silver', 2));
   }
-  return p.toSprite('prep-lemon-3');
+  return p.toSprite('prep-lemon-pith');
 }
 
 const PILE = { width: 72, height: 24 } as const;

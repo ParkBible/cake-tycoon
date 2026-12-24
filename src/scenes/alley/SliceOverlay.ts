@@ -1,7 +1,6 @@
 import type Phaser from 'phaser';
 import type { SliceGame } from '../../core/alley/sliceGame';
 import type { Berry, Direction } from '../../data/alley/prep';
-import { addPixelText, type PixelText } from '../../ui/PixelText';
 import { rectCenterX, type Rect } from '../../ui/rect';
 import { fillRect } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
@@ -9,7 +8,7 @@ import { TEXT_COLORS, paletteColor } from '../../ui/theme';
 import { dotsWidth, drawDots } from './dots';
 import { addDragAnywhere, listenToKeys, type ScreenPoint } from './gesture';
 import type { Overlay } from './overlay';
-import { addPrepFrame, showVerdict, type PrepFrame } from './prepFrame';
+import { addPrepFrame, type PrepFrame } from './prepFrame';
 
 // 판 위쪽 끝에서부터 잰다. 도마와 딸기의 크기는 그림(art/sprites/prep.ts)과 같다
 const BOARD_TOP = 10;
@@ -45,7 +44,6 @@ export class SliceOverlay implements Overlay {
   private readonly parts: readonly Phaser.GameObjects.GameObject[];
   private readonly frame: PrepFrame;
   private readonly image: Phaser.GameObjects.Image;
-  private readonly verdict: PixelText;
   private readonly lines: Phaser.GameObjects.Graphics;
   private readonly center: ScreenPoint;
   private readonly stopListening: readonly (() => void)[];
@@ -72,7 +70,11 @@ export class SliceOverlay implements Overlay {
         'keydown-LEFT': () => game.slice('left'),
       }),
     ];
-    this.frame = addPrepFrame(scene, rect, { id: 'slice', starCount: game.starCount });
+    this.frame = addPrepFrame(scene, rect, {
+      id: 'slice',
+      starCount: game.starCount,
+      verdictAt: VERDICT,
+    });
     const board = scene.add
       .image(centerX, rect.top + BOARD_TOP, SPRITE_KEYS.prepBoard)
       .setOrigin(0.5, 0);
@@ -81,15 +83,8 @@ export class SliceOverlay implements Overlay {
       this.center.y,
       SPRITE_KEYS.prepBerry('down', 'whole'),
     );
-    this.verdict = addPixelText(scene, {
-      x: centerX + VERDICT.fromCenterX,
-      y: rect.top + VERDICT.y,
-      text: '',
-      color: TEXT_COLORS.normal,
-      align: 'center',
-    });
     this.lines = scene.add.graphics();
-    this.parts = [...this.frame.parts, board, this.image, this.verdict, this.lines];
+    this.parts = [...this.frame.parts, board, this.image, this.lines];
   }
 
   update(deltaMs: number): void {
@@ -102,8 +97,7 @@ export class SliceOverlay implements Overlay {
     if (!lastCut) this.drawGuide(berry);
     else if (lastCut === 'sliced' && this.slashedMs < SLASH.showMs) this.drawSlash(berry);
     this.drawPatience();
-    showVerdict(
-      this.verdict,
+    this.frame.showVerdict(
       lastCut &&
         (lastCut === 'sliced'
           ? { text: '쓱싹!', color: TEXT_COLORS.accent }

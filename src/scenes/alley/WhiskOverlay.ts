@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
+import { turnsBetween } from '../../core/alley/circling';
 import type { WhiskGame } from '../../core/alley/whiskGame';
 import { WHISK_KEY_TURNS_PER_SEC } from '../../data/alley/prep';
-import { addPixelText, type PixelText } from '../../ui/PixelText';
 import { rectCenterX, type Rect } from '../../ui/rect';
 import { fillRect } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
@@ -9,7 +9,7 @@ import { TEXT_COLORS, paletteColor } from '../../ui/theme';
 import { addDragAnywhere, listenToKeys, type ScreenPoint } from './gesture';
 import { drawNeedle } from './needle';
 import type { Overlay } from './overlay';
-import { addPrepFrame, showVerdict, type PrepFrame } from './prepFrame';
+import { addPrepFrame, type PrepFrame } from './prepFrame';
 
 // 판 위쪽 끝에서부터 잰다. 볼과 거품기의 크기는 그림(art/sprites/prep.ts)과 같다
 const BOWL = { top: 28, creamY: 62 } as const;
@@ -39,7 +39,6 @@ export class WhiskOverlay implements Overlay {
   private readonly bowl: Phaser.GameObjects.Image;
   private readonly whisk: Phaser.GameObjects.Image;
   private readonly spatter: Phaser.GameObjects.Image;
-  private readonly verdict: PixelText;
   private readonly gauge: Phaser.GameObjects.Graphics;
   private readonly bar: Rect;
   private readonly center: ScreenPoint;
@@ -70,11 +69,13 @@ export class WhiskOverlay implements Overlay {
       listenToKeys(scene, {
         'keydown-SPACE': hold,
         'keyup-SPACE': release,
-        'keydown-RIGHT': hold,
-        'keyup-RIGHT': release,
       }),
     ];
-    this.frame = addPrepFrame(scene, rect, { id: 'whisk', starCount: game.stageCount });
+    this.frame = addPrepFrame(scene, rect, {
+      id: 'whisk',
+      starCount: game.stageCount,
+      verdictAt: VERDICT,
+    });
     this.bowl = scene.add
       .image(centerX, rect.top + BOWL.top, SPRITE_KEYS.prepBowl(0))
       .setOrigin(0.5, 0);
@@ -83,22 +84,8 @@ export class WhiskOverlay implements Overlay {
       .image(centerX, rect.top + SPATTER_TOP, SPRITE_KEYS.prepSpatter)
       .setOrigin(0.5, 0)
       .setVisible(false);
-    this.verdict = addPixelText(scene, {
-      x: centerX + VERDICT.fromCenterX,
-      y: rect.top + VERDICT.y,
-      text: '',
-      color: TEXT_COLORS.angry,
-      align: 'center',
-    });
     this.gauge = scene.add.graphics();
-    this.parts = [
-      ...this.frame.parts,
-      this.bowl,
-      this.whisk,
-      this.spatter,
-      this.verdict,
-      this.gauge,
-    ];
+    this.parts = [...this.frame.parts, this.bowl, this.whisk, this.spatter, this.gauge];
   }
 
   update(deltaMs: number): void {
@@ -111,8 +98,7 @@ export class WhiskOverlay implements Overlay {
       Math.round(center.y + Math.sin(angle) * ORBIT.y),
     );
     this.spatter.setVisible(game.isWiping);
-    showVerdict(
-      this.verdict,
+    this.frame.showVerdict(
       game.isWiping ? { text: '앗, 튀었다!', color: TEXT_COLORS.angry } : null,
     );
     this.frame.showStars(game.cleanStages);
@@ -128,7 +114,7 @@ export class WhiskOverlay implements Overlay {
     const [dx, dy] = [at.x - this.lastAt.x, at.y - this.lastAt.y];
     if (Math.hypot(dx, dy) < MIN_MOVE_PX) return;
     const angle = Math.atan2(dy, dx);
-    if (this.lastAngle !== null) this.game.stir(turnBetween(this.lastAngle, angle) / FULL_TURN);
+    if (this.lastAngle !== null) this.game.stir(turnsBetween(this.lastAngle, angle));
     this.lastAngle = angle;
     this.lastAt = at;
   }
@@ -148,10 +134,4 @@ export class WhiskOverlay implements Overlay {
     fillRect(gauge, track, COLORS.empty);
     fillRect(gauge, { ...track, width: Math.round(bar.width * progress) }, COLORS.progress);
   }
-}
-
-/** 손의 방향이 얼마나 꺾였는지. 반 바퀴를 넘으면 가까운 쪽으로 잰다 */
-function turnBetween(from: number, to: number): number {
-  const turn = Math.abs(to - from) % FULL_TURN;
-  return Math.min(turn, FULL_TURN - turn);
 }

@@ -11,6 +11,7 @@ export class WhiskGame {
   private readonly stages: boolean[] = [];
   /** 화면에서 저은 만큼. 다음 update에서 빠르기로 바뀐다 */
   private turnsToApply = 0;
+  /** 저은 바퀴 수와 빠르기. 반대쪽으로 돌리면 줄어든다 */
   private turned = 0;
   private speed = 0;
   private stirredMs = 0;
@@ -24,17 +25,17 @@ export class WhiskGame {
     private readonly limitMs: number,
   ) {}
 
-  /** 거품기를 돌린다. 어느 쪽으로 돌려도 된다 */
+  /** 거품기를 돌린다. 어느 쪽으로 돌려도 되지만(반대쪽은 음수), 오락가락하면 서로 지워진다 */
   stir(turns: number): void {
-    this.turnsToApply += Math.abs(turns);
+    this.turnsToApply += turns;
   }
 
   /** 1초에 도는 바퀴 수 */
   get turnsPerSec(): number {
-    return this.speed;
+    return Math.abs(this.speed);
   }
 
-  /** 지금까지 저은 바퀴 수 */
+  /** 거품기가 지금까지 돈 바퀴 수. 반대쪽으로 돌았으면 음수다 */
   get turns(): number {
     return this.turned;
   }
@@ -97,11 +98,11 @@ export class WhiskGame {
     this.speed += (handSpeed - this.speed) * (1 - Math.exp(-dtMs / this.rules.followMs));
     const before = Math.floor(this.turned);
     this.turned += (this.speed * dtMs) / MS_PER_SEC;
-    return Math.floor(this.turned) > before ? ['whisked'] : [];
+    return Math.floor(this.turned) !== before ? ['whisked'] : [];
   }
 
   private thicken(dtMs: number): readonly WhiskEvent[] {
-    const { pace, rules, speed } = this;
+    const { pace, rules, turnsPerSec: speed } = this;
     if (!pace) return [];
     this.hastyMs = speed > pace.max ? this.hastyMs + dtMs : 0;
     if (this.hastyMs >= rules.graceMs) {

@@ -96,7 +96,7 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       music: MENU,
       lines: [
         narrate('새미가 얼음을 들고 돌아왔을 때, 민구는 앉아 있지 않았다.'),
-        saemi('앉아 있으랬더니 그새 뭐 구웠어? …어, 레몬 냄새다!', 'laugh'),
+        saemi('앉아 있으랬더니 그새 뭐 구웠어? …어, 레몬 케이크다!', 'laugh'),
         mingu('병실에서 먹은 그거. 똑같이 만들어 보려고.'),
         saemi('그날 너 레몬이 셔서 운다고 했잖아.', 'laugh'),
         mingu('…진짜 셨다.'),

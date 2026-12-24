@@ -21,13 +21,24 @@ export interface PrepFrame {
   readonly parts: readonly Phaser.GameObjects.GameObject[];
   /** 별을 받았는지를 왼쪽부터 차례로. 모자라면 빈 별이다 */
   readonly showStars: (earned: readonly boolean[]) => void;
+  /** 할 말이 없으면 null */
+  readonly showVerdict: (verdict: Verdict | null) => void;
 }
 
 /** 놀이판과 하는 법과 별. 놀이마다 다른 그림은 이 위에 얹는다 */
 export function addPrepFrame(
   scene: Phaser.Scene,
   rect: Rect,
-  { id, starCount }: { readonly id: PrepId; readonly starCount: number },
+  {
+    id,
+    starCount,
+    verdictAt,
+  }: {
+    readonly id: PrepId;
+    readonly starCount: number;
+    /** 판 위쪽 가운데에서부터 잰다 */
+    readonly verdictAt: { readonly fromCenterX: number; readonly y: number };
+  },
 ): PrepFrame {
   const centerX = rectCenterX(rect);
   const panel = scene.add.graphics();
@@ -39,6 +50,13 @@ export function addPrepFrame(
     color: TEXT_COLORS.normal,
     align: 'center',
   });
+  const verdictLabel = addPixelText(scene, {
+    x: centerX + verdictAt.fromCenterX,
+    y: rect.top + verdictAt.y,
+    text: '',
+    color: TEXT_COLORS.normal,
+    align: 'center',
+  });
   const starStep = STARS.width + STARS.gap;
   const starsLeft = rect.left + rect.width - STARS.fromRight + STARS.gap - starCount * starStep;
   const stars = Array.from({ length: starCount }, (_, index) => {
@@ -46,7 +64,8 @@ export function addPrepFrame(
     return scene.add.image(x, rect.top + STARS.top, SPRITE_KEYS.starEmpty).setOrigin(0);
   });
   return {
-    parts: [panel, hint, ...stars],
+    parts: [panel, hint, verdictLabel, ...stars],
+    showVerdict: (verdict) => showVerdict(verdictLabel, verdict),
     showStars: (earned) => {
       stars.forEach((star, index) => {
         star.setTexture(earned[index] ? SPRITE_KEYS.starFull : SPRITE_KEYS.starEmpty);
@@ -56,7 +75,7 @@ export function addPrepFrame(
 }
 
 /** 말이 달라졌을 때만 바꾼다. 글자색을 바꾸면 글자를 새로 그린다 */
-export function showVerdict(label: PixelText, verdict: Verdict | null): void {
+function showVerdict(label: PixelText, verdict: Verdict | null): void {
   const text = verdict?.text ?? '';
   if (label.text === text) return;
   label.setText(text);

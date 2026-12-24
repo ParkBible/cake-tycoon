@@ -29,7 +29,7 @@ const EVENT_SFX: Readonly<Record<Exclude<StrollEvent['type'], 'steeped' | 'poure
   pithy: 'angry',
   sliced: 'slice',
   crooked: 'rejected',
-  prepared: 'favor',
+  prepped: 'favor',
 };
 
 const VERDICT_SFX: Readonly<Record<BrewVerdict, SfxId>> = {

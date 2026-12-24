@@ -89,6 +89,10 @@ export interface LemonFace {
 export interface ZestRules {
   /** 껍질 두께가 면마다 달라서, 횟수를 세지 말고 빛깔을 봐야 한다 */
   readonly faces: readonly LemonFace[];
+  /** ready의 이만큼을 갈면 빛깔이 옅어지기 시작한다. 곧 돌릴 때라고 귀띔한다 */
+  readonly fadingPart: number;
+  /** 강판 한쪽 끝에서 다른 쪽 끝까지 밀면 몇 번 문지른 것인지 */
+  readonly graterStrokes: number;
   /** 아무리 빨리 문질러도 1초에 이만큼만 갈린다 */
   readonly maxStrokesPerSec: number;
   /** 확 문지른 것은 이만큼까지 이어서 마저 갈린다. 키는 한 번 누르면 한 번에 끝까지 문지르는 셈이라 꼭 있어야 한다 */
@@ -103,12 +107,14 @@ export const ZEST: ZestRules = {
     { ready: 9, pith: 12.5 },
     { ready: 4.5, pith: 7.5 },
   ],
+  fadingPart: 0.5,
+  graterStrokes: 2,
   maxStrokesPerSec: 4.5,
   maxPendingStrokes: 1,
   turnMs: 550,
 };
-/** 갈리는 면의 빛깔. 0과 1은 아직 노랗고, 2면 돌릴 때이고, 3은 하얀 속이다 */
-export const LEMON_SHADES = [0, 1, 2, 3] as const;
+/** 갈리는 면의 빛깔. yellow와 fading은 아직 노랗고, ready면 돌릴 때이고, pith는 하얀 속이다 */
+export const LEMON_SHADES = ['yellow', 'fading', 'ready', 'pith'] as const;
 export type LemonShade = (typeof LEMON_SHADES)[number];
 
 // ── 딸기 썰기 ──

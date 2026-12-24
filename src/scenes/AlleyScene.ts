@@ -66,7 +66,7 @@ interface Session {
   /** 골목에서는 가게로 가는 버튼이, 가게 안에서는 같은 자리에 문을 여는 버튼이 보인다 */
   readonly homeButton: TextButton;
   readonly openButton: TextButton;
-  readonly exitButton: TextButton;
+  readonly exitButtons: Readonly<Record<RoomId, TextButton>>;
 }
 
 /** 2판의 아침 골목. 규칙은 모두 Stroll에 있고, 여기서는 그리고 누른 것을 전한다 */
@@ -118,16 +118,17 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
           hitPadding: OPEN_HIT_PADDING,
         }),
       );
-    const { shopButton, exitButton } = layout;
+    const { mainButton, upperButton } = layout;
+    const addExitButton = (rect: Rect) => addDoorButton(rect, '나가기', { kind: 'exit' });
     this.session = {
       stroll,
       layout,
       street,
       rooms,
       status,
-      homeButton: addDoorButton(shopButton, '가게로', { kind: 'enter', id: 'shop' }),
-      openButton: addDoorButton(shopButton, '가게 열기', { kind: 'open' }),
-      exitButton: addDoorButton(exitButton, '나가기', { kind: 'exit' }),
+      homeButton: addDoorButton(mainButton, '가게로', { kind: 'enter', id: 'shop' }),
+      openButton: addDoorButton(mainButton, '가게 열기', { kind: 'open' }),
+      exitButtons: { shop: addExitButton(upperButton), teahouse: addExitButton(mainButton) },
     };
     this.listenToKeys();
     addSoundButton(this);
@@ -138,7 +139,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.session || this.isLeaving) return;
-    const { stroll, homeButton, openButton, exitButton } = this.session;
+    const { stroll, homeButton, openButton, exitButtons } = this.session;
     this.quietMs = Math.max(0, this.quietMs - deltaMs);
     this.input.enabled = this.quietMs === 0;
     this.overlay?.update(deltaMs);
@@ -148,7 +149,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     const isFree = stroll.activity.kind === 'free';
     homeButton.setVisible(isFree && stroll.room === null);
     openButton.setVisible(isFree && stroll.room === 'shop');
-    exitButton.setVisible(isFree && stroll.room !== null);
+    for (const id of ROOM_IDS) exitButtons[id].setVisible(isFree && stroll.room === id);
     this.renderStage(this.session, deltaMs);
   }
 
@@ -249,8 +250,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         street.brighten();
         showToast(this, layout.toast, brewedMessage(event));
         return;
-      case 'prepared':
-        showToast(this, layout.toast, preparedMessage(event));
+      case 'prepped':
+        showToast(this, layout.toast, preppedMessage(event));
     }
   }
 
@@ -335,11 +336,11 @@ function brewedMessage({
     : { title: `오늘의 ${TEA_NAME}`, detail: `한 잔에 ${price}씩 받아요` };
 }
 
-function preparedMessage({
+function preppedMessage({
   id,
   stars,
   bonus,
-}: Extract<StrollEvent, { readonly type: 'prepared' }>): ToastMessage {
+}: Extract<StrollEvent, { readonly type: 'prepped' }>): ToastMessage {
   const { name, cakeName } = PREPS[id];
   return {
     title: stars > 0 ? `${name} 별 ${stars}개!` : `${name} 끝!`,
@@ -354,7 +355,7 @@ function rewardMessage(
   if (gift) return { title: GIFTS[gift].name, detail: GIFTS[gift].help };
   if (!gain) return { title: '고마워요!', detail: '' };
   const detail = isMorningOver(journey)
-    ? '해가 다 떴어요. 이제 가게를 열 시간!'
+    ? '해가 다 떴어요. 이제 가게로!'
     : (abilityHelp(gain, journey.abilities) ?? '');
   return { title: `${ABILITY_NAMES[gain]} +1`, detail };
 }

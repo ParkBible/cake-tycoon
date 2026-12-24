@@ -45,6 +45,15 @@ describe('크림 젓기', () => {
     expect(clockwise.turnsPerSec).toBeGreaterThan(0);
   });
 
+  it('이쪽저쪽으로 오락가락하면 저어지지 않는다', () => {
+    const game = start();
+    const [pace] = WHISK.paces;
+    for (let flick = 0; flick < 20; flick++) {
+      stirFor(game, (flick % 2 ? -1 : 1) * (pace?.max ?? 0), 100);
+    }
+    expect(game.progress).toBe(0);
+  });
+
   it('너무 빨리 저으면 튀어서 그 단계의 별을 잃고, 닦는 동안에는 저어도 소용없다', () => {
     const game = start();
     expect(stirFor(game, 6, 1000)).toContain('spattered');

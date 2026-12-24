@@ -29,14 +29,23 @@ export function addDragAnywhere(
   return () => zone.destroy();
 }
 
-/** 놀이하는 동안에만 듣는 키. 이름은 Phaser의 것(keydown-LEFT)이다. 돌려준 함수를 부르면 그만 듣는다 */
+/**
+ * 놀이하는 동안에만 듣는 키. 이름은 Phaser의 것(keydown-LEFT)이다. 돌려준 함수를 부르면 그만 듣는다.
+ * 꾹 눌러 반복되는 입력은 버린다. 안 그러면 누르고 있는 키가 다음 딸기까지 썬다
+ */
 export function listenToKeys(
   scene: Phaser.Scene,
-  handlers: Readonly<Record<string, (event: KeyboardEvent) => void>>,
+  handlers: Readonly<Record<string, () => void>>,
 ): () => void {
   const { keyboard } = scene.input;
-  for (const [key, handler] of Object.entries(handlers)) keyboard?.on(key, handler);
+  const stops = Object.entries(handlers).map(([key, handler]) => {
+    const press = ({ repeat }: KeyboardEvent) => {
+      if (!repeat) handler();
+    };
+    keyboard?.on(key, press);
+    return () => keyboard?.off(key, press);
+  });
   return () => {
-    for (const [key, handler] of Object.entries(handlers)) keyboard?.off(key, handler);
+    for (const stop of stops) stop();
   };
 }

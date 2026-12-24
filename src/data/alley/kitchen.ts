@@ -1,32 +1,22 @@
 import type { PrepId } from './prep';
 import {
   ask,
+  gameStory,
   mingu,
   narrate,
   option,
-  play,
   saemi,
   say,
   type AlleyEvent,
   type AlleyLine,
-  type AlleyStep,
 } from './script';
 
 // 문 열기 전 우리 가게 안에서 오가는 말. 새미는 조리대 너머에서 민구를 기다린다.
 // 엔딩의 반전 때문에 새미는 말을 돌리기는 해도 거짓말은 하지 않는다 (PLAN2.md 4장)
 
 /** 손질해서 받은 별은 이야기가 아니라 놀이가 정한다. 맺는 말은 별이 몇 개든 어울리게 적는다 */
-const prepStory = (
-  id: PrepId,
-  opening: readonly AlleyStep[],
-  after: readonly AlleyLine[],
-): AlleyEvent => ({
-  opening: [...opening, play(id)],
-  outcomes: [{ label: null, steps: [say(...after)], gain: null, gift: null }],
-});
-
 export const PREP_STORIES: Readonly<Record<PrepId, AlleyEvent>> = {
-  whisk: prepStory(
+  whisk: gameStory(
     'whisk',
     [
       say(
@@ -59,10 +49,11 @@ export const PREP_STORIES: Readonly<Record<PrepId, AlleyEvent>> = {
       narrate('새미의 코끝에 크림이 묻었다. 민구는 말해 주지 않기로 했다.'),
     ],
   ),
-  zest: prepStory(
+  zest: gameStory(
     'zest',
     [
       say(
+        narrate('새미가 그새 들어와 조리대에 레몬을 쌓고 있다.'),
         saemi('오늘은 이거! 덕배 아저씨가 레몬을 덤으로 주셨어. 껍질을 갈아서 시트에 넣자.'),
         mingu('껍질을 왜 먹나.'),
         saemi('향이 다 껍질에 있거든. 자, 맡아 봐!'),
@@ -95,11 +86,11 @@ export const PREP_STORIES: Readonly<Record<PrepId, AlleyEvent>> = {
       mingu('아니다. 굽자.'),
     ],
   ),
-  slice: prepStory(
+  slice: gameStory(
     'slice',
     [
       say(
-        narrate('조리대 위에 새빨간 딸기가 한 바구니 놓여 있다.'),
+        narrate('어느새 들어온 새미가 조리대에 새빨간 딸기를 한 바구니 올려놓았다.'),
         saemi('오늘부터 토핑도 나가잖아. 딸기를 예쁘게 썰어 놓자!'),
         mingu('칼은 주먹보다 조심해서 쓴다.'),
         saemi('오, 멋있는데? …근데 그 손으로 딸기가 잡혀?', 'laugh'),
@@ -145,7 +136,7 @@ export const KITCHEN_TALK: readonly (readonly AlleyLine[])[] = [
     saemi('그러고는 두 조각을 더 포장해 갔어. 심장은 괜찮은가 봐!', 'laugh'),
   ],
   [
-    saemi('아까 그 학생, 네 팬이라며? 방에 포스터도 있다던데!', 'laugh'),
+    saemi('덕배 아저씨한테 들었어! 아까 그 학생, 네 팬이라며? 방에 포스터도 있대!', 'laugh'),
     mingu('…뗄 때도 됐다.'),
     saemi('떼면 나 줘. 가게에 붙이자!', 'laugh'),
     mingu('손님 다 도망간다.'),

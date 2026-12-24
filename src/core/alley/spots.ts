@@ -4,7 +4,6 @@ import {
   ROOMS,
   ROOM_GUEST_IDS,
   ROOM_IDS,
-  SHOP_SIGN,
   type Room,
   type RoomGuestId,
   type RoomId,
@@ -83,14 +82,15 @@ export function guestsIn(id: RoomId): readonly (RoomPlace & { readonly id: RoomG
 
 /** 건물 안에서 누를 수 있는 것들 */
 export function roomSpots(journey: Journey, room: RoomId): readonly Spot[] {
+  const { exit, sign }: Room = ROOMS[room];
   const errands = todaysErrands(journey).filter(({ errand }) => errand.room === room);
   return [
     ...errands.map(errandSpot),
     ...guestsIn(room)
       .filter(({ id }) => !errands.some(({ errand }) => errand.from === id))
       .map((guest) => guestSpot(journey, guest)),
-    { target: { kind: 'exit' }, x: ROOMS[room].exit.x, mark: null },
-    ...(room === 'shop' ? [{ target: { kind: 'open' }, x: SHOP_SIGN.x, mark: null } as const] : []),
+    { target: { kind: 'exit' }, x: exit.x, mark: null },
+    ...(sign ? [{ target: { kind: 'open' }, x: sign.x, mark: null } as const] : []),
   ];
 }
 

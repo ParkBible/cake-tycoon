@@ -15,6 +15,8 @@ export class ZestGame {
   /** 문질렀지만 아직 덜 갈린 만큼 */
   private pendingStrokes = 0;
   private grated = 0;
+  /** 레몬이 강판 왼쪽 끝에서 얼마나 떨어져 있는지. 한 번 문지르는 거리가 1이다 */
+  private slidTo: number;
   private turningMs = 0;
   private hasHurried = false;
   /** 마지막 면까지 갈고 돌아가는 동안에도 그 면을 보여 준다 */
@@ -25,19 +27,30 @@ export class ZestGame {
   constructor(
     private readonly rules: ZestRules,
     private readonly limitMs: number,
-  ) {}
-
-  /** 강판에 문지른다. 한쪽 끝에서 다른 쪽 끝까지가 1이다 */
-  rub(strokes: number): void {
-    if (this.isTurning) return;
-    const { maxPendingStrokes } = this.rules;
-    this.pendingStrokes = Math.min(maxPendingStrokes, this.pendingStrokes + Math.abs(strokes));
+  ) {
+    this.slidTo = rules.graterStrokes / 2;
   }
 
-  /** 레몬을 돌려서 다음 면을 간다. 덜 갈았으면 안 돌아간다 */
+  /** 레몬을 강판 위에서 옆으로 민다. 왼쪽은 음수다. 강판 끝에 닿으면 되돌아와야 또 갈린다 */
+  slide(strokes: number): void {
+    const { graterStrokes, maxPendingStrokes } = this.rules;
+    const before = this.slidTo;
+    this.slidTo = Math.max(0, Math.min(graterStrokes, before + strokes));
+    if (this.isTurning) return;
+    const rubbed = Math.abs(this.slidTo - before);
+    this.pendingStrokes = Math.min(maxPendingStrokes, this.pendingStrokes + rubbed);
+  }
+
+  /** 레몬이 강판 어디쯤에 있는지. 왼쪽 끝이 0, 오른쪽 끝이 1 */
+  get slidePart(): number {
+    return this.slidTo / this.rules.graterStrokes;
+  }
+
+  /** 레몬을 돌려서 다음 면을 간다. 덜 갈았으면 안 돌아가고, 그 면의 별을 잃는다. 안 그러면 마구 눌러도 된다 */
   turn(): void {
-    if (this.isTurning || this.isDone) return;
-    if (this.shade < 2) {
+    // 아직 손도 안 댄 면이면 대사를 넘기던 손이 한 번 더 누른 것이다
+    if (this.isTurning || this.isDone || this.grated === 0) return;
+    if (this.shade === 'yellow' || this.shade === 'fading') {
       this.hasHurried = true;
       this.events.push('unripe');
       return;
@@ -49,9 +62,9 @@ export class ZestGame {
   get shade(): LemonShade {
     if (this.turningShade !== null) return this.turningShade;
     const face = this.rules.faces[this.faces.length];
-    if (!face || this.grated >= face.pith) return 3;
-    if (this.grated >= face.ready) return 2;
-    return this.grated * 2 >= face.ready ? 1 : 0;
+    if (!face || this.grated >= face.pith) return 'pith';
+    if (this.grated >= face.ready) return 'ready';
+    return this.grated >= face.ready * this.rules.fadingPart ? 'fading' : 'yellow';
   }
 
   /** 다 간 면마다 별을 받았는지 */
@@ -110,7 +123,7 @@ export class ZestGame {
     this.grated += strokes;
     this.pendingStrokes -= strokes;
     if (Math.floor(this.grated) > before) this.events.push('grated');
-    if (this.shade === 3) this.finishFace(false, 'pithy');
+    if (this.shade === 'pith') this.finishFace(false, 'pithy');
   }
 
   private finishFace(isClean: boolean, event: ZestEvent): void {

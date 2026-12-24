@@ -29,10 +29,9 @@ export interface Room {
   /** 가구와 사람 앞을 가리지 않고 걸을 수 있는 범위 */
   readonly walkRange: { readonly min: number; readonly max: number };
   readonly guests: Readonly<Partial<Record<RoomGuestId, RoomPlace>>>;
+  /** 문 옆의 입간판. 이걸 내놓으면 장사를 시작한다. 우리 가게에만 있다 */
+  readonly sign?: RoomPlace;
 }
-
-/** 가게 문 옆의 입간판. 이걸 내놓으면 문을 연다 */
-export const SHOP_SIGN: RoomPlace = { x: 309, standX: 284 };
 
 export const ROOMS = {
   shop: {
@@ -43,6 +42,7 @@ export const ROOMS = {
     walkRange: { min: 100, max: 288 },
     // 새미는 조리대 너머에 서 있다
     guests: { saemi: { x: 200, standX: 246 } },
+    sign: { x: 309, standX: 284 },
   },
   teahouse: {
     doorX: 476,

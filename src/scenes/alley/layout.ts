@@ -22,10 +22,10 @@ export interface AlleyLayout {
   readonly standingWidth: number;
   /** 날짜와 남은 해와 능력치 */
   readonly status: Rect;
-  /** 골목에서는 가게로 돌아가고, 가게 안에서는 문을 여는 버튼 */
-  readonly shopButton: Rect;
-  /** 건물에서 나가는 버튼 */
-  readonly exitButton: Rect;
+  /** 가장 많이 쓰는 버튼 하나가 놓이는 자리. 골목에서는 가게로, 가게 안에서는 문 열기, 찻집에서는 나가기 */
+  readonly mainButton: Rect;
+  /** 그 위. 버튼이 둘일 때 쓴다 */
+  readonly upperButton: Rect;
   /** 고르는 버튼 줄. 아래로 쌓는다 */
   readonly choices: { readonly top: number; readonly width: number };
   /** 놀이하는 동안 힘과 바늘을 보여 주는 판 */
@@ -48,8 +48,8 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     anchorX: { walk: 150, talk: 206 },
     standingWidth: 90,
     status: { left: 8, top: 6, width: 168, height: 46 },
-    shopButton: { left: 536, top: 318, width: 92, height: 32 },
-    exitButton: { left: 536, top: 278, width: 92, height: 32 },
+    mainButton: { left: 536, top: 318, width: 92, height: 32 },
+    upperButton: { left: 536, top: 278, width: 92, height: 32 },
     choices: { top: 262, width: 220 },
     gamePanel: { left: 160, top: 264, width: 320 },
     brewPanel: { left: 160, top: 196, width: 320, height: 158 },
@@ -70,8 +70,8 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     // 세로 화면에서는 큰 그림이 골목보다 아래에 선다
     standingWidth: 0,
     status: { left: 8, top: 6, width: 168, height: 46 },
-    shopButton: { left: 112, top: 576, width: 136, height: 40 },
-    exitButton: { left: 112, top: 524, width: 136, height: 40 },
+    mainButton: { left: 112, top: 576, width: 136, height: 40 },
+    upperButton: { left: 112, top: 524, width: 136, height: 40 },
     choices: { top: 500, width: 280 },
     gamePanel: { left: 20, top: 488, width: 320 },
     brewPanel: { left: 20, top: 446, width: 320, height: 158 },

@@ -1,4 +1,4 @@
-import { ROOMS, SHOP_SIGN } from '../../../src/data/alley/rooms.ts';
+import { ROOMS } from '../../../src/data/alley/rooms.ts';
 import { box, ellipse, polygon } from '../../mask.ts';
 import { SMALL_CROWN, SMALL_HEART } from '../../motifs.ts';
 import { Painter } from '../../painter.ts';
@@ -79,7 +79,7 @@ function drawCounter(p: Painter): void {
 
 /** 문을 열 때 밖에 내놓는 입간판. 케이크와 왕관이 그려져 있다 */
 function drawSignboard(p: Painter): void {
-  const { x } = SHOP_SIGN;
+  const { x } = ROOMS.shop.sign;
   const top = 80;
   p.fill(ellipse(x, 113, 10, 2), tone('rose', 2));
   p.stroke(tone('caramel', 1), [x - 6, top + 26], [x - 8, 112]);

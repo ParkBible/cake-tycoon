@@ -13,7 +13,7 @@ import type { GangId, StoryPersonId } from '../../data/alley/cast';
 import { FIGHTS, type DodgeMove } from '../../data/alley/fights';
 import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
 import { PREP_IDS, type PrepId } from '../../data/alley/prep';
-import { ROOMS, SHOP_SIGN, type RoomId, type RoomPlace } from '../../data/alley/rooms';
+import { ROOMS, type Room, type RoomId, type RoomPlace } from '../../data/alley/rooms';
 import type { GiftId } from '../../data/alley/script';
 import { RESIDENT_XS } from '../../data/alley/smallTalk';
 import {
@@ -86,7 +86,7 @@ export type StrollEvent =
   | { readonly type: PrepEvent }
   /** 재료를 다 손질했다. bonus는 그 재료가 든 케이크에 더 받는 돈 */
   | {
-      readonly type: 'prepared';
+      readonly type: 'prepped';
       readonly id: PrepId;
       readonly stars: number;
       readonly bonus: number;
@@ -233,8 +233,11 @@ export class Stroll {
     const { x: minguX, heading } = this.mingu;
     const isBehind = ({ x }: Spot): boolean => (x - minguX) * heading < 0;
     const distance = ({ x }: Spot): number => Math.abs(x - minguX);
+    // 조리대 너머처럼 멀찍이 서서 말하는 사람은, 그 말하는 자리에서 손이 닿는 것으로 친다
+    const reach = ({ target, x }: Spot): number =>
+      Math.max(REACH, Math.abs(this.standXFor(target) - x));
     const [nearest] = this.spots
-      .filter((spot) => distance(spot) <= REACH)
+      .filter((spot) => distance(spot) <= reach(spot))
       .sort((a, b) => Number(isBehind(a)) - Number(isBehind(b)) || distance(a) - distance(b));
     if (nearest) this.approach(nearest.target);
   }
@@ -377,9 +380,9 @@ export class Stroll {
       case 'enter':
         return ROOMS[target.id].doorX;
       case 'exit':
-        return this.visit ? ROOMS[this.visit.room].exit.standX : this.mingu.x;
+        return this.roomInside?.exit.standX ?? this.mingu.x;
       case 'open':
-        return SHOP_SIGN.standX;
+        return this.roomInside?.sign?.standX ?? this.mingu.x;
       case 'guest':
       case 'prep':
         return this.guestFor(target)?.standX ?? this.mingu.x;
@@ -390,6 +393,11 @@ export class Stroll {
     }
     const person = this.personOf(target);
     return person ? besideX(this.cast.xOf(person), this.mingu.x, this.takenXs) : this.mingu.x;
+  }
+
+  /** 들어가 있는 건물. 골목이면 null */
+  private get roomInside(): Room | null {
+    return this.visit && ROOMS[this.visit.room];
   }
 
   /** 건물 안에서 말을 걸거나 함께 일할 사람이 있는 자리. 건물 안의 사람을 누른 것이 아니면 null */
@@ -518,7 +526,7 @@ export class Stroll {
       this.current = finishPrep(this.current, this.prepStars);
       const id = todaysPrep(this.current);
       const bonus = preparedIngredient(this.current)?.bonus ?? 0;
-      if (id) this.events.push({ type: 'prepared', id, stars: this.prepStars, bonus });
+      if (id) this.events.push({ type: 'prepped', id, stars: this.prepStars, bonus });
       return;
     }
     // 능력치가 모자라 돌아선 일과 그냥 나눈 말에는 결과가 없다

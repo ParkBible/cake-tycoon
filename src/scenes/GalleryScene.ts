@@ -340,6 +340,7 @@ const ROOM_LABELS: Readonly<Record<RoomId, string>> = {
   teahouse: '찻집 안',
 };
 const CUT_LABELS: Readonly<Record<Cut, string>> = { sliced: '예쁘게', crooked: '삐뚤게' };
+const BERRY_ROWS = { firstBottom: 100, step: 80 } as const;
 const TIP_LABELS: Readonly<Record<Direction, string>> = {
   up: '위로',
   right: '오른쪽으로',
@@ -347,10 +348,10 @@ const TIP_LABELS: Readonly<Record<Direction, string>> = {
   left: '왼쪽으로',
 };
 const LEMON_LABELS: Readonly<Record<LemonShade, string>> = {
-  0: '새 면',
-  1: '덜 갈림',
-  2: '알맞음',
-  3: '하얀 속',
+  yellow: '새 면',
+  fading: '덜 갈림',
+  ready: '알맞음',
+  pith: '하얀 속',
 };
 const TEA_CUPS_PER_ROW = 4;
 const TEA_CUP_ITEMS = TEA_SHADE_ENDS.map((_, shade) =>
@@ -506,18 +507,17 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
   },
   {
     title: '딸기 썰기',
-    rows: [
-      ...(['whole', ...CUTS] as const).map((form, row) => ({
-        bottom: 100 + row * 80,
-        scale: 1,
-        items: DIRECTIONS.map((tip) =>
+    rows: stackRows(
+      (['whole', ...CUTS] as const).map((form) =>
+        DIRECTIONS.map((tip) =>
           single(
             form === 'whole' ? TIP_LABELS[tip] : CUT_LABELS[form],
             SPRITE_KEYS.prepBerry(tip, form),
           ),
         ),
-      })),
-    ],
+      ),
+      BERRY_ROWS,
+    ),
   },
   { title: '도마', rows: [{ bottom: 200, scale: 1, items: [single('', SPRITE_KEYS.prepBoard)] }] },
   {

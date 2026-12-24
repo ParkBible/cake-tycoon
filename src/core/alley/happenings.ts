@@ -11,7 +11,7 @@ import type { StrollTarget } from './spots';
 
 // 무엇을 누르면 어떤 이야기가 벌어지는지. 지금까지의 기록만 보고 정한다
 
-/** 드나드는 문. 이야기 없이 바로 열린다 */
+/** 드나드는 문과 장사를 여는 입간판. 이야기 없이 바로 된다 */
 export type DoorTarget = Extract<StrollTarget, { readonly kind: 'enter' | 'exit' | 'open' }>;
 /** 말을 걸거나 도울 수 있는 것 */
 export type TalkTarget = Exclude<StrollTarget, DoorTarget>;
