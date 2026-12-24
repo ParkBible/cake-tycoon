@@ -13,10 +13,10 @@ import type { AlleyOutcome, GiftId } from '../../data/alley/script';
 import { SHOP_VISITS } from '../../data/alley/visits';
 import { DAYS, type DayPlan } from '../../data/days';
 import { PRICE_PER_PERFECT_CUP, TEA_ARRIVAL_SCALE, TEA_SERVICE } from '../../data/tea';
-import { NO_UPGRADES, type UpgradeLevels } from '../../data/upgrades';
+import { NO_UPGRADES } from '../../data/upgrades';
 import { helpWithAbilities, meetsNeed, raiseAbility } from '../abilities';
 import type { DayConfig, FreshIngredient } from '../day';
-import { dayConfigFor } from '../economy';
+import { dayConfigFor, type Wallet } from '../economy';
 
 /** 오늘 아침에 한 일. 날이 바뀌면 비운다 */
 export interface Morning {
@@ -30,12 +30,9 @@ export interface Morning {
 }
 
 /** 하루하루 이어지는 2판의 기록. 저장할 때는 journeySave.ts가 이 모양 그대로 적는다 */
-export interface Journey {
+export interface Journey extends Wallet {
   /** 1부터 센다 */
   readonly day: number;
-  readonly coins: number;
-  /** 저녁에 산 것. 1판의 지갑(core/economy.ts의 Wallet)과 같은 모양이라 같은 상점 규칙을 쓴다 */
-  readonly upgrades: UpgradeLevels;
   /** 창가 자리에 새로 놓은 것의 수. 앞에서부터 차례로 놓는다 (data/alley/windowSeat.ts) */
   readonly seatLevel: number;
   /** 창가 자리에 놓을 때 나누는 이야기를 몇 개까지 봤는지. 놓은 날 저녁이 지나면 다 본 것이 된다 */
@@ -195,11 +192,6 @@ export function earningsWhenSkipped({ day }: Journey): number {
 /** 오늘 번 돈까지 더하면 얼마인지 */
 export function coinsAfter({ coins }: Journey, earned: number): number {
   return coins + earned;
-}
-
-/** 가게 문을 닫고 오늘 번 돈을 챙긴다. 챙긴 돈은 그날 저녁부터 쓸 수 있다 */
-export function collectEarnings(journey: Journey, earned: number): Journey {
-  return { ...journey, coins: coinsAfter(journey, earned) };
 }
 
 /** 다음 날 아침으로 넘어간다. 목표를 못 채워도 날은 흘러간다 */

@@ -23,6 +23,16 @@ describe('저녁 이야기', () => {
     }
   });
 
+  it('"예약" 종이는 민구가 세운다는 말과 함께 나타나고, 그날 저녁 내내 서 있다', () => {
+    const [firstEvening = []] = EVENINGS;
+    const isPlacing = ({ lines }: StoryCut) => /"예약".*세워/.test(lines[0]?.text ?? '');
+    const from = firstEvening.findIndex(isPlacing);
+    expect(from).toBeGreaterThan(0);
+    expect(firstEvening.map(({ hasCard = false }) => hasCard)).toEqual(
+      firstEvening.map((_, index) => index >= from),
+    );
+  });
+
   it('한결은 사흘째 밤의 마지막 장면에서 처음으로 눈을 뜬다', () => {
     const cuts = EVENINGS.flat();
     const isEyesOpen = ({ lines }: StoryCut) =>

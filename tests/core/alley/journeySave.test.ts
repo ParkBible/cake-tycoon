@@ -87,10 +87,17 @@ describe('2판의 저장', () => {
     { coins: '150' },
     { abilities: null },
     { abilities: { stamina: 5, dexterity: 1 } },
-    { upgrades: null },
-    { upgrades: { ...NO_UPGRADES, decor: '한 개' } },
-  ])('날짜나 돈이나 능력치나 산 것을 못 읽으면 이어 갈 수 없다: %o', (changes) => {
+  ])('날짜나 돈이나 능력치를 못 읽으면 이어 갈 수 없다: %o', (changes) => {
     expect(readWith(changes)).toBeNull();
+  });
+
+  it('산 것을 못 읽으면 진행을 잃지 않게 못 읽은 것만 버린다', () => {
+    const read = (upgrades: unknown) => readWith({ upgrades })?.journey;
+    expect(read(null)).toEqual({ ...PLAYED, upgrades: NO_UPGRADES });
+    expect(read({ 'third-plate': 1, decor: '한 개', '없어진 것': 1 })).toEqual({
+      ...PLAYED,
+      upgrades: { ...NO_UPGRADES, 'third-plate': 1 },
+    });
   });
 
   it('가게를 키울 수 없던 때의 저장도 모은 돈을 그대로 들고 이어 간다', () => {

@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
-import { STORY_STAGE_SCALE, type ScreenShape } from '../config';
+import type { ScreenShape } from '../config';
 import {
   buyInEvening,
   eveningItems,
   eveningOffer,
   eveningShopLine,
-  isSeatReserved,
+  windowSeatOf,
   type EveningItemId,
 } from '../core/alley/eveningShop';
 import type { Journey } from '../core/alley/journey';
@@ -14,6 +14,7 @@ import { addCoins } from '../core/economy';
 import { signName } from '../core/shopName';
 import { MENU } from '../data/music/menu';
 import { SPEAKER_NAMES } from '../data/story';
+import { decorationsAt } from '../data/upgrades';
 import { attachShopDebug } from '../debug/shopDebug';
 import { isDebugMode } from '../debug/urlOptions';
 import { journeyStore } from '../storage/journeyStore';
@@ -38,11 +39,12 @@ import {
 import { ShopRow } from './shop/ShopRow';
 import { addSoundButton } from './soundButton';
 import { StoryStage, type StoryStageOptions } from './story/StoryStage';
+import { DECOR_PLACES } from './story/stageLayout';
 import type { StageCut } from './story/stageView';
 
 interface Layout {
-  /** 창가 자리가 보이는 가게 안. viewLeft는 무대 좌표이고 top은 무대 좌표 0이 놓이는 화면 높이 */
-  readonly stage: { readonly viewLeft: number; readonly top: number };
+  /** 가게 안. viewWidth는 판에 안 가리는 폭을 무대 좌표로 적은 것이고, top은 무대 좌표 0이 놓이는 화면 높이다 */
+  readonly stage: { readonly viewWidth: number; readonly top: number };
   /** 파는 것을 늘어놓는 판. 가게 안을 다 못 가려서 남는 데까지 덮는다 */
   readonly panel: Rect;
   /** 며칠째인지와 모은 돈을 적는 줄 */
@@ -57,7 +59,7 @@ interface Layout {
 const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
   // 왼쪽에 가게 안, 오른쪽에 파는 것
   wide: {
-    stage: { viewLeft: 52, top: 0 },
+    stage: { viewWidth: 152, top: 0 },
     panel: { left: 304, top: -4, width: 340, height: 368 },
     header: { left: 316, top: 6, width: 284, height: 28 },
     rows: { left: 312, top: 40, width: 320, height: 254 },
@@ -66,7 +68,7 @@ const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
   },
   // 위에 가게 안, 아래에 파는 것
   tall: {
-    stage: { viewLeft: 36, top: -20 },
+    stage: { viewWidth: 180, top: -20 },
     panel: { left: -4, top: 220, width: 368, height: 424 },
     header: { left: 16, top: 226, width: 332, height: 28 },
     rows: { left: 8, top: 256, width: 344, height: 246 },
@@ -75,6 +77,8 @@ const LAYOUTS: Readonly<Record<ScreenShape, Layout>> = {
   },
 };
 const ROW = { gap: 4, maxHeight: 52 } as const;
+/** 창가 자리와 양옆의 민구와 새미가 다 보이는 가운데. 무대 좌표다 */
+const SEAT_VIEW_X = 128;
 
 const AT_HOME: StageCut = {
   backdrop: 'shop-evening',
@@ -126,7 +130,7 @@ export class EveningShopScene extends Phaser.Scene implements ResumableScene {
 
     gameAudio.playMusic(MENU);
     const layout = LAYOUTS[screenShapeOf(this)];
-    const stage = this.addStage(layout.stage, evening.journey);
+    const stage = this.addStage(layout.stage, evening);
     const g = this.add.graphics();
     drawPanel(g, layout.panel, 'card');
     const coins = this.addHeader(layout.header, evening.journey);
@@ -135,10 +139,9 @@ export class EveningShopScene extends Phaser.Scene implements ResumableScene {
       const rect = rowRect(layout.rows, ids.length, index);
       const onBuy = () => {
         const bought = buyInEvening(evening.journey, id);
-        // 못 사도 새미가 까닭을 말해 주니 눌린 소리는 낸다
-        gameAudio.playSfx(bought ? 'coin' : 'click');
         if (bought) stage.refurnish(furnishingOf(bought));
         change({ journey: bought ?? evening.journey, selected: id });
+        return bought !== null;
       };
       const onSelect = withClick(() => change({ selected: id }));
       return { id, row: new ShopRow(this, g, { rect, onSelect, onBuy }) };
@@ -156,6 +159,7 @@ export class EveningShopScene extends Phaser.Scene implements ResumableScene {
         if (id === selected) drawHighlight(selection, row.rect);
       }
       bubble.say(eveningShopLine(journey, selected));
+      stage.lookAt(viewXOf(evening), layout.stage.viewWidth, 'smooth');
     };
     refresh();
 
@@ -173,13 +177,16 @@ export class EveningShopScene extends Phaser.Scene implements ResumableScene {
     }
   }
 
-  /** 산 것이 바로 놓이는 가게 안. 민구와 새미가 창가 자리 양옆에 서 있다 */
-  private addStage({ viewLeft, top }: Layout['stage'], journey: Journey): StoryStage {
-    const shopName = signName(saveStore.data.shopName);
-    const stage = this.add.existing(new StoryStage(this, { ...furnishingOf(journey), shopName }));
+  /** 꾸미기와 창가 자리를 사면 바로 놓이는 가게 안. 민구와 새미가 창가 자리 양옆에 서 있다 */
+  private addStage({ viewWidth, top }: Layout['stage'], evening: Evening): StoryStage {
+    const options = {
+      ...furnishingOf(evening.journey),
+      shopName: signName(saveStore.data.shopName),
+    };
+    const stage = this.add.existing(new StoryStage(this, options)).setY(top);
     stage.show(AT_HOME, null);
-    // 이야기에서는 사람을 따라 움직이지만 여기서는 창가 자리가 보이게 세워 둔다
-    return stage.setPosition(-viewLeft * STORY_STAGE_SCALE, top);
+    stage.lookAt(viewXOf(evening), viewWidth, 'instant');
+    return stage;
   }
 
   private addHeader({ left, top, width, height }: Rect, { day, coins }: Journey): CoinCounter {
@@ -197,8 +204,16 @@ export class EveningShopScene extends Phaser.Scene implements ResumableScene {
 function furnishingOf(journey: Journey): Pick<StoryStageOptions, 'decorLevel' | 'windowSeat'> {
   return {
     decorLevel: journey.upgrades.decor,
-    windowSeat: { level: journey.seatLevel, isReserved: isSeatReserved(journey) },
+    windowSeat: windowSeatOf(journey),
   };
+}
+
+/** 고른 것이 놓이는 곳. 오븐과 접시는 이 그림에 없는 주방에 놓여서 창가 자리를 그대로 본다 */
+function viewXOf({ journey, selected }: Evening): number {
+  if (selected !== 'decor') return SEAT_VIEW_X;
+  // 마지막으로 산 것을 본다. 다음에 살 것을 보면 방금 산 것이 놓이는 게 안 보인다
+  const shown = decorationsAt(Math.max(journey.upgrades.decor, 1)).at(-1);
+  return shown ? DECOR_PLACES[shown].centerX : SEAT_VIEW_X;
 }
 
 function rowRect({ left, top, width, height }: Rect, count: number, index: number): Rect {

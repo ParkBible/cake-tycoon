@@ -4,7 +4,7 @@ import {
   eveningItems,
   eveningOffer,
   eveningShopLine,
-  isSeatReserved,
+  windowSeatOf,
 } from '../../../src/core/alley/eveningShop';
 import { NEW_JOURNEY, type Journey } from '../../../src/core/alley/journey';
 import { EVENING_GREETINGS, SEAT_COMPLETE } from '../../../src/data/alley/eveningShop';
@@ -25,7 +25,8 @@ describe('저녁의 가게', () => {
   it('창가 자리는 민구가 "예약" 종이를 세운 다음 날부터 판다', () => {
     expect(eveningItems(evening({ day: 1 }))).not.toContain('window-seat');
     expect(eveningItems(evening({ day: 2 }))[0]).toBe('window-seat');
-    expect([1, 2, 3].map((day) => isSeatReserved(evening({ day })))).toEqual([false, true, true]);
+    const isReservedOn = (day: number) => windowSeatOf(evening({ day })).isReserved;
+    expect([1, 2, 3].map(isReservedOn)).toEqual([false, true, true]);
   });
 
   it('타이머 경고는 시트가 타기 시작하는 날의 전날 저녁부터 판다', () => {

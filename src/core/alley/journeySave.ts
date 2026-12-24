@@ -9,7 +9,7 @@ import { GIFT_IDS } from '../../data/alley/script';
 import { SEAT_PIECES } from '../../data/alley/windowSeat';
 import { LAST_DAY } from '../../data/days';
 import { NO_UPGRADES } from '../../data/upgrades';
-import { parseUpgrades } from '../economy';
+import { parseKnownUpgrades } from '../economy';
 import { migrate, type Migrations } from '../migrate';
 import { isStars } from '../scoring';
 import { isCount, isRecord, parseJson } from '../validate';
@@ -70,18 +70,17 @@ export function parseJourneySave(text: string | null): JourneySave | null {
   return journey && journeySaveOf(journey, isCount(data.earned) ? data.earned : null);
 }
 
-/** 날짜와 돈과 능력치와 산 것을 못 읽으면 이어 갈 수 없다. 나머지는 이상해도 진행을 잃지 않게 처음 값으로 읽는다 */
+/** 날짜와 돈과 능력치를 못 읽으면 이어 갈 수 없다. 나머지는 이상해도 진행을 잃지 않게 처음 값으로 읽는다 */
 function parseJourney(value: unknown): Journey | null {
   if (!isRecord(value)) return null;
   const { day, coins, brewCount } = value;
   const abilities = parseAbilities(value.abilities);
-  const upgrades = parseUpgrades(value.upgrades);
-  if (!isJourneyDay(day) || !isCount(coins) || !abilities || !upgrades) return null;
+  if (!isJourneyDay(day) || !isCount(coins) || !abilities) return null;
   const seatLevel = parseSeatCount(value.seatLevel);
   return {
     day,
     coins,
-    upgrades,
+    upgrades: parseKnownUpgrades(value.upgrades),
     seatLevel,
     // 안 놓은 것의 이야기를 본 것으로 읽으면 나중에 놓아도 이야기가 안 나온다
     seatStoriesSeen: Math.min(parseSeatCount(value.seatStoriesSeen), seatLevel),

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../../audio/gameAudio';
+import type { WindowSeat } from '../../core/alley/eveningShop';
 import { fillShopName, signName } from '../../core/shopName';
 import { NARRATOR_SFX, TALK_SFX, type SfxId } from '../../data/sfx';
 import { SPEAKER_NAMES, type StoryCut, type StoryLine } from '../../data/story';
@@ -9,7 +10,6 @@ import { screenSizeOf } from '../../ui/screen';
 import { standingOf } from '../../ui/standings';
 import { ColorDrain } from './ColorDrain';
 import { StoryStage } from './StoryStage';
-import type { WindowSeat } from './windowSeat';
 
 /** 오른쪽 위 구석 */
 const SKIP = { marginRight: 12, top: 12, width: 80, height: 24 } as const;

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { EveningItemId } from '../core/alley/eveningShop';
-import { collectEarnings, type Journey } from '../core/alley/journey';
+import type { Journey } from '../core/alley/journey';
+import { addCoins } from '../core/economy';
 import type { Stroll } from '../core/alley/stroll';
 import { parseDayResult, type Day, type DayResult } from '../core/day';
 import { isDay } from '../core/save';
@@ -165,7 +166,7 @@ export function goToAlley({ scene }: Phaser.Scene, journey: Journey): void {
 
 /** 장사가 끝난 뒤의 저녁. 오늘 번 돈(earned)을 챙겨서 가게부터 키운다 */
 export function goToEvening({ scene }: Phaser.Scene, journey: Journey, earned: number): void {
-  const pass = new JourneyPass(collectEarnings(journey, earned));
+  const pass = new JourneyPass(addCoins(journey, earned));
   const request: EveningShopRequest = { pass, selected: null };
   scene.start('EveningShop', request);
 }

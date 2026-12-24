@@ -95,9 +95,8 @@ export class ShopScene extends Phaser.Scene implements ResumableScene {
         onBuy: () => {
           const bought = buyUpgrade(saveStore.data, id);
           if (bought) saveStore.save(bought);
-          // 못 사도 새미가 까닭을 말해 주니 눌린 소리는 낸다
-          gameAudio.playSfx(bought ? 'coin' : 'click');
           select();
+          return bought !== null;
         },
       });
     });

@@ -123,6 +123,8 @@ export interface StoryCut {
   readonly actors: readonly Actor[];
   /** 탁자에 놓인 케이크. 없으면 null */
   readonly cake: LemonCake | null;
+  /** 2판의 1일차 저녁에 "예약" 종이를 세운 뒤의 장면인지. 다음 날부터는 적지 않아도 늘 서 있다 (core/alley/eveningShop.ts) */
+  readonly hasCard?: boolean;
   /** 흐르는 곡. 앞 장면과 같은 곡이면 끊기지 않고 이어지고, null이면 뚝 끊겨 조용해진다 */
   readonly music: Song | null;
   /** 없으면 제 색 그대로다. 앞 장면에서 뺐던 색도 한 번에 돌아온다 */

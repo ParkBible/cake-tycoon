@@ -42,6 +42,10 @@ const LATE_GUEST_AT_TABLE: readonly Actor[] = [
 ];
 const OUTSIDE_AT_NIGHT: readonly Actor[] = [{ person: 'hangyeol', pose: 'stand', spot: 'left' }];
 
+/** 창가 자리에 "예약" 종이가 서 있는 장면들. 다음 날부터는 적지 않아도 늘 서 있다 */
+const withCard = (cuts: readonly StoryCut[]): readonly StoryCut[] =>
+  cuts.map((cut) => ({ ...cut, hasCard: true }));
+
 /** 1일차부터 차례로 */
 export const EVENINGS: readonly (readonly StoryCut[])[] = [
   [
@@ -59,80 +63,90 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
         narrate('삐뚤빼뚤한 글씨가 적힌 엽서였다.'),
         narrate('"아저씨, 가게 다 지었어? 분홍색이야? 창문 옆에 앉을 데도 있어?" — 다온'),
         narrate('민구의 입꼬리가 아주 조금 올라갔다.'),
-        narrate('민구는 창가 자리에 "예약"이라고 쓴 종이를 세워 두었다.'),
-        saemi('거기 제일 좋은 자리인데. 손님 안 받아?'),
-        mingu('주인 있는 자리다.'),
       ],
     },
-    {
-      backdrop: 'shop-evening',
-      actors: AFTER_WORK,
-      cake: null,
-      music: MENU,
-      lines: [
-        saemi('참, 아침에 그 모자 거꾸로 쓴 애, 낮에 손님인 척 앉아 있더라?'),
-        mingu('…봤다.'),
-        saemi('케이크값 떼먹으려고 온 거지? 간도 크다, 진짜.', 'worried'),
-        narrate('그때 문틈으로 쪽지 하나가 스르륵 들어왔다.'),
-        narrate('"자리새를 안 내면 가만두지 안켔다! — 상구파"'),
-        saemi('…맞춤법부터 가만두면 안 되겠는데.'),
-        mingu('그 모자 쓴 녀석이네.'),
-        saemi('괜찮을까? 형님한테 다 이른다고 했잖아.', 'worried'),
-        mingu('…반죽은 새벽에 해 둬야겠다.'),
-        saemi('싸울 준비가 아니라 반죽 준비를 하는구나, 너는.', 'laugh'),
-      ],
-    },
-    {
-      backdrop: 'shop-evening',
-      actors: LATE_GUEST_AT_DOOR,
-      cake: null,
-      music: SMILE,
-      lines: [
-        ring('문을 잠그려는데 종이 울렸다. 하얀 양복을 입은 남자가 웃고 있었다.'),
-        hangyeol('아직 되나요? 지나가다 가게가 너무 예뻐서요.'),
-        saemi('그럼요! 딱 한 조각 남았어요!', 'laugh'),
-      ],
-    },
-    {
-      backdrop: 'shop-evening',
-      actors: LATE_GUEST_AT_TABLE,
-      cake: null,
-      music: SMILE,
-      lines: [
-        narrate('남자는 딱 한 입만 먹고 포크를 가지런히 내려놓았다.'),
-        hangyeol('맛있네요. 정말로요.'),
-        mingu('…남기셨습니다.'),
-        hangyeol('한 입이면 알거든요. 접시 치워 주시겠어요? 끝난 건 빨리 치워야죠.'),
-        hangyeol('실은 저도 케이크 일을 합니다.'),
-        narrate('남자가 명함을 내밀었다. 동그란 얼굴 그림이 활짝 웃고 있었다.'),
-        hangyeol('방긋 케이크의 한결입니다. 이름처럼 한결같이 웃는 게 제 일이죠.'),
-        hangyeol('저 창가는 예약이네요? 제일 좋은 자리인데.'),
-        mingu('주인 있는 자리입니다.'),
-        hangyeol('아깝네요. 자리는 돈 내는 사람 건데. …하하, 농담이에요.'),
-        hangyeol('참 예쁜 가게예요. 오래 보면 좋을 텐데.'),
-      ],
-    },
-    {
-      backdrop: 'shop-evening',
-      actors: AFTER_WORK,
-      cake: null,
-      music: MENU,
-      lines: [
-        ring('남자는 문을 나설 때까지 웃는 눈 그대로였다.'),
-        saemi('와, 친절한 분이다! 상구파랑은 완전 다르네!', 'laugh'),
-        mingu('…나는 상구파가 낫다.'),
-        saemi('뭐? 왜?'),
-        mingu('링에서는 웃는 놈이 제일 무섭다. 언제 칠지 안 보이거든.'),
-        saemi('손님한테 그런 말 하면 못써!', 'worried'),
-      ],
-    },
-    {
-      backdrop: 'shop-evening',
-      actors: AFTER_WORK,
-      cake: null,
-      music: SMILE,
-      lines: [narrate('탁자 위의 명함이 계속 웃고 있었다.')],
-    },
+    ...withCard([
+      {
+        backdrop: 'shop-evening',
+        actors: AFTER_WORK,
+        cake: null,
+        music: LEMON_CAKE,
+        lines: [
+          narrate('민구는 창가 자리에 "예약"이라고 쓴 종이를 세워 두었다.'),
+          saemi('거기 제일 좋은 자리인데. 손님 안 받아?'),
+          mingu('주인 있는 자리다.'),
+        ],
+      },
+      {
+        backdrop: 'shop-evening',
+        actors: AFTER_WORK,
+        cake: null,
+        music: MENU,
+        lines: [
+          saemi('참, 아침에 그 모자 거꾸로 쓴 애, 낮에 손님인 척 앉아 있더라?'),
+          mingu('…봤다.'),
+          saemi('케이크값 떼먹으려고 온 거지? 간도 크다, 진짜.', 'worried'),
+          narrate('그때 문틈으로 쪽지 하나가 스르륵 들어왔다.'),
+          narrate('"자리새를 안 내면 가만두지 안켔다! — 상구파"'),
+          saemi('…맞춤법부터 가만두면 안 되겠는데.'),
+          mingu('그 모자 쓴 녀석이네.'),
+          saemi('괜찮을까? 형님한테 다 이른다고 했잖아.', 'worried'),
+          mingu('…반죽은 새벽에 해 둬야겠다.'),
+          saemi('싸울 준비가 아니라 반죽 준비를 하는구나, 너는.', 'laugh'),
+        ],
+      },
+      {
+        backdrop: 'shop-evening',
+        actors: LATE_GUEST_AT_DOOR,
+        cake: null,
+        music: SMILE,
+        lines: [
+          ring('문을 잠그려는데 종이 울렸다. 하얀 양복을 입은 남자가 웃고 있었다.'),
+          hangyeol('아직 되나요? 지나가다 가게가 너무 예뻐서요.'),
+          saemi('그럼요! 딱 한 조각 남았어요!', 'laugh'),
+        ],
+      },
+      {
+        backdrop: 'shop-evening',
+        actors: LATE_GUEST_AT_TABLE,
+        cake: null,
+        music: SMILE,
+        lines: [
+          narrate('남자는 딱 한 입만 먹고 포크를 가지런히 내려놓았다.'),
+          hangyeol('맛있네요. 정말로요.'),
+          mingu('…남기셨습니다.'),
+          hangyeol('한 입이면 알거든요. 접시 치워 주시겠어요? 끝난 건 빨리 치워야죠.'),
+          hangyeol('실은 저도 케이크 일을 합니다.'),
+          narrate('남자가 명함을 내밀었다. 동그란 얼굴 그림이 활짝 웃고 있었다.'),
+          hangyeol('방긋 케이크의 한결입니다. 이름처럼 한결같이 웃는 게 제 일이죠.'),
+          hangyeol('저 창가는 예약이네요? 제일 좋은 자리인데.'),
+          mingu('주인 있는 자리입니다.'),
+          hangyeol('아깝네요. 자리는 돈 내는 사람 건데. …하하, 농담이에요.'),
+          hangyeol('참 예쁜 가게예요. 오래 보면 좋을 텐데.'),
+        ],
+      },
+      {
+        backdrop: 'shop-evening',
+        actors: AFTER_WORK,
+        cake: null,
+        music: MENU,
+        lines: [
+          ring('남자는 문을 나설 때까지 웃는 눈 그대로였다.'),
+          saemi('와, 친절한 분이다! 상구파랑은 완전 다르네!', 'laugh'),
+          mingu('…나는 상구파가 낫다.'),
+          saemi('뭐? 왜?'),
+          mingu('링에서는 웃는 놈이 제일 무섭다. 언제 칠지 안 보이거든.'),
+          saemi('손님한테 그런 말 하면 못써!', 'worried'),
+        ],
+      },
+      {
+        backdrop: 'shop-evening',
+        actors: AFTER_WORK,
+        cake: null,
+        music: SMILE,
+        lines: [narrate('탁자 위의 명함이 계속 웃고 있었다.')],
+      },
+    ]),
   ],
   [
     {

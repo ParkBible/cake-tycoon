@@ -309,6 +309,7 @@ function drawInside(scene: Scene): Painter {
   if (scene.isSeatReady) {
     castRodShadow(p);
     drawCurtains(p);
+    // 옮기면 src/scenes/story/stageLayout.ts의 window-seat도 같이 옮긴다
     p.stamp(HEART_CHAIR_BACK, 102, 66, SCENE_COLORS);
   }
   drawFrame(p);

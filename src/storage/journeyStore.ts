@@ -25,7 +25,10 @@ export class JourneyStore extends RecordStore<JourneySave> {
     this.keep(journey, null);
   }
 
-  /** 장사를 마치고 earned만큼 벌었다. 그날 장사를 다시 하면 마지막에 번 돈만 남는다 */
+  /**
+   * 장사를 마치고 earned만큼 벌었다. 그날 장사를 다시 하면 마지막에 번 돈만 남는다.
+   * 저녁에 번 돈을 챙긴 뒤로는 journey에 다 들어 있으니 0을 넘긴다
+   */
   keepEvening(journey: Journey, earned: number): void {
     this.keep(journey, earned);
   }

@@ -1,15 +1,9 @@
+import type { WindowSeat } from '../../core/alley/eveningShop';
 import { SEAT_PIECES, type SeatPartId, type SeatPiece } from '../../data/alley/windowSeat';
 import type { Place } from './stageLayout';
 
 // 2판의 창가 자리에 무엇이 어디에 놓이는지. 좌표는 stageLayout.ts와 같은 무대 좌표다.
 // 1판의 탁자보다 좁고 왼쪽에 있다. 아침에는 바로 옆에 새미가 서는 조리대가 있어서다 (data/alley/rooms.ts)
-
-export interface WindowSeat {
-  /** 새로 놓은 것의 수. 앞에서부터 차례로 놓는다 */
-  readonly level: number;
-  /** "예약" 종이가 서 있는지 */
-  readonly isReserved: boolean;
-}
 
 export interface SeatPart extends Place {
   readonly id: SeatPartId;

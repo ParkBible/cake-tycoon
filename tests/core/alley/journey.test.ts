@@ -3,7 +3,6 @@ import {
   NEW_JOURNEY,
   brewTea,
   coinsAfter,
-  collectEarnings,
   earningsWhenSkipped,
   errandsLeft,
   finishErrand,
@@ -22,7 +21,7 @@ import {
   todaysErrands,
   type Journey,
 } from '../../../src/core/alley/journey';
-import { dayConfigFor } from '../../../src/core/economy';
+import { addCoins, dayConfigFor } from '../../../src/core/economy';
 import {
   ERRANDS,
   ERRANDS_PER_MORNING,
@@ -117,7 +116,7 @@ describe('아침 골목', () => {
       gain: 'stamina',
       gift: 'strawberry',
     });
-    const tomorrow = nextMorning(collectEarnings(helped, 230));
+    const tomorrow = nextMorning(addCoins(helped, 230));
     expect(tomorrow).toMatchObject({ day: 2, coins: 230, abilities: helped.abilities });
     expect(tomorrow.morning).toEqual(NEW_JOURNEY.morning);
   });
@@ -159,10 +158,9 @@ describe('아침 골목', () => {
     expect(isPastLastDay(nextMorning(last))).toBe(true);
   });
 
-  it('정산에서 보여 주는 모은 돈을 그대로 챙겨서 저녁에 쓴다', () => {
+  it('정산에서 보여 주는 모은 돈은 저녁에 챙기는 돈과 같다', () => {
     const journey = { ...NEW_JOURNEY, coins: 300 };
-    expect(coinsAfter(journey, 120)).toBe(420);
-    expect(collectEarnings(journey, 120)).toEqual({ ...journey, coins: 420 });
+    expect(coinsAfter(journey, 120)).toBe(addCoins(journey, 120).coins);
   });
 
   it('저녁에 산 것은 다음 날에도 남고, 창가 자리를 놓은 이야기는 본 것이 된다', () => {

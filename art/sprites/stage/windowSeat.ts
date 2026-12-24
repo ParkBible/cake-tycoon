@@ -8,7 +8,7 @@ import { mirrorRows, type SpriteSource } from '../../sprite.ts';
 
 // 창가 자리에 놓는 것. 1판의 가게에는 처음부터 다 놓여 있고(shopInside.ts),
 // 2판에서는 낡은 탁자와 의자에서 시작해 저녁마다 하나씩 산다 (src/data/alley/windowSeat.ts).
-// 2판에서 놓이는 자리는 src/scenes/windowSeat.ts가 정한다
+// 2판에서 놓이는 자리는 src/scenes/story/windowSeat.ts가 정한다
 
 /** 왼쪽은 말하는 사람의 큰 그림이 서는 자리라, 창가 자리를 그 오른쪽에 둔다 */
 export const WINDOW: Rect = { left: 78, top: 24, width: 80, height: 48 };
@@ -16,8 +16,7 @@ export const WINDOW: Rect = { left: 78, top: 24, width: 80, height: 48 };
 // ── 의자 ──
 
 /**
- * 하트 모양 등받이만 탁자 위로 보인다.
- * 옮기면 src/scenes/story/stageLayout.ts의 window-seat도 같이 옮긴다
+ * 하트 모양 등받이만 탁자 위로 보인다. 1판의 가게에서 어디에 놓일지는 shopInside.ts가 정한다
  */
 export const HEART_CHAIR_BACK = mirrorRows([
   '....BBBBBB......',
@@ -53,20 +52,16 @@ const OLD_CHAIR = { width: 20, height: 42, seatTop: 22 } as const;
 function drawOldChair(): SpriteSource {
   const { width, height, seatTop } = OLD_CHAIR;
   const p = new Painter(width, height);
-  for (const x of [1, width - 4]) {
-    p.rect(x, 1, 3, height - 1, tone('hazel', 1))
-      .rect(x, 1, 1, height - 1, tone('hazel', 2))
-      .rect(x + 2, 1, 1, height - 1, tone('hazel', 0))
-      .rect(x, 0, 3, 1, tone('hazel', 0));
+  for (const y of [2, 10]) {
+    p.cel(box(3, y, width - 6, 5), 'hazel', { base: 2, line: 0 });
+    p.rect(4, y + 1, width - 8, 1, tone('hazel', 3));
   }
-  for (const y of [3, 10]) {
-    p.rect(4, y, width - 8, 4, tone('hazel', 2))
-      .rect(4, y, width - 8, 1, tone('hazel', 3))
-      .rect(4, y + 3, width - 8, 1, tone('hazel', 0));
+  for (const x of [1, width - 5]) {
+    p.cel(box(x, 0, 4, height, 1), 'hazel', { base: 1, line: 0 });
+    p.rect(x + 1, 1, 1, height - 2, tone('hazel', 2));
   }
-  p.rect(0, seatTop, width, 4, tone('hazel', 2))
-    .rect(0, seatTop, width, 1, tone('hazel', 3))
-    .rect(0, seatTop + 3, width, 1, tone('hazel', 0));
+  p.cel(box(0, seatTop, width, 5, 1), 'hazel', { base: 2, line: 0 });
+  p.rect(2, seatTop + 1, width - 4, 1, tone('hazel', 3));
   return p.toSprite('seat-old-chair');
 }
 
@@ -146,18 +141,18 @@ function drawOldTable(): SpriteSource {
 
 /** "예약"이라고 적어 탁자에 세워 둔 종이 */
 const RESERVED_CARD = [
-  '..BBBBBBBBB..',
-  '..BcrcrcccB..',
-  '.BcrrrrrckkB.',
-  '.BccrrrccccB.',
-  '.BcccrcckkkB.',
-  'BcccccccccccB',
-  'BdddddddddddB',
-  'BBBBBBBBBBBBB',
+  '..BBBBBBBBBB..',
+  '..BcrcrccccB..',
+  '.BcrrrrrckkkB.',
+  '.BccrrrcccccB.',
+  '.BcccrcckkkkB.',
+  'BccccccccccccB',
+  'BddddddddddddB',
+  'BBBBBBBBBBBBBB',
 ];
 
 const drawReservedCard = (): SpriteSource =>
-  new Painter(13, 8)
+  new Painter(RESERVED_CARD[0]?.length ?? 0, RESERVED_CARD.length)
     .stamp(RESERVED_CARD, 0, 0, { ...SCENE_COLORS, B: tone('cream', 0) })
     .toSprite('seat-card');
 

@@ -29,9 +29,17 @@ export function buyInEvening(journey: Journey, id: EveningItemId): Journey | nul
   return { ...journey, coins: journey.coins - step.cost, seatLevel: journey.seatLevel + 1 };
 }
 
-/** 민구가 1일차 저녁에 "예약" 종이를 세운 뒤인지 */
-export function isSeatReserved({ day }: Journey): boolean {
-  return day >= SEAT_FROM_DAY;
+/** 창가 자리가 지금 어떤 모습인지 */
+export interface WindowSeat {
+  /** 새로 놓은 것의 수. 앞에서부터 차례로 놓는다 */
+  readonly level: number;
+  /** "예약" 종이가 서 있는지 */
+  readonly isReserved: boolean;
+}
+
+/** 종이는 민구가 1일차 저녁 이야기에서 세운다. 세우는 장면은 그 이야기가 따로 보여 준다 (data/story.ts) */
+export function windowSeatOf({ day, seatLevel }: Journey): WindowSeat {
+  return { level: seatLevel, isReserved: day >= SEAT_FROM_DAY };
 }
 
 /** 새미가 하는 말. 아직 아무것도 안 눌렀으면(null) 그날의 인사를 한다 */

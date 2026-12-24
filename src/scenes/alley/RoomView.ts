@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SCREEN_SIZES, STORY_STAGE_HEADROOM, STORY_STAGE_SCALE } from '../../config';
-import { isSeatReserved } from '../../core/alley/eveningShop';
+import { windowSeatOf } from '../../core/alley/eveningShop';
 import type { Journey } from '../../core/alley/journey';
 import { guestsIn, type Spot } from '../../core/alley/spots';
 import type { Stroll } from '../../core/alley/stroll';
@@ -87,7 +87,7 @@ export class RoomView {
     for (const decoration of decorationsAt(journey.upgrades.decor)) {
       this.put(SPRITE_KEYS.decoration(decoration), DECOR_PLACES[decoration]);
     }
-    const seat = { level: journey.seatLevel, isReserved: isSeatReserved(journey) };
+    const seat = windowSeatOf(journey);
     for (const part of [...partsBehind(seat), ...partsInFront(seat)]) {
       this.put(SPRITE_KEYS.seatPart(part.id), part);
     }

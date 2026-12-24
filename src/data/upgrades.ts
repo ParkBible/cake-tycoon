@@ -1,6 +1,7 @@
 import type { Kitchen } from './kitchen';
 
-// 저장 데이터가 이 id를 쓴다. 더하거나 빼거나 이름을 바꾸면 core/save.ts의 version도 올린다
+// 두 판의 저장 데이터가 이 id를 쓴다. 더하거나 빼거나 이름을 바꾸면
+// core/save.ts와 core/alley/journeySave.ts의 version도 올린다
 export const UPGRADE_IDS = [
   'oven-speed',
   'second-oven',

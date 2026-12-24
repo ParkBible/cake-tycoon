@@ -34,8 +34,8 @@ export function canBuyUpgrade(wallet: Wallet, id: UpgradeId): boolean {
 
 /** 다음 단계를 사고 남은 돈과 단계를 돌려준다. 돈이 모자라거나 더 살 게 없으면 null */
 export function buyUpgrade<T extends Wallet>(wallet: T, id: UpgradeId): T | null {
-  const step = nextUpgradeStep(id, wallet.upgrades);
-  if (step === null || wallet.coins < step.cost) return null;
+  const { step, canBuy } = upgradeOffer(wallet, id);
+  if (!canBuy) return null;
   return {
     ...wallet,
     coins: wallet.coins - step.cost,
@@ -74,13 +74,18 @@ export function offerIn(steps: readonly ShopStep[], level: number, coins: number
 
 /** 저장된 값에서 산 단계를 읽는다. 못 읽는 것이 하나라도 있으면 null */
 export function parseUpgrades(value: unknown): UpgradeLevels | null {
-  if (!isRecord(value)) return null;
+  if (!isRecord(value) || !UPGRADE_IDS.every((id) => isCount(value[id]))) return null;
+  return parseKnownUpgrades(value);
+}
+
+/** 저장된 값에서 산 단계를 읽는다. 못 읽는 것만 안 산 것으로 친다 */
+export function parseKnownUpgrades(value: unknown): UpgradeLevels {
   const levels = { ...NO_UPGRADES };
+  if (!isRecord(value)) return levels;
   for (const id of UPGRADE_IDS) {
     const level = value[id];
-    if (!isCount(level)) return null;
     // 밸런스를 고치면서 단계가 줄었을 때 저장을 통째로 잃지 않게, 남은 단계까지만 산 것으로 읽는다
-    levels[id] = Math.min(level, UPGRADES[id].length);
+    if (isCount(level)) levels[id] = Math.min(level, UPGRADES[id].length);
   }
   return levels;
 }

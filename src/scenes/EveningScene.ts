@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { eveningCuts } from '../core/alley/evening';
+import { windowSeatOf } from '../core/alley/eveningShop';
 import { isPastLastDay, nextMorning } from '../core/alley/journey';
 import { saveStore } from '../storage/saveStore';
 import {
@@ -45,7 +46,7 @@ export class EveningScene extends Phaser.Scene implements ResumableScene {
       cuts,
       shopName: saveStore.data.shopName,
       decorLevel: journey.upgrades.decor,
-      windowSeat: { level: journey.seatLevel, isReserved: true },
+      windowSeat: windowSeatOf(journey),
       resumeIndex,
       onLeave: () => this.goNext(request),
     });
