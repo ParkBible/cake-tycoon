@@ -1,8 +1,8 @@
 import {
   BREW_LIMIT_MS,
   BREW_WISHES,
-  SIP_MS,
   TEA_SHADE_ENDS,
+  VERDICT_MS,
   type BrewCup,
   type BrewRules,
 } from '../../data/alley/brewing';
@@ -52,6 +52,13 @@ export class BrewGame {
   get shade(): number {
     const shade = TEA_SHADE_ENDS.findIndex((end) => this.steeped < end);
     return shade < 0 ? TEA_SHADE_ENDS.length - 1 : shade;
+  }
+
+  /** 지금 잔을 건져야 하는 동안. level이 from부터 to가 되기 전까지다. 다 냈으면 null */
+  get target(): { readonly from: number; readonly to: number } | null {
+    if (!this.cup) return null;
+    const wanted = BREW_WISHES[this.cup.wish];
+    return { from: TEA_SHADE_ENDS[wanted - 1] ?? 0, to: TEA_SHADE_ENDS[wanted] ?? 1 };
   }
 
   /** 방금 누른 것이 어땠는지. 잠깐 보여 주고 나면 null */
@@ -112,7 +119,7 @@ export class BrewGame {
   }
 
   private judge(verdict: BrewVerdict): BrewVerdict {
-    this.last = { verdict, leftMs: SIP_MS };
+    this.last = { verdict, leftMs: VERDICT_MS };
     return verdict;
   }
 

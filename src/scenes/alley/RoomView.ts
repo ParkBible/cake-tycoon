@@ -14,7 +14,7 @@ import {
   ROOM_GUEST_BOTTOMS,
   type AlleyLayout,
 } from './layout';
-import { spotAt } from './tapArea';
+import { tapIn } from './tapArea';
 
 const ROOM_WIDTH = SCREEN_SIZES.wide.width / STORY_STAGE_SCALE;
 
@@ -55,9 +55,7 @@ export class RoomView {
 
   /** 화면에서 누른 자리에 있는 것. 없으면 그 자리의 방 안 좌표를 돌려준다 */
   tapAt(screenX: number, screenY: number): Spot | number {
-    const x = (screenX - this.room.x) / STORY_STAGE_SCALE;
-    const y = (screenY - this.room.y) / STORY_STAGE_SCALE;
-    return spotAt(this.stroll.spots, areaOf, { x, y }) ?? x;
+    return tapIn(this.room, { x: screenX, y: screenY }, { spots: this.stroll.spots, areaOf });
   }
 
   render(): void {

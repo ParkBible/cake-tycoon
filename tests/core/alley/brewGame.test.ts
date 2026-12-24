@@ -4,14 +4,14 @@ import {
   BREW_GAMES,
   BREW_LIMIT_MS,
   BREW_WISHES,
-  SIP_MS,
   TEA_SHADE_ENDS,
+  VERDICT_MS,
   type BrewRules,
   type BrewWish,
 } from '../../../src/data/alley/brewing';
 
 const STEP_MS = 10;
-const cup = (wish: BrewWish) => ({ wish, from: '손님', order: '한 잔이요' });
+const cup = (wish: BrewWish) => ({ wish, from: 'youth', order: '한 잔이요' }) as const;
 const rules = (...wishes: BrewWish[]): BrewRules => ({
   steepMs: 1000,
   cups: wishes.map(cup),
@@ -27,7 +27,7 @@ const steepTo = (game: BrewGame, shade: number): void => {
 const servePerfectly = (game: BrewGame): void => {
   if (game.cup) steepTo(game, BREW_WISHES[game.cup.wish]);
   expect(game.press()).toBe('perfect');
-  run(game, SIP_MS);
+  run(game, VERDICT_MS);
 };
 
 describe('BrewGame', () => {
@@ -37,12 +37,25 @@ describe('BrewGame', () => {
     expect(game.press()).toBe('perfect');
     expect(game.cup?.wish).toBe('light');
     expect(game.isSipping).toBe(true);
-    run(game, SIP_MS);
+    run(game, VERDICT_MS);
     expect(game.cup?.wish).toBe('strong');
     expect(game.level).toBe(0);
     servePerfectly(game);
     expect(game.isDone).toBe(true);
     expect(game.perfectCount).toBe(2);
+  });
+
+  it('건져야 하는 동안을 알려 주고, 그동안 건지면 언제나 완벽하다', () => {
+    for (const wish of ['light', 'medium', 'strong'] as const) {
+      const game = new BrewGame(rules(wish));
+      const { from, to } = game.target ?? { from: 1, to: 0 };
+      while (game.level < from) game.update(STEP_MS);
+      expect(game.shade).toBe(BREW_WISHES[wish]);
+      while (game.level + STEP_MS / 1000 < to) game.update(STEP_MS);
+      expect(game.press()).toBe('perfect');
+      run(game, VERDICT_MS);
+      expect(game.target).toBeNull();
+    }
   });
 
   it('너무 일찍 건지면 이어서 더 우리고, 완벽한 잔으로는 치지 않는다', () => {
@@ -53,7 +66,7 @@ describe('BrewGame', () => {
     expect(game.level).toBe(level);
     steepTo(game, BREW_WISHES.medium);
     expect(game.press()).toBe('fine');
-    run(game, SIP_MS);
+    run(game, VERDICT_MS);
     expect(game.isDone).toBe(true);
     expect(game.perfectCount).toBe(0);
   });
@@ -88,7 +101,7 @@ describe('BrewGame', () => {
     game.press();
     steepTo(game, BREW_WISHES.light);
     game.press();
-    run(game, SIP_MS);
+    run(game, VERDICT_MS);
     servePerfectly(game);
     expect(game.servedCups).toEqual(['fine', 'perfect']);
   });
@@ -112,8 +125,8 @@ describe('BrewGame', () => {
         const end = TEA_SHADE_ENDS[shade] ?? 0;
         expect((end - start) * game.steepMs).toBeGreaterThan(REACTION_MS);
       }
-      const slowestMs = game.cups.length * (game.steepMs + SIP_MS);
-      expect(BREW_LIMIT_MS).toBeGreaterThan(slowestMs * 1.5);
+      // 잔마다 끝까지 우러나는 것을 한 번씩은 볼 수 있다
+      expect(BREW_LIMIT_MS).toBeGreaterThan(game.cups.length * (game.steepMs + VERDICT_MS));
     },
   );
 });

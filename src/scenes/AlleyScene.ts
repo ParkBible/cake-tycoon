@@ -299,7 +299,7 @@ function brewedMessage({
   price,
 }: Extract<StrollEvent, { readonly type: 'brewed' }>): ToastMessage {
   return isFirst
-    ? { title: `${TEA_NAME}를 배웠어요!`, detail: `오늘부터 ${TEA_NAME}를 찾는 손님이 와요` }
+    ? { title: '차를 배웠어요!', detail: '오늘부터 차를 찾는 손님이 와요' }
     : { title: `오늘의 ${TEA_NAME}`, detail: `한 잔에 ${price}씩 받아요` };
 }
 

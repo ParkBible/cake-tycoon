@@ -41,7 +41,7 @@ import {
   TRUCK_STUCK,
   type AlleyLayout,
 } from './layout';
-import { spotAt, type TapArea } from './tapArea';
+import { tapIn, type TapArea } from './tapArea';
 
 /** 아침이 덜 밝았을 때 골목에 깔리는 푸른 빛. 한 가지 도울 때마다 옅어진다 */
 const DAWN = { color: paletteColor('N'), alphaPerErrand: 0.06, fadeMs: 900 } as const;
@@ -234,9 +234,7 @@ export class StreetView {
 
   /** 화면에서 누른 자리에 있는 것. 없으면 그 자리의 골목 좌표를 돌려준다 */
   tapAt(screenX: number, screenY: number): Spot | number {
-    const x = (screenX - this.street.x) / STORY_STAGE_SCALE;
-    const y = (screenY - this.street.y) / STORY_STAGE_SCALE;
-    return spotAt(this.stroll.spots, areaOf, { x, y }) ?? x;
+    return tapIn(this.street, { x: screenX, y: screenY }, { spots: this.stroll.spots, areaOf });
   }
 
   render(deltaMs: number): void {

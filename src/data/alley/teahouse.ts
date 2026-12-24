@@ -47,7 +47,7 @@ export const BREW_STORIES: readonly [AlleyEvent, ...AlleyEvent[]] = [
       teaGrandpa('처음치고는 마실 만하구먼.', 'stirred'),
       mingu('숨 참고 했습니다.'),
       teaGrandpa('…숨은 쉬면서 하게.'),
-      teaGrandpa('이 통에 담아 가게나. 얼음을 띄워서 팔면 그게 냉차지.'),
+      teaGrandpa('남은 차는 이 통에 담아 가게나. 식으면 식은 대로 맛있네.'),
       mingu('얼마 드리면 됩니까.'),
       teaGrandpa('케이크 한 조각. 제일 작은 걸로.'),
       auntie('할아버지, 이럴 땐 제일 큰 거죠!'),
@@ -137,9 +137,9 @@ export const ROOM_TALK: Readonly<Record<RoomGuestId, readonly (readonly AlleyLin
       auntie('아니, 또 해 달라고요. 속이 다 시원하던데!'),
     ],
     [
-      auntie('골목 끝 빵집 말이에요. 문 닫은 지 오래됐는데 새벽마다 종소리가 나요.'),
-      mingu('…종소리요?'),
-      auntie('빵 다 구워졌을 때 울리는 종 있잖아요. 딱 한 번, 땡.'),
+      auntie('골목 끝 빵집 말이에요. 문 닫은 지 오래됐는데 밤마다 2층에 불이 켜져요.'),
+      mingu('…2층이요?'),
+      auntie('커튼 뒤에 누가 서 있다니까! 어머, 나 지금 닭살 돋았어.'),
     ],
   ],
   youth: [

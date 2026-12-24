@@ -1,3 +1,5 @@
+import type { RoomGuestId } from './rooms';
+
 // 찻집에서 차를 우리는 놀이. 찻물은 점점 진해지고, 손님이 말한 빛깔이 됐을 때 눌러서 찻잎을 건진다
 
 /** 찻물 빛깔이 바뀌는 때. 앞에서부터 옅은 차례이고, 다 우러난 것을 1로 본다. 마지막 빛깔은 너무 우려서 쓰다 */
@@ -9,7 +11,7 @@ export type BrewWish = keyof typeof BREW_WISHES;
 
 export interface BrewCup {
   readonly wish: BrewWish;
-  readonly from: string;
+  readonly from: RoomGuestId;
   readonly order: string;
 }
 
@@ -19,14 +21,18 @@ export interface BrewRules {
   readonly cups: readonly BrewCup[];
 }
 
-/** 우린 차를 손님이 한 모금 마시는 시간. 이동안 다음 잔을 기다린다 */
-export const SIP_MS = 900;
+/** 건진 차가 어땠는지 보여 주는 시간. 잘 건졌으면 손님이 이동안 한 모금 마시고, 다음 잔을 기다린다 */
+export const VERDICT_MS = 900;
 /** 이만큼 애쓰면 못 맞춰도 남은 잔까지 낸 것으로 친다. 때를 못 맞춰서 갇히는 사람이 없어야 한다 */
-export const BREW_LIMIT_MS = 30_000;
+export const BREW_LIMIT_MS = 20_000;
 
-const forAuntie = (wish: BrewWish, order: string): BrewCup => ({ wish, from: '아주머니', order });
-const forYouth = (wish: BrewWish, order: string): BrewCup => ({ wish, from: '청년', order });
-const forGrandpa = (wish: BrewWish, order: string): BrewCup => ({ wish, from: '할아버지', order });
+const forAuntie = (wish: BrewWish, order: string): BrewCup => ({ wish, from: 'auntie', order });
+const forYouth = (wish: BrewWish, order: string): BrewCup => ({ wish, from: 'youth', order });
+const forGrandpa = (wish: BrewWish, order: string): BrewCup => ({
+  wish,
+  from: 'tea-grandpa',
+  order,
+});
 
 /** 우릴 때마다 조금씩 빨라진다. 첫 번째부터 차례로이고, 다 해 보면 마지막 것을 되풀이한다 */
 export const BREW_GAMES: readonly [BrewRules, ...BrewRules[]] = [

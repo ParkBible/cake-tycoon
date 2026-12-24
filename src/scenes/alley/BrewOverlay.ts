@@ -1,13 +1,14 @@
 import type Phaser from 'phaser';
 import type { BrewGame, BrewVerdict } from '../../core/alley/brewGame';
-import { BREW_WISHES, TEA_SHADE_ENDS } from '../../data/alley/brewing';
 import { GAME_HINTS } from '../../data/alley/games';
+import { ALLEY_SPEAKER_NAMES } from '../../data/alley/script';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
 import { addPressAnywhere } from '../../ui/pressAnywhere';
 import { centeredRowLeft, rectCenterX, type Rect } from '../../ui/rect';
-import { drawPanel, drawRoundFrame, fillRect } from '../../ui/shapes';
+import { drawPanel, drawRoundFrame } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { TEXT_COLORS, UI_COLORS, paletteColor } from '../../ui/theme';
+import { drawNeedle } from './needle';
 import type { Overlay } from './overlay';
 
 // 판 위쪽 끝에서부터 잰다
@@ -19,7 +20,7 @@ const VERDICT = { fromCenterX: 100, y: 68 } as const;
 /** 크기는 색 견본 그림(art/sprites/tea.ts)과 같다 */
 const STRIP = { top: 114, width: 240, height: 16 } as const;
 const FRAME = { corner: 2, thickness: 2 } as const;
-const NEEDLE = { width: 4, overhang: 4, color: paletteColor('H') } as const;
+const NEEDLE_COLOR = paletteColor('H');
 /** 한 번에 맞춘 잔마다 별이 찬다. 크기는 별 그림과 같다 */
 const STARS = { top: 137, width: 14, gap: 6 } as const;
 
@@ -83,12 +84,12 @@ export class BrewOverlay implements Overlay {
   }
 
   update(): void {
-    const { cup, level, shade, servedCups } = this.game;
+    const { cup, shade, servedCups } = this.game;
     if (!cup) return;
-    this.order.setText(`${cup.from}: "${cup.order}"`);
+    this.order.setText(`${ALLEY_SPEAKER_NAMES[cup.from]}: "${cup.order}"`);
     this.cup.setTexture(SPRITE_KEYS.teaCup(shade));
     this.showVerdict();
-    this.drawGauge(BREW_WISHES[cup.wish], level);
+    this.drawGauge();
     this.stars.forEach((star, index) => {
       const isPerfect = servedCups[index] === 'perfect';
       star.setTexture(isPerfect ? SPRITE_KEYS.starFull : SPRITE_KEYS.starEmpty);
@@ -110,23 +111,16 @@ export class BrewOverlay implements Overlay {
   }
 
   /** 바라는 빛깔에 테두리를 두르고, 지금 얼마나 우러났는지 바늘로 짚는다 */
-  private drawGauge(wantedShade: number, level: number): void {
+  private drawGauge(): void {
     const { gauge, strip } = this;
-    const xAt = (part: number): number => strip.left + Math.round(strip.width * part);
-    const left = xAt(TEA_SHADE_ENDS[wantedShade - 1] ?? 0);
-    const right = xAt(TEA_SHADE_ENDS[wantedShade] ?? 1);
+    const { target, level } = this.game;
     gauge.clear();
-    const target = { left, top: strip.top, width: right - left, height: strip.height };
-    drawRoundFrame(gauge, target, { ...FRAME, color: UI_COLORS.accent });
-    fillRect(
-      gauge,
-      {
-        left: xAt(level) - NEEDLE.width / 2,
-        top: strip.top - NEEDLE.overhang,
-        width: NEEDLE.width,
-        height: strip.height + NEEDLE.overhang * 2,
-      },
-      NEEDLE.color,
-    );
+    if (target) {
+      const left = strip.left + Math.round(strip.width * target.from);
+      const right = strip.left + Math.round(strip.width * target.to);
+      const frame = { left, top: strip.top, width: right - left, height: strip.height };
+      drawRoundFrame(gauge, frame, { ...FRAME, color: UI_COLORS.accent });
+    }
+    drawNeedle(gauge, strip, { part: level, color: NEEDLE_COLOR });
   }
 }
