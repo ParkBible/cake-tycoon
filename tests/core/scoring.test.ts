@@ -26,9 +26,9 @@ describe('comboMultiplier', () => {
 });
 
 describe('earningFor', () => {
-  const serving = { steps: 3, heartsLeft: 4, streak: 0, tipMultiplier: 1 };
+  const serving = { base: 30, heartsLeft: 4, streak: 0, tipMultiplier: 1 };
 
-  it('기본 가격은 단계 수에 비례하고 팁은 남은 하트에 비례한다', () => {
+  it('팁은 남은 하트에 비례한다', () => {
     expect(earningFor(serving, rules)).toEqual({ base: 30, tip: 8, total: 38 });
   });
 
@@ -45,7 +45,7 @@ describe('earningFor', () => {
   });
 
   it('하트가 없으면 팁도 없다', () => {
-    expect(earningFor({ ...serving, steps: 2, heartsLeft: 0, streak: 9 }, rules).total).toBe(20);
+    expect(earningFor({ ...serving, heartsLeft: 0, streak: 9 }, rules).total).toBe(30);
   });
 });
 

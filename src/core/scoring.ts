@@ -14,11 +14,12 @@ export interface ScoringRules {
   readonly maxComboMultiplier: number;
 }
 
-/** 내준 케이크 하나의 값을 매기는 데 필요한 것 */
+/** 내준 것 하나의 값을 매기는 데 필요한 것 */
 export interface Serving {
-  readonly steps: number;
+  /** 팁을 뺀 값 */
+  readonly base: number;
   readonly heartsLeft: number;
-  /** 이 케이크 전까지 실수 없이 연속으로 내준 수 */
+  /** 이것 전까지 실수 없이 연속으로 내준 수 */
   readonly streak: number;
   /** 손님 종류에 따른 팁 배수 */
   readonly tipMultiplier: number;
@@ -40,10 +41,9 @@ export function comboMultiplier(streak: number, rules: ScoringRules): number {
  * 콤보는 빨리 내준 보상인 팁에만 붙는다. 기본 가격은 실수해도 그대로다.
  */
 export function earningFor(serving: Serving, rules: ScoringRules): Earning {
-  const base = serving.steps * rules.pricePerStep;
   const multiplier = serving.tipMultiplier * comboMultiplier(serving.streak, rules);
   const tip = Math.round(serving.heartsLeft * rules.tipPerHeart * multiplier);
-  return { base, tip, total: base + tip };
+  return { base: serving.base, tip, total: serving.base + tip };
 }
 
 export function starsFor(money: number, goals: StarGoals): Stars {

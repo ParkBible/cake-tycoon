@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   NEW_JOURNEY,
+  brewTea,
   coinsAfter,
   errandsLeft,
   finishErrand,
   finishMainStory,
   helpableCount,
+  isFirstTeaDay,
   isPastLastDay,
   nextMorning,
   shopDayFor,
+  teaPrice,
   todaysErrands,
   type Journey,
 } from '../../../src/core/alley/journey';
@@ -24,6 +27,7 @@ import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import type { GiftId } from '../../../src/data/alley/script';
 import { SHOP_VISITS } from '../../../src/data/alley/visits';
 import { DAYS } from '../../../src/data/days';
+import { PRICE_PER_PERFECT_CUP, TEA_SERVICE } from '../../../src/data/tea';
 import { NO_UPGRADES } from '../../../src/data/upgrades';
 
 const NOTHING = { gain: null, gift: null } as const;
@@ -170,6 +174,31 @@ describe('골목을 다녀온 날의 장사', () => {
     const abilities = { ...NEW_JOURNEY.abilities, stamina: NEW_JOURNEY.abilities.stamina + 1 };
     const config = shopDayFor({ ...NEW_JOURNEY, abilities }, THIRD_DAY);
     expect(config.durationMs).toBeGreaterThan(THIRD_DAY.durationMs);
+  });
+
+  describe('냉차', () => {
+    it('차를 배운 날부터 팔고, 손님이 더 자주 온다', () => {
+      expect(teaPrice(NEW_JOURNEY)).toBeNull();
+      expect(shopDayFor(NEW_JOURNEY, THIRD_DAY).tea).toBeNull();
+      const config = shopDayFor(brewTea(NEW_JOURNEY, 0), THIRD_DAY);
+      expect(config.tea).toEqual(TEA_SERVICE);
+      expect(config.arrivalIntervalMs[0]).toBeLessThan(THIRD_DAY.arrivalIntervalMs[0]);
+      expect(config.arrivalIntervalMs[1]).toBeLessThan(THIRD_DAY.arrivalIntervalMs[1]);
+    });
+
+    it('한 번에 맞춘 잔이 많을수록 그날만 비싸게 팔린다', () => {
+      const brewed = brewTea(NEW_JOURNEY, 3);
+      expect(teaPrice(brewed)).toBe(TEA_SERVICE.price + 3 * PRICE_PER_PERFECT_CUP);
+      expect(teaPrice(nextMorning(brewed, 0))).toBe(TEA_SERVICE.price);
+    });
+
+    it('처음 배운 날만 처음 파는 날이다', () => {
+      const brewed = brewTea(NEW_JOURNEY, 0);
+      expect(isFirstTeaDay(NEW_JOURNEY)).toBe(false);
+      expect(isFirstTeaDay(brewed)).toBe(true);
+      expect(isFirstTeaDay(nextMorning(brewed, 0))).toBe(false);
+      expect(isFirstTeaDay(brewTea(nextMorning(brewed, 0), 1))).toBe(false);
+    });
   });
 
   it('받은 것은 딸기 값, 손님이 기다리는 시간, 팁을 하나씩 바꾼다', () => {

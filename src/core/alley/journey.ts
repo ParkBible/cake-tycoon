@@ -11,6 +11,7 @@ import { LAST_ALLEY_DAY } from '../../data/alley/mainStories';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
 import { SHOP_VISITS } from '../../data/alley/visits';
 import type { DayPlan } from '../../data/days';
+import { PRICE_PER_PERFECT_CUP, TEA_ARRIVAL_SCALE, TEA_SERVICE } from '../../data/tea';
 import { NO_UPGRADES } from '../../data/upgrades';
 import { helpWithAbilities, meetsNeed, raiseAbility } from '../abilities';
 import type { DayConfig } from '../day';
@@ -21,6 +22,8 @@ export interface Morning {
   readonly isMainDone: boolean;
   readonly errands: readonly ErrandId[];
   readonly gifts: readonly GiftId[];
+  /** 찻집에서 한 번에 맞춰 우린 잔 수. 오늘 안 우렸으면 null */
+  readonly perfectCups: number | null;
 }
 
 /** 하루하루 이어지는 2판의 기록. 아직 저장하지 않아서 창을 닫으면 사라진다 (V2에서 저장한다) */
@@ -31,16 +34,19 @@ export interface Journey {
   readonly abilities: AbilityLevels;
   /** 다시 나오지 않는 일들 */
   readonly doneErrands: readonly ErrandId[];
+  /** 찻집에서 차를 우린 횟수. 한 번이라도 우렸으면 그날부터 가게에서 냉차를 판다 */
+  readonly brewCount: number;
   readonly morning: Morning;
 }
 
-const NEW_MORNING: Morning = { isMainDone: false, errands: [], gifts: [] };
+const NEW_MORNING: Morning = { isMainDone: false, errands: [], gifts: [], perfectCups: null };
 
 export const NEW_JOURNEY: Journey = {
   day: 1,
   coins: 0,
   abilities: STARTING_ABILITIES,
   doneErrands: [],
+  brewCount: 0,
   morning: NEW_MORNING,
 };
 
@@ -103,11 +109,32 @@ export function finishErrand(
   };
 }
 
+/** 찻집에서 차를 우려 왔다. perfectCups는 한 번에 맞춘 잔 수 */
+export function brewTea(journey: Journey, perfectCups: number): Journey {
+  return {
+    ...journey,
+    brewCount: journey.brewCount + 1,
+    morning: { ...journey.morning, perfectCups },
+  };
+}
+
+/** 오늘 냉차 한 잔 값. 아직 차를 안 배웠으면 null */
+export function teaPrice({ brewCount, morning }: Journey): number | null {
+  if (brewCount === 0) return null;
+  return TEA_SERVICE.price + (morning.perfectCups ?? 0) * PRICE_PER_PERFECT_CUP;
+}
+
+/** 오늘 처음 차를 배워서 냉차를 처음 파는 날인지 */
+export function isFirstTeaDay({ brewCount, morning }: Journey): boolean {
+  return brewCount === 1 && morning.perfectCups !== null;
+}
+
 /** 아침에 한 일까지 더한 그날 장사. 새미의 부탁은 1판에만 있어서 빼고, 대신 상구파가 찾아온다 */
 export function shopDayFor(journey: Journey, plan: DayPlan): DayConfig {
   const visits = SHOP_VISITS[plan.day - 1] ?? [];
   const base = { ...dayConfigFor({ ...plan, favor: null }, NO_UPGRADES), visits };
-  return journey.morning.gifts.reduce(withGift, helpWithAbilities(base, journey.abilities));
+  const helped = helpWithAbilities(withTea(base, teaPrice(journey)), journey.abilities);
+  return journey.morning.gifts.reduce(withGift, helped);
 }
 
 /** 오늘 번 돈까지 더하면 얼마인지 */
@@ -128,6 +155,16 @@ export function nextMorning(journey: Journey, earned: number): Journey {
 /** 만들어 둔 마지막 날까지 다 지냈는지 */
 export function isPastLastDay({ day }: Journey): boolean {
   return day > LAST_ALLEY_DAY;
+}
+
+function withTea(config: DayConfig, price: number | null): DayConfig {
+  if (price === null) return config;
+  const [min, max] = config.arrivalIntervalMs;
+  return {
+    ...config,
+    tea: { ...TEA_SERVICE, price },
+    arrivalIntervalMs: [Math.round(min * TEA_ARRIVAL_SCALE), Math.round(max * TEA_ARRIVAL_SCALE)],
+  };
 }
 
 function withGift(config: DayConfig, gift: GiftId): DayConfig {

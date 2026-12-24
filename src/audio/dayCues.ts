@@ -28,6 +28,10 @@ export function cuesFor(event: DayEvent): readonly SfxCue[] {
       return event.earned === null
         ? [servedCue(event.streak)]
         : [servedCue(event.streak), { id: 'coin', delaySec: COIN_DELAY_SEC }];
+    case 'tea-served':
+      return [servedCue(event.streak), { id: 'coin', delaySec: COIN_DELAY_SEC }];
+    case 'tea-spilled':
+      return [{ id: 'splash' }];
     case 'rejected':
       return [{ id: 'rejected' }];
     case 'customer-left':

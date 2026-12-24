@@ -4,6 +4,7 @@ import {
   customerLooks,
   customerMood,
   heartsLeft,
+  isWaiting,
   pickCustomerKind,
   receiveCake,
   regainHeart,
@@ -22,6 +23,7 @@ const options: CustomerOptions = {
   id: 1,
   kind: 'normal',
   orders: [cherryCake],
+  wantsTea: false,
   hearts: 3,
   baseMsPerHeart: 1000,
   traits: { patienceScale: 1, cakeCount: 1, tipMultiplier: 1, orderStyle: 'whole-cake' },
@@ -113,6 +115,15 @@ describe('customerLooks', () => {
       ];
       expect(new Set(people).size).toBe(6);
     }
+  });
+});
+
+describe('isWaiting', () => {
+  it('케이크나 냉차 가운데 하나라도 못 받았으면 기다린다', () => {
+    const customer = createCustomer(options);
+    expect(isWaiting(customer)).toBe(true);
+    expect(isWaiting({ ...customer, orders: [], wantsTea: true })).toBe(true);
+    expect(isWaiting({ ...customer, orders: [] })).toBe(false);
   });
 });
 

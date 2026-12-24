@@ -3,6 +3,7 @@ import { Day, parseDayResult, type DayConfig } from '../../src/core/day';
 import { heartsLeft } from '../../src/core/customer';
 import type { FavorGoal } from '../../src/core/favor';
 import { createRng, type Rng } from '../../src/core/rng';
+import type { TeaService } from '../../src/core/tea';
 import type { CustomerTraits } from '../../src/data/customers';
 import { CLOSING_SOON_MS } from '../../src/data/days';
 import { ANYTHING, type CreamId, type Menu, type ToppingId } from '../../src/data/recipes';
@@ -48,6 +49,7 @@ const config: DayConfig = {
   favor: null,
   freshIngredient: null,
   visits: [],
+  tea: null,
 };
 
 /** 언제나 첫 번째 것을 고른다. 누가 무엇을 시키는지까지 정해 놓고 볼 때 쓴다 */
@@ -847,6 +849,97 @@ describe('Day', () => {
       day.update(3000);
       expect(day.lostCount).toBe(1);
       expect(day.comboStreak).toBe(0);
+    });
+  });
+
+  describe('냉차', () => {
+    const tea: TeaService = {
+      price: 12,
+      pourMs: 1000,
+      readyLevel: 0.7,
+      thirstyShare: 1,
+      teaOnlyShare: 0,
+    };
+    /** 첫 손님을 보내고, 냉차를 찾는 두 번째 손님이 앉았다 */
+    const openWithThirsty = (overrides: Partial<DayConfig> = {}) => {
+      const day = openDay({ seatCount: 1, patienceHearts: 100, tea, ...overrides });
+      day.update(500);
+      serveFirstCustomer(day);
+      day.update(2000);
+      day.drainEvents();
+      return day;
+    };
+    const pour = (day: Day, ms: number) => {
+      day.pressGlass();
+      day.update(ms);
+      day.pressGlass();
+    };
+
+    it('알맞게 따라서 내주면 케이크와 따로 값을 받고 콤보도 이어진다', () => {
+      const day = openWithThirsty();
+      const before = day.money;
+      expect(day.seats[0]).toMatchObject({ wantsTea: true });
+      pour(day, 800);
+      expect(day.serve(0, null)).toBe('tea-served');
+      expect(day.money).toBe(before + tea.price);
+      expect(day.drainEvents()).toEqual([
+        { type: 'tea-served', seat: 0, earned: tea.price, streak: 2 },
+      ]);
+      expect(day.glass.status).toBe('empty');
+      // 케이크가 남아서 아직 앉아 있다
+      expect(day.seats[0]).toMatchObject({ wantsTea: false });
+      expect(day.servedCount).toBe(1);
+      expect(day.serve(0, makeCake(day))).toBe('served');
+      expect(day.seats[0]).toBeNull();
+      expect(day.servedCount).toBe(2);
+    });
+
+    it('냉차만 시킨 손님은 냉차를 받으면 바로 일어난다', () => {
+      const day = openWithThirsty({ tea: { ...tea, teaOnlyShare: 1 } });
+      pour(day, 800);
+      expect(day.serve(0, null)).toBe('tea-served');
+      expect(day.seats[0]).toBeNull();
+      expect(day.servedCount).toBe(2);
+    });
+
+    it('안 맞는 케이크를 고른 채로 눌러도 냉차가 다 됐으면 냉차를 준다', () => {
+      const day = openWithThirsty();
+      const plate = bakeOntoPlate(day);
+      pour(day, 800);
+      expect(day.serve(0, plate)).toBe('tea-served');
+      expect(day.plates[plate]).not.toBeNull();
+    });
+
+    it('냉차만 시킨 손님에게 케이크를 내밀어도 콤보가 끊기지 않는다', () => {
+      const day = openWithThirsty({ tea: { ...tea, teaOnlyShare: 1 } });
+      expect(day.serve(0, bakeOntoPlate(day))).toBe('nothing');
+      expect(day.comboStreak).toBe(1);
+    });
+
+    it('덜 찬 냉차는 내줄 수 없다', () => {
+      const day = openWithThirsty({ tea: { ...tea, teaOnlyShare: 1 } });
+      pour(day, 300);
+      expect(day.glass.status).toBe('short');
+      expect(day.serve(0, null)).toBe('nothing');
+    });
+
+    it('넘치면 한 번 알리고, 콤보는 그대로다', () => {
+      const day = openWithThirsty();
+      day.pressGlass();
+      day.update(1000);
+      day.update(1000);
+      const spills = day.drainEvents().filter(({ type }) => type === 'tea-spilled');
+      expect(spills).toHaveLength(1);
+      expect(day.comboStreak).toBe(1);
+      day.pressGlass();
+      expect(day.glass.status).toBe('empty');
+    });
+
+    it('냉차를 안 파는 날에는 잔을 눌러도 아무 일이 없다', () => {
+      const day = openDay();
+      day.pressGlass();
+      day.update(100);
+      expect(day.glass.status).toBe('empty');
     });
   });
 

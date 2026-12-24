@@ -15,6 +15,7 @@ const guest = createCustomer({
   id: 2,
   kind: 'normal',
   orders: [],
+  wantsTea: false,
   hearts: 3,
   baseMsPerHeart: 1000,
   traits: { patienceScale: 1, cakeCount: 1, tipMultiplier: 1, orderStyle: 'whole-cake' },

@@ -15,6 +15,7 @@ export function createScary({ id, looks, hearts }: ScaryOptions): Customer {
     kind: 'scary',
     looks,
     orders: [],
+    wantsTea: false,
     patienceMs: hearts * msPerHeart,
     msPerHeart,
     tipMultiplier: 1,

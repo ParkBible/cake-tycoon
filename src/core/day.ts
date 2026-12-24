@@ -2,11 +2,10 @@ import type { CustomerKind, CustomerMix, CustomerTraits } from '../data/customer
 import { CLOSING_SOON_MS } from '../data/days';
 import type { CreamId, Ingredient, Menu, SheetId, ToppingId } from '../data/recipes';
 import { TROUBLE, type Visit } from '../data/troublemakers';
+import { Arrivals } from './arrivals';
 import {
-  createCustomer,
   heartsLeft,
   isWaiting,
-  pickCustomerKind,
   receiveCake,
   regainHeart,
   tickCustomer,
@@ -22,7 +21,7 @@ import {
   type FavorResult,
 } from './favor';
 import { EMPTY_OVEN, isAboutToBurn, startBaking, tickOven, type Oven } from './oven';
-import { countSteps, createOrder, hasIngredient, type Cake } from './order';
+import { countSteps, hasIngredient, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
 import type { Rng } from './rng';
 import { isCount, isRecord } from './validate';
@@ -36,7 +35,8 @@ import {
   type StarGoals,
   type Stars,
 } from './scoring';
-import { createScary, glareAt, isScary, isSneaking, startGulping } from './troublemaker';
+import { EMPTY_GLASS, pressGlass, tickGlass, type Glass, type TeaService } from './tea';
+import { glareAt, isScary, isSneaking, startGulping } from './troublemaker';
 
 type ArrivalInterval = readonly [min: number, max: number];
 
@@ -90,6 +90,8 @@ export interface DayConfig extends ScoringRules {
   readonly freshIngredient: FreshIngredient | null;
   /** 말썽꾼이 찾아오는 때. 이른 것부터 */
   readonly visits: readonly Visit[];
+  /** 냉차를 안 파는 날이면 null */
+  readonly tea: TeaService | null;
 }
 
 /**
@@ -132,9 +134,17 @@ export type DayEvent =
       readonly cake: Cake;
       /** 먹튀 손님은 케이크만 받고 돈을 안 낸다. 그때는 null */
       readonly earned: number | null;
-      /** 이번까지 실수 없이 연속으로 내준 케이크 수 */
+      /** 이번까지 실수 없이 연속으로 내준 수 */
       readonly streak: number;
     }
+  | {
+      readonly type: 'tea-served';
+      readonly seat: number;
+      readonly earned: number;
+      readonly streak: number;
+    }
+  /** 냉차가 넘쳤다 */
+  | { readonly type: 'tea-spilled' }
   | { readonly type: 'rejected'; readonly seat: number }
   /** 무서운 손님이 앉았다, 째려봤다, 째려봐서 쫓아냈다, 제풀에 나갔다 */
   | {
@@ -153,11 +163,12 @@ export type DayEvent =
   | { readonly type: 'closed' };
 
 /**
- * - served: 손님이 케이크를 하나 받았다. 단체 손님은 남은 케이크를 더 기다린다
+ * - served: 손님이 케이크를 하나 받았다. 시킨 것이 남았으면 더 기다린다
+ * - tea-served: 케이크가 아니라 냉차를 받았다
  * - rejected: 주문과 다른 케이크라 손님이 거절했다
- * - nothing: 손님이나 내줄 케이크가 없어서 아무 일도 없었다
+ * - nothing: 손님이나 내줄 것이 없어서 아무 일도 없었다
  */
-export type ServeResult = 'served' | 'rejected' | 'nothing';
+export type ServeResult = 'served' | 'tea-served' | 'rejected' | 'nothing';
 
 /**
  * 하루 장사. 게임 규칙은 모두 여기서 판단하고, 화면은 상태를 읽어서 그리기만 한다.
@@ -170,16 +181,13 @@ export class Day {
   private earnedMoney = 0;
   private servedTotal = 0;
   private lostTotal = 0;
-  /** 실수 없이 연속으로 내준 케이크 수. 거절당하거나 손님이 떠나면 0으로 돌아간다 */
+  /** 실수 없이 연속으로 내준 케이크와 냉차 수. 거절당하거나 손님이 떠나면 0으로 돌아간다 */
   private streak = 0;
+  private currentGlass = EMPTY_GLASS;
   private currentFavor = NEW_FAVOR;
   private elapsedMs = 0;
   private currentPhase: DayPhase = 'open';
-  private arrivalInMs: number;
-  private nextCustomerId = 1;
-  private visitCount = 0;
-  /** 말썽꾼을 막은 뒤 아무도 안 앉는 남은 시간 */
-  private reliefLeftMs = 0;
+  private readonly arrivals: Arrivals;
   private pendingEvents: DayEvent[] = [];
 
   constructor(
@@ -189,7 +197,7 @@ export class Day {
     this.ovenSlots = Array.from({ length: config.ovenCount }, () => EMPTY_OVEN);
     this.plateSlots = Array.from({ length: config.plateCount }, () => null);
     this.seatSlots = Array.from({ length: config.seatCount }, () => null);
-    this.arrivalInMs = config.firstArrivalMs;
+    this.arrivals = new Arrivals(config, rng);
   }
 
   get ovens(): readonly Oven[] {
@@ -204,11 +212,16 @@ export class Day {
     return this.seatSlots;
   }
 
+  /** 냉차를 따르는 잔. 냉차를 안 파는 날에는 늘 비어 있다 */
+  get glass(): Glass {
+    return this.currentGlass;
+  }
+
   get money(): number {
     return this.earnedMoney;
   }
 
-  /** 주문한 케이크를 다 받아 간 손님 수 */
+  /** 주문한 것을 다 받아 간 손님 수 */
   get servedCount(): number {
     return this.servedTotal;
   }
@@ -346,60 +359,38 @@ export class Day {
     return target.index;
   }
 
+  /** 냉차 잔을 누른다. 따르기 시작하거나 멈추고, 넘친 잔은 치운다 (core/tea.ts) */
+  pressGlass(): void {
+    const { tea } = this.config;
+    if (tea) this.currentGlass = pressGlass(this.currentGlass, tea);
+  }
+
   /**
-   * 손님에게 케이크를 내준다.
-   * 고른 접시가 없으면 그 손님이 받아 줄 케이크를 찾아서 내준다.
+   * 손님에게 케이크나 냉차를 내준다.
+   * 고른 접시가 없으면 그 손님이 받아 줄 케이크를 찾는다. 줄 케이크가 없고 냉차가 있으면 냉차를 준다
    */
   serve(seatIndex: number, plateIndex: number | null): ServeResult {
     const customer = this.seatSlots[seatIndex];
     if (!customer || !isWaiting(customer)) return 'nothing';
 
     const index = plateIndex ?? this.findPlateFor(customer);
-    if (index === null) return 'nothing';
-    const plate = this.plateSlots[index];
-    if (!plate) return 'nothing';
-
-    const waiting = receiveCake(customer, plate);
-    if (!waiting) {
-      this.streak = 0;
-      this.pendingEvents.push({ type: 'rejected', seat: seatIndex });
-      this.reportToFavor({ type: 'rejected' });
-      return 'rejected';
+    const cake = index === null ? null : (this.plateSlots[index] ?? null);
+    const waiting = cake && receiveCake(customer, cake);
+    if (index !== null && waiting) {
+      this.serveCake(seatIndex, { customer, waiting, cake, plate: index });
+      return 'served';
     }
-
-    const earning = earningFor(
-      {
-        steps: countSteps(plate),
-        heartsLeft: heartsLeft(customer),
-        streak: this.streak,
-        tipMultiplier: customer.tipMultiplier,
-      },
-      this.config,
-    );
-    const price = earning.total + freshBonus(plate, this.config.freshIngredient);
-    const isRunner = customer.kind === 'runner';
-    if (!isRunner) this.earnedMoney += price;
-    this.streak += 1;
-    this.plateSlots[index] = null;
-    const isDone = waiting.orders.length === 0;
-    if (isDone) this.servedTotal += 1;
-    const leaving = isRunner ? startGulping(waiting, price) : null;
-    this.seatSlots[seatIndex] = isDone ? leaving : waiting;
-    this.pendingEvents.push({
-      type: 'served',
-      seat: seatIndex,
-      plate: index,
-      cake: plate,
-      earned: isRunner ? null : price,
-      streak: this.streak,
-    });
-    this.reportToFavor({
-      type: 'served',
-      cake: plate,
-      isRushHour: this.isRushHour,
-      finished: isDone ? customer.kind : null,
-    });
-    return 'served';
+    const { tea } = this.config;
+    if (tea && customer.wantsTea && this.currentGlass.status === 'ready') {
+      this.serveTea(seatIndex, customer, tea);
+      return 'tea-served';
+    }
+    // 케이크를 안 시킨 손님에게는 잘못 낼 케이크도 없다
+    if (!cake || customer.orders.length === 0) return 'nothing';
+    this.streak = 0;
+    this.pendingEvents.push({ type: 'rejected', seat: seatIndex });
+    this.reportToFavor({ type: 'rejected' });
+    return 'rejected';
   }
 
   /** 무서운 손님을 째려본다. 기세가 다 꺾이면 달아나고, 겁먹었던 손님들은 마음을 놓는다 */
@@ -416,7 +407,7 @@ export class Day {
     this.seatSlots = this.seatSlots.map((other) =>
       other && isWaiting(other) ? regainHeart(other, this.config.patienceHearts) : other,
     );
-    this.reliefLeftMs = TROUBLE.reliefMs;
+    this.arrivals.relieve();
     this.pendingEvents.push({ type: 'shooed', seat: seatIndex });
     return true;
   }
@@ -428,7 +419,7 @@ export class Day {
     const earned = customer.owed * TROUBLE.caughtPayScale;
     this.earnedMoney += earned;
     this.seatSlots[seatIndex] = null;
-    this.reliefLeftMs = TROUBLE.reliefMs;
+    this.arrivals.relieve();
     this.pendingEvents.push({ type: 'caught', seat: seatIndex, earned });
     return true;
   }
@@ -457,6 +448,14 @@ export class Day {
       return next;
     });
 
+    if (this.config.tea) {
+      const glass = tickGlass(this.currentGlass, dtMs, this.config.tea);
+      if (glass.status === 'spilled' && this.currentGlass.status !== 'spilled') {
+        this.pendingEvents.push({ type: 'tea-spilled' });
+      }
+      this.currentGlass = glass;
+    }
+
     const { isScared } = this;
     this.seatSlots = this.seatSlots.map((customer, seat) => {
       if (!customer) return null;
@@ -475,12 +474,17 @@ export class Day {
         this.currentPhase = 'closing';
         this.pendingEvents.push({ type: 'closing' });
       } else {
-        this.arrivalInMs = Math.max(0, this.arrivalInMs - dtMs);
+        this.arrivals.update(dtMs);
         const rush = this.rushHour;
-        if (rush && !previousRush) this.startRushHour();
-        if (previousRush && !rush) this.endRushHour(previousRush);
-        this.reliefLeftMs = Math.max(0, this.reliefLeftMs - dtMs);
-        if (this.reliefLeftMs === 0) this.seatArrivals();
+        if (rush && !previousRush) {
+          this.arrivals.hurry();
+          this.pendingEvents.push({ type: 'rush-started' });
+        }
+        if (previousRush && !rush) {
+          this.arrivals.rest(previousRush.restMs);
+          this.pendingEvents.push({ type: 'rush-ended' });
+        }
+        this.seatArrivals();
       }
     }
 
@@ -497,6 +501,66 @@ export class Day {
     const events = this.pendingEvents;
     this.pendingEvents = [];
     return events;
+  }
+
+  private serveCake(
+    seat: number,
+    {
+      customer,
+      waiting,
+      cake,
+      plate,
+    }: {
+      readonly customer: Customer;
+      /** 이 케이크를 받은 뒤의 손님 */
+      readonly waiting: Customer;
+      readonly cake: Cake;
+      readonly plate: number;
+    },
+  ): void {
+    const { pricePerStep, freshIngredient } = this.config;
+    const price =
+      this.priceFor(customer, countSteps(cake) * pricePerStep) + freshBonus(cake, freshIngredient);
+    this.plateSlots[plate] = null;
+    const earned = this.handOver(seat, waiting, price);
+    const { streak } = this;
+    this.pendingEvents.push({ type: 'served', seat, plate, cake, earned, streak });
+    this.reportToFavor({
+      type: 'served',
+      cake,
+      isRushHour: this.isRushHour,
+      finished: isWaiting(waiting) ? null : customer.kind,
+    });
+  }
+
+  private serveTea(seat: number, customer: Customer, { price }: TeaService): void {
+    const total = this.priceFor(customer, price);
+    this.currentGlass = EMPTY_GLASS;
+    const earned = this.handOver(seat, { ...customer, wantsTea: false }, total) ?? 0;
+    this.pendingEvents.push({ type: 'tea-served', seat, earned, streak: this.streak });
+  }
+
+  /** 팁까지 더한 값 */
+  private priceFor(customer: Customer, base: number): number {
+    const { tipMultiplier } = customer;
+    const { streak, config } = this;
+    return earningFor({ base, heartsLeft: heartsLeft(customer), streak, tipMultiplier }, config)
+      .total;
+  }
+
+  /** 하나를 받은 손님에게 돈을 받는다. 시킨 것을 다 받은 손님은 일어난다. 먹튀 손님은 돈을 안 내서 null이다 */
+  private handOver(seat: number, customer: Customer, price: number): number | null {
+    this.streak += 1;
+    this.seatSlots[seat] = customer;
+    const isDone = !isWaiting(customer);
+    if (isDone) this.servedTotal += 1;
+    if (customer.kind === 'runner') {
+      if (isDone) this.seatSlots[seat] = startGulping(customer, price);
+      return null;
+    }
+    if (isDone) this.seatSlots[seat] = null;
+    this.earnedMoney += price;
+    return price;
   }
 
   private reportToFavor(news: FavorNews): void {
@@ -521,17 +585,6 @@ export class Day {
     return this.config.rushHours.find(isNow) ?? null;
   }
 
-  private startRushHour(): void {
-    // 그 전에 정해 둔 긴 간격을 다 기다리면 몰려온다는 느낌이 안 난다
-    this.arrivalInMs = 0;
-    this.pendingEvents.push({ type: 'rush-started' });
-  }
-
-  private endRushHour({ restMs }: RushHour): void {
-    this.arrivalInMs = Math.max(this.arrivalInMs, restMs);
-    this.pendingEvents.push({ type: 'rush-ended' });
-  }
-
   /** 기다리거나 버티다가 스스로 자리를 뜬다 */
   private leave(customer: Customer, seat: number): void {
     // 말썽꾼이 나간 것은 손님을 놓친 것이 아니라서 콤보가 끊기지 않는다
@@ -549,61 +602,19 @@ export class Day {
     this.reportToFavor({ type: 'lost' });
   }
 
-  /** 자리가 없으면 null. 다음 손님은 밖에서 기다렸다가 자리가 나자마자 앉는다 */
-  private pickFreeSeat(): number | null {
-    const freeSeats = this.seatSlots.flatMap((customer, seat) => (customer ? [] : [seat]));
-    return freeSeats.length > 0 ? this.rng.pick(freeSeats) : null;
-  }
-
-  /** 밖에서 기다리던 말썽꾼이 보통 손님보다 먼저 앉는다 */
+  /** 자리가 없으면 밖에서 기다렸다가 자리가 나자마자 앉는다 */
   private seatArrivals(): void {
-    this.seatVisitor();
-    if (this.arrivalInMs === 0) this.seatNextCustomer();
-  }
-
-  /** 찾아올 때가 된 말썽꾼을 앉힌다 */
-  private seatVisitor(): void {
-    const { config } = this;
-    const visit = config.visits[this.visitCount];
-    if (!visit || this.elapsedMs < visit.atMs) return;
-    const seat = this.pickFreeSeat();
-    if (seat === null) return;
-    this.visitCount += 1;
-    const looks = [visit.look];
-    if (visit.kind === 'scary') {
-      const id = this.nextCustomerId++;
-      this.seatSlots[seat] = createScary({ id, looks, hearts: config.patienceHearts });
-      this.pendingEvents.push({ type: 'scary-arrived', seat });
-      return;
+    while (this.arrivals.isSomeoneWaiting) {
+      const freeSeats = this.seatSlots.flatMap((customer, seat) => (customer ? [] : [seat]));
+      if (freeSeats.length === 0) return;
+      const seat = this.rng.pick(freeSeats);
+      const customer = this.arrivals.enter(this.rushHour);
+      this.seatSlots[seat] = customer;
+      this.pendingEvents.push({
+        type: isScary(customer) ? 'scary-arrived' : 'customer-arrived',
+        seat,
+      });
     }
-    // 케이크를 받을 때까지는 보통 손님과 똑같다
-    this.seatSlots[seat] = { ...this.createGuest('normal'), kind: visit.kind, looks };
-    this.pendingEvents.push({ type: 'customer-arrived', seat });
-  }
-
-  private seatNextCustomer(): void {
-    const seat = this.pickFreeSeat();
-    if (seat === null) return;
-    const { config, rng } = this;
-    const { customerMix, arrivalIntervalMs } = this.rushHour ?? config;
-    this.seatSlots[seat] = this.createGuest(pickCustomerKind(customerMix, rng));
-    this.pendingEvents.push({ type: 'customer-arrived', seat });
-    this.arrivalInMs = rng.int(...arrivalIntervalMs);
-  }
-
-  private createGuest(kind: CustomerKind): Customer {
-    const { config, rng } = this;
-    const traits = config.customerTraits[kind];
-    return createCustomer({
-      id: this.nextCustomerId++,
-      kind,
-      orders: Array.from({ length: traits.cakeCount }, () =>
-        createOrder(config.menu, traits.orderStyle, rng),
-      ),
-      hearts: config.patienceHearts,
-      baseMsPerHeart: config.msPerHeart,
-      traits,
-    });
   }
 
   /**
