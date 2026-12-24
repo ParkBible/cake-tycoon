@@ -1,11 +1,10 @@
-import type { AlleyPlaceId } from './script';
-
 // 골목에서 무엇이 어디에 있고 얼마나 빨리 걷는지. 배경 그림(art/sprites/stage/alley.ts)도 같은 좌표로 그린다.
 // 길이는 화면에 키워서 보여 주기 전의 픽셀(px)이다 (config.ts의 STORY_STAGE_SCALE)
 
 /** 골목 전체 폭. 가로 화면 세 개 */
 export const ALLEY_WIDTH = 960;
 
+export type AlleyPlaceId = 'shop' | 'truck' | 'teahouse' | 'bus-stop' | 'park' | 'bakery';
 /** 장소마다 민구가 가서 서는 자리 */
 export const ALLEY_PLACES: Readonly<Record<AlleyPlaceId, number>> = {
   shop: 160,

@@ -1,19 +1,11 @@
 import type { AbilityId } from '../abilities';
 import type { MinguMood, SaemiMood } from '../people';
 import type { SfxId } from '../sfx';
+import type { AnimalId, NeighborId } from './cast';
 import type { ErrandGameId } from './games';
+import type { AlleyPlaceId } from './street';
 
 // 골목에서 벌어지는 일의 대본을 적는 법. 이야기 장면(data/story.ts)과 달리 걷기와 고르기와 놀이가 섞여 있다
-
-export const ALLEY_PLACE_IDS = ['shop', 'truck', 'teahouse', 'bus-stop', 'park', 'bakery'] as const;
-export type AlleyPlaceId = (typeof ALLEY_PLACE_IDS)[number];
-
-/** 골목에서 만나는 이웃. 말할 때 큰 그림이 나온다 */
-export const NEIGHBOR_IDS = ['deokbae', 'tea-grandpa', 'sundeok', 'yuna'] as const;
-export type NeighborId = (typeof NEIGHBOR_IDS)[number];
-
-export const ANIMAL_IDS = ['bori', 'kitten'] as const;
-export type AnimalId = (typeof ANIMAL_IDS)[number];
 
 export type AlleySpeakerId = 'mingu' | 'saemi' | NeighborId | AnimalId;
 

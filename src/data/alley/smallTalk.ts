@@ -1,13 +1,5 @@
-import {
-  bark,
-  deokbae,
-  mingu,
-  saemi,
-  teaGrandpa,
-  type AlleyLine,
-  type AnimalId,
-  type NeighborId,
-} from './script';
+import type { AnimalId, NeighborId } from './cast';
+import { bark, deokbae, mingu, saemi, teaGrandpa, type AlleyLine } from './script';
 
 /** 늘 골목에 있어서, 부탁이 없을 때도 말을 걸 수 있는 이웃 */
 export const RESIDENT_IDS = ['saemi', 'deokbae', 'tea-grandpa', 'bori'] as const;

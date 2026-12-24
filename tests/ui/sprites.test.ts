@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { SPRITES } from '../../art/index.ts';
 import { SCREEN_SHAPES } from '../../src/config';
+import { ABILITY_IDS } from '../../src/data/abilities';
+import {
+  ALLEY_MARKS,
+  ALLEY_PERSON_IDS,
+  ALLEY_POSES,
+  BORI_POSES,
+  NEIGHBOR_IDS,
+  REPAIR_STATES,
+} from '../../src/data/alley/cast';
 import { BIG_WORD_IDS } from '../../src/data/bigWords';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
 import {
@@ -46,6 +55,15 @@ const USED_NAMES = Object.entries({
   stageBackdrop: BACKDROP_IDS.map(SPRITE_KEYS.stageBackdrop),
   stageRain: RAIN_FRAMES.map(SPRITE_KEYS.stageRain),
   lemonCake: LEMON_CAKES.map(SPRITE_KEYS.lemonCake),
+  alleyPerson: ALLEY_PERSON_IDS.flatMap((id) =>
+    ALLEY_POSES.map((pose) => SPRITE_KEYS.alleyPerson(id, pose)),
+  ),
+  neighborStanding: NEIGHBOR_IDS.map(SPRITE_KEYS.neighborStanding),
+  bori: BORI_POSES.map(SPRITE_KEYS.bori),
+  teaSign: REPAIR_STATES.map(SPRITE_KEYS.teaSign),
+  flowerPot: REPAIR_STATES.map(SPRITE_KEYS.flowerPot),
+  alleyMark: ALLEY_MARKS.map(SPRITE_KEYS.alleyMark),
+  abilityIcon: ABILITY_IDS.map(SPRITE_KEYS.abilityIcon),
   bigWord: BIG_WORD_IDS.map(SPRITE_KEYS.bigWord),
   shopWall: SCREEN_SHAPES.map(SPRITE_KEYS.shopWall),
   shopKitchen: SCREEN_SHAPES.map(SPRITE_KEYS.shopKitchen),

@@ -37,14 +37,16 @@ export function drawMini(
   return p.toSprite(name);
 }
 
-/** 조각들을 한데 묶어 아래로(+) 또는 위로(-) 옮긴다 */
-export const lowered =
-  (dy: number, ...layers: readonly Layer[]): Layer =>
+/** 조각들을 한데 묶어 옮긴다 */
+export const movedBy =
+  (dx: number, dy: number, ...layers: readonly Layer[]): Layer =>
   (p) => {
     const picture = new Painter(p.width, p.height);
     for (const layer of layers) layer(picture);
-    p.draw(picture, 0, dy);
+    p.draw(picture, dx, dy);
   };
+export const lowered = (dy: number, ...layers: readonly Layer[]): Layer =>
+  movedBy(0, dy, ...layers);
 
 export const MINI_COLORS = {
   K: tone('amber', 0),
