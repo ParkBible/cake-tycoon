@@ -1,4 +1,4 @@
-import type { RoomGuestId } from './rooms';
+import type { TeaDrinkerId } from './rooms';
 import {
   ask,
   auntie,
@@ -107,7 +107,7 @@ export const BREW_STORIES: readonly [AlleyEvent, ...AlleyEvent[]] = [
 ];
 
 /** 부탁이 없을 때 말을 걸면 하는 말. 1일차부터 차례로 */
-export const ROOM_TALK: Readonly<Record<RoomGuestId, readonly (readonly AlleyLine[])[]>> = {
+export const TEAHOUSE_TALK: Readonly<Record<TeaDrinkerId, readonly (readonly AlleyLine[])[]>> = {
   'tea-grandpa': [
     [
       teaGrandpa('저 찻잔들, 하나도 짝이 안 맞지?'),

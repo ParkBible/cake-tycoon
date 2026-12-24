@@ -20,6 +20,16 @@ const EVENT_SFX: Readonly<Record<Exclude<StrollEvent['type'], 'steeped' | 'poure
   rescued: 'bark',
   moved: 'doorbell',
   brewed: 'favor',
+  whisked: 'whisk',
+  thickened: 'serve',
+  spattered: 'splash',
+  grated: 'grate',
+  peeled: 'serve',
+  unripe: 'rejected',
+  pithy: 'angry',
+  sliced: 'slice',
+  crooked: 'rejected',
+  prepared: 'favor',
 };
 
 const VERDICT_SFX: Readonly<Record<BrewVerdict, SfxId>> = {

@@ -3,12 +3,15 @@ import {
   errandsLeft,
   helpableCount,
   isFirstTeaDay,
+  preparedIngredient,
   teaPrice,
+  todaysPrep,
   type Journey,
 } from '../../core/alley/journey';
 import { abilityHelp } from '../../core/abilities';
 import { ABILITY_IDS, ABILITY_NAMES } from '../../data/abilities';
 import { GIFTS } from '../../data/alley/errands';
+import { PREPS } from '../../data/alley/prep';
 import { TEA_NAME } from '../../data/tea';
 import { addPixelText } from '../../ui/PixelText';
 import { addButtonRow } from '../../ui/TextButton';
@@ -25,8 +28,8 @@ const TITLE_Y = 14;
 const MARGIN_X = 20;
 const DIVIDER_Y = 48;
 /** 능력치 한 줄. 판 위쪽 끝에서부터 잰다 */
-const ROW = { top: 60, step: 24, nameX: 22, helpX: 98, textY: -1 } as const;
-const EXTRAS_GAP = 10;
+const ROW = { top: 58, step: 21, nameX: 22, helpX: 98, textY: -1 } as const;
+const EXTRAS_GAP = 8;
 const NOTE_FROM_BUTTONS = 24;
 const BUTTONS = { width: 128, height: 36, gap: 16, bottomMargin: 14 } as const;
 
@@ -110,20 +113,33 @@ export class PreparationOverlay implements Overlay {
     });
   }
 
-  /** 오늘 파는 냉차와 받아 온 것들 */
+  /** 손질한 재료와 오늘 파는 냉차와 받아 온 것들 */
   private addExtras(journey: Journey): void {
     const top = this.rect.top + ROW.top + ABILITY_IDS.length * ROW.step + EXTRAS_GAP;
+    const prepId = todaysPrep(journey);
+    const prepared = preparedIngredient(journey);
     const price = teaPrice(journey);
     // 처음 배운 날에는 가게에서 새미가 냉차라고 이름을 붙이기 전이다
     const teaName = isFirstTeaDay(journey) ? '우린 차' : TEA_NAME;
-    const extras = [
+    const extras: readonly { name: string; help: string; isReady?: boolean }[] = [
+      ...(prepId
+        ? [
+            {
+              name: PREPS[prepId].name,
+              help: prepared
+                ? `${PREPS[prepId].cakeName}마다 ${prepared.bonus}씩 더 받아요`
+                : '새미와 함께 할 수 있어요',
+              isReady: prepared !== null,
+            },
+          ]
+        : []),
       ...(price === null ? [] : [{ name: teaName, help: `한 잔에 ${price}씩 팔아요` }]),
       ...journey.morning.gifts.map((id) => GIFTS[id]),
     ];
-    extras.forEach(({ name, help }, index) => {
+    extras.forEach(({ name, help, isReady = true }, index) => {
       this.addRow(top + index * ROW.step, name, help, {
-        icon: SPRITE_KEYS.starFull,
-        color: TEXT_COLORS.earned,
+        icon: isReady ? SPRITE_KEYS.starFull : SPRITE_KEYS.starEmpty,
+        color: isReady ? TEXT_COLORS.earned : TEXT_COLORS.normal,
       });
     });
   }

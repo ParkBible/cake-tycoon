@@ -4,25 +4,29 @@ import {
   ROOMS,
   ROOM_GUEST_IDS,
   ROOM_IDS,
+  SHOP_SIGN,
+  type Room,
   type RoomGuestId,
   type RoomId,
+  type RoomPlace,
 } from '../../data/alley/rooms';
 import { RESIDENT_IDS, type ResidentId } from '../../data/alley/smallTalk';
-import { ALLEY_PLACES } from '../../data/alley/street';
-import { todaysErrands, type Journey } from './journey';
+import { todaysErrands, waitingPrep, type Journey } from './journey';
 import type { CastId } from './streetCast';
 
 export type StrollTarget =
   | { readonly kind: 'main' }
   | { readonly kind: 'errand'; readonly id: ErrandId }
   | { readonly kind: 'chat'; readonly id: ResidentId }
-  /** 가게 문. 오늘 장사를 준비한다 */
-  | { readonly kind: 'door' }
-  /** 다른 건물의 문 */
+  /** 건물의 문 */
   | { readonly kind: 'enter'; readonly id: RoomId }
+  | { readonly kind: 'exit' }
   /** 건물 안에 있는 사람 */
   | { readonly kind: 'guest'; readonly id: RoomGuestId }
-  | { readonly kind: 'exit' };
+  /** 가게에서 새미와 재료를 손질한다 */
+  | { readonly kind: 'prep' }
+  /** 가게 입간판을 내놓고 오늘 장사를 연다 */
+  | { readonly kind: 'open' };
 
 /** 말을 걸거나 만질 수 있는 것 */
 export interface Spot {
@@ -57,23 +61,48 @@ export function streetSpots(
     ...ROOM_IDS.map((id): Spot => ({
       target: { kind: 'enter', id },
       x: ROOMS[id].doorX,
-      mark: errands.some(({ errand, isOpen }) => errand.room === id && isOpen) ? 'errand' : null,
+      mark: hasWork(journey, id) ? 'errand' : null,
     })),
-    { target: { kind: 'door' }, x: ALLEY_PLACES.shop, mark: null },
   ];
+}
+
+/** 건물 안에 지금 할 수 있는 일이 있는지 */
+function hasWork(journey: Journey, room: RoomId): boolean {
+  if (room === 'shop') return waitingPrep(journey) !== null;
+  return todaysErrands(journey).some(({ errand, isOpen }) => errand.room === room && isOpen);
+}
+
+/** 건물 안에 있는 사람들과 선 자리 */
+export function guestsIn(id: RoomId): readonly (RoomPlace & { readonly id: RoomGuestId })[] {
+  const { guests }: Room = ROOMS[id];
+  return ROOM_GUEST_IDS.flatMap((guest) => {
+    const place = guests[guest];
+    return place ? [{ ...place, id: guest }] : [];
+  });
 }
 
 /** 건물 안에서 누를 수 있는 것들 */
 export function roomSpots(journey: Journey, room: RoomId): readonly Spot[] {
   const errands = todaysErrands(journey).filter(({ errand }) => errand.room === room);
-  const { exit, guests } = ROOMS[room];
   return [
     ...errands.map(errandSpot),
-    ...ROOM_GUEST_IDS.filter((id) => !errands.some(({ errand }) => errand.from === id)).map(
-      (id): Spot => ({ target: { kind: 'guest', id }, x: guests[id].x, mark: null }),
-    ),
-    { target: { kind: 'exit' }, x: exit.x, mark: null },
+    ...guestsIn(room)
+      .filter(({ id }) => !errands.some(({ errand }) => errand.from === id))
+      .map((guest) => guestSpot(journey, guest)),
+    { target: { kind: 'exit' }, x: ROOMS[room].exit.x, mark: null },
+    ...(room === 'shop' ? [{ target: { kind: 'open' }, x: SHOP_SIGN.x, mark: null } as const] : []),
   ];
+}
+
+/** 새미는 재료를 손질하기 전에는 그것부터 하자고 한다 */
+function guestSpot(
+  journey: Journey,
+  { id, x }: { readonly id: RoomGuestId; readonly x: number },
+): Spot {
+  if (id === 'saemi' && waitingPrep(journey) !== null) {
+    return { target: { kind: 'prep' }, x, mark: 'errand' };
+  }
+  return { target: { kind: 'guest', id }, x, mark: null };
 }
 
 const errandSpot = ({ id, isOpen }: ReturnType<typeof todaysErrands>[number]): Spot => ({

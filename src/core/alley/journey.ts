@@ -8,13 +8,14 @@ import {
   type ErrandId,
 } from '../../data/alley/errands';
 import { LAST_ALLEY_DAY } from '../../data/alley/mainStories';
+import { PREPS, PREP_BONUS, PREP_BY_DAY, type PrepId } from '../../data/alley/prep';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
 import { SHOP_VISITS } from '../../data/alley/visits';
 import type { DayPlan } from '../../data/days';
 import { PRICE_PER_PERFECT_CUP, TEA_ARRIVAL_SCALE, TEA_SERVICE } from '../../data/tea';
 import { NO_UPGRADES } from '../../data/upgrades';
 import { helpWithAbilities, meetsNeed, raiseAbility } from '../abilities';
-import type { DayConfig } from '../day';
+import type { DayConfig, FreshIngredient } from '../day';
 import { dayConfigFor } from '../economy';
 
 /** 오늘 아침에 한 일. 날이 바뀌면 비운다 */
@@ -24,6 +25,8 @@ export interface Morning {
   readonly gifts: readonly GiftId[];
   /** 찻집에서 한 번에 맞춰 우린 잔 수. 오늘 안 우렸으면 null */
   readonly perfectCups: number | null;
+  /** 재료를 손질하고 받은 별. 오늘 안 했으면 null */
+  readonly prepStars: number | null;
 }
 
 /** 하루하루 이어지는 2판의 기록. 아직 저장하지 않아서 창을 닫으면 사라진다 (V2에서 저장한다) */
@@ -39,7 +42,13 @@ export interface Journey {
   readonly morning: Morning;
 }
 
-const NEW_MORNING: Morning = { isMainDone: false, errands: [], gifts: [], perfectCups: null };
+const NEW_MORNING: Morning = {
+  isMainDone: false,
+  errands: [],
+  gifts: [],
+  perfectCups: null,
+  prepStars: null,
+};
 
 export const NEW_JOURNEY: Journey = {
   day: 1,
@@ -129,12 +138,39 @@ export function isFirstTeaDay({ brewCount, morning }: Journey): boolean {
   return brewCount === 1 && morning.perfectCups !== null;
 }
 
+/** 오늘 손질할 재료. 했는지는 morning.prepStars를 본다. 만들어 둔 날이 지났으면 null */
+export function todaysPrep({ day }: Journey): PrepId | null {
+  return PREP_BY_DAY[day - 1] ?? null;
+}
+
+/** 오늘 아직 안 한 재료 손질. 도울 수 있는 횟수와 상관없이 하루에 한 번 할 수 있다 */
+export function waitingPrep(journey: Journey): PrepId | null {
+  return journey.morning.prepStars === null ? todaysPrep(journey) : null;
+}
+
+/** 재료를 다 손질했다. 이미 했으면 그대로다 */
+export function finishPrep(journey: Journey, stars: number): Journey {
+  if (waitingPrep(journey) === null) return journey;
+  return { ...journey, morning: { ...journey.morning, prepStars: stars } };
+}
+
+/** 오늘 손질한 재료와, 그 재료가 든 케이크에 더 받는 돈. 아직 안 했으면 null */
+export function preparedIngredient(journey: Journey): FreshIngredient | null {
+  const id = todaysPrep(journey);
+  const { prepStars } = journey.morning;
+  if (id === null || prepStars === null) return null;
+  return {
+    ingredient: PREPS[id].ingredient,
+    bonus: PREP_BONUS.base + prepStars * PREP_BONUS.perStar,
+  };
+}
+
 /** 아침에 한 일까지 더한 그날 장사. 새미의 부탁은 1판에만 있어서 빼고, 대신 상구파가 찾아온다 */
 export function shopDayFor(journey: Journey, plan: DayPlan): DayConfig {
   const visits = SHOP_VISITS[plan.day - 1] ?? [];
   const base = { ...dayConfigFor({ ...plan, favor: null }, NO_UPGRADES), visits };
   const helped = helpWithAbilities(withTea(base, teaPrice(journey)), journey.abilities);
-  return journey.morning.gifts.reduce(withGift, helped);
+  return withFresh(journey.morning.gifts.reduce(withGift, helped), preparedIngredient(journey));
 }
 
 /** 오늘 번 돈까지 더하면 얼마인지 */
@@ -167,16 +203,18 @@ function withTea(config: DayConfig, price: number | null): DayConfig {
   };
 }
 
+function withFresh(config: DayConfig, fresh: FreshIngredient | null): DayConfig {
+  if (!fresh) return config;
+  return { ...config, freshIngredients: [...config.freshIngredients, fresh] };
+}
+
 function withGift(config: DayConfig, gift: GiftId): DayConfig {
   switch (gift) {
     case 'strawberry':
-      return {
-        ...config,
-        freshIngredient: {
-          ingredient: { kind: 'topping', id: 'strawberry' },
-          bonus: GIFT_EFFECTS.strawberryBonus,
-        },
-      };
+      return withFresh(config, {
+        ingredient: { kind: 'topping', id: 'strawberry' },
+        bonus: GIFT_EFFECTS.strawberryBonus,
+      });
     case 'teaguests':
       return {
         ...config,

@@ -22,14 +22,18 @@ export interface AlleyLayout {
   readonly standingWidth: number;
   /** 날짜와 남은 해와 능력치 */
   readonly status: Rect;
-  /** 가게로 돌아가 문을 여는 버튼 */
-  readonly openButton: Rect;
+  /** 골목에서는 가게로 돌아가고, 가게 안에서는 문을 여는 버튼 */
+  readonly shopButton: Rect;
+  /** 건물에서 나가는 버튼 */
+  readonly exitButton: Rect;
   /** 고르는 버튼 줄. 아래로 쌓는다 */
   readonly choices: { readonly top: number; readonly width: number };
   /** 놀이하는 동안 힘과 바늘을 보여 주는 판 */
   readonly gamePanel: Pick<Rect, 'left' | 'top' | 'width'>;
   /** 차를 우리는 판. 할아버지와 단골들 얼굴은 위로 보인다 */
   readonly brewPanel: Rect;
+  /** 재료를 손질하는 판. 새미와 민구는 위로 보인다 */
+  readonly prepPanel: Rect;
   /** 싸울 때의 하트가 있는 판과, 양손 엄지에 닿는 큰 버튼 두 개 */
   readonly fight: { readonly panel: Rect; readonly buttons: Readonly<Record<DodgeMove, Rect>> };
   /** 오른 능력치나 받은 것을 잠깐 알리는 판 */
@@ -44,10 +48,12 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     anchorX: { walk: 150, talk: 206 },
     standingWidth: 90,
     status: { left: 8, top: 6, width: 168, height: 46 },
-    openButton: { left: 536, top: 318, width: 92, height: 32 },
+    shopButton: { left: 536, top: 318, width: 92, height: 32 },
+    exitButton: { left: 536, top: 278, width: 92, height: 32 },
     choices: { top: 262, width: 220 },
     gamePanel: { left: 160, top: 264, width: 320 },
     brewPanel: { left: 160, top: 196, width: 320, height: 158 },
+    prepPanel: { left: 160, top: 188, width: 320, height: 168 },
     fight: {
       panel: { left: 190, top: 282, width: 260, height: 58 },
       buttons: {
@@ -64,10 +70,12 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     // 세로 화면에서는 큰 그림이 골목보다 아래에 선다
     standingWidth: 0,
     status: { left: 8, top: 6, width: 168, height: 46 },
-    openButton: { left: 112, top: 576, width: 136, height: 40 },
+    shopButton: { left: 112, top: 576, width: 136, height: 40 },
+    exitButton: { left: 112, top: 524, width: 136, height: 40 },
     choices: { top: 500, width: 280 },
     gamePanel: { left: 20, top: 488, width: 320 },
     brewPanel: { left: 20, top: 446, width: 320, height: 158 },
+    prepPanel: { left: 20, top: 440, width: 320, height: 168 },
     fight: {
       panel: { left: 40, top: 468, width: 280, height: 58 },
       buttons: {
@@ -117,7 +125,8 @@ export const PUDDLE_BOTTOM = 119;
 
 export const PERSON_AREA: TapArea = { halfWidth: 16, top: 44, bottom: 122, markBottom: 66 };
 export const DOG_AREA: TapArea = { halfWidth: 18, top: 68, bottom: 122, markBottom: 82 };
-export const DOOR_AREA: TapArea = { halfWidth: 20, top: 40, bottom: 104, markBottom: 44 };
+/** 표시가 간판의 가게 이름을 가리지 않게 차양 앞에 띄운다 */
+export const DOOR_AREA: TapArea = { halfWidth: 20, top: 40, bottom: 104, markBottom: 57 };
 /** 다른 건물의 문. 옆에 앉은 이웃이나 간판과 겹치지 않게 좁다 */
 export const ROOM_ENTRANCE_AREA: TapArea = { halfWidth: 14, top: 38, bottom: 104, markBottom: 40 };
 /** 부탁하는 사람 없이 물건만 있는 일 */
@@ -134,8 +143,11 @@ export const THING_AREAS: Readonly<Partial<Record<ErrandId, TapArea>>> = {
 
 export const ROOM_DOOR_AREA: TapArea = { halfWidth: 20, top: 16, bottom: 100, markBottom: 18 };
 export const ROOM_GUEST_AREA: TapArea = { halfWidth: 15, top: 52, bottom: 114, markBottom: 56 };
-/** 그림의 아래쪽 끝. 찻상과 계산대가 그 앞을 가린다 */
+/** 가게 문 옆의 입간판. 바로 옆의 문과 겹치지 않게 좁다 */
+export const SHOP_SIGN_AREA: TapArea = { halfWidth: 13, top: 70, bottom: 118, markBottom: 72 };
+/** 그림의 아래쪽 끝. 조리대와 찻상과 계산대가 그 앞을 가린다 */
 export const ROOM_GUEST_BOTTOMS: Readonly<Record<RoomGuestId, number>> = {
+  saemi: 104,
   'tea-grandpa': 102,
   auntie: 97,
   youth: 97,

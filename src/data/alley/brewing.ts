@@ -1,4 +1,4 @@
-import type { RoomGuestId } from './rooms';
+import type { TeaDrinkerId } from './rooms';
 
 // 찻집에서 차를 우리는 놀이. 찻물은 점점 진해지고, 손님이 말한 빛깔이 됐을 때 눌러서 찻잎을 건진다
 
@@ -11,7 +11,7 @@ export type BrewWish = keyof typeof BREW_WISHES;
 
 export interface BrewCup {
   readonly wish: BrewWish;
-  readonly from: RoomGuestId;
+  readonly from: TeaDrinkerId;
   readonly order: string;
 }
 

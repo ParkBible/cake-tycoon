@@ -240,6 +240,27 @@ export const SFX = {
     stepSec: 0.04,
     tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.2, steps: 'E5 A5 - -' }],
   },
+  /** 거품기가 한 바퀴 돈다. 계속 나니 아주 작게 */
+  whisk: {
+    label: '사각사각',
+    stepSec: 0.03,
+    tracks: [{ kind: 'drum', volume: 0.06, steps: 'H . H' }],
+  },
+  /** 레몬 껍질이 강판에 갈린다 */
+  grate: {
+    label: '슥슥',
+    stepSec: 0.03,
+    tracks: [{ kind: 'drum', volume: 0.09, steps: 'H H' }],
+  },
+  /** 딸기가 예쁘게 썰린다 */
+  slice: {
+    label: '쓱싹',
+    stepSec: 0.035,
+    tracks: [
+      { kind: 'drum', volume: 0.12, steps: 'H . K . .' },
+      { kind: 'tone', wave: 'triangle', volume: 0.16, steps: '. . C5 G5 -' },
+    ],
+  },
   /** 짐을 옮기거나 트럭을 미는 힘. 연달아 누르니 짧고 낮게 */
   push: {
     label: '영차',

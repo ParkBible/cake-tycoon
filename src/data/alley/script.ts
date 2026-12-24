@@ -9,7 +9,7 @@ import {
   type NeighborId,
   type StageId,
 } from './cast';
-import type { ErrandGameId } from './games';
+import type { AlleyGameId } from './games';
 import type { RegularId } from './rooms';
 import type { AlleyPlaceId } from './street';
 
@@ -49,7 +49,7 @@ export type AlleyStep =
   | { readonly kind: 'talk'; readonly lines: readonly AlleyLine[] }
   /** 함께 있는 사람과 나란히 그곳까지 걷는다. lines는 걸으면서 하는 말이고, 도착해도 다 들어야 넘어간다 */
   | { readonly kind: 'walk'; readonly to: AlleyPlaceId; readonly lines: readonly AlleyLine[] }
-  | { readonly kind: 'play'; readonly game: ErrandGameId }
+  | { readonly kind: 'play'; readonly game: AlleyGameId }
   | { readonly kind: 'fight'; readonly foe: GangId }
   /** 무엇이라고 할지 고른다. 뒤에 이어지는 이야기는 같고 그 자리의 대답만 달라진다 */
   | { readonly kind: 'ask'; readonly options: readonly AskOption[] }
@@ -94,7 +94,7 @@ export const walkTo = (to: AlleyPlaceId, ...lines: readonly AlleyLine[]): AlleyS
   to,
   lines,
 });
-export const play = (game: ErrandGameId): AlleyStep => ({ kind: 'play', game });
+export const play = (game: AlleyGameId): AlleyStep => ({ kind: 'play', game });
 export const fight = (foe: GangId): AlleyStep => ({ kind: 'fight', foe });
 export const ask = (...options: readonly AskOption[]): AlleyStep => ({ kind: 'ask', options });
 /** 고르는 말 하나와 그 뒤에 오가는 말 */

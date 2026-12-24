@@ -62,7 +62,7 @@ export interface RushHour {
   readonly restMs: number;
 }
 
-/** 아침에 얻어 온 좋은 재료. 이 재료가 든 케이크는 bonus만큼 더 비싸게 팔린다 */
+/** 아침에 얻어 왔거나 잘 손질한 재료. 이 재료가 든 케이크는 bonus만큼 더 비싸게 팔린다 */
 export interface FreshIngredient {
   readonly ingredient: Ingredient;
   readonly bonus: number;
@@ -94,8 +94,8 @@ export interface DayConfig extends ScoringRules {
   readonly goals: StarGoals;
   /** 오늘의 부탁. 배우는 날에는 없다 */
   readonly favor: Favor | null;
-  /** 아침에 얻어 온 것이 없으면 null */
-  readonly freshIngredient: FreshIngredient | null;
+  /** 아침에 얻어 왔거나 손질한 재료들. 같은 재료가 둘이면 둘 다 더한다 */
+  readonly freshIngredients: readonly FreshIngredient[];
   /** 말썽꾼이 찾아오는 때. 이른 것부터 */
   readonly visits: readonly Visit[];
   /** 냉차를 안 파는 날이면 null */
@@ -526,9 +526,9 @@ export class Day {
       readonly plate: number;
     },
   ): void {
-    const { pricePerStep, freshIngredient } = this.config;
+    const { pricePerStep, freshIngredients } = this.config;
     const price =
-      this.priceFor(customer, countSteps(cake) * pricePerStep) + freshBonus(cake, freshIngredient);
+      this.priceFor(customer, countSteps(cake) * pricePerStep) + freshBonus(cake, freshIngredients);
     this.plateSlots[plate] = null;
     const earned = this.handOver(seat, waiting, price);
     const { streak } = this;
@@ -656,7 +656,8 @@ export class Day {
   }
 }
 
-function freshBonus(cake: Cake, fresh: FreshIngredient | null): number {
-  if (!fresh) return 0;
-  return hasIngredient(cake, fresh.ingredient) ? fresh.bonus : 0;
+function freshBonus(cake: Cake, fresh: readonly FreshIngredient[]): number {
+  return fresh
+    .filter(({ ingredient }) => hasIngredient(cake, ingredient))
+    .reduce((sum, { bonus }) => sum + bonus, 0);
 }

@@ -9,13 +9,15 @@ import {
   NEW_JOURNEY,
   finishErrand,
   finishMainStory,
+  finishPrep,
   type Journey,
 } from '../../../src/core/alley/journey';
 import { ERRANDS } from '../../../src/data/alley/errands';
+import { KITCHEN_TALK, PREP_STORIES } from '../../../src/data/alley/kitchen';
 import { LAST_ALLEY_DAY, MAIN_STORIES } from '../../../src/data/alley/mainStories';
 import { say } from '../../../src/data/alley/script';
 import { BORI_FRIEND_TALK, SMALL_TALK } from '../../../src/data/alley/smallTalk';
-import { BREW_STORIES, ROOM_TALK } from '../../../src/data/alley/teahouse';
+import { BREW_STORIES, TEAHOUSE_TALK } from '../../../src/data/alley/teahouse';
 
 const NOTHING = { gain: null, gift: null } as const;
 const brewedTimes = (brewCount: number): Journey => ({ ...NEW_JOURNEY, brewCount });
@@ -65,9 +67,23 @@ describe('누르면 벌어지는 이야기', () => {
   it('찻집 단골의 말은 날마다 다르고, 적어 둔 날이 지나면 할 말이 없다', () => {
     const talkOn = (day: number) =>
       eventFor({ kind: 'guest', id: 'auntie' }, { ...NEW_JOURNEY, day });
-    expect(talkOn(1)?.opening).toEqual([say(...(ROOM_TALK.auntie[0] ?? []))]);
+    expect(talkOn(1)?.opening).toEqual([say(...(TEAHOUSE_TALK.auntie[0] ?? []))]);
     expect(talkOn(2)?.opening).not.toEqual(talkOn(1)?.opening);
     expect(talkOn(LAST_ALLEY_DAY + 1)).toBe(null);
+  });
+
+  it('재료 손질은 날마다 다른 이야기이고, 마친 뒤에는 새미와 그냥 말을 나눈다', () => {
+    const storyOn = (day: number) => eventFor({ kind: 'prep' }, { ...NEW_JOURNEY, day });
+    expect([1, 2, 3].map(storyOn)).toEqual([
+      PREP_STORIES.whisk,
+      PREP_STORIES.zest,
+      PREP_STORIES.slice,
+    ]);
+    const done = finishPrep(NEW_JOURNEY, 3);
+    expect(eventFor({ kind: 'prep' }, done)).toBeNull();
+    expect(eventFor({ kind: 'guest', id: 'saemi' }, done)?.opening).toEqual([
+      say(...(KITCHEN_TALK[0] ?? [])),
+    ]);
   });
 });
 

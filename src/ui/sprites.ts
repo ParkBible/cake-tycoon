@@ -13,6 +13,7 @@ import type {
   RepairState,
   WalkFrame,
 } from '../data/alley/cast';
+import type { Cut, Direction, LemonShade } from '../data/alley/prep';
 import type { RoomId } from '../data/alley/rooms';
 import type { BigWordId } from '../data/bigWords';
 import type { CustomerLook, CustomerMood } from '../data/customers';
@@ -104,12 +105,22 @@ export const SPRITE_KEYS = {
   watermelonBox: 'alley-box',
   puddle: 'alley-puddle',
   alleyMark: (mark: AlleyMark) => `alley-mark-${mark}`,
-  /** 건물 안. 앞에 겹치는 그림에는 사람을 가리는 탁자와 계산대가 있다 */
+  /** 건물 안. 우리 가게는 이야기 장면(stageBackdrop)과 같은 그림을 쓴다 */
   roomBackdrop: (id: RoomId) => `stage-${id}`,
-  roomFront: (id: RoomId) => `stage-${id}-front`,
+  /** 사람을 가리는 탁자와 계산대. 건물 안 그림에 겹쳐 놓는다 */
+  roomFurniture: (id: RoomId) => `stage-${id}-furniture`,
   /** 찻집에서 우리는 찻잔. shade는 찻물이 몇 번째 빛깔인지 (data/alley/brewing.ts) */
   teaCup: (shade: number) => `tea-cup-${shade}`,
   teaStrip: 'tea-strip',
+  /** 재료 손질. thickness는 크림이 몇 단계나 되직해졌는지, faces는 다 간 레몬 면의 수 */
+  prepBowl: (thickness: number) => `prep-bowl-${thickness}`,
+  prepWhisk: 'prep-whisk',
+  prepSpatter: 'prep-spatter',
+  prepGrater: 'prep-grater',
+  prepLemon: (shade: LemonShade) => `prep-lemon-${shade}`,
+  prepZest: (faces: number) => `prep-zest-${faces}`,
+  prepBoard: 'prep-board',
+  prepBerry: (tip: Direction, form: 'whole' | Cut) => `prep-berry-${tip}-${form}`,
   sunUp: 'sun-up',
   sunDown: 'sun-down',
   abilityIcon: (id: AbilityId) => `ability-${id}`,

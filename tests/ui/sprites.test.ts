@@ -16,6 +16,7 @@ import {
   WALK_FRAMES,
 } from '../../src/data/alley/cast';
 import { TEA_SHADE_ENDS } from '../../src/data/alley/brewing';
+import { CUTS, DIRECTIONS, LEMON_SHADES, WHISK, ZEST } from '../../src/data/alley/prep';
 import { ROOM_IDS } from '../../src/data/alley/rooms';
 import { BIG_WORD_IDS } from '../../src/data/bigWords';
 import { CUSTOMER_LOOKS, CUSTOMER_MOODS } from '../../src/data/customers';
@@ -74,7 +75,13 @@ const USED_NAMES = Object.entries({
   fleeing: GANG_IDS.flatMap((id) => WALK_FRAMES.map((it) => SPRITE_KEYS.fleeing(id, it))),
   bori: BORI_POSES.map(SPRITE_KEYS.bori),
   roomBackdrop: ROOM_IDS.map(SPRITE_KEYS.roomBackdrop),
-  roomFront: ROOM_IDS.map(SPRITE_KEYS.roomFront),
+  roomFurniture: ROOM_IDS.map(SPRITE_KEYS.roomFurniture),
+  prepBowl: [...Array(WHISK.paces.length + 1).keys()].map(SPRITE_KEYS.prepBowl),
+  prepLemon: LEMON_SHADES.map(SPRITE_KEYS.prepLemon),
+  prepZest: [...Array(ZEST.faces.length + 1).keys()].map(SPRITE_KEYS.prepZest),
+  prepBerry: DIRECTIONS.flatMap((tip) =>
+    (['whole', ...CUTS] as const).map((form) => SPRITE_KEYS.prepBerry(tip, form)),
+  ),
   teaCup: TEA_SHADE_ENDS.map((_, shade) => SPRITE_KEYS.teaCup(shade)),
   teaGlass: [...Array(GLASS_STEPS + 1).keys(), 'spilled' as const].map(SPRITE_KEYS.teaGlass),
   teaSign: REPAIR_STATES.map(SPRITE_KEYS.teaSign),
@@ -91,6 +98,7 @@ const USED_NAMES = Object.entries({
 describe('SPRITE_KEYS', () => {
   it('화면이 쓰는 이름과 만드는 그림이 하나도 빠짐없이 짝이 맞는다', () => {
     const made = SPRITES.map(({ name }) => name);
-    expect([...USED_NAMES].sort()).toEqual(made.sort());
+    // 우리 가게 안은 이야기 장면의 배경을 같이 쓴다
+    expect([...new Set(USED_NAMES)].sort()).toEqual(made.sort());
   });
 });

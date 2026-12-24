@@ -1,3 +1,5 @@
+import type { PrepId } from './prep';
+
 // 동네 일을 하면서 하는 짧은 놀이. 어느 것도 실패하지 않고, 서툴면 조금 더 걸릴 뿐이다.
 // 능력치마다 노는 법이 다르다. 체력은 힘껏 밀거나 달리고, 손재주는 때를 맞춘다. 다정함은 할 말을 고른다
 
@@ -83,8 +85,8 @@ export const RUN_GAME: RunRules = {
 
 export type PushGameId = keyof typeof PUSH_GAMES;
 export type TimingGameId = keyof typeof TIMING_GAMES;
-/** 차 우리기의 규칙은 brewing.ts에 있다 */
-export type ErrandGameId = PushGameId | TimingGameId | 'run' | 'brew';
+/** 대본에서 시키는 놀이 전부. 차 우리기의 규칙은 brewing.ts에, 재료 손질의 규칙은 prep.ts에 있다 */
+export type AlleyGameId = PushGameId | TimingGameId | 'run' | 'brew' | PrepId;
 
 /** 놀이를 하는 동안 화면에 적어 두는 말 */
 export const GAME_HINTS: Readonly<Record<'push' | 'timing' | 'run' | 'brew', string>> = {

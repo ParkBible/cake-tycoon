@@ -3,17 +3,20 @@ import { gameAudio } from '../audio/gameAudio';
 import { strollCueFor } from '../audio/strollCues';
 import { abilityHelp } from '../core/abilities';
 import { NEW_JOURNEY } from '../core/alley/journey';
+import type { PrepRun } from '../core/alley/prepGame';
 import type { StrollTarget } from '../core/alley/spots';
 import { Stroll, isMorningOver, type Activity, type StrollEvent } from '../core/alley/stroll';
 import type { Heading } from '../core/alley/walker';
 import { signName } from '../core/shopName';
 import { ABILITY_NAMES } from '../data/abilities';
 import { GIFTS } from '../data/alley/errands';
+import { PREPS } from '../data/alley/prep';
 import { ROOM_IDS, type RoomId } from '../data/alley/rooms';
 import { MENU } from '../data/music/menu';
 import { TEA_NAME } from '../data/tea';
 import { saveStore } from '../storage/saveStore';
 import { TextButton } from '../ui/TextButton';
+import type { Rect } from '../ui/rect';
 import { addHitZone } from '../ui/hitZone';
 import { screenShapeOf, screenSizeOf } from '../ui/screen';
 import { paletteColor } from '../ui/theme';
@@ -23,9 +26,12 @@ import { FightOverlay } from './alley/FightOverlay';
 import { GameOverlay } from './alley/GameOverlay';
 import { PreparationOverlay } from './alley/PreparationOverlay';
 import { RoomView } from './alley/RoomView';
+import { SliceOverlay } from './alley/SliceOverlay';
 import { StatusView } from './alley/StatusView';
 import { StreetView } from './alley/StreetView';
 import { TalkOverlay } from './alley/TalkOverlay';
+import { WhiskOverlay } from './alley/WhiskOverlay';
+import { ZestOverlay } from './alley/ZestOverlay';
 import { LAYOUTS, type AlleyLayout } from './alley/layout';
 import type { Overlay } from './alley/overlay';
 import { showToast, type ToastMessage } from './alley/toast';
@@ -57,7 +63,8 @@ interface Session {
   readonly street: StreetView;
   readonly rooms: ReadonlyMap<RoomId, RoomView>;
   readonly status: StatusView;
-  /** 가게로 돌아가 문을 여는 버튼과, 건물에서 나가는 버튼. 같은 자리에 하나만 보인다 */
+  /** 골목에서는 가게로 가는 버튼이, 가게 안에서는 같은 자리에 문을 여는 버튼이 보인다 */
+  readonly homeButton: TextButton;
   readonly openButton: TextButton;
   readonly exitButton: TextButton;
 }
@@ -102,18 +109,26 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     const rooms = new Map(ROOM_IDS.map((id) => [id, new RoomView(this, layout, stroll, id)]));
     addHitZone(this, { left: 0, top: 0, ...screenSizeOf(this) }, () => this.tapStage());
     const status = new StatusView(this, layout.status, stroll.journey);
-    const addDoorButton = (label: string, target: StrollTarget): TextButton =>
+    const addDoorButton = (rect: Rect, label: string, target: StrollTarget): TextButton =>
       this.add.existing(
         new TextButton(this, {
-          rect: layout.openButton,
+          rect,
           label,
           onPress: () => stroll.approach(target),
           hitPadding: OPEN_HIT_PADDING,
         }),
       );
-    const openButton = addDoorButton('가게 열기', { kind: 'door' });
-    const exitButton = addDoorButton('나가기', { kind: 'exit' });
-    this.session = { stroll, layout, street, rooms, status, openButton, exitButton };
+    const { shopButton, exitButton } = layout;
+    this.session = {
+      stroll,
+      layout,
+      street,
+      rooms,
+      status,
+      homeButton: addDoorButton(shopButton, '가게로', { kind: 'enter', id: 'shop' }),
+      openButton: addDoorButton(shopButton, '가게 열기', { kind: 'open' }),
+      exitButton: addDoorButton(exitButton, '나가기', { kind: 'exit' }),
+    };
     this.listenToKeys();
     addSoundButton(this);
     gameAudio.playMusic(MENU);
@@ -123,7 +138,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 
   override update(_time: number, deltaMs: number): void {
     if (!this.session || this.isLeaving) return;
-    const { stroll, openButton, exitButton } = this.session;
+    const { stroll, homeButton, openButton, exitButton } = this.session;
     this.quietMs = Math.max(0, this.quietMs - deltaMs);
     this.input.enabled = this.quietMs === 0;
     this.overlay?.update(deltaMs);
@@ -131,7 +146,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     for (const event of stroll.drainEvents()) this.showEvent(this.session, event);
     this.showActivity(this.session);
     const isFree = stroll.activity.kind === 'free';
-    openButton.setVisible(isFree && stroll.room === null);
+    homeButton.setVisible(isFree && stroll.room === null);
+    openButton.setVisible(isFree && stroll.room === 'shop');
     exitButton.setVisible(isFree && stroll.room !== null);
     this.renderStage(this.session, deltaMs);
   }
@@ -232,6 +248,9 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         status.render(stroll.journey);
         street.brighten();
         showToast(this, layout.toast, brewedMessage(event));
+        return;
+      case 'prepared':
+        showToast(this, layout.toast, preparedMessage(event));
     }
   }
 
@@ -263,6 +282,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         return new GameOverlay(this, layout.gamePanel, activity, () => stroll.press());
       case 'brew':
         return new BrewOverlay(this, layout.brewPanel, activity.game, () => stroll.press());
+      case 'cook':
+        return this.createPrepOverlay(layout.prepPanel, activity.run);
       case 'fight':
         return new FightOverlay(this, layout.fight, activity, {
           onDodge: (move) => stroll.dodge(move),
@@ -275,6 +296,17 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         });
       default:
         return null;
+    }
+  }
+
+  private createPrepOverlay(rect: Rect, run: PrepRun): Overlay {
+    switch (run.id) {
+      case 'whisk':
+        return new WhiskOverlay(this, rect, run.game);
+      case 'zest':
+        return new ZestOverlay(this, rect, run.game);
+      case 'slice':
+        return new SliceOverlay(this, rect, run.game);
     }
   }
 
@@ -301,6 +333,18 @@ function brewedMessage({
   return isFirst
     ? { title: '차를 배웠어요!', detail: '오늘부터 차를 찾는 손님이 와요' }
     : { title: `오늘의 ${TEA_NAME}`, detail: `한 잔에 ${price}씩 받아요` };
+}
+
+function preparedMessage({
+  id,
+  stars,
+  bonus,
+}: Extract<StrollEvent, { readonly type: 'prepared' }>): ToastMessage {
+  const { name, cakeName } = PREPS[id];
+  return {
+    title: stars > 0 ? `${name} 별 ${stars}개!` : `${name} 끝!`,
+    detail: `오늘 ${cakeName}마다 ${bonus}씩 더 받아요`,
+  };
 }
 
 function rewardMessage(

@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { SCREEN_SIZES, STORY_STAGE_HEADROOM, STORY_STAGE_SCALE } from '../../config';
-import type { Spot } from '../../core/alley/spots';
+import { guestsIn, type Spot } from '../../core/alley/spots';
 import type { Stroll } from '../../core/alley/stroll';
-import { ROOMS, ROOM_GUEST_IDS, type RoomGuestId, type RoomId } from '../../data/alley/rooms';
+import type { RoomGuestId, RoomId } from '../../data/alley/rooms';
 import { screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { SpotMarks } from './SpotMarks';
@@ -12,14 +12,16 @@ import {
   ROOM_DOOR_AREA,
   ROOM_GUEST_AREA,
   ROOM_GUEST_BOTTOMS,
+  SHOP_SIGN_AREA,
   type AlleyLayout,
 } from './layout';
-import { tapIn } from './tapArea';
+import { tapIn, type TapArea } from './tapArea';
 
 const ROOM_WIDTH = SCREEN_SIZES.wide.width / STORY_STAGE_SCALE;
 
-/** 할아버지는 계산대 너머에 서 있고, 단골 둘은 찻상에 앉아 허리 위만 보인다 */
+/** 새미와 할아버지는 조리대와 계산대 너머에 서 있고, 단골 둘은 찻상에 앉아 허리 위만 보인다 */
 const GUEST_LOOKS: Readonly<Record<RoomGuestId, string>> = {
+  saemi: SPRITE_KEYS.alleyPerson('saemi', 'stand'),
   'tea-grandpa': SPRITE_KEYS.alleyPerson('tea-grandpa', 'stand'),
   auntie: SPRITE_KEYS.customer('bun', 'calm'),
   youth: SPRITE_KEYS.customer('messy', 'calm'),
@@ -42,8 +44,8 @@ export class RoomView {
     this.viewWidth = screenSizeOf(scene).width / STORY_STAGE_SCALE;
     this.room = scene.add.container(0, streetTop).setScale(STORY_STAGE_SCALE);
     this.putStage(SPRITE_KEYS.roomBackdrop(id));
-    for (const guest of ROOM_GUEST_IDS) this.putGuest(guest, ROOMS[id].guests[guest].x);
-    this.putStage(SPRITE_KEYS.roomFront(id));
+    for (const guest of guestsIn(id)) this.putGuest(guest.id, guest.x);
+    this.putStage(SPRITE_KEYS.roomFurniture(id));
     this.mingu = new WalkerImage(scene, personLook('mingu'), FEET_Y.mingu);
     this.marks = new SpotMarks(scene, areaOf);
     this.room.add([this.mingu, this.marks]);
@@ -81,9 +83,18 @@ export class RoomView {
       ROOM_GUEST_BOTTOMS[id],
       GUEST_LOOKS[id],
     );
-    // 서 있는 그림은 오른쪽을 본다. 계산대 앞에 온 민구를 보게 돌려세운다
+    // 서 있는 그림은 오른쪽을 본다. 할아버지는 왼쪽에서 온 민구를 보게 돌려세운다
     this.room.add(image.setOrigin(0.5, 1).setFlipX(id === 'tea-grandpa'));
   }
 }
 
-const areaOf = ({ target }: Spot) => (target.kind === 'exit' ? ROOM_DOOR_AREA : ROOM_GUEST_AREA);
+function areaOf({ target }: Spot): TapArea {
+  switch (target.kind) {
+    case 'exit':
+      return ROOM_DOOR_AREA;
+    case 'open':
+      return SHOP_SIGN_AREA;
+    default:
+      return ROOM_GUEST_AREA;
+  }
+}
