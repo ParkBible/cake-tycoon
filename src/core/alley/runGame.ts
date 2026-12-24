@@ -1,4 +1,5 @@
 import type { RunRules } from '../../data/alley/games';
+import { hopHeight } from './hop';
 import type { Heading } from './walker';
 
 /** 골목을 달리며 물웅덩이를 뛰어넘는다. 밟아도 잠깐 느려질 뿐 끝까지 간다 */
@@ -28,8 +29,7 @@ export class RunGame {
   /** 땅에서 뜬 높이 */
   get height(): number {
     if (this.airMs === null) return 0;
-    const t = this.airMs / this.rules.jumpMs;
-    return this.rules.jumpHeight * 4 * t * (1 - t);
+    return hopHeight(this.airMs / this.rules.jumpMs, this.rules.jumpHeight);
   }
 
   get isSlowed(): boolean {

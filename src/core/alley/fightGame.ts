@@ -5,6 +5,7 @@ import {
   type FightRules,
   type StrikeHeight,
 } from '../../data/alley/fights';
+import { hopHeight } from './hop';
 
 /** 싸움이 지금 어디까지 왔는지. 숫자가 아니라 이것만 보고 그림과 말을 고른다 */
 export type FightPhase =
@@ -57,8 +58,7 @@ export class FightGame {
   /** 뛰어올라서 땅에서 뜬 높이 */
   get height(): number {
     if (this.dodging?.move !== 'jump') return 0;
-    const t = this.dodging.leftMs / this.dodging.lengthMs;
-    return FIGHT.jumpHeight * 4 * t * (1 - t);
+    return hopHeight(this.dodging.leftMs / this.dodging.lengthMs, FIGHT.jumpHeight);
   }
 
   get hearts(): number {
@@ -87,11 +87,13 @@ export class FightGame {
     return this.hurts === 0;
   }
 
-  /** 숙이거나 뛴다. 하고 있던 것과 다르면 바로 바꾼다. 움직였는지 돌려준다 */
+  /**
+   * 숙이거나 뛴다. 하고 있던 것과 다르면 바로 바꾸고, 같아도 이번 공격이 닿기 전에 풀릴 것 같으면 다시 한다.
+   * 움직였는지 돌려준다
+   */
   tryDodge(move: DodgeMove): boolean {
-    if (this.dodge === move || !['ready', 'recover', 'windup', 'strike'].includes(this.now.kind)) {
-      return false;
-    }
+    if (!['ready', 'recover', 'windup', 'strike'].includes(this.now.kind)) return false;
+    if (this.dodging?.move === move && this.dodging.leftMs > this.msUntilLanding) return false;
     const lengthMs = Math.max(FIGHT.dodgeMs, this.msUntilLanding + FIGHT.graceMs);
     this.dodging = { move, lengthMs, leftMs: lengthMs };
     return true;

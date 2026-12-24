@@ -11,6 +11,8 @@ export type DodgeMove = 'duck' | 'jump';
 export const DODGE_FOR: Readonly<Record<StrikeHeight, DodgeMove>> = { high: 'duck', low: 'jump' };
 
 export interface FightRules {
+  /** 눌러야 할 버튼만 또렷하게 보여 줄지. 처음 싸우는 상대에게만 켠다 */
+  readonly isCoached: boolean;
   /** 덤비기 전에 몸을 뒤로 빼는 시간. 짧을수록 어렵다 */
   readonly windupMs: number;
   /** 딱밤을 놓을 수 있게 비틀거리는 시간. 놓치면 같은 공격을 한 번 더 한다 */
@@ -22,16 +24,19 @@ export interface FightRules {
 /** 날마다 한 명씩 나온다. 뒤로 갈수록 빠르고 연달아 덤빈다 */
 export const FIGHTS: Readonly<Record<GangId, FightRules>> = {
   chan: {
+    isCoached: true,
     windupMs: 900,
     openingMs: 1800,
     rounds: [['high'], ['low'], ['high', 'low']],
   },
   duchil: {
+    isCoached: false,
     windupMs: 760,
     openingMs: 1500,
     rounds: [['low'], ['high', 'high'], ['low', 'high']],
   },
   sanggu: {
+    isCoached: false,
     windupMs: 580,
     openingMs: 1300,
     rounds: [['high'], ['low', 'high'], ['high', 'high', 'low'], ['low', 'high', 'low']],

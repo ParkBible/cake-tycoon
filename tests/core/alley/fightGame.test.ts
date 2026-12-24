@@ -4,7 +4,12 @@ import { GANG_IDS } from '../../../src/data/alley/cast';
 import { DODGE_FOR, FIGHT, FIGHTS, type FightRules } from '../../../src/data/alley/fights';
 
 const TICK_MS = 10;
-const RULES: FightRules = { windupMs: 600, openingMs: 1000, rounds: [['high'], ['low', 'high']] };
+const RULES: FightRules = {
+  isCoached: false,
+  windupMs: 600,
+  openingMs: 1000,
+  rounds: [['high'], ['low', 'high']],
+};
 
 /** 그 단계가 될 때까지 가만히 기다린다 */
 function waitFor(game: FightGame, kind: FightGame['phase']['kind']): FightEvent[] {
@@ -20,7 +25,7 @@ function run(game: FightGame, ms: number): void {
   for (let elapsed = 0; elapsed < ms; elapsed += TICK_MS) game.update(TICK_MS);
 }
 
-/** 덤비려는 것을 보고 reactionMs 뒤에 알맞게 피하고, 빈틈에 딱밤을 놓는다 */
+/** 덤비려는 것을 보고 reactionMs 뒤에 알맞게 한 번 피하고, 빈틈에 딱밤을 놓는다 */
 function fightWell(game: FightGame, reactionMs: number): number {
   let elapsedMs = 0;
   let seenMs = 0;
@@ -30,7 +35,7 @@ function fightWell(game: FightGame, reactionMs: number): number {
       seen = game.phase;
       seenMs = 0;
     }
-    if (seenMs >= reactionMs) {
+    if (seenMs === reactionMs) {
       if (seen.kind === 'windup') game.tryDodge(DODGE_FOR[seen.height]);
       if (seen.kind === 'opening') game.tryFlick();
     }
@@ -109,6 +114,37 @@ describe('피하고 딱밤을 놓는 싸움', () => {
     run(game, FIGHT.readyMs - 100);
     game.tryDodge('duck');
     expect(waitFor(game, 'hurt')).toEqual(['hurt']);
+  });
+
+  it.each([0, 100, 250, 400])(
+    '덤비기 직전에 미리 피했어도, 덤비는 것을 보고 %ims 뒤에 다시 누르면 안 맞는다',
+    (reactionMs) => {
+      const game = new FightGame(RULES);
+      run(game, FIGHT.readyMs - 100);
+      game.tryDodge('duck');
+      waitFor(game, 'windup');
+      run(game, reactionMs);
+      expect(game.tryDodge('duck')).toBe(true);
+      expect(waitFor(game, 'opening')).toEqual(['dodged']);
+    },
+  );
+
+  it('같은 공격이 연달아 올 때 앞의 것을 아슬아슬하게 피했어도 다음 것까지 피할 수 있다', () => {
+    const game = new FightGame({ ...RULES, rounds: [['high', 'high']] });
+    waitFor(game, 'strike');
+    game.tryDodge('duck');
+    expect(waitFor(game, 'windup')).toEqual(['dodged']);
+    expect(game.dodge).toBe('duck');
+    expect(game.tryDodge('duck')).toBe(true);
+    expect(waitFor(game, 'opening')).toEqual(['dodged']);
+  });
+
+  it('이미 이번 공격을 피할 수 있으면 다시 눌러도 달라지지 않는다', () => {
+    const game = new FightGame(RULES);
+    waitFor(game, 'windup');
+    expect(game.tryDodge('duck')).toBe(true);
+    run(game, 200);
+    expect(game.tryDodge('duck')).toBe(false);
   });
 
   it('뛰면 떠올랐다가 내려온다', () => {

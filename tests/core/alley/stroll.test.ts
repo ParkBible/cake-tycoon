@@ -7,7 +7,7 @@ import {
   type Journey,
 } from '../../../src/core/alley/journey';
 import { Stroll, isMorningOver, type StrollTarget } from '../../../src/core/alley/stroll';
-import { STARTING_ABILITIES } from '../../../src/data/abilities';
+import { MAX_ABILITY, STARTING_ABILITIES } from '../../../src/data/abilities';
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
 import { DODGE_FOR } from '../../../src/data/alley/fights';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
@@ -195,7 +195,7 @@ describe('아침 산책', () => {
   it('싸움에서 한 대도 안 맞으면 체력이 오르고, 맞았으면 이야기만 이어진다', () => {
     const skilled = storyOn(1);
     playThrough(skilled);
-    expect(skilled.drainEvents()).toContainEqual({ type: 'flawless' });
+    expect(skilled.drainEvents()).toContainEqual({ type: 'flawless', gain: 'stamina' });
     expect(skilled.journey.abilities.stamina).toBe(STARTING_ABILITIES.stamina + 1);
 
     const clumsy = storyOn(1);
@@ -208,6 +208,15 @@ describe('아침 산책', () => {
     expect(types).not.toContain('flawless');
     expect(clumsy.journey.abilities).toEqual(STARTING_ABILITIES);
     expect(clumsy.journey.morning.isMainDone).toBe(true);
+  });
+
+  it('체력이 이미 끝까지 올랐으면 한 대도 안 맞아도 올랐다고 하지 않는다', () => {
+    const abilities = { ...STARTING_ABILITIES, stamina: MAX_ABILITY };
+    const strongest = new Stroll({ ...NEW_JOURNEY, abilities });
+    strongest.approach({ kind: 'main' });
+    playThrough(strongest);
+    expect(strongest.drainEvents()).toContainEqual({ type: 'flawless', gain: null });
+    expect(strongest.journey.abilities.stamina).toBe(MAX_ABILITY);
   });
 
   it.each([1, 2, 3])('%i일차: 자꾸 주저앉으면 보리가 두 사람 사이로 달려와 짖는다', (day) => {

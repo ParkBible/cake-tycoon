@@ -201,7 +201,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         return;
       case 'flawless':
         status.render(stroll.journey);
-        showToast(this, layout.toast, FLAWLESS_MESSAGE);
+        showToast(this, layout.toast, flawlessMessage(event));
         return;
       case 'rewarded':
         status.render(stroll.journey);
@@ -258,10 +258,14 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
   }
 }
 
-const FLAWLESS_MESSAGE: ToastMessage = {
-  title: `${ABILITY_NAMES.stamina} +1`,
-  detail: '한 대도 안 맞고 이겼어요!',
-};
+function flawlessMessage({
+  gain,
+}: Extract<StrollEvent, { readonly type: 'flawless' }>): ToastMessage {
+  return {
+    title: gain ? `${ABILITY_NAMES[gain]} +1` : '완벽한 승리!',
+    detail: '한 대도 안 맞고 이겼어요!',
+  };
+}
 
 function rewardMessage(
   { gain, gift }: Extract<StrollEvent, { readonly type: 'rewarded' }>,

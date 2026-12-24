@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import type { FightGame } from '../../core/alley/fightGame';
 import type { Activity } from '../../core/alley/stroll';
-import { DODGE_FOR, FIGHT, FIGHT_HINTS, type DodgeMove } from '../../data/alley/fights';
+import { DODGE_FOR, FIGHT, FIGHTS, FIGHT_HINTS, type DodgeMove } from '../../data/alley/fights';
 import { ALLEY_SPEAKER_NAMES } from '../../data/alley/script';
 import { addPixelText, type PixelText } from '../../ui/PixelText';
 import { TextButton } from '../../ui/TextButton';
 import { addPressAnywhere } from '../../ui/pressAnywhere';
-import { drawPanel, fillRect } from '../../ui/shapes';
+import { drawPanel } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
-import { TEXT_COLORS, paletteColor } from '../../ui/theme';
+import { TEXT_COLORS } from '../../ui/theme';
+import { dotsWidth, drawDots } from './dots';
 import type { AlleyLayout } from './layout';
 import type { Overlay } from './overlay';
 
@@ -25,7 +26,6 @@ const HINT_Y = 9;
 const SCORE = { top: 32, marginX: 16 } as const;
 const HEART_STEP = 18;
 const DOT = { size: 8, gap: 6, offsetY: 3 } as const;
-const COLORS = { flicked: paletteColor('q'), left: paletteColor('P') } as const;
 
 const MOVES: readonly DodgeMove[] = ['duck', 'jump'];
 const LABELS: Readonly<Record<DodgeMove, string>> = { duck: '숙이기 ↓', jump: '뛰기 ↑' };
@@ -56,7 +56,7 @@ export class FightOverlay implements Overlay {
     { onDodge, onFlick }: FightHandlers,
   ) {
     this.game = game;
-    this.isCoaching = foe === 'chan';
+    this.isCoaching = FIGHTS[foe].isCoached;
     const { panel } = place;
     const stopPress = addPressAnywhere(scene, onFlick);
     this.panel = scene.add.graphics();
@@ -74,8 +74,7 @@ export class FightOverlay implements Overlay {
         .image(panel.left + SCORE.marginX + index * HEART_STEP, scoreTop, SPRITE_KEYS.heartFull)
         .setOrigin(0),
     );
-    const dotsWidth = game.goalCount * (DOT.size + DOT.gap) - DOT.gap;
-    this.dotsLeft = panel.left + panel.width - SCORE.marginX - dotsWidth;
+    this.dotsLeft = panel.left + panel.width - SCORE.marginX - dotsWidth(game.goalCount, DOT);
     this.foeName = addPixelText(scene, {
       x: this.dotsLeft - DOT.gap,
       y: scoreTop,
@@ -117,7 +116,12 @@ export class FightOverlay implements Overlay {
     this.hearts.forEach((heart, index) =>
       heart.setTexture(index < game.hearts ? SPRITE_KEYS.heartFull : SPRITE_KEYS.heartEmpty),
     );
-    this.drawDots();
+    this.dots.clear();
+    drawDots(
+      this.dots,
+      { ...DOT, left: this.dotsLeft, top: this.place.panel.top + SCORE.top + DOT.offsetY },
+      { count: game.goalCount, filledCount: game.hitCount },
+    );
   }
 
   destroy(): void {
@@ -136,22 +140,6 @@ export class FightOverlay implements Overlay {
         return FIGHT_HINTS.flick;
       default:
         return FIGHT_HINTS[phase.kind];
-    }
-  }
-
-  private drawDots(): void {
-    this.dots.clear();
-    for (let index = 0; index < this.game.goalCount; index++) {
-      fillRect(
-        this.dots,
-        {
-          left: this.dotsLeft + index * (DOT.size + DOT.gap),
-          top: this.place.panel.top + SCORE.top + DOT.offsetY,
-          width: DOT.size,
-          height: DOT.size,
-        },
-        index < this.game.hitCount ? COLORS.flicked : COLORS.left,
-      );
     }
   }
 }

@@ -96,8 +96,8 @@ export type Activity =
 /** 화면이 소리를 내거나 잠깐 보여 줄 일 */
 export type StrollEvent =
   | { readonly type: 'rewarded'; readonly gain: AbilityId | null; readonly gift: GiftId | null }
-  /** 싸움에서 한 대도 안 맞아서 체력이 올랐다 */
-  | { readonly type: 'flawless' }
+  /** 싸움에서 한 대도 안 맞았다. 이미 끝까지 올라서 더 오를 것이 없으면 gain은 null이다 */
+  | { readonly type: 'flawless'; readonly gain: AbilityId | null }
   | { readonly type: 'pushed' | 'hit' | 'missed' | 'jumped' | 'splashed' | 'barked' }
   | { readonly type: 'ducked' | FightEvent };
 
@@ -126,8 +126,8 @@ export class Stroll {
   /** 이야기 도중에 나타난 사람들. 함께 걷던 사람도 자리를 옮기면 여기 들어온다 */
   private readonly staged = new Map<StageId, { readonly role: StageRole; readonly x: number }>();
   private isMinguHoldingBundle = false;
-  /** 이번 이야기에서 싸운 것이 모두 한 대도 안 맞고 끝났는지. 아직 안 싸웠으면 null */
-  private isUnhurt: boolean | null = null;
+  /** 이번 이야기의 싸움을 한 대도 안 맞고 이겼는지 */
+  private isFlawless = false;
   private doing: Activity = FREE;
   /** 걸어가서 할 것. 다른 데로 걸으면 잊는다 */
   private pending: StrollTarget | null = null;
@@ -197,6 +197,11 @@ export class Stroll {
       .filter(({ role }) => role !== 'leaving')
       .map(({ x }) => x);
     return [this.mingu.x, ...speakerXs, ...stagedXs];
+  }
+
+  /** 볼일을 마치거나 싸움에 져서 화면 밖으로 떠나는 중인지 */
+  isLeaving(id: CastId): boolean {
+    return [...this.staged].some(([staged, { role }]) => staged === id && role === 'leaving');
   }
 
   /** 아침마다 있는 물웅덩이 자리 */
@@ -573,16 +578,23 @@ export class Stroll {
         this.cast.get(story.person)?.walkTo(story.leavesTo);
         this.staged.delete(story.person);
       }
-      const isFlawless = this.isUnhurt === true;
-      this.current = finishMainStory(this.current, isFlawless);
-      if (isFlawless) this.events.push({ type: 'flawless' });
+      const before = this.current;
+      this.current = finishMainStory(before, this.isFlawless);
+      if (this.isFlawless) {
+        this.events.push({ type: 'flawless', gain: raisedFrom(before, this.current, 'stamina') });
+      }
       return;
     }
     // 능력치가 모자라 돌아선 일과 그냥 나눈 말에는 결과가 없다
     if (target.kind !== 'errand' || !run.outcome) return;
     const { gain, gift } = run.outcome;
-    this.current = finishErrand(this.current, target.id, { gain, gift });
-    this.events.push({ type: 'rewarded', gain, gift });
+    const before = this.current;
+    this.current = finishErrand(before, target.id, { gain, gift });
+    this.events.push({
+      type: 'rewarded',
+      gain: gain && raisedFrom(before, this.current, gain),
+      gift,
+    });
   }
 
   private updateActivity(dtMs: number): void {
@@ -609,7 +621,7 @@ export class Stroll {
           if (type === 'rescued') this.callBori();
         }
         if (!doing.game.isDone) return;
-        this.isUnhurt = (this.isUnhurt ?? true) && doing.game.isFlawless;
+        this.isFlawless = doing.game.isFlawless;
         if (doing.game.isRescued && !this.isBoriFriend) this.bori?.walkTo(RESIDENT_XS.bori);
         this.nextMoment();
         return;
@@ -666,10 +678,6 @@ export class Stroll {
     return this.happening?.target.kind === 'main' ? WALK_SPEED.together : WALK_SPEED.leave;
   }
 
-  private isLeaving(id: CastId): boolean {
-    return [...this.staged].some(([staged, { role }]) => staged === id && role === 'leaving');
-  }
-
   /** 멀리 있으면 달려오다 싸움이 끝나 버리니, 민구 등 뒤 화면 바로 밖에서부터 달려온다 */
   private callBori(): void {
     const { bori, mingu, rescueX } = this;
@@ -714,6 +722,11 @@ const chat = (lines: readonly AlleyLine[]): AlleyEvent => ({
   opening: [say(...lines)],
   outcomes: [],
 });
+
+/** 그 능력치가 정말 올랐으면 그대로, 이미 끝까지 올라 있었으면 null */
+function raisedFrom(before: Journey, after: Journey, id: AbilityId): AbilityId | null {
+  return after.abilities[id] > before.abilities[id] ? id : null;
+}
 
 /** 대본에 적은 자리를 하나씩 꺼낸다 */
 function stagePlaces(xs: Extract<StageDirection, { readonly kind: 'gather' }>['xs']) {
