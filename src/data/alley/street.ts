@@ -36,10 +36,12 @@ export const WALK_SPEED = {
   follow: 110,
   /** 싸우는 민구를 도우러 보리가 달려올 때 */
   rescue: 240,
-  /** 볼일을 마친 사람이 돌아갈 때. 민구가 뛰는 속도와도 달라야 나란히 포개져 가지 않는다 */
+  /** 볼일을 마친 사람이 돌아가거나 양아치가 달아날 때. 민구가 뛰는 속도와도 달라야 나란히 포개져 가지 않는다 */
   leave: 220,
-  /** 양아치가 어슬렁어슬렁 나타날 때 */
+  /** 이야기 도중에 어슬렁어슬렁 나타날 때 */
   enter: 120,
+  /** 한결이 떠날 때. 누가 노려봐도 서두르지 않아서 민구보다 느리다 */
+  saunter: 60,
 } as const;
 
 /** 나란히 걷거나 마주 설 때 두 사람 사이 */
@@ -77,8 +79,8 @@ export const PASSERBY = {
   /** 놀란 사람이 이만큼 뒤까지 뛰어오면 앞사람도 덩달아 뛴다. gap보다 길어야 길이 막히지 않는다 */
   nudgeDistance: 44,
 } as const;
-/** 양아치가 나타나면 다들 자리를 피해 멀찍이서 구경한다. 이야기하는 사람들 뒤로 끼어들지 않을 만큼 멀다 */
-export const BRAWL_FEAR = { fearDistance: 150, calmDistance: 180 } as const;
+/** 이야기 도중에 양아치나 한결이 끼어들면 다들 멀찍이서 구경한다. 이야기하는 사람들 뒤로 겹치지 않을 만큼 멀다 */
+export const STANDOFF_FEAR = { fearDistance: 150, calmDistance: 180 } as const;
 /** 민구에게서 이만큼 안으로 들어오면 놀란다. 날마다 조금씩 덜 무서워한다 */
 export const FEAR_DISTANCES = [52, 42, 32] as const;
 

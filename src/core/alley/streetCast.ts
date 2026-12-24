@@ -1,4 +1,4 @@
-import { GANG_IDS, STAGE_IDS, type StageId } from '../../data/alley/cast';
+import { INTRUDER_IDS, STAGE_IDS, VILLAIN_ID, type StageId } from '../../data/alley/cast';
 import type { MainStory } from '../../data/alley/mainStories';
 import type { StageDirection } from '../../data/alley/script';
 import { RESIDENT_IDS, RESIDENT_XS, type ResidentId } from '../../data/alley/smallTalk';
@@ -59,8 +59,14 @@ export class StreetCast {
     return [...this.staged.values()].some(({ role }) => role === 'entering');
   }
 
-  get hasGang(): boolean {
-    return GANG_IDS.some((id) => this.staged.has(id));
+  /** 이야기 도중에 끼어든 사람이 있는지. 떠나는 뒷모습이 사라질 때까지 친다 */
+  get hasIntruder(): boolean {
+    return INTRUDER_IDS.some((id) => this.staged.has(id));
+  }
+
+  /** 끼어든 사람이 웃는 얼굴의 악당인지 */
+  get hasVillain(): boolean {
+    return this.staged.has(VILLAIN_ID);
   }
 
   xOf(id: CastId): number {
@@ -155,7 +161,8 @@ export class StreetCast {
 
   private speedOf(id: CastId, isInStory: boolean): number {
     if (id !== this.story?.person) {
-      return this.isLeaving(id) ? WALK_SPEED.leave : WALK_SPEED.enter;
+      if (!this.isLeaving(id)) return WALK_SPEED.enter;
+      return id === VILLAIN_ID ? WALK_SPEED.saunter : WALK_SPEED.leave;
     }
     return isInStory ? WALK_SPEED.together : WALK_SPEED.leave;
   }

@@ -55,19 +55,24 @@ export interface Furniture {
   readonly cakePlace: Place | null;
   /** 상점에서 산 꾸미기 물건이 놓이는 곳인지 */
   readonly isDecorated: boolean;
+  /** 가게 이름을 단 간판이 보이는 곳인지. 이름을 짓기 전의 가게 앞(shop-front)은 간판을 비워 둔다 */
+  readonly hasSign: boolean;
 }
 
-const OUTDOORS: Furniture = { table: null, cakePlace: null, isDecorated: false };
+/** 배경에 다 그려져 있어서 따로 놓을 것이 없는 곳 */
+const BARE: Furniture = { table: null, cakePlace: null, isDecorated: false, hasSign: false };
 const SHOP: Furniture = {
   table: { centerX: 146, bottom: 116 },
   cakePlace: { centerX: 132, bottom: 87 },
   isDecorated: true,
+  hasSign: false,
 };
 
 export const FURNITURE: Readonly<Record<BackdropId, Furniture>> = {
-  arena: OUTDOORS,
-  ward: { table: null, cakePlace: { centerX: 202, bottom: 85 }, isDecorated: false },
-  'shop-front': OUTDOORS,
+  arena: BARE,
+  ward: { ...BARE, cakePlace: { centerX: 202, bottom: 85 } },
+  'shop-front': BARE,
+  'night-street': { ...BARE, hasSign: true },
   shop: SHOP,
   'rainy-night': SHOP,
   'warm-night': SHOP,

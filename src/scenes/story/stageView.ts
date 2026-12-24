@@ -20,6 +20,8 @@ const HOME_VIEW_LEFT: Readonly<Record<BackdropId, number>> = {
   // 병문안 온 새미부터 민구의 침대까지. 옆 침대의 다온은 말할 때 보인다
   ward: 72,
   'shop-front': 70,
+  // 이름을 단 간판부터 가게 앞의 까만 차까지
+  'night-street': 88,
   // 창가 탁자부터 문까지
   shop: 120,
   // 창문과 창가 자리

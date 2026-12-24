@@ -3,7 +3,12 @@ import { StreetCast } from '../../../src/core/alley/streetCast';
 import { Walker } from '../../../src/core/alley/walker';
 import { MAIN_STORIES, type MainStory } from '../../../src/data/alley/mainStories';
 import { RESIDENT_IDS } from '../../../src/data/alley/smallTalk';
-import { ENTER_DISTANCE, TALK_DISTANCE, WALK_RANGE } from '../../../src/data/alley/street';
+import {
+  ENTER_DISTANCE,
+  TALK_DISTANCE,
+  WALK_RANGE,
+  WALK_SPEED,
+} from '../../../src/data/alley/street';
 
 const STORY = MAIN_STORIES.find(({ person, staysAround }) => person !== 'saemi' && !staysAround);
 if (!STORY) throw new Error('떠나는 사람이 나오는 이야기가 없다');
@@ -28,7 +33,7 @@ describe('StreetCast', () => {
     cast.direct({ kind: 'gather', xs: { chan: 640 } });
     expect(cast.xOf('chan')).toBe(640 + ENTER_DISTANCE);
     expect(cast.isEntering).toBe(true);
-    expect(cast.hasGang).toBe(true);
+    expect(cast.hasIntruder).toBe(true);
     expect(cast.stagedXs).toEqual([640]);
 
     cast.update(10_000, SPEEDS);
@@ -50,6 +55,35 @@ describe('StreetCast', () => {
     cast.update(10_000, SPEEDS);
     cast.update(1, SPEEDS);
     expect(cast.now.has('chan')).toBe(false);
+  });
+
+  it('양아치는 허둥지둥 달아나고, 한결은 떠날 때도 서두르지 않는다', () => {
+    const { cast } = openStreet();
+    cast.direct({ kind: 'gather', xs: { chan: 640, hangyeol: 670 } });
+    cast.update(10_000, SPEEDS);
+    cast.direct({ kind: 'leave', who: ['chan', 'hangyeol'] });
+    cast.update(1000, SPEEDS);
+    expect(cast.xOf('chan')).toBe(640 + WALK_SPEED.leave);
+    expect(cast.xOf('hangyeol')).toBe(670 + WALK_SPEED.saunter);
+  });
+
+  it('한결이 나와 있는 동안은 떠나는 뒷모습이 사라질 때까지 알 수 있다', () => {
+    const { cast } = openStreet();
+    expect(cast.hasVillain).toBe(false);
+    cast.direct({ kind: 'gather', xs: { hangyeol: 640 } });
+    expect(cast.hasVillain).toBe(true);
+    cast.update(10_000, SPEEDS);
+    cast.direct({ kind: 'leave', who: ['hangyeol'] });
+    expect(cast.hasVillain).toBe(true);
+    cast.update(10_000, SPEEDS);
+    cast.update(1, SPEEDS);
+    expect(cast.hasVillain).toBe(false);
+  });
+
+  it('함께 걷던 사람이 자리를 옮기는 것은 누가 끼어든 것이 아니다', () => {
+    const { cast } = openStreet();
+    cast.direct({ kind: 'gather', xs: { [story.person]: 640 } });
+    expect(cast.hasIntruder).toBe(false);
   });
 
   it('함께 걷는 사람은 가는 쪽으로 한 걸음 앞선다', () => {

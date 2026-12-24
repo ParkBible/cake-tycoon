@@ -19,12 +19,12 @@ import { RESIDENT_XS } from '../../data/alley/smallTalk';
 import {
   ALLEY_PLACES,
   BORI,
-  BRAWL_FEAR,
   FEAR_DISTANCES,
   KITTEN_REST_X,
   PASSERBY,
   PASSERSBY,
   REACH,
+  STANDOFF_FEAR,
   WALK_RANGE,
   WALK_SPEED,
 } from '../../data/alley/street';
@@ -201,6 +201,11 @@ export class Stroll {
     return [this.mingu.x, ...speakerXs, ...this.cast.stagedXs];
   }
 
+  /** 웃는 얼굴의 악당이 골목에 나와 있는지. 그동안은 음악이 바뀐다 */
+  get isVillainHere(): boolean {
+    return this.cast.hasVillain;
+  }
+
   /** 볼일을 마치거나 싸움에 져서 화면 밖으로 떠나는 중인지 */
   isLeaving(id: CastId): boolean {
     return this.cast.isLeaving(id);
@@ -334,7 +339,7 @@ export class Stroll {
 
   /** 행인이 얼마나 가까워지면 놀라고 얼마나 멀어지면 마음을 놓는지 */
   private get fear(): { readonly fearDistance: number; readonly calmDistance: number } {
-    if (this.cast.hasGang) return BRAWL_FEAR;
+    if (this.cast.hasIntruder) return STANDOFF_FEAR;
     return {
       fearDistance: FEAR_DISTANCES[this.current.day - 1] ?? 0,
       calmDistance: PASSERBY.calmDistance,

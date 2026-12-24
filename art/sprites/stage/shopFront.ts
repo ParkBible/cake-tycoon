@@ -83,14 +83,8 @@ const STANDING_SIGN = [
   '.kk..............KK.',
 ];
 
-export function drawShopFront(): SpriteSource {
-  const p = createStagePainter(tone('sky', 2));
-  p.fill(
-    union(ellipse(40, 60, 90, 34), ellipse(170, 60, 90, 44), ellipse(300, 60, 80, 36)),
-    tone('sky', 3),
-  );
-  for (const [left, bottom, size] of CLOUDS) drawCloud(p, left, bottom, size);
-  drawBalloons(p);
+/** 하늘 아래 거리와 가게. 길 오른쪽은 장면마다 다른 것을 놓게 비워 둔다. 밤에는 night-street가 색을 바꿔 쓴다 */
+export function drawShopStreet(p: Painter): void {
   for (const house of HOUSES) drawHouse(p, house);
   drawStreetFloor(p, STAGE_WIDTH);
   drawShopPath(p);
@@ -115,11 +109,22 @@ export function drawShopFront(): SpriteSource {
   drawShopBuilding(p);
 
   drawStreetLamp(p, 38, 100);
-  drawBench(p, 268, 104);
-  drawStreetLamp(p, 312, 106);
   drawTopiary(p, 130, 93);
   // 문 오른쪽은 사람이 서는 자리라 탑 옆에 둔다
   drawTopiary(p, 256, 96);
+}
+
+export function drawShopFront(): SpriteSource {
+  const p = createStagePainter(tone('sky', 2));
+  p.fill(
+    union(ellipse(40, 60, 90, 34), ellipse(170, 60, 90, 44), ellipse(300, 60, 80, 36)),
+    tone('sky', 3),
+  );
+  for (const [left, bottom, size] of CLOUDS) drawCloud(p, left, bottom, size);
+  drawBalloons(p);
+  drawShopStreet(p);
+  drawBench(p, 268, 104);
+  drawStreetLamp(p, 312, 106);
   castShadow(p, { left: 104, top: 101, width: 20, height: 2 });
   p.stamp(STANDING_SIGN, 101, 85, SCENE_COLORS);
   return p.toSprite('stage-shop-front');

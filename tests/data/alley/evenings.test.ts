@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EVENINGS } from '../../../src/data/alley/evenings';
+import { MAIN_STORIES } from '../../../src/data/alley/mainStories';
+import type { StoryCut } from '../../../src/data/story';
+import { linesIn } from '../../support/alleyScript';
 
 describe('저녁 이야기', () => {
   it('말하는 사람은 그 장면에 나와 있다', () => {
@@ -14,5 +17,16 @@ describe('저녁 이야기', () => {
       expect(new Set(actors.map(({ person }) => person)).size).toBe(actors.length);
       expect(new Set(actors.map(({ spot }) => spot)).size).toBe(actors.length);
     }
+  });
+
+  it('한결은 사흘째 밤의 마지막 장면에서 처음으로 눈을 뜬다', () => {
+    const cuts = EVENINGS.flat();
+    const isEyesOpen = ({ lines }: StoryCut) =>
+      lines.some((line) => line.speaker === 'hangyeol' && line.mood === 'stirred');
+    expect(cuts.filter(isEyesOpen)).toEqual(cuts.slice(-1));
+    const morningMoods = MAIN_STORIES.flatMap(({ steps }) =>
+      linesIn(steps).flatMap((line) => (line.speaker === 'hangyeol' ? [line.mood] : [])),
+    );
+    expect(new Set(morningMoods)).toEqual(new Set(['calm']));
   });
 });

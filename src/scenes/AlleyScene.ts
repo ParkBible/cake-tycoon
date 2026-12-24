@@ -13,6 +13,7 @@ import { GIFTS } from '../data/alley/errands';
 import { PREPS } from '../data/alley/prep';
 import { ROOM_IDS, type RoomId } from '../data/alley/rooms';
 import { MENU } from '../data/music/menu';
+import { SMILE } from '../data/music/smile';
 import { TEA_NAME } from '../data/tea';
 import { saveStore } from '../storage/saveStore';
 import { TextButton } from '../ui/TextButton';
@@ -132,7 +133,6 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     };
     this.listenToKeys();
     addSoundButton(this);
-    gameAudio.playMusic(MENU);
     // 소리 크기 화면에 덮여 멈춘 채로 돌리면 update가 불리지 않는다. 빈 골목으로 보이지 않게 한 번 그려 둔다
     this.update(0, 0);
   }
@@ -151,6 +151,8 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
     openButton.setVisible(isFree && stroll.room === 'shop');
     for (const id of ROOM_IDS) exitButtons[id].setVisible(isFree && stroll.room === id);
     this.renderStage(this.session, deltaMs);
+    // 같은 곡이면 끊기지 않고 이어진다
+    gameAudio.playMusic(stroll.isVillainHere ? SMILE : MENU);
   }
 
   /** 건물 안에 있으면 그 방을, 아니면 골목을 보여 준다 */

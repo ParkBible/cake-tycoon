@@ -26,7 +26,7 @@ export const head =
 export const NECK: Layer = (p) => void p.fill(box(CX - 3, 24, 6, 3), tone('skin', 2));
 
 /** 어두운 머리는 바탕도 한 단계 어둡게 칠해야 까맣게 보인다 */
-const baseOf = (hair: Material): Tone => (hair === 'night' ? 2 : 3);
+const baseOf = (hair: Material): Tone => (hair === 'night' || hair === 'navy' ? 2 : 3);
 const DOME = ellipse(CX, 15, 10, 9.6);
 const SHINE = without(DOME, shifted(DOME, 0, 1.6));
 
@@ -321,6 +321,30 @@ const BACKWARD_CAP: Layer = (p) => {
   p.stamp(['cc', 'cc'], CX + 5, 5, MINI_COLORS);
 };
 
+// ── 한결의 머리 ──
+
+/** 가르마에서 한쪽으로 매끈하게 넘긴 머리 */
+const PARTED = shape(
+  [1, 3],
+  [6, 3.4],
+  [10.4, 7],
+  [11.4, 13],
+  [9.8, 19],
+  [8.8, 12],
+  [5, 8.6],
+  [2, 12],
+  [-3, 14.6],
+  [-8, 15.4],
+  [-9.6, 19.4],
+  [-11.4, 13],
+  [-10.4, 7],
+  [-6, 3.6],
+);
+const PARTED_TIPS: Tips = [
+  [-6, 14],
+  [-1, 12],
+];
+
 // ── 얼굴 ──
 
 const OPEN_EYES = miniEyes(HEAD_CANVAS, {
@@ -351,6 +375,10 @@ const SHARP_EYES = miniEyes(HEAD_CANVAS, {
 /** 졸린 듯 반쯤 감은 눈 */
 const SLEEPY_EYES: Layer = (p) => {
   stampMirrored(p, ['KKKK', '.PP.'], { apart: 3, top: 18 }, MINI_COLORS);
+};
+/** 초승달처럼 감고 웃는 눈 */
+const CRESCENT_EYES: Layer = (p) => {
+  stampMirrored(p, ['.KK.', 'K..K'], { apart: 3, top: 18 }, MINI_COLORS);
 };
 /** 볼에 엇갈려 붙인 반창고 */
 const PLASTER: Layer = (p) => void p.stamp(['G.g', '.g.', 'g.G'], CX - 7, 20, MINI_COLORS);
@@ -393,6 +421,12 @@ const GANG_FACES = {
   },
 } as const satisfies Readonly<Record<string, Readonly<Record<CustomerMood, Layer>>>>;
 
+/** 늘 웃고 있다. 눈을 뜨는 것은 큰 그림에서만 보인다 */
+const SMILE: Layer = (p) => {
+  CRESCENT_EYES(p);
+  p.stamp(['q...q', '.qqq.'], CX - 2, 21, MINI_COLORS);
+};
+
 const GLASSES: Layer = (p) => {
   const rim = { x: tone('gold', 1) };
   p.stamp(
@@ -424,7 +458,10 @@ export interface Head {
 
 const PLAIN = { behind: [], hairline: 15, worn: [], faces: FACES } as const;
 
-export const HEADS: Readonly<Record<CustomerLook, Head>> = {
+/** 손님으로는 오지 않는 사람까지 */
+export type HeadId = CustomerLook | 'hangyeol';
+
+export const HEADS: Readonly<Record<HeadId, Head>> = {
   bob: { ...PLAIN, hairline: 16, front: [cap(BOB, 'choco', BOB_TIPS)] },
   short: { ...PLAIN, hairline: 12, front: [cap(CROP, 'night', CROP_TIPS)] },
   student: {
@@ -462,4 +499,10 @@ export const HEADS: Readonly<Record<CustomerLook, Head>> = {
   sanggu: { ...PLAIN, hairline: 12, front: [SLICKED], faces: GANG_FACES.sanggu },
   duchil: { ...PLAIN, hairline: 11, front: [SHAVED], faces: GANG_FACES.duchil },
   chan: { ...PLAIN, hairline: 14, front: [BACKWARD_CAP], faces: GANG_FACES.chan },
+  hangyeol: {
+    ...PLAIN,
+    hairline: 12,
+    front: [cap(PARTED, 'navy', PARTED_TIPS)],
+    faces: { calm: SMILE, upset: SMILE },
+  },
 };

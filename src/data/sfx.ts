@@ -1,5 +1,5 @@
 import type { Sfx } from '../audio/sfx';
-import type { GangId } from './alley/cast';
+import type { FolkId } from './alley/cast';
 import type { AlleySpeakerId } from './alley/script';
 import type { GLASS_STEPS } from './glass';
 import type { SpeakerId } from './story';
@@ -162,7 +162,7 @@ export const SFX = {
     label: '학생 말',
     stepSec: 0.035,
     semitones: TALK_SEMITONES,
-    tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.09, steps: 'F5' }],
+    tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.12, steps: 'F5' }],
   },
   'talk-auntie': {
     label: '아주머니 말',
@@ -193,6 +193,13 @@ export const SFX = {
     stepSec: 0.03,
     semitones: TALK_SEMITONES,
     tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.06, steps: 'C5' }],
+  },
+  /** 부드럽고 낮은 휘파람 같은 목소리 */
+  'talk-hangyeol': {
+    label: '한결 말',
+    stepSec: 0.045,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.16, steps: 'G4' }],
   },
   'talk-narrator': {
     label: '해설',
@@ -240,17 +247,17 @@ export const SFX = {
     stepSec: 0.04,
     tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.2, steps: 'E5 A5 - -' }],
   },
-  /** 거품기가 한 바퀴 돈다. 계속 나니 아주 작게 */
+  /** 거품기가 한 바퀴 돈다. 계속 나니 작게, 그래도 음악에 묻히지는 않게 */
   whisk: {
     label: '사각사각',
     stepSec: 0.03,
-    tracks: [{ kind: 'drum', volume: 0.06, steps: 'H . H' }],
+    tracks: [{ kind: 'drum', volume: 0.12, steps: 'H . H' }],
   },
   /** 레몬 껍질이 강판에 갈린다 */
   grate: {
     label: '슥슥',
     stepSec: 0.03,
-    tracks: [{ kind: 'drum', volume: 0.09, steps: 'H H' }],
+    tracks: [{ kind: 'drum', volume: 0.11, steps: 'H H' }],
   },
   /** 딸기가 예쁘게 썰린다 */
   slice: {
@@ -303,17 +310,22 @@ export const SFX = {
 
 export type SfxId = keyof typeof SFX;
 
-const GANG_TALK_SFX: Readonly<Record<GangId, SfxId>> = {
+const FOLK_TALK_SFX: Readonly<Record<FolkId, SfxId>> = {
+  deokbae: 'talk-uncle',
+  'tea-grandpa': 'talk-elder',
+  sundeok: 'talk-elder',
+  yuna: 'talk-student',
   sanggu: 'talk-sanggu',
   duchil: 'talk-duchil',
   chan: 'talk-chan',
+  hangyeol: 'talk-hangyeol',
 };
 /** 말하는 사람마다 다른 목소리. 얼굴을 숨긴 ???는 목소리만으로 다온인 것을 알 수 있다 */
 export const TALK_SFX: Readonly<Record<SpeakerId, SfxId>> = {
   mingu: 'talk-mingu',
   saemi: 'talk-saemi',
   daon: 'talk-daon',
-  ...GANG_TALK_SFX,
+  ...FOLK_TALK_SFX,
   stranger: 'talk-daon',
 };
 export const NARRATOR_SFX: SfxId = 'talk-narrator';
@@ -322,13 +334,9 @@ export const NARRATOR_SFX: SfxId = 'talk-narrator';
 export const ALLEY_TALK_SFX: Readonly<Record<AlleySpeakerId, SfxId | null>> = {
   mingu: 'talk-mingu',
   saemi: 'talk-saemi',
-  deokbae: 'talk-uncle',
-  'tea-grandpa': 'talk-elder',
-  sundeok: 'talk-elder',
-  yuna: 'talk-student',
+  ...FOLK_TALK_SFX,
   auntie: 'talk-auntie',
   youth: 'talk-youth',
-  ...GANG_TALK_SFX,
   bori: null,
   kitten: null,
 };

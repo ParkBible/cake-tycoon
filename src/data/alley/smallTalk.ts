@@ -46,7 +46,9 @@ export const SMALL_TALK: Readonly<Record<ResidentId, readonly (readonly AlleyLin
     [
       deokbae('들었어요? 어제는 제일 덩치 큰 녀석이 이마를 잡고 갔대요!', 'stirred'),
       mingu('…누가 그럽니까.'),
-      deokbae('내가요! 아, 오늘 딸기가 아주 좋아요. 케이크에 올리면 딱이겠네!'),
+      deokbae('내가요! 아, 어제 떡은 맛있게 먹었어요? 방긋 케이크 대표님이 온 골목에 돌렸잖아요.'),
+      mingu('…저희만 못 받았습니다.'),
+      deokbae('어라? 세상 친절한 분이 왜 그러셨지…. 자, 대신 딸기 하나 먹어 봐요!'),
     ],
   ],
   'tea-grandpa': [
@@ -60,6 +62,8 @@ export const SMALL_TALK: Readonly<Record<ResidentId, readonly (readonly AlleyLin
       teaGrandpa('덩치 큰 사람이 있으니 골목이 든든하구먼.'),
       mingu('…케이크 가게입니다.'),
       teaGrandpa('케이크랑 차는 잘 어울리지. 한번 들르겠네.', 'stirred'),
+      teaGrandpa('…어제 떡 돌리던 양반은 조심하게. 웃는 얼굴이 한 번도 안 바뀌더구먼.'),
+      teaGrandpa('사람은 그럴 수가 없거든.'),
     ],
   ],
   bori: [

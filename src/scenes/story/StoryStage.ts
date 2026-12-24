@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../../config';
-import { GANG_IDS } from '../../data/alley/cast';
+import { FOLK_IDS } from '../../data/alley/cast';
 import { RAIN_FRAMES } from '../../data/rain';
 import type { Actor, BackdropId, SpeakerId } from '../../data/story';
 import { decorationsAt } from '../../data/upgrades';
 import type { Rect } from '../../ui/rect';
 import { screenShapeOf, screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
+import { signText } from './signText';
 import { DECOR_PLACES, FURNITURE, SPOTS, type Place } from './stageLayout';
 import { cutViewLeft, speakerViewLeft, type StageCut } from './stageView';
 
@@ -32,15 +33,21 @@ function spriteOf(actor: Actor): string {
       return SPRITE_KEYS.alleyPerson(actor.person, actor.pose);
   }
 }
-/** 골목 사람 그림은 오른쪽을 보고 있다. 가게에서는 문에 서서 왼쪽 안을 들여다본다 */
+/** 골목 사람 그림은 오른쪽을 보고 있다. 이야기에서는 오른쪽에 서서 왼쪽의 가게 안을 바라본다 */
 const isFlipped = ({ person }: Actor): boolean => {
-  return GANG_IDS.some((id) => id === person);
+  return FOLK_IDS.some((id) => id === person);
 };
+
+export interface StoryStageOptions {
+  /** 지금까지 산 꾸미기 단계. 이야기 속 가게에도 산 만큼 놓인다 */
+  readonly decorLevel: number;
+  /** 간판에 적을 이름 */
+  readonly shopName: string;
+}
 
 /** 이야기 장면의 배경과 사람과 물건 */
 export class StoryStage extends Phaser.GameObjects.Container {
-  private readonly decorLevel: number;
-  /** 배경과 창밖의 비. 같은 배경이 이어지면 비가 끊기지 않게 그대로 둔다 */
+  /** 배경과 간판과 창밖의 비. 같은 배경이 이어지면 비가 끊기지 않게 그대로 둔다 */
   private readonly scenery: Phaser.GameObjects.Container;
   /** 배경 앞의 사람과 물건. 장면이 바뀔 때마다 통째로 다시 놓는다 */
   private readonly props: Phaser.GameObjects.Container;
@@ -49,10 +56,11 @@ export class StoryStage extends Phaser.GameObjects.Container {
   private readonly viewWidth: number;
   private viewLeft = 0;
 
-  /** decorLevel은 지금까지 산 꾸미기 단계. 이야기 속 가게에도 산 만큼 놓인다 */
-  constructor(scene: Phaser.Scene, decorLevel: number) {
+  constructor(
+    scene: Phaser.Scene,
+    private readonly options: StoryStageOptions,
+  ) {
     super(scene);
-    this.decorLevel = decorLevel;
     this.scenery = new Phaser.GameObjects.Container(scene);
     this.props = new Phaser.GameObjects.Container(scene);
     this.add([this.scenery, this.props]);
@@ -113,7 +121,7 @@ export class StoryStage extends Phaser.GameObjects.Container {
 
     // 뒤에 있는 것부터 놓는다
     if (isDecorated) {
-      for (const decoration of decorationsAt(this.decorLevel)) {
+      for (const decoration of decorationsAt(this.options.decorLevel)) {
         this.put(SPRITE_KEYS.decoration(decoration), DECOR_PLACES[decoration]);
       }
     }
@@ -129,6 +137,9 @@ export class StoryStage extends Phaser.GameObjects.Container {
     this.scenery.add(
       new Phaser.GameObjects.Image(this.scene, 0, -STORY_STAGE_HEADROOM, key).setOrigin(0),
     );
+    if (FURNITURE[backdrop].hasSign) {
+      this.scenery.add(signText(this.scene, this.options.shopName));
+    }
     if (backdrop === 'rainy-night') this.addRain();
   }
 

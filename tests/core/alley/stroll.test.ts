@@ -88,6 +88,17 @@ function playUntil(stroll: Stroll, isThere: () => boolean): void {
   throw new Error('3분이 지나도 그런 일이 없다');
 }
 
+/** ms 동안 어떤 행인도 이야기하는 사람과 겹치지 않는지 본다 */
+function expectPassersbyKeepAway(stroll: Stroll, ms: number): void {
+  for (let elapsed = 0; elapsed < ms; elapsed += STEP_MS) {
+    stroll.update(STEP_MS);
+    const gaps = stroll.passersby.flatMap(({ x }) =>
+      stroll.sceneXs.map((sceneX) => Math.abs(sceneX - x)),
+    );
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(ELBOW_ROOM);
+  }
+}
+
 /** 그날의 메인 이야기를 막 시작한 산책 */
 function storyOn(day: number, journey: Journey = NEW_JOURNEY): Stroll {
   const stroll = new Stroll({ ...journey, day });
@@ -164,9 +175,10 @@ describe('아침 산책', () => {
     expect(stroll.bundleHolder).toBe('mingu');
     playUntil(stroll, () => stroll.activity.kind === 'fight');
     expect(stroll.bundleHolder).toBe('mingu');
-    playUntil(stroll, () => stroll.mingu.x === ALLEY_PLACES.bakery);
-    playUntil(stroll, () => stroll.activity.kind === 'talk');
-    expect(stroll.bundleHolder).toBe('sundeok');
+    playUntil(stroll, () => stroll.isVillainHere);
+    expect(stroll.bundleHolder).toBe('mingu');
+    playUntil(stroll, () => stroll.bundleHolder === 'sundeok');
+    expect(stroll.mingu.x).toBe(ALLEY_PLACES.bakery);
     expect(new Stroll(NEW_JOURNEY).bundleHolder).toBeNull();
   });
 
@@ -192,15 +204,16 @@ describe('아침 산책', () => {
     (day) => {
       const stroll = storyOn(day);
       playUntil(stroll, () => stroll.activity.kind === 'fight');
-      for (let elapsed = 0; elapsed < 5000; elapsed += STEP_MS) {
-        stroll.update(STEP_MS);
-        const gaps = stroll.passersby.flatMap(({ x }) =>
-          stroll.sceneXs.map((sceneX) => Math.abs(sceneX - x)),
-        );
-        expect(Math.min(...gaps)).toBeGreaterThanOrEqual(ELBOW_ROOM);
-      }
+      expectPassersbyKeepAway(stroll, 5_000);
     },
   );
+
+  it('한결이 나타나도 행인은 이야기하는 사람들 뒤에서 비켜난다', () => {
+    const stroll = storyOn(2);
+    playUntil(stroll, () => stroll.isVillainHere && stroll.activity.kind === 'choose');
+    // 싸움을 보고 멀리 달아났던 행인이 다시 걸어올 만큼 기다린다
+    expectPassersbyKeepAway(stroll, 30_000);
+  });
 
   it('싸움에서 한 대도 안 맞으면 체력이 오르고, 맞았으면 이야기만 이어진다', () => {
     const skilled = storyOn(1);

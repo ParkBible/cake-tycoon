@@ -1,5 +1,5 @@
 import type { Song } from '../audio/notation';
-import { GANG_NAMES, type FolkMood, type GangId } from './alley/cast';
+import { FOLK_NAMES, type FolkId, type FolkMood } from './alley/cast';
 import { LAST_DAY } from './days';
 import { LEMON_CAKE } from './music/lemonCake';
 import { LONELY } from './music/lonely';
@@ -26,22 +26,23 @@ export const STORY_IDS = ['intro', 'day-5', 'day-10', 'ending'] as const;
 export type StoryId = (typeof STORY_IDS)[number];
 
 type PersonId = 'mingu' | 'saemi' | 'daon';
-/** 양아치는 2판의 저녁 이야기에만 나온다. stranger는 아직 누구인지 보여 주지 않을 때 쓴다 */
-export type SpeakerId = PersonId | GangId | 'stranger';
+/** 골목 사람은 2판의 저녁 이야기에만 나온다. stranger는 아직 누구인지 보여 주지 않을 때 쓴다 */
+export type SpeakerId = PersonId | FolkId | 'stranger';
 
 export const SPEAKER_NAMES: Readonly<Record<SpeakerId, string>> = {
   mingu: '민구',
   saemi: '새미',
   daon: '다온',
-  ...GANG_NAMES,
+  ...FOLK_NAMES,
   stranger: '???',
 };
 
-/** 이름마다 배경 그림이 하나씩 있다 (art/sprites/stage). 뒤의 셋은 같은 가게 안의 낮과 밤이다 */
+/** 이름마다 배경 그림이 하나씩 있다 (art/sprites/stage). night-street는 shop-front의 밤이고, 뒤의 셋은 같은 가게 안의 낮과 밤이다 */
 export const BACKDROP_IDS = [
   'arena',
   'ward',
   'shop-front',
+  'night-street',
   'shop',
   'rainy-night',
   'warm-night',
@@ -58,6 +59,7 @@ export const BACKDROP_OUTFITS: Readonly<Record<BackdropId, Outfits>> = {
   arena: { mingu: 'fighter', daon: 'patient' },
   ward: { mingu: 'patient', daon: 'patient' },
   'shop-front': { mingu: 'apron', daon: 'dress' },
+  'night-street': { mingu: 'apron', daon: 'dress' },
   shop: { mingu: 'apron', daon: 'dress' },
   'rainy-night': { mingu: 'apron', daon: 'dress' },
   'warm-night': { mingu: 'apron', daon: 'dress' },
@@ -69,7 +71,7 @@ export type Voice =
   | { readonly speaker: 'mingu'; readonly mood: MinguMood }
   | { readonly speaker: 'saemi'; readonly mood: SaemiMood }
   | { readonly speaker: 'daon'; readonly mood: DaonMood }
-  | { readonly speaker: GangId; readonly mood: FolkMood };
+  | { readonly speaker: FolkId; readonly mood: FolkMood };
 
 export type StoryLine = Voice & {
   /** {shop}은 플레이어가 지은 가게 이름으로 바뀐다. 받침이 있을지 모르니 뒤에 은/는, 이/가를 붙이지 않는다 */
@@ -101,7 +103,7 @@ export type Actor =
   | { readonly person: 'mingu'; readonly pose: MinguPose; readonly spot: SpotId }
   | { readonly person: 'saemi'; readonly pose: SaemiPose; readonly spot: SpotId }
   | { readonly person: 'daon'; readonly pose: DaonPose; readonly spot: SpotId }
-  | { readonly person: GangId; readonly pose: 'stand'; readonly spot: SpotId };
+  | { readonly person: FolkId; readonly pose: 'stand'; readonly spot: SpotId };
 
 /** 레몬 파운드 케이크. loaf는 통째로, slice는 접시에 담은 한 조각, bitten은 그 조각을 한 입 먹은 것 */
 export const LEMON_CAKES = ['loaf', 'slice', 'bitten'] as const;
@@ -148,12 +150,13 @@ const daon = (text: string, mood: DaonMood = 'calm'): StoryLine => ({
   mood,
   text,
 });
-const gangster =
-  (speaker: GangId) =>
+const folk =
+  (speaker: FolkId) =>
   (text: string, mood: FolkMood = 'calm'): StoryLine => ({ speaker, mood, text });
-export const sanggu = gangster('sanggu');
-export const duchil = gangster('duchil');
-export const chan = gangster('chan');
+export const sanggu = folk('sanggu');
+export const duchil = folk('duchil');
+export const chan = folk('chan');
+export const hangyeol = folk('hangyeol');
 
 const DAON_IN_BED: Actor = { person: 'daon', pose: 'patient', spot: 'right-bed' };
 const WARD_VISIT: readonly Actor[] = [

@@ -11,17 +11,17 @@ import {
   FIGHTER_POSES,
   FOE_POSES,
   FOLK_MOODS,
+  FOLK_NAMES,
   GANG_IDS,
-  GANG_NAMES,
+  INTRUDER_IDS,
   NEIGHBOR_IDS,
   REPAIR_STATES,
   WALK_FRAMES,
   type AlleyPersonId,
   type FighterPose,
   type FoePose,
+  type FolkId,
   type FolkMood,
-  type GangId,
-  type NeighborId,
 } from '../data/alley/cast';
 import {
   CUTS,
@@ -142,7 +142,9 @@ const LOOK_LABELS: Readonly<Record<CustomerLook, string>> = {
   relaxed: '털털한 손님',
   hurried: '급한 손님',
   noble: 'VIP',
-  ...GANG_NAMES,
+  sanggu: FOLK_NAMES.sanggu,
+  duchil: FOLK_NAMES.duchil,
+  chan: FOLK_NAMES.chan,
 };
 
 const MOOD_TITLES: Readonly<Record<CustomerMood, string>> = {
@@ -201,6 +203,7 @@ const BACKDROP_LABELS: Readonly<Record<BackdropId, string>> = {
   arena: '경기장',
   ward: '병실',
   'shop-front': '가게 앞',
+  'night-street': '한밤의 가게 앞',
   shop: '가게 안 (낮)',
   'rainy-night': '가게 안 (비 오는 밤)',
   'warm-night': '가게 안 (따뜻한 밤)',
@@ -283,11 +286,10 @@ const daonStandings = (outfit: DaonOutfit): readonly GalleryItem[] =>
 const ALLEY_PERSON_LABELS: Readonly<Record<AlleyPersonId, string>> = {
   mingu: '민구',
   saemi: '새미',
-  deokbae: '덕배',
+  ...FOLK_NAMES,
   'tea-grandpa': '찻집 할아버지',
   sundeok: '순덕 할머니',
   yuna: '유나',
-  ...GANG_NAMES,
   bob: '단발',
   short: '짧은 머리',
   curly: '곱슬머리',
@@ -325,7 +327,7 @@ const FOE_POSE_LABELS: Readonly<Record<FoePose, string>> = {
 const FIGHT_ROWS = { firstBottom: 98, step: 76 } as const;
 const FOLK_MOOD_LABELS: Readonly<Record<FolkMood, string>> = { calm: '평소', stirred: '흔들림' };
 /** 표정마다 한 줄 */
-const folkStandingRows = (ids: readonly (NeighborId | GangId)[]) =>
+const folkStandingRows = (ids: readonly FolkId[]) =>
   FOLK_MOODS.map((mood) =>
     ids.map((id) =>
       single(
@@ -392,14 +394,14 @@ const ALLEY_PAGES: readonly GalleryPage[] = [
     rows: stackRows(
       GANG_IDS.map((id) =>
         WALK_FRAMES.map((frame) =>
-          single(`${GANG_NAMES[id]} ${frame}`, SPRITE_KEYS.fleeing(id, frame)),
+          single(`${FOLK_NAMES[id]} ${frame}`, SPRITE_KEYS.fleeing(id, frame)),
         ),
       ),
       FIGHT_ROWS,
     ),
   },
   standingPage('이웃 큰 그림', folkStandingRows(NEIGHBOR_IDS)),
-  standingPage('양아치 큰 그림', folkStandingRows(GANG_IDS)),
+  standingPage('양아치와 악당 큰 그림', folkStandingRows(INTRUDER_IDS)),
   {
     title: '골목 동물과 물건',
     rows: [

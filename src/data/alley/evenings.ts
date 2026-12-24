@@ -1,9 +1,11 @@
 import { LEMON_CAKE } from '../music/lemonCake';
 import { LONELY } from '../music/lonely';
 import { MENU } from '../music/menu';
+import { SMILE } from '../music/smile';
 import {
   chan,
   duchil,
+  hangyeol,
   mingu,
   narrate,
   ring,
@@ -27,6 +29,18 @@ const GANG_VISIT: readonly Actor[] = [
   { person: 'duchil', pose: 'stand', spot: 'entry-middle' },
   { person: 'chan', pose: 'stand', spot: 'entry-back' },
 ];
+/** 웃는 얼굴의 손님이 문 앞에 서 있다가, 탁자로 와서 예약해 둔 창가 자리를 본다 */
+const LATE_GUEST_AT_DOOR: readonly Actor[] = [
+  { person: 'saemi', pose: 'stand', spot: 'opposite-seat' },
+  { person: 'mingu', pose: 'stand', spot: 'beside-table' },
+  { person: 'hangyeol', pose: 'stand', spot: 'door' },
+];
+const LATE_GUEST_AT_TABLE: readonly Actor[] = [
+  { person: 'saemi', pose: 'stand', spot: 'opposite-seat' },
+  { person: 'hangyeol', pose: 'stand', spot: 'beside-table' },
+  { person: 'mingu', pose: 'stand', spot: 'entry-middle' },
+];
+const OUTSIDE_AT_NIGHT: readonly Actor[] = [{ person: 'hangyeol', pose: 'stand', spot: 'left' }];
 
 /** 1일차부터 차례로 */
 export const EVENINGS: readonly (readonly StoryCut[])[] = [
@@ -68,6 +82,57 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
         saemi('싸울 준비가 아니라 반죽 준비를 하는구나, 너는.', 'laugh'),
       ],
     },
+    {
+      backdrop: 'warm-night',
+      actors: LATE_GUEST_AT_DOOR,
+      cake: null,
+      music: SMILE,
+      lines: [
+        ring('문을 잠그려는데 종이 울렸다. 하얀 양복을 입은 남자가 웃고 있었다.'),
+        hangyeol('아직 되나요? 지나가다 가게가 너무 예뻐서요.'),
+        saemi('그럼요! 딱 한 조각 남았어요!', 'laugh'),
+      ],
+    },
+    {
+      backdrop: 'warm-night',
+      actors: LATE_GUEST_AT_TABLE,
+      cake: null,
+      music: SMILE,
+      lines: [
+        narrate('남자는 딱 한 입만 먹고 포크를 가지런히 내려놓았다.'),
+        hangyeol('맛있네요. 정말로요.'),
+        mingu('…남기셨습니다.'),
+        hangyeol('한 입이면 알거든요. 접시 치워 주시겠어요? 끝난 건 빨리 치워야죠.'),
+        hangyeol('실은 저도 케이크 일을 합니다.'),
+        narrate('남자가 명함을 내밀었다. 동그란 얼굴 그림이 활짝 웃고 있었다.'),
+        hangyeol('방긋 케이크의 한결입니다. 이름처럼 한결같이 웃는 게 제 일이죠.'),
+        hangyeol('저 창가는 예약이네요? 제일 좋은 자리인데.'),
+        mingu('주인 있는 자리입니다.'),
+        hangyeol('아깝네요. 자리는 돈 내는 사람 건데. …하하, 농담이에요.'),
+        hangyeol('참 예쁜 가게예요. 오래 보면 좋을 텐데.'),
+      ],
+    },
+    {
+      backdrop: 'warm-night',
+      actors: AFTER_WORK,
+      cake: null,
+      music: MENU,
+      lines: [
+        ring('남자는 문을 나설 때까지 웃는 눈 그대로였다.'),
+        saemi('와, 친절한 분이다! 상구파랑은 완전 다르네!', 'laugh'),
+        mingu('…나는 상구파가 낫다.'),
+        saemi('뭐? 왜?'),
+        mingu('링에서는 웃는 놈이 제일 무섭다. 언제 칠지 안 보이거든.'),
+        saemi('손님한테 그런 말 하면 못써!', 'worried'),
+      ],
+    },
+    {
+      backdrop: 'warm-night',
+      actors: AFTER_WORK,
+      cake: null,
+      music: SMILE,
+      lines: [narrate('탁자 위의 명함이 계속 웃고 있었다.')],
+    },
   ],
   [
     {
@@ -76,7 +141,24 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
       cake: null,
       music: MENU,
       lines: [
-        saemi('낮에 그 덩치 큰 사람, 아무것도 안 시키고 앉아만 있더라.', 'worried'),
+        saemi('오늘 골목에 떡이 한 바퀴 돌았대! 어제 그 방긋 케이크 분이 인사를 왔다나 봐.'),
+        mingu('…우리는?'),
+        saemi('…어? 그러고 보니 우리만 못 받았네. 깜빡하셨나?'),
+        mingu('아침에 만났다. 짐 들어 드린 할머니가 그 사람을 보고 내 소매를 붙들었다.'),
+        saemi('에이, 할머니가 낯을 가리셨나 보다. 그렇게 친절한 분인데.'),
+        saemi('아, 덕배 아저씨가 그러는데, 보리는 그분을 보고 트럭 밑에 숨었대. 웃기지?', 'laugh'),
+        mingu('…짖지도 않고?'),
+        saemi('응, 한 번도! 너한테는 보자마자 짖었는데. …어라?'),
+        mingu('…….'),
+      ],
+    },
+    {
+      backdrop: 'warm-night',
+      actors: AFTER_WORK,
+      cake: null,
+      music: MENU,
+      lines: [
+        saemi('아, 그리고 낮에 그 덩치 큰 사람, 아무것도 안 시키고 앉아만 있더라.', 'worried'),
         saemi('근데 배에서 천둥소리가 나던데?'),
         mingu('…아침에도 났다.'),
         saemi('아침? …너 또 싸웠다며! 덕배 아저씨가 온 동네에 말하고 다니던데?', 'worried'),
@@ -171,6 +253,30 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
         narrate('그러고 보니 골목 어딘가에서 본 것도 같았다.'),
       ],
     },
+    {
+      backdrop: 'night-street',
+      actors: OUTSIDE_AT_NIGHT,
+      cake: null,
+      music: SMILE,
+      lines: [
+        narrate('그 시각, 불 켜진 분홍 가게 앞에 까만 차 한 대가 아까부터 서 있었다.'),
+        hangyeol('상구파라는 분들도 저기서 케이크를 먹고 울던데요.'),
+        narrate('차 안에서 종이 넘기는 소리가 났다. "네, 대표님. 빵집은 곧 정리됩니다."'),
+        hangyeol('빵집 정리하고, 찻집 정리하고, 과일 트럭도 치우고.'),
+        hangyeol('끝난 건 빨리 치워야죠. 여기가 전부 방긋 케이크가 되면 얼마나 예쁘겠어요.'),
+      ],
+    },
+    {
+      backdrop: 'night-street',
+      actors: OUTSIDE_AT_NIGHT,
+      cake: null,
+      music: null,
+      lines: [
+        narrate('남자가 흥얼거리던 콧노래가 뚝 그쳤다.'),
+        hangyeol('그런데 곤란하네요. 다 끝난 골목이 왜 살아나고 있죠?', 'stirred'),
+        hangyeol('저 분홍 가게부터 치웁시다.', 'stirred'),
+      ],
+    },
   ],
 ];
 
@@ -178,5 +284,5 @@ export const EVENINGS: readonly (readonly StoryCut[])[] = [
 export const TOMORROW_LINES: readonly string[] = [
   '내일은 짐이 무거운 할머니가, 그리고 어쩌면 상구파가 또 올 것 같다.',
   '내일은 상구라는 녀석이 직접 온다. 누가 민구를 알아볼지도 모른다.',
-  '내일은 골목 끝까지 걸어가 종 그림을 찾아보자.',
+  '내일은 골목 끝까지 걸어가 종 그림을 찾아보자. 누가 먼저 치워 버리기 전에.',
 ];

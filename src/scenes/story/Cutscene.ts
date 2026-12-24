@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../../audio/gameAudio';
-import { fillShopName } from '../../core/shopName';
+import { fillShopName, signName } from '../../core/shopName';
 import { NARRATOR_SFX, TALK_SFX, type SfxId } from '../../data/sfx';
 import { SPEAKER_NAMES, type StoryCut, type StoryLine } from '../../data/story';
 import { Talk } from '../../ui/Talk';
@@ -53,7 +53,9 @@ export class Cutscene {
   ) {
     const { cuts, shopName, decorLevel, resumeIndex } = options;
     this.pages = cuts.flatMap((cut) => cut.lines.map((line) => ({ cut, line })));
-    this.stage = scene.add.existing(new StoryStage(scene, decorLevel));
+    this.stage = scene.add.existing(
+      new StoryStage(scene, { decorLevel, shopName: signName(shopName) }),
+    );
     this.talk = new Talk(
       scene,
       this.pages.map(({ cut, line }) => ({

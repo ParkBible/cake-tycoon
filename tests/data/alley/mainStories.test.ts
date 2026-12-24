@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { EVENINGS, TOMORROW_LINES } from '../../../src/data/alley/evenings';
-import { GANG_IDS, type StageId } from '../../../src/data/alley/cast';
+import { INTRUDER_IDS, type StageId } from '../../../src/data/alley/cast';
 import { LAST_ALLEY_DAY, MAIN_STORIES } from '../../../src/data/alley/mainStories';
 import { SHOP_BRIEFINGS } from '../../../src/data/alley/shopTalk';
 import { RESIDENT_IDS, SMALL_TALK } from '../../../src/data/alley/smallTalk';
 import { ALLEY_PLACES, FEAR_DISTANCES, WALK_RANGE } from '../../../src/data/alley/street';
 import { linesIn } from '../../support/alleyScript';
 
-const isGang = (id: string | null): boolean => GANG_IDS.some((gang) => gang === id);
+const isIntruder = (id: string | null): boolean => INTRUDER_IDS.some((intruder) => intruder === id);
 
 describe('메인 이야기', () => {
   it('만든 날마다 메인 이야기와 저녁 이야기와 내일 한 줄이 있다', () => {
@@ -33,19 +33,21 @@ describe('메인 이야기', () => {
     expect(options.every(({ steps }) => linesIn(steps).length > 0)).toBe(true);
   });
 
-  it('양아치는 나타난 뒤부터 떠나기 전까지만 말하고 싸운다', () => {
+  it('양아치와 한결은 나타난 뒤부터 떠나기 전까지만 말하고 싸운다', () => {
     for (const { steps } of MAIN_STORIES) {
       const present = new Set<StageId>();
       for (const step of steps) {
         if (step.kind === 'gather') {
-          for (const id of GANG_IDS) if (step.xs[id] !== undefined) present.add(id);
+          for (const id of INTRUDER_IDS) if (step.xs[id] !== undefined) present.add(id);
         }
         if (step.kind === 'leave') for (const id of step.who) present.delete(id);
         const acting = step.kind === 'fight' ? [step.foe] : linesIn([step]).map((it) => it.speaker);
-        const absent = acting.filter((id) => isGang(id) && ![...present].some((it) => it === id));
+        const absent = acting.filter(
+          (id) => isIntruder(id) && ![...present].some((it) => it === id),
+        );
         expect(absent).toEqual([]);
       }
-      expect([...present].filter(isGang)).toEqual([]);
+      expect([...present].filter(isIntruder)).toEqual([]);
     }
   });
 
