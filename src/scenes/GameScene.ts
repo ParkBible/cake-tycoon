@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
+import { shopDayFor, type Journey } from '../core/alley/journey';
 import { Day, type DayResult } from '../core/day';
 import { dayConfigFor } from '../core/economy';
 import { openingLines } from '../core/guide';
@@ -7,11 +8,13 @@ import { createRng } from '../core/rng';
 import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
+import { SHOP_BRIEFINGS } from '../data/alley/shopTalk';
 import { DAYS } from '../data/days';
 import { MENU } from '../data/music/menu';
 import { SHOP_DAY, SHOP_DAY_CLOSING_BPM, SHOP_DAY_RUSH_BPM } from '../data/music/shopDay';
 import { TALK_SFX } from '../data/sfx';
 import { SPEAKER_NAMES } from '../data/story';
+import { NO_UPGRADES } from '../data/upgrades';
 import { attachGameDebug } from '../debug/gameDebug';
 import { isDebugMode, readSeed } from '../debug/urlOptions';
 import { saveStore } from '../storage/saveStore';
@@ -25,10 +28,13 @@ import { TutorialView } from './game/TutorialView';
 import { kitchenLayoutOf } from './game/layout';
 import {
   GameProgress,
+  JourneyPass,
+  goToAlley,
   goToDaySelect,
   goToResult,
   readDay,
   readIsRestart,
+  readJourney,
   readProgress,
   restartGame,
   type GameProgressState,
@@ -69,6 +75,8 @@ interface Session {
 
 export class GameScene extends Phaser.Scene implements ResumableScene {
   private dayNumber = 1;
+  /** 골목을 다녀온 날이면 2판의 기록. 그 장사는 1판의 저장에 섞이지 않는다 */
+  private journey: Journey | null = null;
   /** 화면을 돌려서 새로 만들 때 넘겨받은 하던 장사. 새로 시작하는 날이면 null */
   private dayInProgress: Day | null = null;
   private initialState = NEW_DAY_STATE;
@@ -81,6 +89,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
 
   init(data: unknown): void {
     this.dayNumber = readDay(data) ?? saveStore.data.unlockedDay;
+    this.journey = readJourney(data);
     const progress = readProgress(data);
     this.dayInProgress = progress?.day ?? null;
     const newDayState = readIsRestart(data) ? RESTARTED_DAY_STATE : NEW_DAY_STATE;
@@ -90,7 +99,8 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
   }
 
   resumeData(): object {
-    if (!this.session) return { day: this.dayNumber };
+    const pass = this.journey && new JourneyPass(this.journey);
+    if (!this.session) return { day: this.dayNumber, pass };
     const { day, view, talk, isRunning } = this.session;
     const progress = new GameProgress(day, {
       selectedPlate: view.selectedPlate,
@@ -98,7 +108,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
       isRunning,
       speed: this.speed,
     });
-    return { day: this.dayNumber, progress };
+    return { day: this.dayNumber, progress, pass };
   }
 
   create(): void {
@@ -110,22 +120,24 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
     // 화면이 흔들릴 때 가장자리에 드러나는 색. 정하지 않으면 어두운 줄이 번쩍인다
     this.cameras.main.setBackgroundColor(UI_COLORS.background);
     const { selectedPlate, talkIndex, isRunning } = this.initialState;
-    const day =
-      this.dayInProgress ??
-      new Day(dayConfigFor(plan, saveStore.data.upgrades), createRng(readSeed()));
+    const { journey } = this;
+    // 2판의 가게는 아직 아무것도 사지 않았다 (V2에서 저녁에 산다)
+    const upgrades = journey ? NO_UPGRADES : saveStore.data.upgrades;
+    const config = journey ? shopDayFor(journey, plan) : dayConfigFor(plan, upgrades);
+    const day = this.dayInProgress ?? new Day(config, createRng(readSeed()));
     // 문을 닫으면 그날 돈이 이미 저장돼 있다. 정산을 못 보고 나가지 않게 그 뒤로는 막는다
     const beforeClosed = (leave: () => void) => () => {
       if (day.phase !== 'closed') leave();
     };
-    const restart = beforeClosed(() => restartGame(this, this.dayNumber));
+    const restart = beforeClosed(() => restartGame(this, this.dayNumber, journey));
     const layout = kitchenLayoutOf(screenShapeOf(this));
     const view = new KitchenView(this, layout, day, {
       title: `${this.dayNumber}일차`,
       shopName: signName(saveStore.data.shopName),
-      decorLevel: saveStore.data.upgrades.decor,
+      decorLevel: upgrades.decor,
       selectedPlate,
       onRestart: restart,
-      onQuit: beforeClosed(() => goToDaySelect(this)),
+      onQuit: beforeClosed(() => (journey ? goToAlley(this, journey) : goToDaySelect(this))),
     });
     const lines = tutorialFor(saveStore.data, this.dayNumber);
     const tutorial = lines && new TutorialView(this, view, lines);
@@ -162,7 +174,10 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
 
   /** 문 열기 전에 새미가 할 말이 있으면 대화창을 띄운다 */
   private openTalk(boxTop: number, startIndex: number): Talk | null {
-    const lines = openingLines(saveStore.data, this.dayNumber).map((text): TalkLine => ({
+    const texts = this.journey
+      ? (SHOP_BRIEFINGS[this.dayNumber - 1] ?? [])
+      : openingLines(saveStore.data, this.dayNumber);
+    const lines = texts.map((text): TalkLine => ({
       name: SPEAKER_NAMES.saemi,
       standing: SPRITE_KEYS.saemiStanding('calm'),
       text,
@@ -202,15 +217,20 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
     updateMusic(day);
   }
 
-  /** 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다 */
+  /**
+   * 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다.
+   * 골목을 다녀온 날은 저녁으로 넘어갈 때 돈을 챙긴다 (ResultScene)
+   */
   private finishDay(day: Day): void {
     const result = day.result();
-    saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
+    if (!this.journey) saveStore.save(recordDay(saveStore.data, this.dayNumber, result));
     this.scheduleResult(result);
   }
 
   private scheduleResult(result: DayResult): void {
-    this.time.delayedCall(RESULT_DELAY_MS, () => goToResult(this, this.dayNumber, result));
+    this.time.delayedCall(RESULT_DELAY_MS, () =>
+      goToResult(this, this.dayNumber, result, this.journey),
+    );
   }
 }
 

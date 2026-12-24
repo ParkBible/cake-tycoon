@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import type { Journey } from '../core/alley/journey';
+import type { Stroll } from '../core/alley/stroll';
 import type { Day, DayResult } from '../core/day';
 import { isDay } from '../core/save';
 import { isRecord } from '../core/validate';
@@ -67,6 +69,31 @@ export class GameProgress {
   ) {}
 }
 
+/**
+ * 2판에서 하루하루 이어지는 기록. 아직 저장하지 않아서 화면끼리 손에서 손으로 넘긴다 (V2에서 저장한다).
+ * 이것이 있으면 골목을 다녀온 날이고, 없으면 날짜를 골라 하는 1판의 장사다
+ */
+export class JourneyPass {
+  constructor(readonly journey: Journey) {}
+}
+
+/** 저녁 화면에 넘기는 값 */
+export interface EveningRequest {
+  readonly pass: JourneyPass;
+  readonly earned: number;
+  /** 보던 대사. StoryRequest의 resumeIndex와 같다 */
+  readonly resumeIndex: number | null;
+}
+
+/** 하던 산책. 화면을 돌려서 새로 만들 때만 골목 화면이 자기 자신에게 넘긴다 */
+export class StrollProgress {
+  constructor(
+    readonly stroll: Stroll,
+    /** 듣던 대사. 0부터 센다 */
+    readonly talkIndex: number,
+  ) {}
+}
+
 /** 돌려서 새로 만들어도 하던 데서 이어지는 화면. 넘긴 값은 처음 열 때처럼 init이 받는다 */
 export interface ResumableScene {
   resumeData(): object;
@@ -82,18 +109,50 @@ export function goToDaySelect({ scene }: Phaser.Scene): void {
   scene.start('DaySelect');
 }
 
-export function goToGame({ scene }: Phaser.Scene, day: number): void {
-  scene.start('Game', { day });
+/** journey를 넘기면 골목에서 준비한 것이 더해진 장사를 한다 */
+export function goToGame(
+  { scene }: Phaser.Scene,
+  day: number,
+  journey: Journey | null = null,
+): void {
+  scene.start('Game', { day, pass: passFor(journey) });
 }
 
 /** 하던 날을 처음부터 다시 한다. 방금 들은 새미의 설명은 건너뛴다 */
-export function restartGame({ scene }: Phaser.Scene, day: number): void {
-  scene.start('Game', { day, isRestart: true });
+export function restartGame(
+  { scene }: Phaser.Scene,
+  day: number,
+  journey: Journey | null = null,
+): void {
+  scene.start('Game', { day, isRestart: true, pass: passFor(journey) });
 }
 
-export function goToResult({ scene }: Phaser.Scene, day: number, result: DayResult): void {
-  scene.start('Result', { day, result });
+export function goToResult(
+  { scene }: Phaser.Scene,
+  day: number,
+  result: DayResult,
+  journey: Journey | null = null,
+): void {
+  scene.start('Result', { day, result, pass: passFor(journey) });
 }
+
+export function goToAlley({ scene }: Phaser.Scene, journey: Journey): void {
+  scene.start('Alley', { pass: passFor(journey) });
+}
+
+/** 장사가 끝난 뒤의 저녁. earned는 오늘 번 돈 */
+export function goToEvening({ scene }: Phaser.Scene, journey: Journey, earned: number): void {
+  const request: EveningRequest = { pass: new JourneyPass(journey), earned, resumeIndex: null };
+  scene.start('Evening', request);
+}
+
+/** 만들어 둔 마지막 날까지 다 지냈을 때 */
+export function goToAlleyEnd({ scene }: Phaser.Scene, journey: Journey): void {
+  scene.start('AlleyEnd', { pass: passFor(journey) });
+}
+
+const passFor = (journey: Journey | null): JourneyPass | null =>
+  journey && new JourneyPass(journey);
 
 /** 처음부터 시작한다. 인트로를 보고 가게 이름을 지으면 바로 첫날 장사로 이어진다 */
 export function startNewGame({ scene }: Phaser.Scene): void {
@@ -187,6 +246,26 @@ export function readIsRestart(data: unknown): boolean {
 /** 넘어온 값에서 하던 장사를 꺼낸다. 새로 시작하는 날이면 null */
 export function readProgress(data: unknown): GameProgress | null {
   return isRecord(data) && data.progress instanceof GameProgress ? data.progress : null;
+}
+
+/** 넘어온 값에서 2판의 기록을 꺼낸다. 1판의 장사거나 주소로 바로 열었으면 null */
+export function readJourney(data: unknown): Journey | null {
+  return isRecord(data) && data.pass instanceof JourneyPass ? data.pass.journey : null;
+}
+
+export function readEvening(data: unknown): EveningRequest | null {
+  if (!isRecord(data) || !(data.pass instanceof JourneyPass)) return null;
+  const { pass, earned, resumeIndex } = data;
+  return {
+    pass,
+    earned: typeof earned === 'number' ? earned : 0,
+    resumeIndex: typeof resumeIndex === 'number' ? resumeIndex : null,
+  };
+}
+
+/** 넘어온 값에서 하던 산책을 꺼낸다. 새로 시작하는 아침이면 null */
+export function readStrollProgress(data: unknown): StrollProgress | null {
+  return isRecord(data) && data.progress instanceof StrollProgress ? data.progress : null;
 }
 
 /** 넘어온 값이 없으면 하던 게임의 이름을 바꾸러 온 것으로 본다 */

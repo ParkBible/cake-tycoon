@@ -1,0 +1,141 @@
+import type Phaser from 'phaser';
+import { errandsLeft, helpableCount, type Journey } from '../../core/alley/journey';
+import { abilityHelp } from '../../core/abilities';
+import { ABILITY_IDS, ABILITY_NAMES } from '../../data/abilities';
+import { GIFTS } from '../../data/alley/errands';
+import { addPixelText } from '../../ui/PixelText';
+import { addButtonRow } from '../../ui/TextButton';
+import { addHitZone } from '../../ui/hitZone';
+import { rectCenterX, type Rect } from '../../ui/rect';
+import { screenSizeOf } from '../../ui/screen';
+import { drawPanel, fillRect } from '../../ui/shapes';
+import { SPRITE_KEYS } from '../../ui/sprites';
+import { TEXT_COLORS, paletteColor } from '../../ui/theme';
+import type { Overlay } from './overlay';
+
+const DIM_ALPHA = 0.35;
+const TITLE_Y = 14;
+const MARGIN_X = 20;
+const DIVIDER_Y = 48;
+/** 능력치 한 줄. 판 위쪽 끝에서부터 잰다 */
+const ROW = { top: 60, step: 24, nameX: 22, helpX: 92, textY: -1 } as const;
+const GIFTS_GAP = 10;
+const NOTE_FROM_BUTTONS = 24;
+const BUTTONS = { width: 128, height: 36, gap: 16, bottomMargin: 14 } as const;
+
+export interface PreparationActions {
+  readonly onOpen: () => void;
+  readonly onBack: () => void;
+}
+
+/** 가게 문 앞에서 보는 "오늘의 준비". 아침에 한 일이 장사에 어떻게 도움이 되는지 알려 준다 */
+export class PreparationOverlay implements Overlay {
+  private readonly parts: Phaser.GameObjects.GameObject[] = [];
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly rect: Rect,
+    journey: Journey,
+    { onOpen, onBack }: PreparationActions,
+  ) {
+    const screen: Rect = { left: 0, top: 0, ...screenSizeOf(scene) };
+    // 뒤에 있는 골목이 눌리지 않게 덮는다
+    const blocker = addHitZone(scene, screen, () => undefined);
+    const panel = scene.add.graphics();
+    panel.fillStyle(paletteColor('H'), DIM_ALPHA).fillRect(0, 0, screen.width, screen.height);
+    drawPanel(panel, rect, 'card');
+    fillRect(
+      panel,
+      {
+        left: rect.left + MARGIN_X,
+        top: rect.top + DIVIDER_Y,
+        width: rect.width - MARGIN_X * 2,
+        height: 1,
+      },
+      paletteColor('P'),
+    );
+    this.parts.push(blocker, panel);
+    this.parts.push(
+      addPixelText(scene, {
+        x: rectCenterX(rect),
+        y: rect.top + TITLE_Y,
+        text: '오늘의 준비',
+        color: TEXT_COLORS.accent,
+        scale: 2,
+        align: 'center',
+      }),
+    );
+    this.addAbilities(journey);
+    this.addGifts(journey);
+
+    const buttonsTop = rect.top + rect.height - BUTTONS.bottomMargin - BUTTONS.height;
+    this.parts.push(
+      addPixelText(scene, {
+        x: rectCenterX(rect),
+        y: buttonsTop - NOTE_FROM_BUTTONS,
+        text: sunNote(journey),
+        color: TEXT_COLORS.normal,
+        align: 'center',
+      }),
+      ...addButtonRow(scene, { ...BUTTONS, top: buttonsTop }, [
+        { label: '더 둘러보기', onPress: onBack },
+        { label: '문 열기', onPress: onOpen, isPrimary: true },
+      ]),
+    );
+  }
+
+  update(): void {
+    // 누를 때까지 기다린다
+  }
+
+  destroy(): void {
+    for (const part of this.parts) part.destroy();
+  }
+
+  private addAbilities({ abilities }: Journey): void {
+    ABILITY_IDS.forEach((id, index) => {
+      const top = this.rect.top + ROW.top + index * ROW.step;
+      const help = abilityHelp(id, abilities);
+      this.addRow(top, `${ABILITY_NAMES[id]} ${abilities[id]}`, help ?? '아직 처음 그대로예요', {
+        icon: SPRITE_KEYS.abilityIcon(id),
+        color: help ? TEXT_COLORS.earned : TEXT_COLORS.normal,
+      });
+    });
+  }
+
+  private addGifts({ morning }: Journey): void {
+    const top = this.rect.top + ROW.top + ABILITY_IDS.length * ROW.step + GIFTS_GAP;
+    morning.gifts.forEach((id, index) => {
+      const { name, help } = GIFTS[id];
+      this.addRow(top + index * ROW.step, name, help, {
+        icon: SPRITE_KEYS.starFull,
+        color: TEXT_COLORS.earned,
+      });
+    });
+  }
+
+  private addRow(
+    top: number,
+    name: string,
+    help: string,
+    { icon, color }: { readonly icon: string; readonly color: string },
+  ): void {
+    const left = this.rect.left + MARGIN_X;
+    this.parts.push(
+      this.scene.add.image(left, top, icon).setOrigin(0),
+      addPixelText(this.scene, {
+        x: left + ROW.nameX,
+        y: top + ROW.textY,
+        text: name,
+        color: TEXT_COLORS.normal,
+      }),
+      addPixelText(this.scene, { x: left + ROW.helpX, y: top + ROW.textY, text: help, color }),
+    );
+  }
+}
+
+function sunNote(journey: Journey): string {
+  if (errandsLeft(journey) === 0) return '해가 다 떴어요!';
+  const count = helpableCount(journey);
+  return count > 0 ? `아직 ${count}번 더 도울 수 있어요` : '오늘 할 수 있는 일은 다 했어요';
+}

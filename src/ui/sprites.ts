@@ -1,4 +1,13 @@
 import type { ScreenShape } from '../config';
+import type { AbilityId } from '../data/abilities';
+import type {
+  AlleyMark,
+  AlleyPersonId,
+  AlleyPose,
+  BoriPose,
+  NeighborId,
+  RepairState,
+} from '../data/alley/cast';
 import type { BigWordId } from '../data/bigWords';
 import type { CustomerLook, CustomerMood } from '../data/customers';
 import type {
@@ -61,6 +70,22 @@ export const SPRITE_KEYS = {
   stageTable: 'stage-table',
   lemonCake: (form: LemonCake) => `lemon-cake-${form}`,
   cake: 'cake',
+
+  alleyBackdrop: 'stage-alley',
+  alleyPerson: (id: AlleyPersonId, pose: AlleyPose) => `alley-${id}-${pose}`,
+  neighborStanding: (id: NeighborId) => `standing-${id}`,
+  bori: (pose: BoriPose) => `bori-${pose}`,
+  kitten: 'kitten',
+  truck: 'alley-truck',
+  teaSign: (state: RepairState) => `alley-sign-${state}`,
+  flowerPot: (state: RepairState) => `alley-pot-${state}`,
+  bundle: 'alley-bundle',
+  watermelonBox: 'alley-box',
+  puddle: 'alley-puddle',
+  alleyMark: (mark: AlleyMark) => `alley-mark-${mark}`,
+  sunUp: 'sun-up',
+  sunDown: 'sun-down',
+  abilityIcon: (id: AbilityId) => `ability-${id}`,
 
   starFull: 'star-full',
   starEmpty: 'star-empty',

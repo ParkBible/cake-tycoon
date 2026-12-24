@@ -10,6 +10,7 @@ import {
   groundShadow,
   lowered,
   miniEyes,
+  movedBy,
   stamped,
   type Layer,
   type MiniCanvas,
@@ -23,7 +24,7 @@ import type { SpriteSource } from '../sprite.ts';
 // 삐죽한 짧은 머리, 굵은 눈썹, 볼의 흉터, 남색 티셔츠 위에 분홍 프릴 앞치마, 손목 붕대.
 // 자세가 바뀌어도 발이 제자리에 있게 그림 크기는 모두 같다.
 
-const CANVAS: MiniCanvas = { width: 48, height: 56, centerX: 24, groundY: 54 };
+export const CANVAS: MiniCanvas = { width: 48, height: 56, centerX: 24, groundY: 54 };
 const CX = CANVAS.centerX;
 const HAIR = 'night';
 const { symmetric, strand, pair, stampMirrored } = centeredOn(CX);
@@ -136,7 +137,7 @@ interface Face {
 
 const FIRM_BROW = ['KK...', '.KKKK', '...KK'];
 /** 굵은 눈썹에 꾹 다문 입. 평소 얼굴이다 */
-const FIRM: Face = {
+export const FIRM: Face = {
   brows: FIRM_BROW,
   eyes: miniEyes(CANVAS, {
     rows: ['KKKK', 'KPPK', 'KPPK', '.mm.'],
@@ -167,15 +168,20 @@ const SHOCKED: Face = {
   mouth: ['.qq.', 'qRRq', '.qq.'],
 };
 
-const headWith =
-  ({ brows, eyes, mouth }: Face): Layer =>
+/** turn은 옆으로 돌린 만큼. 이목구비만 옮기고 머리카락은 그대로 둔다 */
+export const headWith =
+  ({ brows, eyes, mouth }: Face, turn = 0): Layer =>
   (p) => {
     skull(p);
-    stampMirrored(p, ['r'], { apart: 7, top: 26 }, MINI_COLORS);
-    eyes(p);
-    p.stamp(mouth, CX - 2, 27, MINI_COLORS);
+    movedBy(turn, 0, (face) => {
+      stampMirrored(face, ['r'], { apart: 7, top: 26 }, MINI_COLORS);
+      eyes(face);
+      face.stamp(mouth, CX - 2, 27, MINI_COLORS);
+    })(p);
     hair(p);
-    stampMirrored(p, brows, { apart: 2, top: 18 }, MINI_COLORS);
+    movedBy(turn, 0, (face) => {
+      stampMirrored(face, brows, { apart: 2, top: 18 }, MINI_COLORS);
+    })(p);
   };
 
 // ── 몸 ──
@@ -219,7 +225,7 @@ const torso: Layer = (p) => {
   p.fill(box(CX - 8, 42, 16, 1), tone('cream', 4));
   p.stamp(['h.h', 'hhh', '.h.'], CX - 1, 37, MINI_COLORS);
 };
-const SHADOW = groundShadow(CANVAS, 28);
+export const SHADOW = groundShadow(CANVAS, 28);
 const bothSides = (part: (side: -1 | 1) => Layer): readonly Layer[] => [part(-1), part(1)];
 const sleevesTo = (elbow: Point): readonly Layer[] => [sleeve(-1, elbow), sleeve(1, elbow)];
 const SLEEVES = [sleeve(-1), sleeve(1)] as const;

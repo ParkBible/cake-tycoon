@@ -16,13 +16,13 @@ import type { SpriteSource } from '../sprite.ts';
 
 // 새미: 밝은 갈색 긴 물결 머리에 하트 머리핀, 연두색 카디건과 흰 원피스.
 
-const CANVAS: MiniCanvas = { width: 40, height: 48, centerX: 20, groundY: 46 };
+export const CANVAS: MiniCanvas = { width: 40, height: 48, centerX: 20, groundY: 46 };
 const CX = CANVAS.centerX;
 const HAIR = 'hazel';
 const { shape, symmetric, strand, stampMirrored } = centeredOn(CX);
 const { drawLockPair, drawParting } = hairOn(CX);
 
-const backHair: Layer = (p) => {
+export const backHair: Layer = (p) => {
   p.cel(symmetric([8, 6], [12, 13], [12, 26], [11, 38], [6, 41]), HAIR, { base: 1, line: 1 });
   drawLockPair(
     p,
@@ -97,7 +97,7 @@ const collar: Layer = (p) => {
 };
 
 const FACE = symmetric([8, 10], [10, 15], [10, 20], [8, 24.5], [4, 27], [0, 27.4]);
-const face: Layer = (p) => {
+export const face: Layer = (p) => {
   p.cel(FACE, 'skin', { line: 1, shade: box(0, 0, CANVAS.width, 15) });
   stampMirrored(p, ['rr'], { apart: 6, top: 22 }, MINI_COLORS);
 };
@@ -126,7 +126,7 @@ const FRINGE = shape(
   [-6, 2],
 );
 const DOME = ellipse(CX, 15.4, 11.5, 10.6);
-const frontHair: Layer = (p) => {
+export const frontHair: Layer = (p) => {
   drawLockPair(
     p,
     [
@@ -150,18 +150,18 @@ const frontHair: Layer = (p) => {
   p.set(CX + 6, 8, tone('rose', 3));
 };
 
-const OPEN_EYES = miniEyes(CANVAS, {
+export const OPEN_EYES = miniEyes(CANVAS, {
   rows: ['.KK.', 'KKKK', 'KPPK', 'KPPK', '.ml.'],
   apart: 3,
   top: 17,
   shine: { left: -6, right: 4, y: 2 },
 });
 const HAPPY_EYES = miniEyes(CANVAS, { rows: ['.KK.', 'K..K'], apart: 3, top: 19 });
-const smile: Layer = (p) => void p.stamp(['q..q', '.qq.'], CX - 2, 22, MINI_COLORS);
+export const smile: Layer = (p) => void p.stamp(['q..q', '.qq.'], CX - 2, 22, MINI_COLORS);
 const openSmile: Layer = (p) => void p.stamp(['qqqq', '.RR.'], CX - 2, 22, MINI_COLORS);
 
 const FEET = feet(CANVAS, { apart: 1, height: 6 }, 'skin', 'berry');
-const AROUND = [groundShadow(CANVAS, 24)];
+export const AROUND = [groundShadow(CANVAS, 24)];
 
 const POSES: Readonly<Record<SaemiPose, readonly Layer[]>> = {
   stand: [armDown(-1), armDown(1), collar, face, smile, frontHair, OPEN_EYES],

@@ -4,6 +4,7 @@ import {
   POPULAR_SHARE,
   type Anything,
   type CreamId,
+  type Ingredient,
   type Menu,
   type SheetId,
   type ToppingId,
@@ -22,6 +23,11 @@ export interface Order {
   readonly sheet: SheetId | Anything;
   readonly cream: CreamId | Anything | null;
   readonly topping: ToppingId | Anything | null;
+}
+
+/** 케이크에 그 재료가 들었는지 */
+export function hasIngredient(cake: Cake, { kind, id }: Ingredient): boolean {
+  return cake[kind] === id;
 }
 
 export function createOrder(menu: Menu, style: OrderStyle, rng: Rng): Order {

@@ -1,0 +1,102 @@
+import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE, type ScreenShape } from '../../config';
+import type { ErrandId } from '../../data/alley/errands';
+import type { Rect } from '../../ui/rect';
+
+// 골목 화면 배치. 골목 안의 자리는 배경 그림(art/sprites/stage/alley.ts)과 같은 골목 좌표로 적고,
+// StreetView가 STORY_STAGE_SCALE배로 키운다. LAYOUTS에 적은 것은 모두 화면 좌표다
+
+export interface AlleyLayout {
+  /** 골목 좌표 0이 놓이는 화면 높이 */
+  readonly streetTop: number;
+  /**
+   * 민구가 놓이는 자리. 화면 왼쪽 끝에서 잰 골목 좌표.
+   * 말할 때는 왼쪽 아래에 서는 큰 그림에 가리지 않게 오른쪽으로 비킨다
+   */
+  readonly anchorX: { readonly walk: number; readonly talk: number };
+  /** 날짜와 남은 해와 능력치 */
+  readonly status: Rect;
+  /** 가게로 돌아가 문을 여는 버튼 */
+  readonly openButton: Rect;
+  /** 고르는 버튼 줄. 아래로 쌓는다 */
+  readonly choices: { readonly top: number; readonly width: number };
+  /** 놀이하는 동안 힘과 바늘을 보여 주는 판 */
+  readonly gamePanel: Pick<Rect, 'left' | 'top' | 'width'>;
+  /** 오른 능력치나 받은 것을 잠깐 알리는 판 */
+  readonly toast: Rect;
+  /** 오늘의 준비 */
+  readonly preparation: Rect;
+}
+
+export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
+  wide: {
+    streetTop: 0,
+    anchorX: { walk: 150, talk: 206 },
+    status: { left: 8, top: 6, width: 168, height: 46 },
+    openButton: { left: 536, top: 318, width: 92, height: 32 },
+    choices: { top: 262, width: 220 },
+    gamePanel: { left: 160, top: 264, width: 320 },
+    toast: { left: 200, top: 10, width: 240, height: 62 },
+    preparation: { left: 130, top: 34, width: 380, height: 292 },
+  },
+  tall: {
+    streetTop: STORY_STAGE_HEADROOM * STORY_STAGE_SCALE,
+    anchorX: { walk: 90, talk: 122 },
+    status: { left: 8, top: 6, width: 168, height: 46 },
+    openButton: { left: 112, top: 576, width: 136, height: 40 },
+    choices: { top: 500, width: 280 },
+    gamePanel: { left: 20, top: 488, width: 320 },
+    toast: { left: 60, top: 70, width: 240, height: 62 },
+    preparation: { left: 12, top: 150, width: 336, height: 320 },
+  },
+};
+
+// ── 골목 안의 자리 ──
+
+/** 이웃과 민구의 발끝. 민구가 한 발 앞에 있어야 겹쳐도 잘 보인다 */
+export const FEET_Y = { mingu: 116, cast: 112, passerby: 106 } as const;
+
+/** 그림의 아래쪽 가운데를 놓는 자리 */
+interface Place {
+  readonly x: number;
+  readonly bottom: number;
+}
+
+export const TRUCK: Place = { x: 360, bottom: 106 };
+/** 도랑에 빠져 있을 때 제자리에서 밀려난 거리 */
+export const TRUCK_STUCK = { dx: 12, dy: 4 } as const;
+export const TEA_SIGN: Place = { x: 506, bottom: 68 };
+export const FLOWER_POT: Place = { x: 822, bottom: 100 };
+/** 트럭에서 내려놓은 상자. 하나씩 쌓인다 */
+export const BOXES: readonly Place[] = [
+  { x: 372, bottom: 114 },
+  { x: 396, bottom: 114 },
+  { x: 384, bottom: 101 },
+];
+export const KITTEN = {
+  /** 가로등 갓 위 */
+  onLamp: { x: 557, bottom: 27 },
+  /** 내려온 뒤에는 가로등 밑에 앉아 있다 */
+  onGround: { x: 574, bottom: 108 },
+} as const satisfies Readonly<Record<string, Place>>;
+export const PUDDLE_BOTTOM = 119;
+
+/** 누르는 범위와 "!"가 뜨는 높이. top과 bottom은 골목 좌표 */
+export interface TapArea {
+  readonly halfWidth: number;
+  readonly top: number;
+  readonly bottom: number;
+  readonly markBottom: number;
+}
+
+export const PERSON_AREA: TapArea = { halfWidth: 16, top: 44, bottom: 122, markBottom: 66 };
+export const DOG_AREA: TapArea = { halfWidth: 18, top: 68, bottom: 122, markBottom: 82 };
+export const DOOR_AREA: TapArea = { halfWidth: 20, top: 40, bottom: 104, markBottom: 44 };
+/** 부탁하는 사람 없이 물건만 있는 일 */
+export const THING_AREAS: Readonly<Partial<Record<ErrandId, TapArea>>> = {
+  kitten: { halfWidth: 16, top: -10, bottom: 108, markBottom: 64 },
+  run: { halfWidth: 20, top: 60, bottom: 124, markBottom: 92 },
+  pot: { halfWidth: 16, top: 56, bottom: 116, markBottom: 78 },
+  bench: { halfWidth: 22, top: 56, bottom: 112, markBottom: 80 },
+  sign: { halfWidth: 20, top: 14, bottom: 72, markBottom: 36 },
+  truck: { halfWidth: 44, top: 30, bottom: 112, markBottom: 48 },
+};

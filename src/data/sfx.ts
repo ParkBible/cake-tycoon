@@ -1,4 +1,5 @@
 import type { Sfx } from '../audio/sfx';
+import type { AlleySpeakerId } from './alley/script';
 import type { SpeakerId } from './story';
 
 /** 콤보가 이어질수록 이만큼씩 높인다(반음). 다섯 음만 골라서 어떤 화음과 겹쳐도 튀지 않는다 */
@@ -99,11 +100,55 @@ export const SFX = {
     semitones: TALK_SEMITONES,
     tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.09, steps: 'A5' }],
   },
+  'talk-uncle': {
+    label: '덕배 말',
+    stepSec: 0.035,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.09, steps: 'D4' }],
+  },
+  'talk-elder': {
+    label: '노인 말',
+    stepSec: 0.05,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.18, steps: 'B3' }],
+  },
+  'talk-student': {
+    label: '학생 말',
+    stepSec: 0.035,
+    semitones: TALK_SEMITONES,
+    tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.09, steps: 'F5' }],
+  },
   'talk-narrator': {
     label: '해설',
     stepSec: 0.03,
     semitones: TALK_SEMITONES,
     tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.14, steps: 'E4' }],
+  },
+  bark: {
+    label: '멍멍',
+    stepSec: 0.04,
+    tracks: [{ kind: 'tone', wave: 'pulse50', volume: 0.12, steps: 'A4 E4 . . A4 E4 . .' }],
+  },
+  meow: {
+    label: '야옹',
+    stepSec: 0.06,
+    tracks: [{ kind: 'tone', wave: 'pulse12', volume: 0.1, steps: 'E5 G5 A5 G5 E5 -' }],
+  },
+  jump: {
+    label: '폴짝',
+    stepSec: 0.03,
+    tracks: [{ kind: 'tone', wave: 'pulse25', volume: 0.1, steps: 'G4 C5 E5' }],
+  },
+  splash: {
+    label: '첨벙',
+    stepSec: 0.05,
+    tracks: [{ kind: 'drum', volume: 0.22, steps: 'S H H' }],
+  },
+  /** 짐을 옮기거나 트럭을 미는 힘. 연달아 누르니 짧고 낮게 */
+  push: {
+    label: '영차',
+    stepSec: 0.035,
+    tracks: [{ kind: 'tone', wave: 'triangle', volume: 0.22, steps: 'C4 E4' }],
   },
 } as const satisfies Record<string, Sfx>;
 
@@ -117,3 +162,15 @@ export const TALK_SFX: Readonly<Record<SpeakerId, SfxId>> = {
   stranger: 'talk-daon',
 };
 export const NARRATOR_SFX: SfxId = 'talk-narrator';
+
+/** 골목에서 말하는 이웃의 목소리. 동물은 말 대신 우는 소리를 한 번 내고 글자는 조용히 나온다 */
+export const ALLEY_TALK_SFX: Readonly<Record<AlleySpeakerId, SfxId | null>> = {
+  mingu: 'talk-mingu',
+  saemi: 'talk-saemi',
+  deokbae: 'talk-uncle',
+  'tea-grandpa': 'talk-elder',
+  sundeok: 'talk-elder',
+  yuna: 'talk-student',
+  bori: null,
+  kitten: null,
+};

@@ -1,6 +1,6 @@
 import type { CustomerKind, CustomerMix, CustomerTraits } from '../data/customers';
 import { CLOSING_SOON_MS } from '../data/days';
-import type { CreamId, Menu, SheetId, ToppingId } from '../data/recipes';
+import type { CreamId, Ingredient, Menu, SheetId, ToppingId } from '../data/recipes';
 import {
   createCustomer,
   heartsLeft,
@@ -19,7 +19,7 @@ import {
   type FavorResult,
 } from './favor';
 import { EMPTY_OVEN, isAboutToBurn, startBaking, tickOven, type Oven } from './oven';
-import { countSteps, createOrder, type Cake } from './order';
+import { countSteps, createOrder, hasIngredient, type Cake } from './order';
 import { canAddCream, canAddTopping, type Plate } from './plate';
 import type { Rng } from './rng';
 import { isCount, isRecord } from './validate';
@@ -50,6 +50,12 @@ export interface RushHour {
   readonly restMs: number;
 }
 
+/** 아침에 얻어 온 좋은 재료. 이 재료가 든 케이크는 bonus만큼 더 비싸게 팔린다 */
+export interface FreshIngredient {
+  readonly ingredient: Ingredient;
+  readonly bonus: number;
+}
+
 export interface DayConfig extends ScoringRules {
   readonly menu: Menu;
   /** 손님을 받는 시간. 지나면 새 손님은 안 오고, 남은 손님만 받고 문을 닫는다 */
@@ -76,6 +82,8 @@ export interface DayConfig extends ScoringRules {
   readonly goals: StarGoals;
   /** 오늘의 부탁. 배우는 날에는 없다 */
   readonly favor: Favor | null;
+  /** 아침에 얻어 온 것이 없으면 null */
+  readonly freshIngredient: FreshIngredient | null;
 }
 
 /**
@@ -345,7 +353,8 @@ export class Day {
       },
       this.config,
     );
-    this.earnedMoney += earning.total;
+    const earned = earning.total + freshBonus(plate, this.config.freshIngredient);
+    this.earnedMoney += earned;
     this.streak += 1;
     this.plateSlots[index] = null;
     const isDone = waiting.orders.length === 0;
@@ -356,7 +365,7 @@ export class Day {
       seat: seatIndex,
       plate: index,
       cake: plate,
-      earned: earning.total,
+      earned,
       streak: this.streak,
     });
     this.reportToFavor({
@@ -517,4 +526,9 @@ export class Day {
     }
     return null;
   }
+}
+
+function freshBonus(cake: Cake, fresh: FreshIngredient | null): number {
+  if (!fresh) return 0;
+  return hasIngredient(cake, fresh.ingredient) ? fresh.bonus : 0;
 }

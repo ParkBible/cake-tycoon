@@ -1,6 +1,16 @@
 import Phaser from 'phaser';
 import { SCREEN_SIZES } from '../config';
 import type { Order } from '../core/order';
+import { ABILITY_IDS, ABILITY_NAMES } from '../data/abilities';
+import {
+  ALLEY_MARKS,
+  ALLEY_PERSON_IDS,
+  ALLEY_POSES,
+  BORI_POSES,
+  NEIGHBOR_IDS,
+  REPAIR_STATES,
+  type AlleyPersonId,
+} from '../data/alley/cast';
 import { COMBO_WORD_IDS, PLAIN_WORD_IDS, type PlainWordId } from '../data/bigWords';
 import {
   CUSTOMER_LOOKS,
@@ -216,7 +226,7 @@ function standingPage(title: string, rows: readonly (readonly GalleryItem[])[]):
   return { title, rows: stackRows(rows, STANDING_ROWS) };
 }
 
-function splitRows(items: readonly GalleryItem[], perRow: number): (readonly GalleryItem[])[] {
+function splitRows<T>(items: readonly T[], perRow: number): (readonly T[])[] {
   return Array.from({ length: Math.ceil(items.length / perRow) }, (_, i) =>
     items.slice(i * perRow, (i + 1) * perRow),
   );
@@ -241,6 +251,96 @@ const daonStandings = (outfit: DaonOutfit): readonly GalleryItem[] =>
   DAON_MOODS.map((mood) =>
     single(`${OUTFIT_LABELS[outfit]} ${MOOD_LABELS[mood]}`, SPRITE_KEYS.daonStanding(outfit, mood)),
   );
+
+const ALLEY_PERSON_LABELS: Readonly<Record<AlleyPersonId, string>> = {
+  mingu: '민구',
+  saemi: '새미',
+  deokbae: '덕배',
+  'tea-grandpa': '찻집 할아버지',
+  sundeok: '순덕 할머니',
+  yuna: '유나',
+  bob: '단발',
+  short: '짧은 머리',
+  curly: '곱슬머리',
+  bun: '올림머리',
+};
+/** 한 사람의 서 있는 그림과 걷는 그림 세 장을 나란히 놓는다 */
+const alleyPersonItems = (id: AlleyPersonId): readonly GalleryItem[] =>
+  ALLEY_POSES.map((pose, index) =>
+    single(index === 0 ? ALLEY_PERSON_LABELS[id] : `${index}`, SPRITE_KEYS.alleyPerson(id, pose)),
+  );
+const ALLEY_PEOPLE_PER_ROW = 2;
+const ALLEY_ROWS_PER_PAGE = 2;
+const ALLEY_PEOPLE_ROWS = { firstBottom: 156, step: 136 } as const;
+const REPAIR_LABELS = {
+  sign: { broken: '기운 간판', fixed: '고친 간판' },
+  pot: { broken: '깨진 화분', fixed: '고친 화분' },
+} as const;
+
+const ALLEY_PAGES: readonly GalleryPage[] = [
+  ...splitRows(
+    splitRows(
+      ALLEY_PERSON_IDS.flatMap(alleyPersonItems),
+      ALLEY_PEOPLE_PER_ROW * ALLEY_POSES.length,
+    ),
+    ALLEY_ROWS_PER_PAGE,
+  ).map((rows) => ({
+    title: '골목을 걷는 사람들',
+    rows: rows.map((items, i) => ({
+      bottom: ALLEY_PEOPLE_ROWS.firstBottom + i * ALLEY_PEOPLE_ROWS.step,
+      scale: 1,
+      items,
+    })),
+  })),
+  standingPage('이웃 큰 그림', [
+    NEIGHBOR_IDS.map((id) => single(ALLEY_PERSON_LABELS[id], SPRITE_KEYS.neighborStanding(id))),
+  ]),
+  {
+    title: '골목 동물과 물건',
+    rows: [
+      {
+        bottom: 90,
+        scale: 2,
+        items: [
+          ...BORI_POSES.map((pose, index) =>
+            single(index === 0 ? '보리' : `${index}`, SPRITE_KEYS.bori(pose)),
+          ),
+          single('새끼 고양이', SPRITE_KEYS.kitten),
+          single('보따리', SPRITE_KEYS.bundle),
+          single('수박 상자', SPRITE_KEYS.watermelonBox),
+        ],
+      },
+      {
+        bottom: 230,
+        scale: 2,
+        items: [
+          single('트럭', SPRITE_KEYS.truck),
+          ...REPAIR_STATES.map((state) =>
+            single(REPAIR_LABELS.sign[state], SPRITE_KEYS.teaSign(state)),
+          ),
+          ...REPAIR_STATES.map((state) =>
+            single(REPAIR_LABELS.pot[state], SPRITE_KEYS.flowerPot(state)),
+          ),
+        ],
+      },
+      {
+        bottom: 300,
+        scale: 2,
+        items: [
+          ...ALLEY_MARKS.map((mark) => single('', SPRITE_KEYS.alleyMark(mark))),
+          single('안 뜬 해', SPRITE_KEYS.sunDown),
+          single('뜬 해', SPRITE_KEYS.sunUp),
+          ...ABILITY_IDS.map((id) => single(ABILITY_NAMES[id], SPRITE_KEYS.abilityIcon(id))),
+          single('웅덩이', SPRITE_KEYS.puddle),
+        ],
+      },
+    ],
+  },
+  {
+    title: '아침 골목',
+    rows: [{ bottom: BACKDROP_BOTTOM, scale: 1, items: [single('', SPRITE_KEYS.alleyBackdrop)] }],
+  },
+];
 
 const PAGES: readonly GalleryPage[] = [
   {
@@ -495,6 +595,7 @@ const PAGES: readonly GalleryPage[] = [
     title: '창밖의 비',
     rows: [{ bottom: 220, scale: 1, items }],
   })),
+  ...ALLEY_PAGES,
 ];
 
 export class GalleryScene extends Phaser.Scene {

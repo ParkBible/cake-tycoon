@@ -7,7 +7,10 @@ import { isOnlyShorter, pickShapeBehindKeyboard } from './display/keyboardResize
 import { pickScreenShape } from './display/screenShape';
 import { touchQuery } from './display/touchDevice';
 import { computeZoom } from './display/zoom';
+import { AlleyEndScene } from './scenes/AlleyEndScene';
+import { AlleyScene } from './scenes/AlleyScene';
 import { DaySelectScene } from './scenes/DaySelectScene';
+import { EveningScene } from './scenes/EveningScene';
 import { GalleryScene } from './scenes/GalleryScene';
 import { GameScene } from './scenes/GameScene';
 import { JukeboxScene } from './scenes/JukeboxScene';
@@ -46,6 +49,10 @@ const SCENES: SceneList = {
   ShopName: ShopNameScene,
   Story: StoryScene,
   StoryList: StoryListScene,
+  // 만드는 중인 2판. 주소에 ?scene=alley를 붙여야만 열린다 (PLAN2.md 7장)
+  Alley: AlleyScene,
+  Evening: EveningScene,
+  AlleyEnd: AlleyEndScene,
   // 다른 화면 위에 띄우니 마지막에 둔다. Phaser는 이 순서대로 겹쳐 그린다
   SoundSettings: SoundSettingsScene,
 };

@@ -1,0 +1,325 @@
+import Phaser from 'phaser';
+import { STORY_STAGE_HEADROOM, STORY_STAGE_SCALE } from '../../config';
+import { errandsLeft } from '../../core/alley/journey';
+import { isMorningOver, type CastId, type Spot, type Stroll } from '../../core/alley/stroll';
+import type { AlleyPersonId, RepairState } from '../../data/alley/cast';
+import { ERRANDS, ERRANDS_PER_MORNING, type ErrandId } from '../../data/alley/errands';
+import { ALLEY_PLACES, ALLEY_WIDTH, PASSERSBY } from '../../data/alley/street';
+import { PixelText } from '../../ui/PixelText';
+import { isBlinkOn } from '../../ui/blink';
+import { rectCenterX } from '../../ui/rect';
+import { screenSizeOf } from '../../ui/screen';
+import { SPRITE_KEYS } from '../../ui/sprites';
+import { centeredTextY } from '../../ui/textLayout';
+import { TEXT_COLORS, paletteColor } from '../../ui/theme';
+import { SIGN_BOARD } from '../story/stageLayout';
+import { WalkerImage, toScreenPixel, type WalkerLook } from './WalkerImage';
+import {
+  BOXES,
+  DOG_AREA,
+  DOOR_AREA,
+  FEET_Y,
+  FLOWER_POT,
+  KITTEN,
+  PERSON_AREA,
+  PUDDLE_BOTTOM,
+  TEA_SIGN,
+  THING_AREAS,
+  TRUCK,
+  TRUCK_STUCK,
+  type AlleyLayout,
+  type TapArea,
+} from './layout';
+
+/** 아침이 덜 밝았을 때 골목에 깔리는 푸른 빛. 한 가지 도울 때마다 옅어진다 */
+const DAWN = { color: paletteColor('N'), alphaPerErrand: 0.06, fadeMs: 900 } as const;
+/** 걷다가 말을 걸 때 화면이 옆으로 비키는 속도. 이 시간마다 남은 거리의 3분의 2쯤 간다 */
+const ANCHOR_EASE_MS = 160;
+/** "!"가 위아래로 까딱이는 것 */
+const MARK_BOB = { intervalMs: 420, distance: 2 } as const;
+const BARK_INTERVAL_MS = 220;
+/** 힘을 쓸 때 몸이 들썩이는 폭 */
+const HEAVE_PX = 1.5;
+/** 짐은 가슴 앞에 안는다. 할머니는 키가 작아서 낮게 든다. rise는 발끝에서 잰 높이 */
+const BUNDLE = { dx: 8, rise: { mingu: 10, cast: 2 } } as const;
+/** 놀란 행인의 머리 옆에 튀는 땀방울. rise는 발끝에서 잰 높이 */
+const SWEAT = { dx: 12, rise: 34 } as const;
+const HAND = { dx: 4, top: 44 } as const;
+
+const personLook = (id: AlleyPersonId): WalkerLook => ({
+  stand: SPRITE_KEYS.alleyPerson(id, 'stand'),
+  walk: (frame) => SPRITE_KEYS.alleyPerson(id, `walk-${frame}`),
+});
+const BORI_LOOK: WalkerLook = {
+  stand: SPRITE_KEYS.bori('sit'),
+  walk: (frame) => SPRITE_KEYS.bori(frame === 2 ? 'walk-2' : 'walk-1'),
+};
+const lookOf = (id: CastId): WalkerLook => (id === 'bori' ? BORI_LOOK : personLook(id));
+
+/** 골목 그림 전부. Stroll이 정한 대로 그리고, 누른 자리에 무엇이 있는지 알려 준다 */
+export class StreetView {
+  private readonly street: Phaser.GameObjects.Container;
+  private readonly dawn: Phaser.GameObjects.Rectangle;
+  private readonly mingu: WalkerImage;
+  private readonly passersby: readonly {
+    readonly image: WalkerImage;
+    readonly sweat: Phaser.GameObjects.Image;
+  }[];
+  private readonly cast = new Map<CastId, WalkerImage>();
+  private readonly castLayer: Phaser.GameObjects.Container;
+  private readonly marks: Phaser.GameObjects.Container;
+  private readonly truck: Phaser.GameObjects.Image;
+  private readonly teaSign: Phaser.GameObjects.Image;
+  private readonly pot: Phaser.GameObjects.Image;
+  private readonly kitten: Phaser.GameObjects.Image;
+  private readonly boxes: readonly Phaser.GameObjects.Image[];
+  private readonly bundle: Phaser.GameObjects.Image;
+  private readonly hand: Phaser.GameObjects.Image;
+  /** 화면에 보이는 폭. 골목 좌표 */
+  private readonly viewWidth: number;
+  private anchorX: number;
+  /** 누를 때마다 방향을 바꿔 들썩인다. 가만히 있으면 0 */
+  private heave = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly layout: AlleyLayout,
+    private readonly stroll: Stroll,
+    shopName: string,
+  ) {
+    const { width, height } = screenSizeOf(scene);
+    this.viewWidth = width / STORY_STAGE_SCALE;
+    this.anchorX = this.wantedAnchorX();
+    this.street = scene.add
+      .container(0, layout.streetTop)
+      .setScale(STORY_STAGE_SCALE)
+      .add(
+        new Phaser.GameObjects.Image(
+          scene,
+          0,
+          -STORY_STAGE_HEADROOM,
+          SPRITE_KEYS.alleyBackdrop,
+        ).setOrigin(0),
+      );
+    // 뒤에 있는 것부터 놓는다
+    this.addShopName(shopName);
+    this.teaSign = this.put(SPRITE_KEYS.teaSign('broken'), TEA_SIGN.x, TEA_SIGN.bottom);
+    this.pot = this.put(SPRITE_KEYS.flowerPot('broken'), FLOWER_POT.x, FLOWER_POT.bottom);
+    this.kitten = this.put(SPRITE_KEYS.kitten, KITTEN.onLamp.x, KITTEN.onLamp.bottom);
+    this.passersby = PASSERSBY.map(({ look }) => ({
+      image: this.putWalker(new WalkerImage(scene, personLook(look), FEET_Y.passerby)),
+      sweat: this.put(SPRITE_KEYS.alleyMark('scared'), 0, 0),
+    }));
+    this.truck = this.put(SPRITE_KEYS.truck, TRUCK.x, TRUCK.bottom);
+    for (const x of stroll.puddles) this.put(SPRITE_KEYS.puddle, x, PUDDLE_BOTTOM);
+    this.boxes = BOXES.map(({ x, bottom }) => this.put(SPRITE_KEYS.watermelonBox, x, bottom));
+    this.castLayer = new Phaser.GameObjects.Container(scene);
+    this.street.add(this.castLayer);
+    this.mingu = this.putWalker(new WalkerImage(scene, personLook('mingu'), FEET_Y.mingu));
+    this.bundle = this.put(SPRITE_KEYS.bundle, 0, 0);
+    this.marks = new Phaser.GameObjects.Container(scene);
+    this.street.add(this.marks);
+    this.hand = this.put(SPRITE_KEYS.hand, ALLEY_PLACES.shop + HAND.dx, HAND.top).setOrigin(0);
+
+    this.dawn = scene.add.rectangle(0, 0, width, height, DAWN.color).setOrigin(0);
+    this.dawn.setAlpha(this.dawnAlpha());
+    this.render(0);
+  }
+
+  /** 도운 일이 늘었으면 그만큼 날이 밝는다 */
+  brighten(): void {
+    this.scene.tweens.add({ targets: this.dawn, alpha: this.dawnAlpha(), duration: DAWN.fadeMs });
+  }
+
+  /** 힘껏 민다 */
+  heaveOnce(): void {
+    this.heave = this.heave > 0 ? -HEAVE_PX : HEAVE_PX;
+  }
+
+  /** 화면에서 누른 자리에 있는 것. 없으면 그 자리의 골목 좌표를 돌려준다 */
+  tapAt(screenX: number, screenY: number): Spot | number {
+    const x = (screenX - this.street.x) / STORY_STAGE_SCALE;
+    const y = (screenY - this.street.y) / STORY_STAGE_SCALE;
+    const tapped = this.stroll.spots
+      .map((spot) => ({ spot, area: this.areaOf(spot), distance: Math.abs(spot.x - x) }))
+      .filter(({ area, distance }) => {
+        return distance <= area.halfWidth && y >= area.top && y <= area.bottom;
+      })
+      .sort((a, b) => a.distance - b.distance);
+    return tapped[0]?.spot ?? x;
+  }
+
+  render(deltaMs: number): void {
+    const { stroll } = this;
+    const { activity, mingu } = stroll;
+    const height = activity.kind === 'run' ? activity.game.height : 0;
+    const isRunning = activity.kind === 'run';
+    this.mingu.show(
+      {
+        x: mingu.x + (activity.kind === 'push' ? this.heave : 0),
+        heading: mingu.heading,
+        isWalking: mingu.isWalking || isRunning,
+      },
+      height,
+    );
+    this.renderCast();
+    this.renderPassersby();
+    this.renderThings();
+    this.renderBundle();
+    this.renderMarks();
+    this.moveCamera(deltaMs);
+  }
+
+  private renderCast(): void {
+    const { castNow } = this.stroll;
+    for (const [id, image] of this.cast) {
+      if (castNow.has(id)) continue;
+      image.destroy();
+      this.cast.delete(id);
+    }
+    for (const [id, walker] of castNow) {
+      const image = this.cast.get(id) ?? this.addToCast(id);
+      image.show(walker);
+      if (id !== 'bori' || walker.isWalking) continue;
+      const isOpen = isBlinkOn(this.scene.time.now, BARK_INTERVAL_MS);
+      if (this.stroll.isBoriBarking && isOpen) image.setTexture(SPRITE_KEYS.bori('bark'));
+      if (this.stroll.isBoriBarking) image.setFlipX(this.stroll.mingu.x < walker.x);
+    }
+  }
+
+  private renderPassersby(): void {
+    this.stroll.passersby.forEach(({ x, heading, isScared }, index) => {
+      const person = this.passersby[index];
+      if (!person) return;
+      person.image.show({ x, heading, isWalking: true });
+      person.sweat
+        .setVisible(isScared)
+        .setPosition(toScreenPixel(x + SWEAT.dx), FEET_Y.passerby - SWEAT.rise);
+    });
+  }
+
+  /** 동네 일을 하면 모습이 바뀌는 것들 */
+  private renderThings(): void {
+    const { activity, journey } = this.stroll;
+    const { day, doneErrands } = journey;
+    const isDone = (id: ErrandId) => doneErrands.includes(id);
+    const progressOf = (id: 'boxes' | 'truck'): number => {
+      if (activity.kind === 'push' && activity.id === id) return activity.game.progress;
+      return isDone(id) ? 1 : 0;
+    };
+    const stateOf = (id: ErrandId): RepairState => (isDone(id) ? 'fixed' : 'broken');
+
+    this.teaSign.setTexture(SPRITE_KEYS.teaSign(stateOf('sign')));
+    this.pot
+      .setTexture(SPRITE_KEYS.flowerPot(stateOf('pot')))
+      .setVisible(day >= ERRANDS.pot.fromDay);
+    const { x, bottom } = isDone('kitten') ? KITTEN.onGround : KITTEN.onLamp;
+    this.kitten.setPosition(x, bottom);
+    const unloaded = progressOf('boxes') * this.boxes.length;
+    this.boxes.forEach((box, index) => box.setVisible(unloaded > index + 0.5));
+    const stuck = day >= ERRANDS.truck.fromDay ? 1 - progressOf('truck') : 0;
+    this.truck.setPosition(
+      toScreenPixel(TRUCK.x + TRUCK_STUCK.dx * stuck),
+      toScreenPixel(TRUCK.bottom + TRUCK_STUCK.dy * stuck),
+    );
+  }
+
+  private renderBundle(): void {
+    const { bundleHolder, mingu, castNow } = this.stroll;
+    this.bundle.setVisible(bundleHolder !== null);
+    if (bundleHolder === null) return;
+    const size = bundleHolder === 'mingu' ? 'mingu' : 'cast';
+    const holder = bundleHolder === 'mingu' ? mingu : castNow.get(bundleHolder);
+    if (!holder) return;
+    this.bundle.setPosition(
+      toScreenPixel(holder.x + BUNDLE.dx * holder.heading),
+      FEET_Y[size] - BUNDLE.rise[size],
+    );
+  }
+
+  /** 걸어 다닐 때만 표시를 띄운다. 이야기하는 동안에는 얼굴에 눈이 가야 한다 */
+  private renderMarks(): void {
+    const { activity, spots, journey } = this.stroll;
+    const isFree = activity.kind === 'free';
+    const marked = isFree ? spots.filter(({ mark }) => mark !== null) : [];
+    while (this.marks.length < marked.length) {
+      this.marks.add(
+        new Phaser.GameObjects.Image(this.scene, 0, 0, SPRITE_KEYS.alleyMark('main')).setOrigin(
+          0.5,
+          1,
+        ),
+      );
+    }
+    const lift = isBlinkOn(this.scene.time.now, MARK_BOB.intervalMs) ? MARK_BOB.distance : 0;
+    this.marks.getAll<Phaser.GameObjects.Image>().forEach((image, index) => {
+      const spot = marked[index];
+      image.setVisible(spot !== undefined);
+      if (!spot?.mark) return;
+      image
+        .setTexture(SPRITE_KEYS.alleyMark(spot.mark))
+        .setPosition(toScreenPixel(spot.x), this.areaOf(spot).markBottom - lift);
+    });
+    this.hand.setVisible(isFree && isMorningOver(journey)).setY(HAND.top - lift);
+  }
+
+  private moveCamera(deltaMs: number): void {
+    const eased = 1 - Math.exp(-deltaMs / ANCHOR_EASE_MS);
+    this.anchorX += (this.wantedAnchorX() - this.anchorX) * eased;
+    const viewLeft = Phaser.Math.Clamp(
+      toScreenPixel(this.stroll.mingu.x) - toScreenPixel(this.anchorX),
+      0,
+      ALLEY_WIDTH - this.viewWidth,
+    );
+    this.street.setX(-viewLeft * STORY_STAGE_SCALE);
+  }
+
+  private wantedAnchorX(): number {
+    const { kind } = this.stroll.activity;
+    const { walk, talk } = this.layout.anchorX;
+    return kind === 'talk' || kind === 'choose' ? talk : walk;
+  }
+
+  private areaOf({ target }: Spot): TapArea {
+    if (target.kind === 'door') return DOOR_AREA;
+    if (target.kind === 'errand') {
+      const thing = THING_AREAS[target.id];
+      if (thing) return thing;
+      return ERRANDS[target.id].from === 'bori' ? DOG_AREA : PERSON_AREA;
+    }
+    return target.kind === 'chat' && target.id === 'bori' ? DOG_AREA : PERSON_AREA;
+  }
+
+  private dawnAlpha(): number {
+    return Math.min(errandsLeft(this.stroll.journey), ERRANDS_PER_MORNING) * DAWN.alphaPerErrand;
+  }
+
+  private addShopName(shopName: string): void {
+    this.street.add(
+      new PixelText(this.scene, {
+        x: rectCenterX(SIGN_BOARD),
+        y: centeredTextY(SIGN_BOARD.top, SIGN_BOARD.height),
+        text: shopName,
+        color: TEXT_COLORS.accent,
+        align: 'center',
+      }),
+    );
+  }
+
+  private addToCast(id: CastId): WalkerImage {
+    const image = new WalkerImage(this.scene, lookOf(id), FEET_Y.cast);
+    this.castLayer.add(image);
+    this.cast.set(id, image);
+    return image;
+  }
+
+  private put(key: string, x: number, bottom: number): Phaser.GameObjects.Image {
+    const image = new Phaser.GameObjects.Image(this.scene, x, bottom, key).setOrigin(0.5, 1);
+    this.street.add(image);
+    return image;
+  }
+
+  private putWalker(image: WalkerImage): WalkerImage {
+    this.street.add(image);
+    return image;
+  }
+}

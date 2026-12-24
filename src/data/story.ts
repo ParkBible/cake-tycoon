@@ -121,15 +121,15 @@ export interface Story {
   readonly cuts: readonly StoryCut[];
 }
 
-const narrate = (text: string): StoryLine => ({ speaker: null, text });
+export const narrate = (text: string): StoryLine => ({ speaker: null, text });
 const ring = (text: string): StoryLine => ({ speaker: null, text, sound: 'doorbell' });
 const stranger = (text: string): StoryLine => ({ speaker: 'stranger', text });
-const mingu = (text: string, mood: MinguMood = 'calm'): StoryLine => ({
+export const mingu = (text: string, mood: MinguMood = 'calm'): StoryLine => ({
   speaker: 'mingu',
   mood,
   text,
 });
-const saemi = (text: string, mood: SaemiMood = 'calm'): StoryLine => ({
+export const saemi = (text: string, mood: SaemiMood = 'calm'): StoryLine => ({
   speaker: 'saemi',
   mood,
   text,
