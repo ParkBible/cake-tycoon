@@ -304,13 +304,7 @@ const handOnHip =
 /** 무서운 손님도 움찔하게 만드는 눈빛 */
 const SPARKS: Layer = (p) => {
   const bolt = ['gg...', '.gg..', 'gggg.', '..gg.', '...gg'];
-  p.stamp(bolt, 0, 15, MINI_COLORS);
-  p.stamp(
-    bolt.map((row) => [...row].reverse().join('')),
-    CANVAS.width - 5,
-    15,
-    MINI_COLORS,
-  );
+  stampMirrored(p, bolt, { apart: 19, top: 15 }, MINI_COLORS);
 };
 
 const RAISED_ELBOW: Point = [14, 32.4];

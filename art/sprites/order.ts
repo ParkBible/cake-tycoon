@@ -54,9 +54,7 @@ const EXCLAMATION = [
   '.qqqq.',
 ];
 /** 먹튀 손님이 몰래 나갈 때 주문 대신 뜬다. 다른 말풍선 사이에서 바로 눈에 띄게 노랗다 */
-const ALERT_ROWS = drawBubble(BUBBLE_WIDTH)
-  .toRows()
-  .map((row) => row.replaceAll('p', 'q').replaceAll('C', 'V'));
+const ALERT_ROWS = recolor(drawBubble(BUBBLE_WIDTH).toRows(), { p: 'q', C: 'V' });
 
 const FULL_HEART_ROWS = ['.QQ.QQ.', 'QPQQQQQ', 'QQQQQQq', '.QQQQq.', '..QQq..', '...q...'];
 /** 하트가 깨지는 금. 줄마다 왼쪽 조각에 들어가는 칸 수 */
