@@ -9,6 +9,7 @@ import {
 } from '../../data/alley/errands';
 import { LAST_ALLEY_DAY } from '../../data/alley/mainStories';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
+import { SHOP_VISITS } from '../../data/alley/visits';
 import type { DayPlan } from '../../data/days';
 import { NO_UPGRADES } from '../../data/upgrades';
 import { helpWithAbilities, meetsNeed, raiseAbility } from '../abilities';
@@ -102,9 +103,10 @@ export function finishErrand(
   };
 }
 
-/** 아침에 한 일까지 더한 그날 장사. 새미의 부탁은 1판에만 있어서 뺀다 */
+/** 아침에 한 일까지 더한 그날 장사. 새미의 부탁은 1판에만 있어서 빼고, 대신 상구파가 찾아온다 */
 export function shopDayFor(journey: Journey, plan: DayPlan): DayConfig {
-  const base = dayConfigFor({ ...plan, favor: null }, NO_UPGRADES);
+  const visits = SHOP_VISITS[plan.day - 1] ?? [];
+  const base = { ...dayConfigFor({ ...plan, favor: null }, NO_UPGRADES), visits };
   return journey.morning.gifts.reduce(withGift, helpWithAbilities(base, journey.abilities));
 }
 

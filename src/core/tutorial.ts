@@ -1,5 +1,6 @@
 import { CREAM_NAMES, SHEET_NAMES, type CreamId, type SheetId } from '../data/recipes';
 import { TUTORIALS, type TutorialLines, type TutorialStepId } from '../data/tutorial';
+import { isWaiting } from './customer';
 import type { Day } from './day';
 import { canBecome, fitsOrder, isWholeCake, type Cake } from './order';
 import type { Oven } from './oven';
@@ -103,10 +104,10 @@ function praiseStep(day: Day): TutorialStep | null {
   return isFirstJustServed && isShopEmpty ? { id: 'praise', target: null, order: null } : null;
 }
 
-/** 가장 먼저 온 손님. 번호는 온 순서대로 붙는다 */
+/** 케이크를 기다리는 손님 가운데 가장 먼저 온 사람. 번호는 온 순서대로 붙는다 */
 function firstCustomer(day: Day) {
   return day.seats
-    .flatMap((customer, seat) => (customer ? [{ customer, seat }] : []))
+    .flatMap((customer, seat) => (customer && isWaiting(customer) ? [{ customer, seat }] : []))
     .sort((a, b) => a.customer.id - b.customer.id)[0];
 }
 

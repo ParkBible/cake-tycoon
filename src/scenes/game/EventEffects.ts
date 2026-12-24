@@ -8,7 +8,7 @@ import { showBigWord } from '../../ui/bigWord';
 import { fly, shakeScreen } from '../../ui/motion';
 import { rectCenterX, spreadAround } from '../../ui/rect';
 import { SPRITE_KEYS } from '../../ui/sprites';
-import { TEXT_COLORS } from '../../ui/theme';
+import { TEXT_COLORS, TEXT_OUTLINE_PX } from '../../ui/theme';
 import { CakeView } from './CakeView';
 import type { SeatView } from './SeatView';
 import {
@@ -94,6 +94,32 @@ export class EventEffects {
         this.floatOverSeat(event.seat, '흥!', TEXT_COLORS.angry);
         shakeScreen(this.scene);
         return;
+      case 'scary-arrived':
+        this.floatOverSeat(event.seat, '털썩!', TEXT_COLORS.angry);
+        shakeScreen(this.scene);
+        return;
+      case 'glared':
+        this.options.seats[event.seat]?.flinch();
+        this.floatOverSeat(event.seat, '찌릿!', TEXT_COLORS.accent);
+        return;
+      case 'shooed':
+        this.floatOverSeat(event.seat, '히익!', TEXT_COLORS.earned);
+        return;
+      case 'scary-left':
+        this.floatOverSeat(event.seat, '…쳇.', TEXT_COLORS.normal);
+        return;
+      case 'sneaking':
+        this.floatOverSeat(event.seat, '튄다! 잡아!', TEXT_COLORS.angry);
+        return;
+      case 'caught':
+        this.flyingMoney += event.earned;
+        this.floatOverSeat(event.seat, `잡았다! +${event.earned}`, TEXT_COLORS.earned);
+        this.throwCoins(this.seatTop(event.seat), event.earned);
+        return;
+      case 'escaped':
+        this.floatOverSeat(event.seat, '먹튀!', TEXT_COLORS.angry);
+        shakeScreen(this.scene);
+        return;
       case 'burnt': {
         const rect = ovenRect(this.options.layout, event.oven);
         this.floatText(rectCenterX(rect), rect.top, '탔다!', TEXT_COLORS.angry);
@@ -121,19 +147,22 @@ export class EventEffects {
     const seatView = seats[seat];
     const flyingCake = this.scene.add.existing(new CakeView(this.scene, 0, 0));
     flyingCake.show(cake);
-    this.flyingMoney += earned;
+    this.flyingMoney += earned ?? 0;
     // 규칙에서는 이미 받은 케이크지만, 닿을 때까지는 받을 손님과 주문이 그대로 보여야 한다
     seatView?.hold();
     fly(this.scene, flyingCake, {
       from: { x: plateCenterX(layout, plate), y: plateCakeBottom(layout) },
-      to: { x: this.seatX(seat), y: layout.counterTop },
+      to: this.seatTop(seat),
       arcHeight: CAKE_ARC_HEIGHT,
       durationMs: CAKE_FLIGHT_MS,
       onArrive: () => {
         flyingCake.destroy();
         seatView?.release();
-        this.floatOverSeat(seat, `+${earned}`, TEXT_COLORS.earned);
-        this.throwCoins({ x: this.seatX(seat), y: layout.counterTop }, earned);
+        if (earned === null) this.floatOverSeat(seat, '냠!', TEXT_COLORS.normal);
+        else {
+          this.floatOverSeat(seat, `+${earned}`, TEXT_COLORS.earned);
+          this.throwCoins(this.seatTop(seat), earned);
+        }
         this.announceCombo(streak);
       },
     });
@@ -213,15 +242,23 @@ export class EventEffects {
 
   /** 글자가 잠깐 떠올랐다가 사라진다. bottom은 글자 아래쪽이 시작하는 높이 */
   private floatText(x: number, bottom: number, text: string, color: string): PixelText {
-    const label = addPixelText(this.scene, { x, y: bottom, text, color }).setOrigin(0.5, 1);
+    const label = addPixelText(this.scene, { x, y: bottom, text, color })
+      .setOrigin(0.5, 1)
+      .setStroke(TEXT_COLORS.outline, TEXT_OUTLINE_PX);
     this.scene.tweens.add({
       targets: label,
       y: bottom - FLOATING_TEXT_RISE,
       duration: FLOATING_TEXT_MS,
       ease: 'Quad.easeOut',
+      onUpdate: () => label.setY(Math.round(label.y)),
       onComplete: () => label.destroy(),
     });
     return label;
+  }
+
+  /** 케이크가 닿고 동전이 튀어나오는 카운터 위 */
+  private seatTop(seat: number): Point {
+    return { x: this.seatX(seat), y: this.options.layout.counterTop };
   }
 
   private seatX(seat: number): number {

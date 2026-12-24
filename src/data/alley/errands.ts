@@ -350,7 +350,7 @@ export const GIFT_EFFECTS = {
   /** 딸기를 올린 케이크마다 더 받는 돈 */
   strawberryBonus: 5,
   /** 손님의 하트 하나가 버티는 시간에 곱한다 */
-  teaGuestPatienceScale: 1.3,
+  teaGuestPatienceScale: 1.35,
   /** 남은 하트 하나마다 더 받는 팁 */
   boriTipPerHeart: 0.6,
 } as const;

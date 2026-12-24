@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cuesFor } from '../../src/audio/dayCues';
+import type { DayEvent } from '../../src/core/day';
 import { CAKE_FLIGHT_MS } from '../../src/data/effects';
 import { COMBO_SEMITONES } from '../../src/data/sfx';
 
@@ -25,6 +26,12 @@ describe('장사 중에 나는 소리', () => {
   it('돈 소리는 날아간 케이크가 손님에게 닿을 때 난다', () => {
     const coin = cuesFor(served(1)).find(({ id }) => id === 'coin');
     expect(coin?.delaySec).toBe(CAKE_FLIGHT_MS / 1000);
+  });
+
+  it('먹튀 손님에게 내줄 때는 돈 소리가 안 나고, 잡으면 난다', () => {
+    const idsFor = (event: DayEvent) => cuesFor(event).map(({ id }) => id);
+    expect(idsFor({ ...served(1), earned: null })).toEqual(['serve']);
+    expect(idsFor({ type: 'caught', seat: 0, earned: 60 })).toContain('coin');
   });
 
   it('부탁을 해냈을 때만 부탁 소리가 난다', () => {

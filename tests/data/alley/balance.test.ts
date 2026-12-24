@@ -39,6 +39,27 @@ describe('골목을 다녀온 날의 밸런스', () => {
     expect(Math.min(...earnings(NEW_JOURNEY, plan))).toBeGreaterThanOrEqual(plan.goals[0]);
   });
 
+  it.each(ALLEY_DAYS)('$day일차: 말썽꾼을 내버려 두어도 별 1개는 딴다', (plan) => {
+    const earned = SEEDS.map(
+      (seed) =>
+        autoPlayDay(shopDayFor(NEW_JOURNEY, plan), seed, CASUAL_MS, { ignoresTrouble: true }).money,
+    );
+    expect(Math.min(...earned)).toBeGreaterThanOrEqual(plan.goals[0]);
+  });
+
+  it.each(ALLEY_DAYS)('$day일차: 말썽꾼을 상대하면 내버려 둘 때보다 더 번다', (plan) => {
+    const play = (ignoresTrouble: boolean) =>
+      average(
+        SEEDS.map(
+          (seed) =>
+            autoPlayDay(shopDayFor(NEW_JOURNEY, plan), seed, CASUAL_MS, { ignoresTrouble }).money,
+        ),
+      );
+    const ratio = play(false) / play(true);
+    expect(ratio).toBeGreaterThan(1.05);
+    expect(ratio).toBeLessThan(1.4);
+  });
+
   it.each(Object.entries(SPECIALISTS))('%s만 키워도 버는 돈이 눈에 띄게 는다', (_name, levels) => {
     const ratio = average(earnings(journeyWith(levels))) / IDLE;
     expect(ratio).toBeGreaterThan(1.05);

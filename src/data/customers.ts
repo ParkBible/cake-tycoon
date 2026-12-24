@@ -1,5 +1,9 @@
 export const CUSTOMER_KINDS = ['normal', 'easygoing', 'hasty', 'group', 'vip'] as const;
 export type CustomerKind = (typeof CUSTOMER_KINDS)[number];
+/** 정해 둔 때에만 찾아와 장사를 훼방 놓는 사람 (data/troublemakers.ts). 손님 비율로는 오지 않는다 */
+export type TroublemakerKind = 'scary' | 'runner';
+/** 자리에 앉을 수 있는 모두. 부탁과 손님 비율에는 CustomerKind만 나온다 */
+export type SeatedKind = CustomerKind | TroublemakerKind;
 
 /** 케이크를 통째로 정해 주거나, 재료 하나만 정하고 나머지는 무엇이든 좋다고 한다 */
 export type OrderStyle = 'whole-cake' | 'one-ingredient';

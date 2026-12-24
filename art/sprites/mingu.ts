@@ -164,6 +164,17 @@ export const WINCING: Face = {
   eyes: miniEyes(CANVAS, { rows: ['KK..', '..KK', 'KK..'], apart: 3, top: 21 }),
   mouth: ['.qq.', 'qRRq'],
 };
+/** 눈썹이 가운데로 몰려 내려오고 눈이 가늘어진다 */
+const GLARING: Face = {
+  brows: ['KKK..', 'KKKKK', '..KKK', '....K'],
+  eyes: miniEyes(CANVAS, {
+    rows: ['KKK.', 'KPKK', '.KKK'],
+    apart: 3,
+    top: 22,
+    shine: { left: -6, right: 4, y: 1 },
+  }),
+  mouth: ['.qq.', 'q..q'],
+};
 const SHOCKED: Face = {
   brows: ['.KKK.', 'K....', '.....'],
   eyes: miniEyes(CANVAS, {
@@ -282,6 +293,20 @@ const SLUMPED: readonly Layer[] = [
   lowered(5, headWith(GLOOMY)),
 ];
 
+// ── 째려보기 ──
+
+/** 팔꿈치를 벌리고 두 주먹을 허리에 얹는다 */
+const AKIMBO_ELBOW: Point = [14.6, 36.4];
+const handOnHip =
+  (side: -1 | 1): Layer =>
+  (p) =>
+    drawForearm(p, [15.4 * side, 38], [9.4 * side, 43]);
+/** 무서운 손님도 움찔하게 만드는 눈빛 */
+const SPARKS: Layer = (p) => {
+  const bolt = ['gg...', '.gg..', 'gggg.', '..gg.', '...gg'];
+  stampMirrored(p, bolt, { apart: 19, top: 15 }, MINI_COLORS);
+};
+
 const RAISED_ELBOW: Point = [14, 32.4];
 /** 번쩍 든 팔. 엄지만 머리 쪽으로 벌려 손바닥을 편 것처럼 보이게 한다 */
 const raisedArm =
@@ -376,6 +401,10 @@ const POSES: Readonly<Record<MinguPose, MiniLayers>> = {
     headWith(PROUD),
   ),
   sulk: stand(...SLUMPED, GLOOM_CLOUD),
+  glare: {
+    body: [LEGS, torso, ...bothSides(handOnHip), ...sleevesTo(AKIMBO_ELBOW), headWith(GLARING)],
+    around: [SHADOW, SPARKS],
+  },
   fighter: stand(
     feet(CANVAS, { apart: 2, height: 8 }, 'skin', 'red'),
     fighterBody,

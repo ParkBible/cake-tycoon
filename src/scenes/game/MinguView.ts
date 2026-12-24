@@ -12,6 +12,7 @@ interface Reaction {
 
 const SERVE: Reaction = { pose: 'serve', durationMs: 900 };
 const SULK: Reaction = { pose: 'sulk', durationMs: 1500 };
+const GLARE: Reaction = { pose: 'glare', durationMs: 700 };
 
 /** 일이 생기면 잠깐 바뀌는 자세. 없는 일은 자세를 바꾸지 않는다 */
 const REACTIONS: Readonly<Partial<Record<DayEvent['type'], Reaction>>> = {
@@ -19,6 +20,10 @@ const REACTIONS: Readonly<Partial<Record<DayEvent['type'], Reaction>>> = {
   rejected: SULK,
   'customer-left': SULK,
   burnt: SULK,
+  glared: GLARE,
+  shooed: GLARE,
+  caught: GLARE,
+  escaped: SULK,
 };
 
 /** 거품기를 한쪽에서 다른 쪽으로 옮기는 간격 */

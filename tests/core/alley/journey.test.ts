@@ -22,6 +22,7 @@ import {
 } from '../../../src/data/alley/errands';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import type { GiftId } from '../../../src/data/alley/script';
+import { SHOP_VISITS } from '../../../src/data/alley/visits';
 import { DAYS } from '../../../src/data/days';
 import { NO_UPGRADES } from '../../../src/data/upgrades';
 
@@ -157,9 +158,12 @@ describe('아침 골목', () => {
 });
 
 describe('골목을 다녀온 날의 장사', () => {
-  it('아무것도 안 하면 부탁이 없는 1판의 장사와 같다', () => {
+  it('아무것도 안 하면 부탁이 없고 상구파가 찾아오는 1판의 장사와 같다', () => {
     const plain = dayConfigFor({ ...THIRD_DAY, favor: null }, NO_UPGRADES);
-    expect(shopDayFor({ ...NEW_JOURNEY, day: 3 }, THIRD_DAY)).toEqual(plain);
+    expect(shopDayFor(NEW_JOURNEY, THIRD_DAY)).toEqual({
+      ...plain,
+      visits: SHOP_VISITS[2],
+    });
   });
 
   it('오른 능력치가 장사에 더해진다', () => {
