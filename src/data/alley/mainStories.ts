@@ -110,12 +110,27 @@ export const MAIN_STORIES: readonly MainStory[] = [
       ),
       gather({ chan: ALLEY_PLACES.truck - FIGHT_DISTANCE }),
       say(
-        chan('어이, 거기 분홍 앞치마! 누가 우리 구역에서 허락도 없이 장사하래?'),
+        chan('덕배 아저씨! 오늘 치 자릿세!'),
+        deokbae('어, 어제 드렸잖아요…!', 'stirred'),
+        chan('어제는 어제고! …어? 거기 분홍 앞치마는 또 뭐야?'),
         saemi('…저기요, 모자 거꾸로 썼어요.'),
         chan('이건 원래 이렇게 쓰는 거거든?! 나 상구파 막내, 찬이야!', 'stirred'),
         chan('여기서 장사하려면 하루에 천 원, 아니, 만 원씩 내야 돼!'),
-        mingu('…얼마라고?', 'glare'),
-        chan('처, 천 원만…. 아니지! 덩치만 크면 다야? 덤벼!', 'stirred'),
+      ),
+      ask(
+        option(
+          '"…얼마라고?"',
+          mingu('…얼마라고?', 'glare'),
+          chan('처, 천 원만…. 아니지! 왜 내가 깎아 주고 있어!', 'stirred'),
+        ),
+        option(
+          '"아저씨한테 사과부터 해."',
+          mingu('아저씨한테 사과부터 해.', 'glare'),
+          chan('사, 사과는 세 개밖에 안 가져갔…. 아, 그 사과가 아니야?!', 'stirred'),
+        ),
+      ),
+      say(
+        chan('더, 덩치만 크면 다야? 덤벼!', 'stirred'),
         narrate('민구는 주먹을 쥐었다가 천천히 폈다.'),
         saemi('민구야, 안 돼! 너 무릎도 그렇고, 손도….', 'worried'),
         mingu('주먹은 안 쓴다. 케이크 만들 손이다.'),
@@ -299,7 +314,7 @@ export const MAIN_STORIES: readonly MainStory[] = [
         sanggu('나 상구다. 이 골목의 주인이지. 이래 봬도 체육관까지 다닌 몸이야.'),
         chan('사흘 다녔어요!'),
         sanggu('쉿!! 그건 왜 말해!!', 'stirred'),
-        yuna('와, 진짜 싸워요? 민구 선수 파이팅!!', 'stirred'),
+        yuna('와, 진짜 싸워요? 아저씨 파이팅!!', 'stirred'),
         sanggu('자릿세에 통행세에 이마값까지, 오늘 다 받아 가겠다!'),
         mingu('반죽이 기다린다. 빨리 끝내자.', 'glare'),
       ),
@@ -312,23 +327,19 @@ export const MAIN_STORIES: readonly MainStory[] = [
       ),
       leave('sanggu', 'duchil', 'chan'),
       say(
-        narrate('상구는 뒷걸음질로 달아나다가 두 번 넘어졌다.'),
+        narrate('상구는 이마를 감싸 쥐고 달아나다가 두 번 넘어졌다.'),
         yuna('대박…! 하나도 안 녹슬었잖아요! 이제 링에 다시 올라가는 거죠? 그쵸?', 'stirred'),
         narrate('민구는 대답 대신 무릎을 짚었다. 다리가 가늘게 떨리고 있었다.'),
         yuna('…어. 다리….'),
-        mingu('오래는 못 뛴다. 링에는 이제 안 올라간다.'),
+        mingu('…….'),
       ),
       ask(
         option(
-          '"대신 케이크를 굽는다."',
-          mingu('대신 케이크를 굽는다. 한번 먹으러 와라.'),
+          '"오늘은 케이크가 먼저다."',
+          mingu('오늘은 케이크가 먼저다. 한번 먹으러 와라.'),
           yuna('……케이크 먹으려고 응원한 거 아니에요.'),
         ),
-        option(
-          '애써 웃어 보인다',
-          mingu('…괜찮다.', 'smile'),
-          yuna('왜 웃어요…. 하나도 안 괜찮으면서.'),
-        ),
+        option('무릎을 얼른 감춘다', mingu('…아무것도 아니다.'), yuna('…아무것도 아닌 게 아닌데.')),
       ),
       say(
         narrate('학생은 분홍 앞치마를 한참 노려보더니, 입술을 꾹 깨물고 뛰어가 버렸다.'),

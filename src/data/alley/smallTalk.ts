@@ -36,7 +36,7 @@ export const SMALL_TALK: Readonly<Record<ResidentId, readonly (readonly AlleyLin
     [
       deokbae('아까는 놀라서 미안했어요. 또 자릿세 내라는 줄 알고….'),
       mingu('…자주 옵니까.'),
-      deokbae('사흘에 한 번요. 올 때마다 사과도 세 개씩 집어 가고. 어휴.'),
+      deokbae('사흘에 한 번이더니 이제는 날마다요. 사과도 세 개씩 집어 가고. 어휴.'),
     ],
     [
       deokbae('어제 그 딱밤, 골목 끝까지 들렸대요! 딱! 하고!', 'stirred'),
