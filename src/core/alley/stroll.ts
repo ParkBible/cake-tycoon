@@ -467,13 +467,17 @@ export class Stroll {
     return guestsIn(this.visit.room).find(({ id }) => id === wanted) ?? null;
   }
 
-  /** 서 있으면 겹쳐 보이는 것들의 자리. 걷는 사람은 곧 지나가고, 친해진 보리는 알아서 비켜 앉는다 */
+  /**
+   * 서 있으면 겹쳐 보이는 것들의 자리. 걷는 사람은 곧 지나가고, 친해진 보리는 알아서 비켜 앉는다.
+   * 다만 볼일이 있어 걸어 나오는 이웃은 거기에 계속 서 있을 사람이라 설 자리를 비워 둔다
+   */
   private get takenXs(): readonly number[] {
     if (this.visit) return guestsIn(this.visit.room).map(({ x }) => x);
     const standing = [...this.cast.now]
       .filter(([id, walker]) => !walker.isWalking && !(id === 'bori' && this.isBoriFriend))
       .map(([, { x }]) => x);
-    return this.current.doneErrands.includes('kitten') ? [...standing, KITTEN_REST_X] : standing;
+    const kittenXs = this.current.doneErrands.includes('kitten') ? [KITTEN_REST_X] : [];
+    return [...standing, ...this.cast.comingOutXs, ...kittenXs];
   }
 
   private begin(target: StrollTarget): void {

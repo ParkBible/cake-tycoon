@@ -242,6 +242,10 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
       this.fadeIntoView();
       return;
     }
+    if (event.type === 'befriended') {
+      street.popHeart(event.friend, event.count, () => gameAudio.playSfx('heart'));
+      return;
+    }
     const { id, ...options } = strollCueFor(event);
     gameAudio.playSfx(id, options);
     const shake = SHAKES[event.type];
@@ -272,9 +276,6 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         return;
       case 'promised':
         showToast(this, layout.toast, promisedMessage(event));
-        return;
-      case 'befriended':
-        street.popHeart(event.friend, event.count);
         return;
       case 'moved':
         this.fadeIntoView();

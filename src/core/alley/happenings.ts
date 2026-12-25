@@ -1,5 +1,5 @@
 import { ABILITY_NAMES, type AbilityLevels } from '../../data/abilities';
-import type { Errand } from '../../data/alley/errands';
+import { POT_WHILE_WATCHED, type Errand } from '../../data/alley/errands';
 import {
   FAVORS,
   HELP_INSTEAD_LABEL,
@@ -58,6 +58,7 @@ export function eventFor(target: TalkTarget, journey: Journey): AlleyEvent | nul
       const found = todaysErrands(journey).find(({ id }) => id === target.id);
       if (!found) return null;
       if (!found.isOpen) return chat(lockedLines(found.errand, abilities));
+      if (target.id === 'pot' && callerToday(journey)) return POT_WHILE_WATCHED;
       return target.id === 'brew' ? nthOrLast(BREW_STORIES, brewCount) : found.errand;
     }
     case 'favor':

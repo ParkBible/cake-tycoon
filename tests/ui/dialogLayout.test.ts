@@ -4,7 +4,7 @@ import { eventFor } from '../../src/core/alley/happenings';
 import { NEW_JOURNEY, finishMainStory } from '../../src/core/alley/journey';
 import { hearFavor } from '../../src/core/alley/neighbors';
 import { clipShopName, fillShopName } from '../../src/core/shopName';
-import { ERRANDS, ERRAND_IDS } from '../../src/data/alley/errands';
+import { ERRANDS, ERRAND_IDS, POT_WHILE_WATCHED } from '../../src/data/alley/errands';
 import { EVENINGS, TOMORROW_LINES } from '../../src/data/alley/evenings';
 import { FAVOR_ENDINGS } from '../../src/data/alley/favorEndings';
 import { CALLERS, FAVORS, FAVOR_IDS, ONE_FAVOR_NOTE } from '../../src/data/alley/favors';
@@ -35,6 +35,7 @@ const ALLEY_STEPS = [
   ...[
     ...ERRAND_IDS.map((id) => ERRANDS[id]),
     ...BREW_STORIES,
+    POT_WHILE_WATCHED,
     ...Object.values(PREP_STORIES),
   ].flatMap(({ opening, outcomes }) => {
     return [...opening, ...outcomes.flatMap((outcome) => outcome.steps)];

@@ -679,6 +679,20 @@ describe('이웃의 부탁', () => {
     expect(canAsk()).toBe(true);
   });
 
+  it.each([0, 400, 800, 1200, 1500])(
+    '할머니가 걸어 나오는 중(%dms)에 화분을 눌러도 할머니가 설 자리에 서지 않는다',
+    (ms) => {
+      const stroll = storyOn(FAVOR_DAY);
+      playThrough(stroll);
+      run(stroll, ms);
+      stroll.approach(errand('pot'));
+      waitUntilBusy(stroll);
+      run(stroll, 3000);
+      expect(stroll.castNow.get('sundeok')?.isWalking).toBe(false);
+      expect(standingGap(stroll)).toBeGreaterThanOrEqual(ELBOW_ROOM);
+    },
+  );
+
   it('메인 이야기를 건너뛰면 할머니도 바로 제자리에 서 있어서 말을 걸 수 있다', () => {
     const [caller] = CALLERS;
     const stroll = storyOn(FAVOR_DAY);

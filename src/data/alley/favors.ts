@@ -18,7 +18,7 @@ export interface NeighborFavor {
   readonly request: readonly AlleyLine[];
   /** 미룬 뒤에 다시 말을 걸었을 때 */
   readonly reminder: readonly AlleyLine[];
-  /** 맡겠다는 대답. 버튼에는 뒤에 받을 돈이 붙는다 */
+  /** 맡겠다는 대답. 처음에도 다시 들었을 때도 고른다. 버튼에는 뒤에 받을 돈이 붙는다 */
   readonly yes: string;
   readonly thanks: readonly AlleyLine[];
   /** 더 둘러보겠다고 하면 */
@@ -32,9 +32,12 @@ export interface NeighborFavor {
 }
 
 /** 미룰 때 고르는 말. 처음 들었을 때와 다시 들었을 때 */
-export const LATER_LABELS = { first: '더 둘러보고 오겠습니다.', again: '아직입니다.' } as const;
+export const LATER_LABELS = {
+  first: '"더 둘러보고 오겠습니다."',
+  again: '"아직입니다."',
+} as const;
 /** 미룬 부탁 말고 그 이웃의 동네 일을 먼저 하겠다고 고르는 말 */
-export const HELP_INSTEAD_LABEL = '다른 일을 돕겠습니다.';
+export const HELP_INSTEAD_LABEL = '"다른 일을 돕겠습니다."';
 /** 부탁을 처음 듣는 아침에 고르기 전에 알려 준다 */
 export const ONE_FAVOR_NOTE = narrate(
   '부탁은 하루에 하나만 맡을 수 있다. 다 들어 보고 골라도 된다.',
@@ -60,7 +63,7 @@ export const FAVORS: Readonly<Record<FavorId, NeighborFavor>> = {
       deokbae('딸기 케이크를 여덟 개만 팔아 줘요. 먹어 본 사람들이 트럭으로 올 거예요!', 'stirred'),
     ],
     reminder: [deokbae('딸기, 생각해 봤어요? 지금도 무르고 있어요. 지금도!')],
-    yes: '맡겨 주십시오.',
+    yes: '"맡겨 주십시오."',
     thanks: [
       deokbae('진짜죠?! 이건 우리 둘만의 작전이에요. 작전 이름은… 딸기!', 'stirred'),
       mingu('…그대로네요.'),
@@ -69,8 +72,8 @@ export const FAVORS: Readonly<Record<FavorId, NeighborFavor>> = {
     noHurry: [deokbae('그럼요, 그럼요! 딸기는 어디 안 가요. …무르기는 하지만요.')],
     cheer: [deokbae('작전 이름, 안 잊었죠? 딸기!'), mingu('…잊을 수가 없습니다.')],
     tooLate: [
-      deokbae('벌써 다른 부탁을 맡았다면서요? 아이고, 한발 늦었네!', 'stirred'),
-      deokbae('그럼 난 딸기로 잼이나 끓이죠, 뭐. …진짜 끓일까?'),
+      deokbae('다른 부탁을 맡았다면서요? 아이고, 우리 딸기 어쩌나!', 'stirred'),
+      deokbae('잼이나 끓이죠, 뭐. …진짜 끓일까?'),
     ],
     briefing: '딸기 케이크를 여덟 개나? 좋아, 딸기를 네 손 닿는 데 둘게!',
   },
@@ -81,13 +84,15 @@ export const FAVORS: Readonly<Record<FavorId, NeighborFavor>> = {
     request: [
       teaGrandpa('자네 가게에 손님 의자가 셋이지.'),
       mingu('…네.'),
-      teaGrandpa('나는 빈 의자를 오래 봤네. 앉았다가 그냥 일어난 의자가 제일 쓸쓸해 보여.'),
+      teaGrandpa('나는 빈 의자를 오래 봤네. 다 같은 빈 의자가 아닐세.'),
+      mingu('…뭐가 다릅니까.'),
+      teaGrandpa('손님이 기다리다 그냥 일어난 의자가 제일 쓸쓸해 보이거든.'),
       teaGrandpa('오늘은 한 사람도 빈속으로 돌려보내지 않으면 좋겠구먼. …쉽지는 않을 걸세.'),
     ],
     reminder: [teaGrandpa('의자 이야기, 생각해 봤나.')],
-    yes: '그렇게 하겠습니다.',
+    yes: '"그렇게 하겠습니다."',
     thanks: [
-      teaGrandpa('대답이 빠르구먼. 의자들이 좋아하겠어.', 'stirred'),
+      teaGrandpa('시원시원하구먼. 의자들이 좋아하겠어.', 'stirred'),
       mingu('…의자가 좋아합니까.'),
       teaGrandpa('오래 앉아 보면 알게 되네.'),
     ],
@@ -112,7 +117,7 @@ export const FAVORS: Readonly<Record<FavorId, NeighborFavor>> = {
       sundeok('한 번은 운이고, 두 번은 우연이야. 일곱 번이면 그건 솜씨지.'),
     ],
     reminder: [sundeok('왜 또 왔어. …할 거야, 말 거야.')],
-    yes: '해 보겠습니다.',
+    yes: '"해 보겠습니다."',
     thanks: [
       sundeok('해 보지 말고, 해.'),
       mingu('…보러 오십니까.'),

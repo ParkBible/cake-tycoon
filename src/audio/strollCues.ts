@@ -1,15 +1,12 @@
 import type { BrewVerdict } from '../core/alley/brewGame';
 import type { StrollEvent } from '../core/alley/stroll';
-import { HEART_FILL_MS } from '../data/effects';
 import { STEEP_SEMITONES, type SfxId } from '../data/sfx';
 import type { SfxCue } from './dayCues';
 
-/** 건너뛸 때는 버튼 소리만 난다 */
-type AudibleEvent = Exclude<StrollEvent, { readonly type: 'skipped' }>;
+/** 건너뛸 때는 버튼 소리만 나고, 하트 소리는 화면에서 하트가 차는 순간에 난다 (scenes/alley/HeartPop.ts) */
+type AudibleEvent = Exclude<StrollEvent, { readonly type: 'skipped' | 'befriended' }>;
 
-const EVENT_SFX: Readonly<
-  Record<Exclude<AudibleEvent['type'], 'steeped' | 'poured' | 'befriended'>, SfxId>
-> = {
+const EVENT_SFX: Readonly<Record<Exclude<AudibleEvent['type'], 'steeped' | 'poured'>, SfxId>> = {
   rewarded: 'favor',
   promised: 'favor',
   pushed: 'push',
@@ -52,8 +49,6 @@ export function strollCueFor(event: AudibleEvent): SfxCue {
     case 'steeped':
       // 진해질수록 높은 소리가 나서, 색을 구별하기 어려워도 귀로 센다
       return { id: 'drip', semitones: STEEP_SEMITONES[event.shade - 1] ?? 0 };
-    case 'befriended':
-      return { id: 'heart', delaySec: HEART_FILL_MS / 1000 };
     case 'poured':
       return { id: VERDICT_SFX[event.verdict] };
     default:

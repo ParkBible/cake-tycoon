@@ -141,8 +141,8 @@ export class StreetView {
   private readonly bundle: Phaser.GameObjects.Image;
   private readonly hand: Phaser.GameObjects.Image;
   private readonly foeMark: Phaser.GameObjects.Image;
-  /** 방금 하트가 찬 이웃과 그 하트. 없으면 null */
-  private heartPop: { readonly friend: FriendId; readonly view: HeartPop } | null = null;
+  /** 방금 찬 이웃의 하트와 그 하트가 머리 위에 뜬 사람. 없으면 null */
+  private heartPop: { readonly over: FriendId | 'mingu'; readonly view: HeartPop } | null = null;
   /** 화면에 보이는 폭. 골목 좌표 */
   private readonly viewWidth: number;
   private anchorX: number;
@@ -236,10 +236,14 @@ export class StreetView {
     });
   }
 
-  /** 이웃의 하트가 하나 찼다. count는 이제 몇 개인지 */
-  popHeart(friend: FriendId, count: number): void {
+  /** 이웃의 하트가 하나 찼다. count는 이제 몇 개인지. 떠나는 이웃은 하트가 다 차기 전에 사라져서 민구의 머리 위에 띄운다 */
+  popHeart(friend: FriendId, count: number, onFill: () => void): void {
     this.heartPop?.view.destroy();
-    this.heartPop = { friend, view: new HeartPop(this.scene, count) };
+    const isStaying = this.stroll.castNow.get(friend)?.isWalking === false;
+    this.heartPop = {
+      over: isStaying ? friend : 'mingu',
+      view: new HeartPop(this.scene, count, onFill),
+    };
     this.street.add(this.heartPop.view);
   }
 
@@ -372,15 +376,22 @@ export class StreetView {
   private renderMarks(): void {
     const { activity, spots, journey } = this.stroll;
     const isFree = activity.kind === 'free';
-    const heartsX = this.heartPop && this.stroll.castNow.get(this.heartPop.friend)?.x;
+    const { heartsX } = this;
     this.marks.render(isFree ? spots.filter(({ x }) => x !== heartsX) : []);
     this.hand.setVisible(isFree && isMorningOver(journey)).setY(HAND.top - this.marks.lift);
   }
 
-  /** 하트는 걸어가는 이웃을 따라간다 */
+  /** 하트가 떠 있는 사람의 자리 */
+  private get heartsX(): number | undefined {
+    const { over } = this.heartPop ?? {};
+    if (over === 'mingu') return this.stroll.mingu.x;
+    return over && this.stroll.castNow.get(over)?.x;
+  }
+
+  /** 하트는 걸어가는 사람을 따라간다 */
   private renderHeartPop(deltaMs: number): void {
-    const { friend, view } = this.heartPop ?? {};
-    if (!friend || !view) return;
+    const { view } = this.heartPop ?? {};
+    if (!view) return;
     view.render(deltaMs);
     if (view.isOver) {
       view.destroy();
@@ -389,7 +400,7 @@ export class StreetView {
     }
     const viewLeft = -this.street.x / STORY_STAGE_SCALE;
     const x = Phaser.Math.Clamp(
-      this.stroll.castNow.get(friend)?.x ?? view.x,
+      this.heartsX ?? view.x,
       viewLeft + HEARTS.edgeGap,
       viewLeft + this.viewWidth - HEARTS.edgeGap,
     );

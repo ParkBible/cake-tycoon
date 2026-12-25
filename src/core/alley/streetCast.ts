@@ -65,6 +65,11 @@ export class StreetCast {
     return [...this.staged.values()].filter(({ role }) => role !== 'leaving').map(({ x }) => x);
   }
 
+  /** 볼일이 있어 걸어 나오는 이웃이 설 자리 */
+  get comingOutXs(): readonly number[] {
+    return this.comingOut ? [this.comingOut.x] : [];
+  }
+
   get isEntering(): boolean {
     return [...this.staged.values()].some(({ role }) => role === 'entering');
   }

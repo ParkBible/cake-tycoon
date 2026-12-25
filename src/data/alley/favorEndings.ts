@@ -24,7 +24,7 @@ const withTeaGrandpa = visitedBy('tea-grandpa');
 
 const GRANDPA_COMES_IN = [
   ring('마지막 접시를 씻는데 종이 울렸다. 찻집 할아버지였다.'),
-  narrate('할아버지는 뒷짐을 지고 손님 의자를 하나씩 쓸어 보았다.'),
+  narrate('할아버지는 뒷짐을 지고 손님 의자를 하나씩 둘러보았다.'),
 ];
 /** 할머니는 오지 않고 봉지만 두고 간다 */
 const BAG_ON_THE_DOOR = narrate('입간판을 들이려는데 문고리에 작은 봉지가 걸려 있었다.');
@@ -56,11 +56,14 @@ export const FAVOR_ENDINGS: Readonly<Record<FavorId, FavorEnding>> = {
   'empty-chairs': {
     kept: withTeaGrandpa(
       ...GRANDPA_COMES_IN,
-      teaGrandpa('빈속으로 돌아간 손님이 하나도 없었구먼.'),
+      teaGrandpa('기다리다 그냥 일어난 손님이 하나도 없었구먼.'),
       mingu('…어떻게 아십니까.'),
-      teaGrandpa('찻집 앞에 앉아서 세었지. 다들 배를 두드리며 지나가더라고.'),
+      teaGrandpa('찻집 앞에 앉아서 세었지. 다들 배를 두드리며 지나가더구먼.'),
       saemi('할아버지, 하루 종일 그것만 세셨어요?', 'laugh'),
       teaGrandpa('장기보다 재미있던데.', 'stirred'),
+      // 두칠은 부탁을 지킨 날에도 빈속으로 나가고, 바로 뒤의 저녁 이야기에서 처음 먹는다
+      teaGrandpa('덩치 큰 녀석 하나만 꼬르륵 소리를 내며 가더구먼. 손님은 아닌 것 같았네만.'),
+      mingu('…또 오면 먹이겠습니다.'),
       teaGrandpa('찻집 앞에 의자를 하나 더 내놓겠네. 자네 것일세.'),
       mingu('…제가 앉으면 부서질지도 모릅니다.'),
       teaGrandpa('허허, 그럼 고쳐 주게. 갈 테니 나오지 말고.', 'stirred'),
@@ -70,7 +73,7 @@ export const FAVOR_ENDINGS: Readonly<Record<FavorId, FavorEnding>> = {
       teaGrandpa('오늘은 그냥 일어난 사람도 있었지?'),
       mingu('…네. 죄송합니다.'),
       teaGrandpa('찻집을 그리 오래 했어도, 한 명도 안 놓친 날은 며칠 안 되네.'),
-      teaGrandpa('의자를 닦아 두게. 그 사람이 내일 또 올지 누가 아나.'),
+      teaGrandpa('내일 문 열기 전에 의자나 한 번 더 닦아 두게. 그 사람이 또 올지 누가 아나.'),
       mingu('…지금 닦겠습니다.'),
       teaGrandpa('내일이라니까. 거참, 급한 총각일세.', 'stirred'),
     ),
@@ -80,7 +83,7 @@ export const FAVOR_ENDINGS: Readonly<Record<FavorId, FavorEnding>> = {
       BAG_ON_THE_DOOR,
       saemi('어, 이거 뭐지? …사탕이다! 하나, 둘, 셋… 일곱 개!'),
       mingu('…레몬이네.'),
-      saemi('누가 두고 간 거지?'),
+      saemi('잠깐, 일곱 개면… 네가 맡아 온 그 일곱 번이잖아!', 'laugh'),
       mingu('한 번은 운이고, 두 번은 우연이다.'),
       saemi('…뭐?', 'worried'),
       mingu('일곱 번이면 솜씨고.'),
@@ -90,7 +93,7 @@ export const FAVOR_ENDINGS: Readonly<Record<FavorId, FavorEnding>> = {
       BAG_ON_THE_DOOR,
       saemi('사탕 한 알이네? 봉지에 뭐라고 적혀 있다. …"다시."'),
       mingu('…….'),
-      saemi('다시? 뭘 다시 하라는 거야?'),
+      saemi('딱 한마디네. 일곱 번 될 때까지 또 하라는 거야?'),
       mingu('…네.'),
       saemi('봉지한테 왜 대답해!', 'laugh'),
     ),

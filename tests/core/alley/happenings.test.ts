@@ -27,6 +27,7 @@ import { LAST_ALLEY_DAY, MAIN_STORIES } from '../../../src/data/alley/mainStorie
 import { say } from '../../../src/data/alley/script';
 import { BORI_FRIEND_TALK, SMALL_TALK } from '../../../src/data/alley/smallTalk';
 import { BREW_STORIES, TEAHOUSE_TALK } from '../../../src/data/alley/teahouse';
+import { linesIn } from '../../support/alleyScript';
 
 const NOTHING = { gain: null, gift: null } as const;
 const brewedTimes = (brewCount: number): Journey => ({ ...NEW_JOURNEY, brewCount });
@@ -45,6 +46,16 @@ describe('누르면 벌어지는 이야기', () => {
     expect(storyAt(0)).toBe(BREW_STORIES[0]);
     expect(storyAt(1)).toBe(BREW_STORIES[1]);
     expect(storyAt(BREW_STORIES.length + 5)).toBe(BREW_STORIES.at(-1));
+  });
+
+  it('할머니가 나와 있는 동안에는 화분을 붙여도 위층 커튼이 흔들리지 않는다', () => {
+    const potOn = (journey: Journey) =>
+      linesIn(eventFor({ kind: 'errand', id: 'pot' }, journey)?.outcomes[0]?.steps ?? []);
+    const beforeStory: Journey = { ...NEW_JOURNEY, day: 3 };
+    const textOf = (journey: Journey) => potOn(journey).map(({ text }) => text);
+    expect(textOf(beforeStory).join()).toContain('커튼');
+    expect(textOf(finishMainStory(beforeStory)).join()).not.toContain('커튼');
+    expect(potOn(finishMainStory(beforeStory)).map(({ speaker }) => speaker)).toContain('sundeok');
   });
 
   it('다른 동네 일은 적어 둔 이야기 그대로다', () => {
