@@ -108,22 +108,25 @@ describe('골목을 다녀온 날의 밸런스', () => {
   });
 
   describe('이웃의 부탁', () => {
+    /** 지킨 날의 비율은 번 돈의 평균보다 들쭉날쭉해서 더 여러 번 해 본다 */
+    const FAVOR_SEEDS = Array.from({ length: 150 }, (_, index) => index + 1);
     /** 부탁을 맡고 연 장사에서 그 부탁을 지킨 날이 얼마나 되는지. 0~1 */
     const keptShare = (id: FavorId, reactionMs: number, learnsTea: boolean) => {
       const { day } = FAVORS[id];
       const plan = DAYS[day - 1] ?? LAST_PLAN;
       const morning = finishMainStory({ ...NEW_JOURNEY, day });
       const promised = acceptFavor(learnsTea ? brewTea(morning, 0) : morning, id);
-      const kept = SEEDS.filter(
+      const kept = FAVOR_SEEDS.filter(
         (seed) => autoPlayDay(shopDayFor(promised, plan), seed, reactionMs).favor?.isDone,
       );
-      return kept.length / SEEDS.length;
+      return kept.length / FAVOR_SEEDS.length;
     };
     const EASY = ['ripe-strawberries', 'seven-in-a-row'] as const;
     const HARD = 'empty-chairs';
 
-    it.each(EASY)('%s: 보통 빠르기면 거의 해내고, 차를 안 배운 날은 손이 느려도 해낸다', (id) => {
-      expect(keptShare(id, CASUAL_MS, true)).toBeGreaterThan(0.75);
+    it.each(EASY)('%s: 보통 빠르기면 거의 해내고, 손이 느려도 절반은 넘게 해낸다', (id) => {
+      expect(keptShare(id, CASUAL_MS, true)).toBeGreaterThan(0.9);
+      expect(keptShare(id, SLOW_MS, true)).toBeGreaterThan(0.5);
       expect(keptShare(id, SLOW_MS, false)).toBeGreaterThan(0.9);
     });
 
@@ -132,7 +135,9 @@ describe('골목을 다녀온 날의 밸런스', () => {
       expect(keptShare(HARD, SLOW_MS, false)).toBeLessThan(0.5);
       for (const id of EASY) {
         expect(FAVORS[HARD].favor.reward).toBeGreaterThan(FAVORS[id].favor.reward);
-        expect(keptShare(HARD, SLOW_MS, true)).toBeLessThan(keptShare(id, SLOW_MS, true));
+        for (const reactionMs of [CASUAL_MS, SLOW_MS]) {
+          expect(keptShare(HARD, reactionMs, true)).toBeLessThan(keptShare(id, reactionMs, true));
+        }
       }
     });
 

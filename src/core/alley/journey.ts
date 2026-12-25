@@ -7,7 +7,7 @@ import {
   type Errand,
   type ErrandId,
 } from '../../data/alley/errands';
-import { FAVORS, type FavorId } from '../../data/alley/favors';
+import { FAVORS, type FavorId, type NeighborFavor } from '../../data/alley/favors';
 import { LAST_ALLEY_DAY } from '../../data/alley/mainStories';
 import type { FriendId } from '../../data/alley/neighbors';
 import { PREPS, PREP_BONUS, PREP_BY_DAY, type PrepId } from '../../data/alley/prep';
@@ -107,6 +107,13 @@ export function todaysErrands(journey: Journey): readonly TodaysErrand[] {
     .map((found) => ({ ...found, isOpen: meetsNeed(abilities, found.errand.need) }));
 }
 
+/** 골목에서 그 이웃이나 동물과 하는 동네 일 */
+export function errandsWith(journey: Journey, person: string): readonly TodaysErrand[] {
+  return todaysErrands(journey).filter(
+    ({ errand }) => errand.room === null && errand.from === person,
+  );
+}
+
 /** 지금 능력치로 오늘 더 도울 수 있는 횟수 */
 export function helpableCount(journey: Journey): number {
   const open = todaysErrands(journey).filter(({ isOpen }) => isOpen);
@@ -190,11 +197,15 @@ export function preparedIngredient(journey: Journey): FreshIngredient | null {
   };
 }
 
+/** 오늘 장사에서 지키기로 한 이웃의 부탁. 안 맡았으면 null */
+export function promisedFavor({ morning }: Journey): NeighborFavor | null {
+  return morning.favor && FAVORS[morning.favor];
+}
+
 /** 저녁에 산 것과 아침에 한 일까지 더한 그날 장사. 새미의 부탁 대신 이웃에게 맡은 부탁이 걸리고, 상구파가 찾아온다 */
 export function shopDayFor(journey: Journey, plan: DayPlan): DayConfig {
   const visits = SHOP_VISITS[plan.day - 1] ?? [];
-  const { favor: favorId } = journey.morning;
-  const favor = favorId && FAVORS[favorId].favor;
+  const favor = promisedFavor(journey)?.favor ?? null;
   const base = { ...dayConfigFor({ ...plan, favor }, journey.upgrades), visits };
   const helped = helpWithAbilities(withTea(base, teaPrice(journey)), journey.abilities);
   return withFresh(journey.morning.gifts.reduce(withGift, helped), preparedIngredient(journey));

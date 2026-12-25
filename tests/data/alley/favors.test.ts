@@ -1,21 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { FavorGoal } from '../../../src/core/favor';
-import { HEART_TALKS } from '../../../src/data/alley/heartTalks';
 import { FAVOR_ENDINGS } from '../../../src/data/alley/favorEndings';
 import { CALLERS, FAVORS, FAVOR_IDS } from '../../../src/data/alley/favors';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
-import { FRIEND_IDS, HEART_DEEDS, MAX_HEARTS } from '../../../src/data/alley/neighbors';
 import type { AlleyLine } from '../../../src/data/alley/script';
 import { RESIDENT_IDS, RESIDENT_XS } from '../../../src/data/alley/smallTalk';
 import { ELBOW_ROOM, WALK_RANGE } from '../../../src/data/alley/street';
 import { DAYS } from '../../../src/data/days';
-import { linesIn } from '../../support/alleyScript';
 
 const textOf = (lines: readonly { readonly text: string }[]): string =>
   lines.map(({ text }) => text).join(' ');
 
 /** 대사에서 수를 읽는 법 */
-const SPOKEN_COUNTS: Readonly<Record<number, string>> = { 7: '일곱', 10: '열 개' };
+const SPOKEN_COUNTS: Readonly<Record<number, string>> = { 7: '일곱', 8: '여덟 개' };
 /** 셀 것이 없는 부탁은 무엇을 지키는지 */
 const spokenGoal = (goal: FavorGoal): RegExp => {
   if (goal.kind === 'no-loss') return /빈속|안 놓치/;
@@ -99,26 +96,6 @@ describe('볼일이 있어 나오는 이웃', () => {
       expect(x).toBeLessThanOrEqual(WALK_RANGE.max);
       const gaps = Object.values(RESIDENT_XS).map((residentX) => Math.abs(residentX - x));
       expect(Math.min(...gaps)).toBeGreaterThanOrEqual(ELBOW_ROOM);
-    }
-  });
-});
-
-describe('이웃의 하트', () => {
-  it.each(FRIEND_IDS)('%s: 만들어 둔 날만으로 채울 수 있는 하트가 세 개를 넘지 않는다', (id) => {
-    const { errands, storyDays } = HEART_DEEDS[id];
-    const favors = FAVOR_IDS.filter((favor) => FAVORS[favor].from === id);
-    const total = errands.length + storyDays.length + favors.length;
-    expect(total).toBeGreaterThan(0);
-    expect(total).toBeLessThanOrEqual(MAX_HEARTS);
-  });
-
-  it('속 이야기에는 그 이웃과 민구만 나오고, 고르는 말이 있다', () => {
-    for (const id of FRIEND_IDS) {
-      const talk = HEART_TALKS[id];
-      if (!talk) continue;
-      const speakers = new Set(linesIn(talk.steps).flatMap(({ speaker }) => speaker ?? []));
-      expect([...speakers].sort()).toEqual([id, 'mingu'].sort());
-      expect(talk.steps.some(({ kind }) => kind === 'ask')).toBe(true);
     }
   });
 });

@@ -12,7 +12,7 @@ import {
   type RoomPlace,
 } from '../../data/alley/rooms';
 import { RESIDENT_IDS, type ResidentId } from '../../data/alley/smallTalk';
-import { todaysErrands, waitingPrep, type Journey } from './journey';
+import { errandsWith, todaysErrands, waitingPrep, type Journey } from './journey';
 import { asFriend, favorFrom, hasHeartTalk, openFavors } from './neighbors';
 import type { CastId } from './streetCast';
 
@@ -68,11 +68,7 @@ export function streetSpots(
   const people = [...RESIDENT_IDS, ...(caller ? [caller] : [])]
     // 메인 이야기를 하러 나온 사람은 그 이야기부터 한다
     .filter((id) => id !== storyPerson)
-    .flatMap((id): Spot[] =>
-      talksWith(journey, id)
-        .slice(0, 1)
-        .map((talk) => ({ ...talk, x: xOf(id) })),
-    );
+    .map((id): Spot => ({ ...greeting(journey, id), x: xOf(id) }));
   const spots = [...story, ...things, ...people];
   return [
     ...spots.filter(({ mark }) => mark !== null),
@@ -85,25 +81,39 @@ export function streetSpots(
   ];
 }
 
+/** 그 이웃에게 걸 수 있는 말 하나 */
+type TalkOption = Pick<Spot, 'target' | 'mark'>;
+
+/**
+ * 그 이웃을 누르면 할 것과 머리 위의 표시. 이미 들어 본 부탁은 새 소식이 아니라서,
+ * 다시 묻기는 해도 표시는 도울 일이나 속 이야기에 양보한다
+ */
+function greeting(journey: Journey, person: TalkerId): TalkOption {
+  const [first, ...others] = talksWith(journey, person);
+  const { target } = first;
+  if (target.kind !== 'favor' || !journey.morning.heardFavors.includes(target.id)) return first;
+  const news = others.find(({ mark }) => mark === 'errand' || mark === 'heart');
+  return { target, mark: news?.mark ?? first.mark };
+}
+
 /** 골목에서 그 이웃과 나눌 수 있는 것들. 누르면 맨 앞의 것을 하고, 맨 뒤는 언제나 수다다 */
 export function talksWith(
   journey: Journey,
   person: TalkerId,
-): readonly Pick<Spot, 'target' | 'mark'>[] {
-  const favor = favorFrom(journey, person);
+): readonly [TalkOption, ...TalkOption[]] {
   const friend = asFriend(person);
-  return [
+  const favor = friend && favorFrom(journey, friend);
+  const chat: TalkOption = { target: { kind: 'chat', id: person }, mark: null };
+  const [first, ...others]: readonly TalkOption[] = [
     ...(favor && openFavors(journey).includes(favor)
       ? [{ target: { kind: 'favor', id: favor }, mark: 'favor' } as const]
       : []),
-    ...todaysErrands(journey)
-      .filter(({ errand }) => errand.room === null && errand.from === person)
-      .map(errandSpot),
+    ...errandsWith(journey, person).map(errandSpot),
     ...(friend && hasHeartTalk(journey, friend)
       ? [{ target: { kind: 'heart', id: friend }, mark: 'heart' } as const]
       : []),
-    { target: { kind: 'chat', id: person }, mark: null },
   ];
+  return first ? [first, ...others, chat] : [chat];
 }
 
 /** 건물 안에 지금 할 수 있는 일이 있는지 */

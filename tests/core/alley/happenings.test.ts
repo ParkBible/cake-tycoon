@@ -14,7 +14,13 @@ import {
 } from '../../../src/core/alley/journey';
 import { acceptFavor, finishHeartTalk, hearFavor } from '../../../src/core/alley/neighbors';
 import { ERRANDS } from '../../../src/data/alley/errands';
-import { CALLERS, FAVORS, LATER_LABELS, ONE_FAVOR_NOTE } from '../../../src/data/alley/favors';
+import {
+  CALLERS,
+  FAVORS,
+  HELP_INSTEAD_LABEL,
+  LATER_LABELS,
+  ONE_FAVOR_NOTE,
+} from '../../../src/data/alley/favors';
 import { HEART_TALKS } from '../../../src/data/alley/heartTalks';
 import { KITCHEN_TALK, PREP_STORIES } from '../../../src/data/alley/kitchen';
 import { LAST_ALLEY_DAY, MAIN_STORIES } from '../../../src/data/alley/mainStories';
@@ -98,6 +104,18 @@ describe('누르면 벌어지는 이야기', () => {
       const heard = hearFavor(morning, 'empty-chairs');
       expect(favorEvent(heard)?.opening).toEqual([say(...reminder)]);
       expect(labelsOf(heard)?.at(-1)).toBe(LATER_LABELS.again);
+    });
+
+    it('다시 물을 때 그 이웃에게 도울 일이 있으면 그 일을 대신 고를 수 있다', () => {
+      const heard = hearFavor(morning, 'empty-chairs');
+      const helps = favorEvent(heard)?.outcomes.filter(({ errand }) => errand);
+      expect(helps).toEqual([
+        expect.objectContaining({ label: HELP_INSTEAD_LABEL, errand: 'janggi' }),
+      ]);
+      expect(labelsOf(heard)).toHaveLength(3);
+      const played = { ...heard, doneErrands: ['janggi', 'sign'] } as const;
+      expect(labelsOf(played)).not.toContain(HELP_INSTEAD_LABEL);
+      expect(labelsOf(morning)).not.toContain(HELP_INSTEAD_LABEL);
     });
 
     it('맡겠다고 할 때만 부탁이 결과에 남는다', () => {

@@ -16,7 +16,7 @@ import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
 import { FRIEND_IDS, type FriendId } from '../../data/alley/neighbors';
 import { PREP_IDS, type PrepId } from '../../data/alley/prep';
 import { ROOMS, type Room, type RoomId, type RoomPlace } from '../../data/alley/rooms';
-import type { GiftId } from '../../data/alley/script';
+import type { AlleyOutcome, GiftId } from '../../data/alley/script';
 import { RESIDENT_XS } from '../../data/alley/smallTalk';
 import {
   ALLEY_PLACES,
@@ -631,7 +631,7 @@ export class Stroll {
       return;
     }
     if (target.kind === 'favor') {
-      this.answerFavor(target.id, run.outcome?.favor === target.id);
+      this.answerFavor(target.id, run.outcome);
       return;
     }
     if (target.kind === 'heart') {
@@ -663,17 +663,21 @@ export class Stroll {
     });
   }
 
-  /** 부탁을 맡거나 미뤘다. 이미 한 번 미뤘던 부탁이면 그 이웃과 할 다른 것을 바로 이어서 한다 */
-  private answerFavor(id: FavorId, isAccepted: boolean): void {
+  /** 부탁을 맡거나 미뤘다. 이미 한 번 미뤘던 부탁이면 그 이웃과 나눌 다른 이야기를 바로 이어서 한다 */
+  private answerFavor(id: FavorId, outcome: AlleyOutcome | null): void {
     const wasHeard = this.current.morning.heardFavors.includes(id);
     this.current = hearFavor(this.current, id);
-    if (isAccepted) {
+    if (outcome?.favor === id) {
       this.current = acceptFavor(this.current, id);
       this.events.push({ type: 'promised', favor: id });
       return;
     }
+    if (outcome?.errand) {
+      this.begin({ kind: 'errand', id: outcome.errand });
+      return;
+    }
     const next = talksWith(this.current, FAVORS[id].from).find(({ target }) => {
-      return target.kind !== 'favor';
+      return target.kind === 'heart' || target.kind === 'chat';
     });
     if (wasHeard && next) this.begin(next.target);
   }
@@ -792,6 +796,14 @@ function isPushGame(id: Exclude<AlleyGameId, 'run' | 'brew' | PrepId>): id is Pu
 
 /** 오늘 골목에서 더 할 일이 없는지. 그러면 가게 문을 열라고 알려 준다 */
 export function isMorningOver(journey: Journey): boolean {
-  const isDone = journey.morning.isMainDone && helpableCount(journey) === 0;
-  return isDone && !hasUnheardFavor(journey);
+  return isDoneHelping(journey) && !hasUnheardFavor(journey);
+}
+
+/** 더 도울 일은 없고, 아직 안 들어 본 부탁만 남았는지 */
+export function isOnlyFavorLeft(journey: Journey): boolean {
+  return isDoneHelping(journey) && hasUnheardFavor(journey);
+}
+
+function isDoneHelping(journey: Journey): boolean {
+  return journey.morning.isMainDone && helpableCount(journey) === 0;
 }

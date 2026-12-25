@@ -8,11 +8,17 @@ import {
   type Journey,
 } from '../../../src/core/alley/journey';
 import type { StrollTarget } from '../../../src/core/alley/spots';
-import { Stroll, isMorningOver } from '../../../src/core/alley/stroll';
+import { Stroll, isMorningOver, isOnlyFavorLeft } from '../../../src/core/alley/stroll';
 import { MAX_ABILITY, STARTING_ABILITIES } from '../../../src/data/abilities';
 import { BREW_WISHES } from '../../../src/data/alley/brewing';
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
-import { CALLERS, FAVOR_IDS, LATER_LABELS, type FavorId } from '../../../src/data/alley/favors';
+import {
+  CALLERS,
+  FAVOR_IDS,
+  HELP_INSTEAD_LABEL,
+  LATER_LABELS,
+  type FavorId,
+} from '../../../src/data/alley/favors';
 import { DODGE_FOR } from '../../../src/data/alley/fights';
 import { RUN_GAME } from '../../../src/data/alley/games';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
@@ -587,7 +593,7 @@ describe('이웃의 부탁', () => {
     expect(stroll.spots.some(({ mark }) => mark === 'favor')).toBe(false);
   });
 
-  it('처음 듣고 미루면 표시가 남아 있고, 다른 이웃의 부탁도 들어 볼 수 있다', () => {
+  it('처음 듣고 미뤄도 다시 물어볼 수 있고, 다른 이웃의 부탁도 들어 볼 수 있다', () => {
     const stroll = favorMorning();
     answer(stroll, 'ripe-strawberries', LATER);
     expect(stroll.activity.kind).toBe('free');
@@ -595,23 +601,51 @@ describe('이웃의 부탁', () => {
       favor: null,
       heardFavors: ['ripe-strawberries'],
     });
-    expect(stroll.spots.filter(({ mark }) => mark === 'favor')).toHaveLength(FAVOR_IDS.length);
+    const asking = stroll.spots.filter(({ target }) => target.kind === 'favor');
+    expect(asking).toHaveLength(FAVOR_IDS.length);
     answer(stroll, 'empty-chairs', YES);
     expect(stroll.journey.morning.favor).toBe('empty-chairs');
   });
 
-  it('두 번째로 미루면 그 이웃과 하려던 다른 것을 바로 이어서 한다', () => {
-    const stroll = favorMorning();
-    answer(stroll, 'empty-chairs', LATER);
-    stroll.approach(askedBy('empty-chairs'));
+  /** 한 번 미룬 이웃에게 다시 걸어가서, 고르는 말이 뜰 때까지 듣는다 */
+  function askAgain(stroll: Stroll, id: FavorId): readonly string[] {
+    answer(stroll, id, LATER);
+    stroll.approach(askedBy(id));
     playUntil(stroll, () => stroll.activity.kind === 'choose');
-    expect(stroll.activity).toMatchObject({ labels: [expect.any(String), LATER_LABELS.again] });
-    stroll.choose(LATER);
+    const { activity } = stroll;
+    return activity.kind === 'choose' ? activity.labels : [];
+  }
+
+  it('두 번째로 물을 때 다른 일을 돕겠다고 하면 그 이웃의 일을 바로 시작한다', () => {
+    const stroll = favorMorning();
+    const labels = askAgain(stroll, 'empty-chairs');
+    expect(labels).toEqual([expect.any(String), HELP_INSTEAD_LABEL, LATER_LABELS.again]);
+    stroll.choose(labels.indexOf(HELP_INSTEAD_LABEL));
     // 할아버지와는 아직 장기를 안 뒀다
     expect(stroll.activity.kind).toBe('talk');
     playThrough(stroll);
     expect(stroll.journey.morning.errands).toEqual(['janggi']);
     expect(stroll.journey.morning.favor).toBeNull();
+  });
+
+  it('두 번째로 미뤄도 도울 수 있는 횟수는 저절로 줄지 않는다', () => {
+    const stroll = favorMorning();
+    const labels = askAgain(stroll, 'empty-chairs');
+    stroll.choose(labels.indexOf(LATER_LABELS.again));
+    const { activity } = stroll;
+    if (activity.kind !== 'talk') throw new Error('수다로 이어지지 않았다');
+    expect(activity.lines).toEqual(SMALL_TALK['tea-grandpa'][FAVOR_DAY - 1]);
+    playThrough(stroll);
+    expect(stroll.journey.morning.errands).toEqual([]);
+  });
+
+  it('두 번째로 미루면 아직 안 들은 속 이야기를 이어서 듣는다', () => {
+    const stroll = favorMorning({ ...NEW_JOURNEY, doneErrands: ['boxes'] });
+    const labels = askAgain(stroll, 'ripe-strawberries');
+    stroll.choose(labels.indexOf(LATER_LABELS.again));
+    playThrough(stroll);
+    expect(stroll.journey.heartTalks).toEqual(['deokbae']);
+    expect(stroll.journey.morning.errands).toEqual([]);
   });
 
   it('도울 일이 없는 이웃이면 수다로 이어지고, 말이 끝나면 다시 걸을 수 있다', () => {
@@ -620,10 +654,9 @@ describe('이웃의 부탁', () => {
       doneErrands: ['boxes'],
       heartTalks: ['deokbae'],
     });
-    answer(stroll, 'ripe-strawberries', LATER);
-    stroll.approach(askedBy('ripe-strawberries'));
-    playUntil(stroll, () => stroll.activity.kind === 'choose');
-    stroll.choose(LATER);
+    const labels = askAgain(stroll, 'ripe-strawberries');
+    expect(labels).toEqual([expect.any(String), LATER_LABELS.again]);
+    stroll.choose(labels.indexOf(LATER_LABELS.again));
     const { activity } = stroll;
     if (activity.kind !== 'talk') throw new Error('수다로 이어지지 않았다');
     expect(activity.lines).toEqual(SMALL_TALK.deokbae[FAVOR_DAY - 1]);
@@ -644,6 +677,19 @@ describe('이웃의 부탁', () => {
     run(stroll, 10_000);
     expect(stroll.castNow.get('sundeok')?.isWalking).toBe(false);
     expect(canAsk()).toBe(true);
+  });
+
+  it('메인 이야기를 건너뛰면 할머니도 바로 제자리에 서 있어서 말을 걸 수 있다', () => {
+    const [caller] = CALLERS;
+    const stroll = storyOn(FAVOR_DAY);
+    while (stroll.activity.kind !== 'free') {
+      if (stroll.canSkip) stroll.skip();
+      else goOn(stroll);
+    }
+    expect(stroll.castNow.get('sundeok')).toMatchObject({ x: caller?.x, isWalking: false });
+    expect(stroll.spots).toContainEqual(
+      expect.objectContaining({ target: askedBy('seven-in-a-row') }),
+    );
   });
 
   it('이웃이 새로 나와도 서 있는 자리가 서로 겹치지 않는다', () => {
@@ -677,9 +723,15 @@ describe('이웃의 부탁', () => {
     const stroll = new Stroll(helped);
     for (const id of FAVOR_IDS) {
       expect(isMorningOver(stroll.journey)).toBe(false);
+      expect(isOnlyFavorLeft(stroll.journey)).toBe(true);
       answer(stroll, id, LATER);
     }
     expect(isMorningOver(stroll.journey)).toBe(true);
+    expect(isOnlyFavorLeft(stroll.journey)).toBe(false);
+  });
+
+  it('도울 일이 남아 있는 동안에는 부탁만 남았다고 하지 않는다', () => {
+    expect(isOnlyFavorLeft(toldOn(FAVOR_DAY))).toBe(false);
   });
 
   it('부탁을 하나 맡으면 나머지를 안 들어 봤어도 아침이 끝난다', () => {

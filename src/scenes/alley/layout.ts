@@ -26,8 +26,8 @@ export interface AlleyLayout {
   readonly mainButton: Rect;
   /** 그 위. 버튼이 둘일 때 쓴다 */
   readonly upperButton: Rect;
-  /** 고르는 버튼 줄. 아래로 쌓는다 */
-  readonly choices: { readonly top: number; readonly width: number };
+  /** 고르는 버튼 줄. 맨 아래 버튼의 아래쪽 끝을 맞추고 위로 쌓는다 */
+  readonly choices: { readonly bottom: number; readonly width: number };
   /** 놀이하는 동안 힘과 바늘을 보여 주는 판 */
   readonly gamePanel: Pick<Rect, 'left' | 'top' | 'width'>;
   /** 차를 우리는 판. 할아버지와 단골들 얼굴은 위로 보인다 */
@@ -43,8 +43,8 @@ export interface AlleyLayout {
   /** 오늘의 준비 옆에 붙이는, 이웃의 부탁을 적은 쪽지 */
   readonly favorNote: {
     readonly rect: Rect;
-    /** 누구의 부탁인지, 무엇인지, 얼마를 더 받는지. 가운데를 맞춘다 */
-    readonly textYs: readonly [who: number, goal: number, reward: number];
+    /** 누구의 부탁인지, 무엇인지, 얼마를 더 받는지, 장사를 건너뛰면 어떻게 되는지. 가운데를 맞춘다 */
+    readonly textYs: readonly [who: number, goal: number, reward: number, skipping: number];
     /** 부탁을 한 줄에 적을지 두 줄로 나눌지 */
     readonly goalSeparator: ' ' | '\n';
   };
@@ -58,7 +58,7 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     status: { left: 8, top: 6, width: 168, height: 46 },
     mainButton: { left: 536, top: 318, width: 92, height: 32 },
     upperButton: { left: 536, top: 278, width: 92, height: 32 },
-    choices: { top: 262, width: 220 },
+    choices: { bottom: 350, width: 220 },
     gamePanel: { left: 160, top: 264, width: 320 },
     brewPanel: { left: 160, top: 196, width: 320, height: 158 },
     prepPanel: { left: 160, top: 188, width: 320, height: 168 },
@@ -72,8 +72,8 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     toast: { left: 200, top: 10, width: 240, height: 62 },
     preparation: { left: 130, top: 20, width: 380, height: 320 },
     favorNote: {
-      rect: { left: 516, top: 40, width: 116, height: 98 },
-      textYs: [50, 72, 114],
+      rect: { left: 516, top: 40, width: 116, height: 116 },
+      textYs: [50, 72, 112, 132],
       goalSeparator: '\n',
     },
   },
@@ -85,7 +85,7 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     status: { left: 8, top: 6, width: 168, height: 46 },
     mainButton: { left: 112, top: 576, width: 136, height: 40 },
     upperButton: { left: 112, top: 524, width: 136, height: 40 },
-    choices: { top: 500, width: 280 },
+    choices: { bottom: 576, width: 280 },
     gamePanel: { left: 20, top: 488, width: 320 },
     brewPanel: { left: 20, top: 446, width: 320, height: 158 },
     prepPanel: { left: 20, top: 440, width: 320, height: 168 },
@@ -99,8 +99,8 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     toast: { left: 60, top: 70, width: 240, height: 62 },
     preparation: { left: 12, top: 150, width: 336, height: 320 },
     favorNote: {
-      rect: { left: 80, top: 478, width: 200, height: 66 },
-      textYs: [486, 504, 522],
+      rect: { left: 80, top: 478, width: 200, height: 84 },
+      textYs: [486, 504, 522, 540],
       goalSeparator: ' ',
     },
   },

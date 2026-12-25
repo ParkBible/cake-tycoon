@@ -1,4 +1,12 @@
-import { CALLERS, FAVORS, FAVOR_IDS, type Caller, type FavorId } from '../../data/alley/favors';
+import { FOLK_NAMES } from '../../data/alley/cast';
+import {
+  CALLERS,
+  FAVORS,
+  FAVOR_IDS,
+  type Caller,
+  type FavorId,
+  type NeighborFavor,
+} from '../../data/alley/favors';
 import { HEART_TALKS } from '../../data/alley/heartTalks';
 import { FRIEND_IDS, HEART_DEEDS, MAX_HEARTS, type FriendId } from '../../data/alley/neighbors';
 import type { DayResult } from '../day';
@@ -18,7 +26,9 @@ export function heartsOf(
 ): number {
   const { errands, storyDays } = HEART_DEEDS[friend];
   const helped = errands.filter((id) => doneErrands.includes(id));
-  const told = storyDays.filter((told) => told < day || (told === day && morning.isMainDone));
+  const told = storyDays.filter(
+    (storyDay) => storyDay < day || (storyDay === day && morning.isMainDone),
+  );
   const kept = keptFavors.filter((id) => FAVORS[id].from === friend);
   return Math.min(helped.length + told.length + kept.length, MAX_HEARTS);
 }
@@ -34,8 +44,13 @@ export function hasUnheardFavor(journey: Journey): boolean {
 }
 
 /** 그 이웃이 오늘 거는 부탁. 맡을 수 없게 됐어도 찾아 준다 */
-export function favorFrom(journey: Journey, person: string): FavorId | null {
-  return favorsToday(journey).find((id) => FAVORS[id].from === person) ?? null;
+export function favorFrom(journey: Journey, friend: FriendId): FavorId | null {
+  return favorsToday(journey).find((id) => FAVORS[id].from === friend) ?? null;
+}
+
+/** 누구의 부탁인지 알려 주는 제목 */
+export function favorTitle({ from }: NeighborFavor): string {
+  return `${FOLK_NAMES[from]}의 부탁`;
 }
 
 export function hearFavor(journey: Journey, id: FavorId): Journey {

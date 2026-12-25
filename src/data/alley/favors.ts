@@ -33,6 +33,8 @@ export interface NeighborFavor {
 
 /** 미룰 때 고르는 말. 처음 들었을 때와 다시 들었을 때 */
 export const LATER_LABELS = { first: '더 둘러보고 오겠습니다.', again: '아직입니다.' } as const;
+/** 미룬 부탁 말고 그 이웃의 동네 일을 먼저 하겠다고 고르는 말 */
+export const HELP_INSTEAD_LABEL = '다른 일을 돕겠습니다.';
 /** 부탁을 처음 듣는 아침에 고르기 전에 알려 준다 */
 export const ONE_FAVOR_NOTE = narrate(
   '부탁은 하루에 하나만 맡을 수 있다. 다 들어 보고 골라도 된다.',
@@ -47,7 +49,7 @@ export const FAVORS: Readonly<Record<FavorId, NeighborFavor>> = {
     from: 'deokbae',
     day: 3,
     favor: {
-      goal: { kind: 'sell', ingredient: { kind: 'topping', id: 'strawberry' }, count: 10 },
+      goal: { kind: 'sell', ingredient: { kind: 'topping', id: 'strawberry' }, count: 8 },
       reward: 25,
     },
     request: [
@@ -55,7 +57,7 @@ export const FAVORS: Readonly<Record<FavorId, NeighborFavor>> = {
       narrate('트럭 뒤가 온통 딸기 상자였다.'),
       mingu('…몇 상자입니까.'),
       deokbae('세지 마요. 세면 무서워져요. 딸기는 하루만 지나도 무르는데….'),
-      deokbae('딸기 케이크를 열 개만 팔아 줘요. 먹어 본 사람들이 트럭으로 올 거예요!', 'stirred'),
+      deokbae('딸기 케이크를 여덟 개만 팔아 줘요. 먹어 본 사람들이 트럭으로 올 거예요!', 'stirred'),
     ],
     reminder: [deokbae('딸기, 생각해 봤어요? 지금도 무르고 있어요. 지금도!')],
     yes: '맡겨 주십시오.',
@@ -70,7 +72,7 @@ export const FAVORS: Readonly<Record<FavorId, NeighborFavor>> = {
       deokbae('벌써 다른 부탁을 맡았다면서요? 아이고, 한발 늦었네!', 'stirred'),
       deokbae('그럼 난 딸기로 잼이나 끓이죠, 뭐. …진짜 끓일까?'),
     ],
-    briefing: '딸기 케이크를 열 개나? 좋아, 딸기를 네 손 닿는 데 둘게!',
+    briefing: '딸기 케이크를 여덟 개나? 좋아, 딸기를 네 손 닿는 데 둘게!',
   },
   'empty-chairs': {
     from: 'tea-grandpa',

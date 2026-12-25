@@ -1,16 +1,6 @@
-import { LEMON_CAKE } from '../music/lemonCake';
-import {
-  deokbae,
-  mingu,
-  narrate,
-  ring,
-  saemi,
-  teaGrandpa,
-  type Actor,
-  type StoryCut,
-  type StoryLine,
-} from '../story';
+import { deokbae, mingu, narrate, ring, saemi, teaGrandpa, type StoryCut } from '../story';
 import type { FolkId } from './cast';
+import { AFTER_WORK, eveningCut } from './eveningCut';
 import type { FavorId } from './favors';
 
 // 이웃의 부탁을 맡은 날 저녁에 그날 이야기보다 먼저 보는 짧은 장면. 못 지켜도 야단치는 사람은 없다.
@@ -21,26 +11,14 @@ export interface FavorEnding {
   readonly missed: StoryCut;
 }
 
-const cutWith =
-  (actors: readonly Actor[]) =>
-  (...lines: readonly StoryLine[]): StoryCut => ({
-    backdrop: 'shop-evening',
-    actors,
-    cake: null,
-    music: LEMON_CAKE,
-    lines,
-  });
 /** 이웃이 문 앞까지 찾아온다 */
 const visitedBy = (person: FolkId) =>
-  cutWith([
+  eveningCut([
     { person: 'saemi', pose: 'stand', spot: 'opposite-seat' },
     { person: 'mingu', pose: 'stand', spot: 'beside-table' },
     { person, pose: 'stand', spot: 'door' },
   ]);
-const afterWork = cutWith([
-  { person: 'mingu', pose: 'stand', spot: 'beside-table' },
-  { person: 'saemi', pose: 'stand', spot: 'door' },
-]);
+const afterWork = eveningCut(AFTER_WORK);
 const withDeokbae = visitedBy('deokbae');
 const withTeaGrandpa = visitedBy('tea-grandpa');
 

@@ -4,17 +4,17 @@ import {
   helpableCount,
   isFirstTeaDay,
   preparedIngredient,
+  promisedFavor,
   teaPrice,
   todaysPrep,
   type Journey,
 } from '../../core/alley/journey';
-import { openFavors } from '../../core/alley/neighbors';
+import { favorTitle, hasUnheardFavor } from '../../core/alley/neighbors';
 import { abilityHelp } from '../../core/abilities';
 import { favorLabel } from '../../core/favor';
 import { ABILITY_IDS, ABILITY_NAMES } from '../../data/abilities';
-import { FOLK_NAMES } from '../../data/alley/cast';
 import { GIFTS } from '../../data/alley/errands';
-import { FAVORS, type FavorId } from '../../data/alley/favors';
+import type { NeighborFavor } from '../../data/alley/favors';
 import { PREPS } from '../../data/alley/prep';
 import { TEA_NAME } from '../../data/tea';
 import { addPixelText } from '../../ui/PixelText';
@@ -86,7 +86,7 @@ export class PreparationOverlay implements Overlay {
     );
     this.addAbilities(journey);
     this.addExtras(journey);
-    const { favor } = journey.morning;
+    const favor = promisedFavor(journey);
     if (favor) this.addFavor(favor, favorNote);
 
     const buttonsTop = rect.top + rect.height - BUTTONS.bottomMargin - BUTTONS.height;
@@ -157,18 +157,22 @@ export class PreparationOverlay implements Overlay {
   }
 
   /** 맡은 부탁은 옆에 쪽지로 붙인다 */
-  private addFavor(id: FavorId, { rect, textYs, goalSeparator }: AlleyLayout['favorNote']): void {
-    const { from, favor } = FAVORS[id];
+  private addFavor(
+    promised: NeighborFavor,
+    { rect, textYs, goalSeparator }: AlleyLayout['favorNote'],
+  ): void {
+    const { goal, reward } = promised.favor;
     const card = this.scene.add.graphics();
     drawPanel(card, rect, 'card');
     const addLine = (y: number, text: string, color: string) =>
       addPixelText(this.scene, { x: rectCenterX(rect), y, text, color, align: 'center' });
-    const [whoY, goalY, rewardY] = textYs;
+    const [whoY, goalY, rewardY, skippingY] = textYs;
     this.parts.push(
       card,
-      addLine(whoY, `${FOLK_NAMES[from]}의 부탁`, TEXT_COLORS.accent),
-      addLine(goalY, favorLabel(favor.goal).join(goalSeparator), TEXT_COLORS.normal),
-      addLine(rewardY, `지키면 +${favor.reward}`, TEXT_COLORS.earned),
+      addLine(whoY, favorTitle(promised), TEXT_COLORS.accent),
+      addLine(goalY, favorLabel(goal).join(goalSeparator), TEXT_COLORS.normal),
+      addLine(rewardY, `지키면 +${reward}`, TEXT_COLORS.earned),
+      addLine(skippingY, '건너뛰면 취소', TEXT_COLORS.normal),
     );
   }
 
@@ -193,8 +197,7 @@ export class PreparationOverlay implements Overlay {
 }
 
 function sunNote(journey: Journey): string {
-  if (journey.morning.favor) return '장사를 건너뛰면 부탁은 못 지켜요';
-  if (openFavors(journey).length > 0) return '골목에 부탁이 있는 이웃이 있어요';
+  if (hasUnheardFavor(journey)) return '골목에 부탁이 있는 이웃이 있어요';
   if (errandsLeft(journey) === 0) return '해가 다 떴어요!';
   const count = helpableCount(journey);
   return count > 0 ? `아직 ${count}번 더 도울 수 있어요` : '오늘 할 수 있는 일은 다 했어요';

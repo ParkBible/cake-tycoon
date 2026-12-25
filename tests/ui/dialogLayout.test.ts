@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SCREEN_SHAPES } from '../../src/config';
+import { eventFor } from '../../src/core/alley/happenings';
+import { NEW_JOURNEY, finishMainStory } from '../../src/core/alley/journey';
+import { hearFavor } from '../../src/core/alley/neighbors';
 import { clipShopName, fillShopName } from '../../src/core/shopName';
 import { ERRANDS, ERRAND_IDS } from '../../src/data/alley/errands';
 import { EVENINGS, TOMORROW_LINES } from '../../src/data/alley/evenings';
 import { FAVOR_ENDINGS } from '../../src/data/alley/favorEndings';
-import {
-  CALLERS,
-  FAVORS,
-  FAVOR_IDS,
-  LATER_LABELS,
-  ONE_FAVOR_NOTE,
-} from '../../src/data/alley/favors';
+import { CALLERS, FAVORS, FAVOR_IDS, ONE_FAVOR_NOTE } from '../../src/data/alley/favors';
 import { HEART_TALKS } from '../../src/data/alley/heartTalks';
 import { KITCHEN_TALK, PREP_STORIES } from '../../src/data/alley/kitchen';
 import { MAIN_STORIES } from '../../src/data/alley/mainStories';
@@ -54,6 +51,14 @@ const FAVOR_LINES = [
   }),
   ...CALLERS.flatMap(({ talk }) => talk.map(({ text }) => text)),
 ];
+/** 부탁을 처음 들었을 때와 다시 물을 때 고르는 말 */
+const FAVOR_LABELS = FAVOR_IDS.flatMap((id) => {
+  const morning = finishMainStory({ ...NEW_JOURNEY, day: FAVORS[id].day });
+  return [morning, hearFavor(morning, id)].flatMap((journey) => {
+    const outcomes = eventFor({ kind: 'favor', id }, journey)?.outcomes ?? [];
+    return outcomes.flatMap(({ label }) => label ?? []);
+  });
+});
 const ALLEY_LINES = [
   ...FAVOR_LINES,
   ...linesIn(ALLEY_STEPS).map(({ text }) => text),
@@ -90,9 +95,9 @@ describe('대화창', () => {
     const labels = [
       ...choicesIn(ALLEY_STEPS),
       ...outcomes.flatMap(({ label }) => label ?? []),
-      ...FAVOR_IDS.map((id) => `${FAVORS[id].yes} (+${FAVORS[id].favor.reward})`),
-      ...Object.values(LATER_LABELS),
+      ...FAVOR_LABELS,
     ];
+    expect(FAVOR_LABELS.length).toBeGreaterThan(FAVOR_IDS.length);
     const roomPx = LAYOUTS[shape].choices.width - 2 * BUTTON_MARGIN;
     expect(labels.filter((label) => textWidth(label) > roomPx)).toEqual([]);
   });

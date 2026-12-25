@@ -1,16 +1,14 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import type { ScreenShape } from '../config';
-import { coinsAfter, type Journey } from '../core/alley/journey';
-import { heartsOf } from '../core/alley/neighbors';
+import { coinsAfter, promisedFavor, type Journey } from '../core/alley/journey';
+import { favorTitle, heartsOf } from '../core/alley/neighbors';
 import { parseDayResult, type DayResult } from '../core/day';
 import { nextOpenDay } from '../core/save';
 import { MAX_STARS, isCleared, type Stars } from '../core/scoring';
 import { signName } from '../core/shopName';
 import { newStoryAfter } from '../core/story';
 import { isRecord } from '../core/validate';
-import { FOLK_NAMES } from '../data/alley/cast';
-import { FAVORS } from '../data/alley/favors';
 import { LAST_DAY } from '../data/days';
 import { MENU } from '../data/music/menu';
 import { saveStore } from '../storage/saveStore';
@@ -203,13 +201,12 @@ export class ResultScene extends Phaser.Scene {
   private addFavor({ isDone, reward }: FavorResult, journey: Journey | null): void {
     const color = isDone ? TEXT_COLORS.earned : TEXT_COLORS.normal;
     const done = `성공! +${reward}`;
-    const id = journey?.morning.favor;
-    if (!journey || !id) {
+    const favor = journey && promisedFavor(journey);
+    if (!journey || !favor) {
       this.addCenteredText(FAVOR_Y, `오늘의 부탁 ${isDone ? done : '못 했어요'}`, color);
       return;
     }
-    const { from } = FAVORS[id];
-    const title = `${FOLK_NAMES[from]}의 부탁`;
+    const title = favorTitle(favor);
     const label = this.addCenteredText(
       FAVOR_Y,
       isDone ? `${title} ${done}` : `${title}은 다음에 꼭!`,
@@ -219,7 +216,9 @@ export class ResultScene extends Phaser.Scene {
     label.setX(label.x - Math.round((HEART_ROW.width + FAVOR_HEARTS.gap) / 2));
     const heartsLeft = Math.round(label.x + label.width / 2) + FAVOR_HEARTS.gap;
     const heartsTop = label.y + FAVOR_HEARTS.top;
-    this.add.existing(new HeartRow(this, heartsLeft, heartsTop)).show(heartsOf(journey, from));
+    this.add
+      .existing(new HeartRow(this, heartsLeft, heartsTop))
+      .show(heartsOf(journey, favor.from));
   }
 
   private addPeople(cleared: boolean): void {

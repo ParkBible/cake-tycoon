@@ -1,23 +1,15 @@
-import { LEMON_CAKE } from '../music/lemonCake';
-import { mingu, narrate, saemi, type Actor, type StoryCut, type StoryLine } from '../story';
+import { mingu, narrate, saemi, type StoryCut } from '../story';
+import { eveningCut } from './eveningCut';
 import type { SeatPiece } from './windowSeat';
 
 // 창가 자리에 새것을 놓은 저녁에 그날 이야기보다 먼저 보는 짧은 장면.
 // 엔딩의 반전 때문에 새미는 말을 돌리기는 해도 거짓말은 하지 않는다 (PLAN2.md 4장)
 
 /** 새로 놓은 것이 가려지지 않게 창가 자리 오른쪽에 나란히 선다 */
-const BY_THE_WINDOW: readonly Actor[] = [
+const byTheWindow = eveningCut([
   { person: 'saemi', pose: 'stand', spot: 'window-right' },
   { person: 'mingu', pose: 'stand', spot: 'beside-table' },
-];
-
-const byTheWindow = (...lines: readonly StoryLine[]): StoryCut => ({
-  backdrop: 'shop-evening',
-  actors: BY_THE_WINDOW,
-  cake: null,
-  music: LEMON_CAKE,
-  lines,
-});
+]);
 
 export const SEAT_STORIES: Readonly<Record<SeatPiece, StoryCut>> = {
   table: byTheWindow(

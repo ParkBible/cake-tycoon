@@ -1,5 +1,6 @@
 import type { BrewVerdict } from '../core/alley/brewGame';
 import type { StrollEvent } from '../core/alley/stroll';
+import { HEART_FILL_MS } from '../data/effects';
 import { STEEP_SEMITONES, type SfxId } from '../data/sfx';
 import type { SfxCue } from './dayCues';
 
@@ -45,9 +46,6 @@ const VERDICT_SFX: Readonly<Record<BrewVerdict, SfxId>> = {
   bitter: 'angry',
 };
 
-/** 도와준 보람을 알리는 소리가 끝나고 나서 하트가 찬다 */
-const HEART_DELAY_SEC = 0.55;
-
 /** 골목과 건물 안에서 일어난 일마다 낼 효과음 */
 export function strollCueFor(event: AudibleEvent): SfxCue {
   switch (event.type) {
@@ -55,7 +53,7 @@ export function strollCueFor(event: AudibleEvent): SfxCue {
       // 진해질수록 높은 소리가 나서, 색을 구별하기 어려워도 귀로 센다
       return { id: 'drip', semitones: STEEP_SEMITONES[event.shade - 1] ?? 0 };
     case 'befriended':
-      return { id: 'heart', delaySec: HEART_DELAY_SEC };
+      return { id: 'heart', delaySec: HEART_FILL_MS / 1000 };
     case 'poured':
       return { id: VERDICT_SFX[event.verdict] };
     default:

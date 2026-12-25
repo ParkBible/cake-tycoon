@@ -9,6 +9,7 @@ import {
   type GangId,
   type StageId,
 } from './cast';
+import type { ErrandId } from './errands';
 import type { FavorId } from './favors';
 import type { AlleyGameId } from './games';
 import type { RegularId } from './rooms';
@@ -78,6 +79,8 @@ export interface AlleyOutcome {
   readonly gift: GiftId | null;
   /** 오늘 장사에서 지키기로 하는 부탁 */
   readonly favor?: FavorId;
+  /** 고르면 바로 이어서 하는 동네 일 */
+  readonly errand?: ErrandId;
 }
 
 export interface AlleyEvent {

@@ -141,6 +141,15 @@ describe('StreetCast', () => {
     expect(walker?.heading).toBe(Math.sign(CALLER.looksAtX - CALLER.x));
   });
 
+  it('바로 옮기면 볼일이 있어 걸어오던 이웃도 제자리에 선다', () => {
+    const { cast } = openStreet({ isStoryWaiting: false });
+    cast.bringOut(CALLER);
+    cast.settle();
+    const walker = cast.now.get(CALLER.person);
+    expect(walker).toMatchObject({ x: CALLER.x, isWalking: false });
+    expect(walker?.heading).toBe(Math.sign(CALLER.looksAtX - CALLER.x));
+  });
+
   it('바로 옮기면 걸어오던 사람은 서서 마주 보고, 떠나던 사람은 사라진다', () => {
     const { cast, mingu } = openStreet({ minguX: 300 });
     cast.direct({ kind: 'gather', xs: { chan: 640 } });

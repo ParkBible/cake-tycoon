@@ -12,13 +12,14 @@ export class ChoiceOverlay implements Overlay {
 
   constructor(
     scene: Phaser.Scene,
-    { choices }: AlleyLayout,
+    { choices: { bottom, width } }: AlleyLayout,
     labels: readonly string[],
     onChoose: (index: number) => void,
   ) {
+    const top = bottom + BUTTON.gap - labels.length * (BUTTON.height + BUTTON.gap);
     this.buttons = addButtonColumn(
       scene,
-      { ...BUTTON, ...choices, centerX: screenSizeOf(scene).width / 2 },
+      { ...BUTTON, top, width, centerX: screenSizeOf(scene).width / 2 },
       labels.map((label, index) => ({ label, onPress: () => onChoose(index) })),
     );
   }

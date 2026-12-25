@@ -7,8 +7,8 @@ import { SPRITE_KEYS } from '../../ui/sprites';
 import { DISABLED_ALPHA, TEXT_COLORS } from '../../ui/theme';
 import type { KitchenLayout } from './layout';
 
-/** 부탁한 이웃이 쪽지 위로 얼굴을 빼꼼 내민다. rows는 그림에서 보이는 윗부분, right는 쪽지 오른쪽 끝에서 잰다 */
-const FACE = { rows: 25, right: 22 } as const;
+/** 부탁한 이웃이 쪽지 위로 얼굴을 빼꼼 내민다. rows는 그림에서 보이는 윗부분, right는 쪽지 오른쪽 끝에서 잰다. overlap만큼 쪽지 테두리와 겹쳐 사이가 뜨지 않는다 */
+const FACE = { rows: 25, right: 22, overlap: 1 } as const;
 
 /** 오늘의 부탁을 적은 쪽지. 새미의 설명이 끝난 뒤에도 무엇을 하기로 했는지, 어디까지 했는지 보인다 */
 export class FavorView extends Phaser.GameObjects.Container {
@@ -40,7 +40,7 @@ export class FavorView extends Phaser.GameObjects.Container {
       const face = new Phaser.GameObjects.Image(
         scene,
         rect.left + rect.width - FACE.right,
-        rect.top - FACE.rows + 1,
+        rect.top - FACE.rows + FACE.overlap,
         SPRITE_KEYS.alleyPerson(from, 'stand'),
       ).setOrigin(0.5, 0);
       this.add(face.setCrop(0, 0, face.width, FACE.rows).setFlipX(true));

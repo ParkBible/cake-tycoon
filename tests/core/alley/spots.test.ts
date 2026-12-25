@@ -7,7 +7,7 @@ import {
   finishPrep,
   type Journey,
 } from '../../../src/core/alley/journey';
-import { acceptFavor, finishHeartTalk } from '../../../src/core/alley/neighbors';
+import { acceptFavor, finishHeartTalk, hearFavor } from '../../../src/core/alley/neighbors';
 import {
   roomSpots,
   streetSpots,
@@ -115,6 +115,15 @@ describe('부탁과 속 이야기', () => {
     );
     expect(marks.filter((mark) => mark === 'favor')).toHaveLength(FAVOR_IDS.length);
     expect(marks).not.toContain('heart');
+  });
+
+  it('이미 들어 본 부탁은 다시 묻기만 하고, 표시는 도울 일이나 속 이야기에 양보한다', () => {
+    const markOf = (journey: Journey) => spotFor(streetSpots(journey, NOBODY), favor)?.mark;
+    const heard = hearFavor(lastMorning, 'ripe-strawberries');
+    expect(markOf(heard)).toBe('errand');
+    expect(markOf({ ...heard, doneErrands: ['boxes'] })).toBe('heart');
+    const allHeard = { ...heard, doneErrands: ['boxes'], heartTalks: ['deokbae'] } as const;
+    expect(markOf(allHeard)).toBe('favor');
   });
 
   it('하트가 찬 이웃 위에는 아직 안 들은 속 이야기가 표시로 뜬다', () => {

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { shopBriefing } from '../core/alley/briefing';
-import { shopDayFor, type Journey } from '../core/alley/journey';
+import { promisedFavor, shopDayFor, type Journey } from '../core/alley/journey';
 import { recordShop } from '../core/alley/neighbors';
 import { Day, type DayResult } from '../core/day';
 import { dayConfigFor } from '../core/economy';
@@ -10,7 +10,6 @@ import { createRng } from '../core/rng';
 import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
-import { FAVORS } from '../data/alley/favors';
 import { DAYS } from '../data/days';
 import { MENU } from '../data/music/menu';
 import { SHOP_DAY, SHOP_DAY_CLOSING_BPM, SHOP_DAY_RUSH_BPM } from '../data/music/shopDay';
@@ -148,7 +147,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
       title: `${this.dayNumber}일차`,
       shopName: signName(saveStore.data.shopName),
       decorLevel: upgrades.decor,
-      favorFrom: journey?.morning.favor ? FAVORS[journey.morning.favor].from : null,
+      favorFrom: (journey && promisedFavor(journey))?.from ?? null,
       selectedPlate,
       onRestart: restart,
       onQuit: beforeClosed(() => this.quit()),

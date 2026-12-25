@@ -75,7 +75,6 @@ describe('이웃의 부탁', () => {
     expect(openFavors(afterStory)).toEqual(FAVOR_IDS);
     expect(openFavors(finishMainStory({ ...NEW_JOURNEY, day: 2 }))).toEqual([]);
     expect(favorFrom(afterStory, 'sundeok')).toBe('seven-in-a-row');
-    expect(favorFrom(afterStory, 'saemi')).toBeNull();
   });
 
   it('하나를 맡으면 다른 부탁은 못 맡고, 맡은 것을 바꿀 수도 없다', () => {

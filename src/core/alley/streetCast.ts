@@ -137,6 +137,8 @@ export class StreetCast {
   settle(): void {
     for (const id of this.staged.keys()) this.walkers.get(id)?.arrive();
     this.updateStaged();
+    if (this.comingOut) this.walkers.get(this.comingOut.person)?.arrive();
+    this.welcomeCaller();
   }
 
   /** 메인 이야기가 끝나서 함께 있던 사람이 갈 데로 간다 */
@@ -162,11 +164,7 @@ export class StreetCast {
     for (const [id, walker] of this.walkers) {
       walker.update(dtMs, id === 'bori' ? boriSpeed : this.speedOf(id, isInStory));
     }
-    const { comingOut } = this;
-    const walker = comingOut && this.walkers.get(comingOut.person);
-    if (!walker || walker.isWalking) return;
-    walker.face(comingOut.looksAtX);
-    this.comingOut = null;
+    this.welcomeCaller();
   }
 
   /** 메인 이야기를 마치고 갈 데까지 간 사람은 골목에서 사라진다 */
@@ -182,6 +180,15 @@ export class StreetCast {
     const walker = new Walker(x + side * ENTER_DISTANCE, CAST_RANGE);
     this.walkers.set(id, walker);
     return walker;
+  }
+
+  /** 볼일이 있어 나온 이웃이 다 왔으면 볼일이 있는 데를 바라본다 */
+  private welcomeCaller(): void {
+    const { comingOut } = this;
+    const walker = comingOut && this.walkers.get(comingOut.person);
+    if (!walker || walker.isWalking) return;
+    walker.face(comingOut.looksAtX);
+    this.comingOut = null;
   }
 
   /** 다 온 사람은 자리를 지키고, 다 떠난 사람은 골목에서 사라진다 */
