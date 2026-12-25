@@ -21,6 +21,7 @@ import {
   todaysErrands,
   type Journey,
 } from '../../../src/core/alley/journey';
+import { acceptFavor } from '../../../src/core/alley/neighbors';
 import { addCoins, dayConfigFor } from '../../../src/core/economy';
 import {
   ERRANDS,
@@ -29,6 +30,7 @@ import {
   GIFT_EFFECTS,
   type ErrandId,
 } from '../../../src/data/alley/errands';
+import { FAVORS } from '../../../src/data/alley/favors';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { PREP_BONUS, PREP_BY_DAY } from '../../../src/data/alley/prep';
 import type { GiftId } from '../../../src/data/alley/script';
@@ -196,6 +198,13 @@ describe('골목을 다녀온 날의 장사', () => {
       ...plain,
       visits: SHOP_VISITS[2],
     });
+  });
+
+  it('이웃에게 맡은 부탁이 그날 장사의 부탁이 된다', () => {
+    const morning = finishMainStory({ ...NEW_JOURNEY, day: 3 });
+    const promised = acceptFavor(morning, 'ripe-strawberries');
+    expect(shopDayFor(morning, THIRD_DAY).favor).toBeNull();
+    expect(shopDayFor(promised, THIRD_DAY).favor).toBe(FAVORS['ripe-strawberries'].favor);
   });
 
   it('저녁에 산 것이 다음 날 장사에 쓰인다', () => {

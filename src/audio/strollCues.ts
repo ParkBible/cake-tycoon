@@ -3,11 +3,12 @@ import type { StrollEvent } from '../core/alley/stroll';
 import { STEEP_SEMITONES, type SfxId } from '../data/sfx';
 import type { SfxCue } from './dayCues';
 
-/** 건너뛸 때는 버튼 소리만 난다 */
-type AudibleEvent = Exclude<StrollEvent, { readonly type: 'skipped' }>;
+/** 건너뛸 때는 버튼 소리만 나고, 하트 소리는 화면에서 하트가 차는 순간에 난다 (scenes/alley/HeartPop.ts) */
+type AudibleEvent = Exclude<StrollEvent, { readonly type: 'skipped' | 'befriended' }>;
 
 const EVENT_SFX: Readonly<Record<Exclude<AudibleEvent['type'], 'steeped' | 'poured'>, SfxId>> = {
   rewarded: 'favor',
+  promised: 'favor',
   pushed: 'push',
   hit: 'serve',
   missed: 'rejected',

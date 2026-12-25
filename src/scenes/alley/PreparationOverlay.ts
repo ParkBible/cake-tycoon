@@ -4,13 +4,17 @@ import {
   helpableCount,
   isFirstTeaDay,
   preparedIngredient,
+  promisedFavor,
   teaPrice,
   todaysPrep,
   type Journey,
 } from '../../core/alley/journey';
+import { favorTitle, hasUnheardFavor } from '../../core/alley/neighbors';
 import { abilityHelp } from '../../core/abilities';
+import { favorLabel } from '../../core/favor';
 import { ABILITY_IDS, ABILITY_NAMES } from '../../data/abilities';
 import { GIFTS } from '../../data/alley/errands';
+import type { NeighborFavor } from '../../data/alley/favors';
 import { PREPS } from '../../data/alley/prep';
 import { TEA_NAME } from '../../data/tea';
 import { addPixelText } from '../../ui/PixelText';
@@ -21,6 +25,7 @@ import { screenSizeOf } from '../../ui/screen';
 import { drawPanel, fillRect } from '../../ui/shapes';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { TEXT_COLORS, paletteColor } from '../../ui/theme';
+import type { AlleyLayout } from './layout';
 import type { Overlay } from './overlay';
 
 const DIM_ALPHA = 0.35;
@@ -43,13 +48,15 @@ export interface PreparationActions {
 /** 입간판을 내놓기 전에 보는 "오늘의 준비". 아침에 한 일이 장사에 어떻게 도움이 되는지 알려 준다 */
 export class PreparationOverlay implements Overlay {
   private readonly parts: Phaser.GameObjects.GameObject[] = [];
+  private readonly rect: Rect;
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly rect: Rect,
+    { preparation: rect, favorNote }: Pick<AlleyLayout, 'preparation' | 'favorNote'>,
     journey: Journey,
     { onOpen, onSkip, onBack }: PreparationActions,
   ) {
+    this.rect = rect;
     const screen: Rect = { left: 0, top: 0, ...screenSizeOf(scene) };
     // 뒤에 있는 가게가 눌리지 않게 덮는다
     const blocker = addHitZone(scene, screen, () => undefined);
@@ -79,6 +86,8 @@ export class PreparationOverlay implements Overlay {
     );
     this.addAbilities(journey);
     this.addExtras(journey);
+    const favor = promisedFavor(journey);
+    if (favor) this.addFavor(favor, favorNote);
 
     const buttonsTop = rect.top + rect.height - BUTTONS.bottomMargin - BUTTONS.height;
     this.parts.push(
@@ -147,6 +156,26 @@ export class PreparationOverlay implements Overlay {
     });
   }
 
+  /** 맡은 부탁은 옆에 쪽지로 붙인다 */
+  private addFavor(
+    promised: NeighborFavor,
+    { rect, textYs, goalSeparator }: AlleyLayout['favorNote'],
+  ): void {
+    const { goal, reward } = promised.favor;
+    const card = this.scene.add.graphics();
+    drawPanel(card, rect, 'card');
+    const addLine = (y: number, text: string, color: string) =>
+      addPixelText(this.scene, { x: rectCenterX(rect), y, text, color, align: 'center' });
+    const [whoY, goalY, rewardY, skippingY] = textYs;
+    this.parts.push(
+      card,
+      addLine(whoY, favorTitle(promised), TEXT_COLORS.accent),
+      addLine(goalY, favorLabel(goal).join(goalSeparator), TEXT_COLORS.normal),
+      addLine(rewardY, `지키면 +${reward}`, TEXT_COLORS.earned),
+      addLine(skippingY, '건너뛰면 취소', TEXT_COLORS.normal),
+    );
+  }
+
   private addRow(
     top: number,
     name: string,
@@ -168,6 +197,7 @@ export class PreparationOverlay implements Overlay {
 }
 
 function sunNote(journey: Journey): string {
+  if (hasUnheardFavor(journey)) return '골목에 부탁이 있는 이웃이 있어요';
   if (errandsLeft(journey) === 0) return '해가 다 떴어요!';
   const count = helpableCount(journey);
   return count > 0 ? `아직 ${count}번 더 도울 수 있어요` : '오늘 할 수 있는 일은 다 했어요';

@@ -14,14 +14,11 @@ import {
   type Actor,
   type StoryCut,
 } from '../story';
+import { AFTER_WORK } from './eveningCut';
 
 // 문을 닫은 뒤의 짧은 이야기. 내일 아침이 궁금해지는 말로 끝낸다.
 // 엔딩의 반전 때문에 새미는 말을 돌리기는 해도 거짓말은 하지 않는다 (PLAN2.md 4장)
 
-const AFTER_WORK: readonly Actor[] = [
-  { person: 'mingu', pose: 'stand', spot: 'beside-table' },
-  { person: 'saemi', pose: 'stand', spot: 'door' },
-];
 const GANG_VISIT: readonly Actor[] = [
   { person: 'saemi', pose: 'stand', spot: 'opposite-seat' },
   { person: 'mingu', pose: 'stand', spot: 'greeting' },

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FONT_SIZE } from '../config';
+import { HEART_ROW, HeartRow } from './HeartRow';
 import { PixelText } from './PixelText';
 import { isBlinkOn } from './blink';
 import { DIALOG_MARGIN_X, DIALOG_PADDING, dialogLineWidth } from './dialogLayout';
@@ -15,6 +16,8 @@ const BOX_HEIGHT = 64;
 const BOTTOM_GAP = 12;
 /** 말하는 사람 이름표. 대화창 위쪽 테두리와 한 줄 겹쳐서 붙어 보인다 */
 const NAME = { insetX: 12, aboveBox: 21, width: 64, height: 22 } as const;
+/** 이웃이 말할 때 이름표 오른쪽 뒤에 붙는 하트. 빈 하트도 보이게 이름표보다 밝다. top은 이름표 위쪽 끝에서 잰다 */
+const NAME_HEARTS = { tuck: 4, paddingX: 8, top: 8 } as const;
 /** 대화창 테두리 안쪽을 한 번 더 두르는 옅은 줄. inset은 대화창 끝에서 떨어진 거리 */
 const INNER_LINE = {
   inset: 3,
@@ -39,6 +42,8 @@ export interface Speech {
   /** 말하는 사람의 큰 그림. null이면 대화창만 나온다 */
   readonly standing: string | null;
   readonly text: string;
+  /** 이름 옆에 보여 줄 하트의 수. 하트가 없는 사람이면 비운다 */
+  readonly hearts?: number;
 }
 
 interface DialogState extends Speech {
@@ -53,6 +58,8 @@ export class DialogBox extends Phaser.GameObjects.Container {
   private readonly nextMark: PixelText;
   private readonly nameLabel: PixelText;
   private readonly nameTag: Phaser.GameObjects.Container;
+  private readonly heartTag: Phaser.GameObjects.Graphics;
+  private readonly heartRow: HeartRow;
   private readonly standingImage: Phaser.GameObjects.Image;
 
   /** top은 대화창 위쪽 끝. 이름표는 그 위로 조금 더 올라온다 */
@@ -106,7 +113,18 @@ export class DialogBox extends Phaser.GameObjects.Container {
       color: TEXT_COLORS.normal,
       align: 'center',
     });
-    this.nameTag = new Phaser.GameObjects.Container(scene, 0, 0, [namePanel, this.nameLabel]);
+    this.heartTag = new Phaser.GameObjects.Graphics(scene);
+    const { tuck, paddingX, top: heartsTop } = NAME_HEARTS;
+    const nameRight = nameRect.left + nameRect.width;
+    const heartsWidth = tuck + HEART_ROW.width + paddingX * 2;
+    drawPanel(this.heartTag, { ...nameRect, left: nameRight - tuck, width: heartsWidth }, 'card');
+    this.heartRow = new HeartRow(scene, nameRight + paddingX, nameRect.top + heartsTop);
+    this.nameTag = new Phaser.GameObjects.Container(scene, 0, 0, [
+      this.heartTag,
+      this.heartRow,
+      namePanel,
+      this.nameLabel,
+    ]);
     this.add([this.standingImage, boxPanel, this.nameTag, this.lineText, this.nextMark]);
   }
 
@@ -123,9 +141,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
   }
 
   /** 매 프레임 불러도 된다. 글자가 그대로면 다시 그리지 않는다 */
-  render({ name, standing, text, isWaiting }: DialogState): void {
+  render({ name, standing, text, hearts, isWaiting }: DialogState): void {
     this.nameTag.setVisible(name !== null);
     this.nameLabel.setText(name ?? '');
+    this.heartTag.setVisible(hearts !== undefined);
+    this.heartRow.setVisible(hearts !== undefined).show(hearts ?? 0);
     this.standingImage.setVisible(standing !== null);
     if (standing !== null) this.showStanding(standing);
     this.lineText.setText(text);

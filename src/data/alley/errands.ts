@@ -8,8 +8,10 @@ import {
   play,
   saemi,
   say,
+  sundeok,
   teaGrandpa,
   type AlleyEvent,
+  type AlleyLine,
   type GiftId,
 } from './script';
 import { ROOMS, type RoomId } from './rooms';
@@ -61,6 +63,27 @@ const EVERY_ERRAND = {
   need: null,
   lockedText: null,
 } as const;
+
+/** 깨진 화분을 붙인다. 다 붙인 뒤에 벌어지는 일만 다르다 */
+const mendPot = (...ending: readonly AlleyLine[]): AlleyEvent => ({
+  opening: [
+    say(
+      narrate('문 닫은 빵집 앞에 화분 하나가 깨져 있다. 꽃은 아직 살아 있다.'),
+      mingu('…붙이면 더 쓸 수 있겠는데.'),
+    ),
+    play('pot'),
+  ],
+  outcomes: [{ label: null, steps: [say(...ending)], gain: 'dexterity', gift: null }],
+});
+/**
+ * 할머니가 옆에 나와 있는 날의 화분. 위층 커튼 뒤에 있어야 할 사람이라 커튼은 흔들리지 않는다.
+ * 할머니가 빵집 주인이라는 것은 5일차까지 비밀이다 (PLAN2.md 5장)
+ */
+export const POT_WHILE_WATCHED = mendPot(
+  narrate('화분을 붙이고 흙을 다시 담았다. 할머니가 곁눈으로 보다가 얼른 고개를 돌렸다.'),
+  sundeok('…안 봤어.', 'stirred'),
+  mingu('…아무 말도 안 했습니다.'),
+);
 
 export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
   boxes: {
@@ -207,26 +230,10 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     ...EVERY_ERRAND,
     fromDay: 2,
     x: 822,
-    opening: [
-      say(
-        narrate('문 닫은 빵집 앞에 화분 하나가 깨져 있다. 꽃은 아직 살아 있다.'),
-        mingu('…붙이면 더 쓸 수 있겠는데.'),
-      ),
-      play('pot'),
-    ],
-    outcomes: [
-      {
-        label: null,
-        steps: [
-          say(
-            narrate('화분을 붙이고 흙을 다시 담았다. 그때 위층 커튼이 살짝 흔들렸다.'),
-            mingu('…누가 있나?'),
-          ),
-        ],
-        gain: 'dexterity',
-        gift: null,
-      },
-    ],
+    ...mendPot(
+      narrate('화분을 붙이고 흙을 다시 담았다. 그때 위층 커튼이 살짝 흔들렸다.'),
+      mingu('…누가 있나?'),
+    ),
   },
   bench: {
     ...EVERY_ERRAND,

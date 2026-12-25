@@ -3,24 +3,30 @@ import {
   NEW_JOURNEY,
   brewTea,
   finishErrand,
+  finishMainStory,
   finishPrep,
   type Journey,
 } from '../../../src/core/alley/journey';
+import { acceptFavor, finishHeartTalk, hearFavor } from '../../../src/core/alley/neighbors';
 import {
   roomSpots,
   streetSpots,
+  talksWith,
   type Spot,
+  type StreetPeople,
   type StrollTarget,
 } from '../../../src/core/alley/spots';
 import type { CastId } from '../../../src/core/alley/streetCast';
 import { ERRANDS_PER_MORNING } from '../../../src/data/alley/errands';
+import { FAVOR_IDS } from '../../../src/data/alley/favors';
 import { ROOMS } from '../../../src/data/alley/rooms';
 import { RESIDENT_IDS } from '../../../src/data/alley/smallTalk';
 import { ALLEY_PLACES } from '../../../src/data/alley/street';
 
 const SOMEWHERE_X = 300;
 const NOTHING = { gain: null, gift: null } as const;
-const xOf = (): number => SOMEWHERE_X;
+/** 늘 있는 이웃 말고는 아무도 안 나와 있다 */
+const NOBODY: StreetPeople = { storyPerson: null, caller: null, xOf: () => SOMEWHERE_X };
 
 const spotFor = (spots: readonly Spot[], target: StrollTarget): Spot | undefined =>
   spots.find((spot) => JSON.stringify(spot.target) === JSON.stringify(target));
@@ -35,7 +41,7 @@ const TIRED: Journey = {
 
 describe('골목에서 누를 수 있는 것', () => {
   it('찻집 안의 일은 골목에 안 보이고, 찻집 문에 "!"로 알린다', () => {
-    const spots = streetSpots(NEW_JOURNEY, null, xOf);
+    const spots = streetSpots(NEW_JOURNEY, NOBODY);
     expect(spotFor(spots, { kind: 'errand', id: 'brew' })).toBeUndefined();
     expect(spotFor(spots, { kind: 'enter', id: 'teahouse' })).toMatchObject({
       x: ROOMS.teahouse.doorX,
@@ -45,34 +51,88 @@ describe('골목에서 누를 수 있는 것', () => {
 
   it('찻집에서 할 일을 마치면 문의 "!"가 사라져도 들어갈 수는 있다', () => {
     const done = finishErrand(brewTea(NEW_JOURNEY, 3), 'brew', NOTHING);
-    expect(spotFor(streetSpots(done, null, xOf), { kind: 'enter', id: 'teahouse' })?.mark).toBe(
-      null,
-    );
+    expect(spotFor(streetSpots(done, NOBODY), { kind: 'enter', id: 'teahouse' })?.mark).toBe(null);
   });
 
   it('메인 이야기를 하러 나온 사람은 그 이야기만 한다', () => {
-    const spots = streetSpots(NEW_JOURNEY, 'saemi', xOf);
+    const spots = streetSpots(NEW_JOURNEY, { ...NOBODY, storyPerson: 'saemi' });
     expect(spotFor(spots, { kind: 'main' })).toMatchObject({ x: SOMEWHERE_X, mark: 'main' });
     expect(spotFor(spots, { kind: 'errand', id: 'button' })).toBeUndefined();
     expect(chatIds(spots)).not.toContain('saemi');
   });
 
   it('부탁이 있는 이웃은 부탁부터 하고, 더 도울 수 없으면 모두 수다만 떤다', () => {
-    expect(chatIds(streetSpots(NEW_JOURNEY, null, xOf))).not.toContain('deokbae');
-    expect(chatIds(streetSpots(TIRED, null, xOf))).toEqual(RESIDENT_IDS);
+    expect(chatIds(streetSpots(NEW_JOURNEY, NOBODY))).not.toContain('deokbae');
+    expect(chatIds(streetSpots(TIRED, NOBODY))).toEqual(RESIDENT_IDS);
   });
 
   it('능력치가 모자란 일은 잠긴 표시로 보인다', () => {
-    const spots = streetSpots(NEW_JOURNEY, null, xOf);
+    const spots = streetSpots(NEW_JOURNEY, NOBODY);
     expect(spotFor(spots, { kind: 'errand', id: 'sign' })?.mark).toBe('locked');
     expect(spotFor(spots, { kind: 'errand', id: 'boxes' })?.mark).toBe('errand');
   });
 
   it('가게 문은 언제나 누를 수 있고, 재료를 손질하기 전에는 "!"가 뜬다', () => {
     const shopDoor = (journey: Journey) =>
-      spotFor(streetSpots(journey, null, xOf), { kind: 'enter', id: 'shop' });
+      spotFor(streetSpots(journey, NOBODY), { kind: 'enter', id: 'shop' });
     expect(shopDoor(TIRED)).toMatchObject({ x: ALLEY_PLACES.shop, mark: 'errand' });
     expect(shopDoor(finishPrep(TIRED, 0))).toMatchObject({ x: ALLEY_PLACES.shop, mark: null });
+  });
+});
+
+describe('부탁과 속 이야기', () => {
+  const FAVOR_DAY = 3;
+  const lastMorning = finishMainStory({ ...NEW_JOURNEY, day: FAVOR_DAY });
+  const favor: StrollTarget = { kind: 'favor', id: 'ripe-strawberries' };
+
+  it('메인 이야기를 마쳐야 부탁하는 이웃 위에 표시가 뜬다', () => {
+    const before = streetSpots({ ...NEW_JOURNEY, day: FAVOR_DAY }, NOBODY);
+    expect(before.some(({ mark }) => mark === 'favor')).toBe(false);
+    expect(spotFor(streetSpots(lastMorning, NOBODY), favor)?.mark).toBe('favor');
+  });
+
+  it('볼일이 있어 나온 할머니는 다 걸어온 뒤에야 말을 걸 수 있다', () => {
+    const target: StrollTarget = { kind: 'favor', id: 'seven-in-a-row' };
+    expect(spotFor(streetSpots(lastMorning, NOBODY), target)).toBeUndefined();
+    const arrived = streetSpots(lastMorning, { ...NOBODY, caller: 'sundeok' });
+    expect(spotFor(arrived, target)).toMatchObject({ x: SOMEWHERE_X, mark: 'favor' });
+  });
+
+  it('한 이웃과 할 것이 여럿이면 부탁, 도울 일, 속 이야기, 수다 차례다', () => {
+    const friend: Journey = { ...lastMorning, doneErrands: ['sign'] };
+    const kinds = (journey: Journey) =>
+      talksWith(journey, 'tea-grandpa').map(({ target }) => target.kind);
+    expect(kinds(friend)).toEqual(['favor', 'errand', 'heart', 'chat']);
+    expect(kinds(acceptFavor(friend, 'ripe-strawberries'))).toEqual(['errand', 'heart', 'chat']);
+    expect(kinds(finishHeartTalk(friend, 'tea-grandpa'))).toEqual(['favor', 'errand', 'chat']);
+  });
+
+  it('이웃마다 표시는 하나만 뜬다', () => {
+    const friend: Journey = { ...lastMorning, doneErrands: ['boxes', 'janggi'] };
+    const spots = streetSpots(friend, { ...NOBODY, caller: 'sundeok' });
+    const marks = spots.flatMap(({ target, mark }) =>
+      target.kind === 'enter' ? [] : (mark ?? []),
+    );
+    expect(marks.filter((mark) => mark === 'favor')).toHaveLength(FAVOR_IDS.length);
+    expect(marks).not.toContain('heart');
+  });
+
+  it('이미 들어 본 부탁은 다시 묻기만 하고, 표시는 도울 일이나 속 이야기에 양보한다', () => {
+    const markOf = (journey: Journey) => spotFor(streetSpots(journey, NOBODY), favor)?.mark;
+    const heard = hearFavor(lastMorning, 'ripe-strawberries');
+    expect(markOf(heard)).toBe('errand');
+    expect(markOf({ ...heard, doneErrands: ['boxes'] })).toBe('heart');
+    const allHeard = { ...heard, doneErrands: ['boxes'], heartTalks: ['deokbae'] } as const;
+    expect(markOf(allHeard)).toBe('favor');
+  });
+
+  it('하트가 찬 이웃 위에는 아직 안 들은 속 이야기가 표시로 뜬다', () => {
+    const friend: Journey = { ...NEW_JOURNEY, day: 2, doneErrands: ['boxes', 'truck'] };
+    const target: StrollTarget = { kind: 'heart', id: 'deokbae' };
+    expect(spotFor(streetSpots(friend, NOBODY), target)?.mark).toBe('heart');
+    const heard = streetSpots(finishHeartTalk(friend, 'deokbae'), NOBODY);
+    expect(spotFor(heard, target)).toBeUndefined();
+    expect(chatIds(heard)).toContain('deokbae');
   });
 });
 

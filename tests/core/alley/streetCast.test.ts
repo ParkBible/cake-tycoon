@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { StreetCast } from '../../../src/core/alley/streetCast';
 import { Walker } from '../../../src/core/alley/walker';
+import { CALLERS, type Caller } from '../../../src/data/alley/favors';
 import { MAIN_STORIES, type MainStory } from '../../../src/data/alley/mainStories';
 import { RESIDENT_IDS } from '../../../src/data/alley/smallTalk';
 import {
@@ -15,9 +16,18 @@ if (!STORY) throw new Error('떠나는 사람이 나오는 이야기가 없다')
 const story: MainStory = STORY;
 const SPEEDS = { boriSpeed: 100, isInStory: true };
 
-function openStreet({ minguX = 600, isStoryWaiting = true } = {}) {
+const [CALLER] = CALLERS;
+if (!CALLER) throw new Error('볼일이 있어 나오는 이웃이 없다');
+
+interface Opening {
+  readonly minguX?: number;
+  readonly isStoryWaiting?: boolean;
+  readonly caller?: Caller | null;
+}
+
+function openStreet({ minguX = 600, isStoryWaiting = true, caller = null }: Opening = {}) {
   const mingu = new Walker(minguX, WALK_RANGE);
-  return { mingu, cast: new StreetCast(mingu, story, isStoryWaiting) };
+  return { mingu, cast: new StreetCast(mingu, story, isStoryWaiting, caller) };
 }
 
 describe('StreetCast', () => {
@@ -103,6 +113,41 @@ describe('StreetCast', () => {
     cast.update(10_000, SPEEDS);
     cast.dismiss(story);
     expect(cast.now.has(story.person)).toBe(false);
+  });
+
+  it('볼일이 있는 이웃은 골목 끝에서 걸어와서 볼일이 있는 데를 바라보고 선다', () => {
+    const { cast } = openStreet({ isStoryWaiting: false });
+    cast.bringOut(CALLER);
+    const walker = cast.now.get(CALLER.person);
+    expect(walker?.x).toBe(CALLER.x + ENTER_DISTANCE);
+    expect(walker?.isWalking).toBe(true);
+    expect(cast.hasIntruder).toBe(false);
+
+    cast.update(10_000, SPEEDS);
+    expect(walker?.x).toBe(CALLER.x);
+    const looking = Math.sign(CALLER.looksAtX - CALLER.x);
+    expect(walker?.heading).toBe(looking);
+
+    // 다 온 뒤에는 말을 건 사람을 봐도 고개가 저절로 돌아가지 않는다
+    walker?.face(CALLER.x - looking);
+    cast.update(1000, SPEEDS);
+    expect(walker?.heading).toBe(-looking);
+  });
+
+  it('이미 볼일을 보러 나온 이웃은 처음부터 제자리에 서 있다', () => {
+    const { cast } = openStreet({ isStoryWaiting: false, caller: CALLER });
+    const walker = cast.now.get(CALLER.person);
+    expect(walker).toMatchObject({ x: CALLER.x, isWalking: false });
+    expect(walker?.heading).toBe(Math.sign(CALLER.looksAtX - CALLER.x));
+  });
+
+  it('바로 옮기면 볼일이 있어 걸어오던 이웃도 제자리에 선다', () => {
+    const { cast } = openStreet({ isStoryWaiting: false });
+    cast.bringOut(CALLER);
+    cast.settle();
+    const walker = cast.now.get(CALLER.person);
+    expect(walker).toMatchObject({ x: CALLER.x, isWalking: false });
+    expect(walker?.heading).toBe(Math.sign(CALLER.looksAtX - CALLER.x));
   });
 
   it('바로 옮기면 걸어오던 사람은 서서 마주 보고, 떠나던 사람은 사라진다', () => {

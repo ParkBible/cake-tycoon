@@ -41,7 +41,8 @@ export type FavorNews =
       /** 이번 케이크로 주문을 다 받은 손님. 아직 받을 것이 남았으면 null */
       readonly finished: SeatedKind | null;
     }
-  | { readonly type: 'rejected' | 'lost' | 'burnt' | 'closed' };
+  /** 냉차는 케이크로 치지 않지만 콤보는 잇는다 */
+  | { readonly type: 'tea-served' | 'rejected' | 'lost' | 'burnt' | 'closed' };
 
 /** comboStreak은 이 일까지 겪은 뒤에 이어지고 있는 콤보 */
 export function advanceFavor(

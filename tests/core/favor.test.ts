@@ -30,6 +30,14 @@ describe('advanceFavor', () => {
     expect(advanceFavor(goal, two, served(), 3)).toEqual({ count: 3, status: 'done' });
   });
 
+  it('냉차는 콤보만 잇고, 케이크를 세는 부탁에는 들어가지 않는다', () => {
+    const tea: FavorNews = { type: 'tea-served' };
+    expect(advanceFavor({ kind: 'combo', count: 3 }, NEW_FAVOR, tea, 2).count).toBe(2);
+    const cherry = { kind: 'topping', id: 'cherry' } as const;
+    expect(after({ kind: 'sell', ingredient: cherry, count: 2 }, served(), tea).count).toBe(1);
+    expect(after({ kind: 'no-loss' }, tea).status).toBe('ongoing');
+  });
+
   it('러시아워 부탁은 몰려온 동안 내준 것만 센다', () => {
     const goal = { kind: 'rush', count: 2 } as const;
     const inRush = served({ isRushHour: true });

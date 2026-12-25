@@ -3,11 +3,14 @@ import { buyInEvening, eveningItems } from '../../../src/core/alley/eveningShop'
 import {
   NEW_JOURNEY,
   brewTea,
+  finishMainStory,
   finishPrep,
   shopDayFor,
   type Journey,
 } from '../../../src/core/alley/journey';
+import { acceptFavor } from '../../../src/core/alley/neighbors';
 import { MAX_ABILITY, STARTING_ABILITIES, type AbilityLevels } from '../../../src/data/abilities';
+import { FAVORS, FAVOR_IDS, type FavorId } from '../../../src/data/alley/favors';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { GIFT_IDS, type GiftId } from '../../../src/data/alley/script';
 import { SEAT_PIECES, SEAT_STEPS } from '../../../src/data/alley/windowSeat';
@@ -101,6 +104,45 @@ describe('골목을 다녀온 날의 밸런스', () => {
       expect(earnedWith(0, plan) / idle).toBeGreaterThan(1.02);
       expect(earnedWith(BEST_STARS, plan) / earnedWith(0, plan)).toBeGreaterThan(1.03);
       expect(earnedWith(BEST_STARS, plan) / idle).toBeLessThan(1.15);
+    });
+  });
+
+  describe('이웃의 부탁', () => {
+    /** 지킨 날의 비율은 번 돈의 평균보다 들쭉날쭉해서 더 여러 번 해 본다 */
+    const FAVOR_SEEDS = Array.from({ length: 150 }, (_, index) => index + 1);
+    /** 부탁을 맡고 연 장사에서 그 부탁을 지킨 날이 얼마나 되는지. 0~1 */
+    const keptShare = (id: FavorId, reactionMs: number, learnsTea: boolean) => {
+      const { day } = FAVORS[id];
+      const plan = DAYS[day - 1] ?? LAST_PLAN;
+      const morning = finishMainStory({ ...NEW_JOURNEY, day });
+      const promised = acceptFavor(learnsTea ? brewTea(morning, 0) : morning, id);
+      const kept = FAVOR_SEEDS.filter(
+        (seed) => autoPlayDay(shopDayFor(promised, plan), seed, reactionMs).favor?.isDone,
+      );
+      return kept.length / FAVOR_SEEDS.length;
+    };
+    const EASY = ['ripe-strawberries', 'seven-in-a-row'] as const;
+    const HARD = 'empty-chairs';
+
+    it.each(EASY)('%s: 보통 빠르기면 거의 해내고, 손이 느려도 절반은 넘게 해낸다', (id) => {
+      expect(keptShare(id, CASUAL_MS, true)).toBeGreaterThan(0.9);
+      expect(keptShare(id, SLOW_MS, true)).toBeGreaterThan(0.5);
+      expect(keptShare(id, SLOW_MS, false)).toBeGreaterThan(0.9);
+    });
+
+    it('빈 의자 부탁은 손이 빨라야 해서 가장 어렵고, 그만큼 돈을 가장 많이 준다', () => {
+      expect(keptShare(HARD, CASUAL_MS, true)).toBeGreaterThan(0.6);
+      expect(keptShare(HARD, SLOW_MS, false)).toBeLessThan(0.5);
+      for (const id of EASY) {
+        expect(FAVORS[HARD].favor.reward).toBeGreaterThan(FAVORS[id].favor.reward);
+        for (const reactionMs of [CASUAL_MS, SLOW_MS]) {
+          expect(keptShare(HARD, reactionMs, true)).toBeLessThan(keptShare(id, reactionMs, true));
+        }
+      }
+    });
+
+    it.each(FAVOR_IDS)('%s: 받는 돈이 하루 번 돈의 열에 하나를 넘지 않는다', (id) => {
+      expect(FAVORS[id].favor.reward / IDLE).toBeLessThan(0.1);
     });
   });
 

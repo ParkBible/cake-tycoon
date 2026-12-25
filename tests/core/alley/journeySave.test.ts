@@ -7,6 +7,7 @@ import {
   resumePointOf,
   serializeJourneySave,
 } from '../../../src/core/alley/journeySave';
+import { heartsOf } from '../../../src/core/alley/neighbors';
 import { MAX_ABILITY } from '../../../src/data/abilities';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { SEAT_PIECES } from '../../../src/data/alley/windowSeat';
@@ -23,12 +24,16 @@ const PLAYED: Journey = {
   abilities: { stamina: 7, dexterity: 2, kindness: 3 },
   doneErrands: ['kitten', 'boxes', 'bori'],
   brewCount: 1,
+  keptFavors: ['empty-chairs'],
+  heartTalks: ['deokbae'],
   morning: {
     isMainDone: true,
     errands: ['brew', 'bori'],
     gifts: ['bori'],
     perfectCups: 2,
     prepStars: 3,
+    heardFavors: ['ripe-strawberries', 'seven-in-a-row'],
+    favor: 'seven-in-a-row',
   },
 };
 
@@ -75,6 +80,7 @@ describe('2판의 저장', () => {
     '{"version":1}',
     '{"version":99}',
     '{"version":2}',
+    '{"version":3}',
   ])('저장이 없거나 깨졌으면 null이다: %s', (text) => {
     expect(parseJourneySave(text)).toBeNull();
   });
@@ -100,15 +106,50 @@ describe('2판의 저장', () => {
     });
   });
 
-  it('가게를 키울 수 없던 때의 저장도 모은 돈을 그대로 들고 이어 간다', () => {
-    const notYet = { upgrades: undefined, seatLevel: undefined, seatStoriesSeen: undefined };
-    const old = { ...PLAYED, ...notYet };
-    const read = (journey: unknown, earned: number | null) =>
-      parseJourneySave(JSON.stringify({ version: 1, journey, earned }));
-    const expected = { ...PLAYED, upgrades: NO_UPGRADES, seatLevel: 0, seatStoriesSeen: 0 };
-    expect(read(old, 90)).toEqual(journeySaveOf(expected, 90));
-    expect(read({ ...old, coins: '150' }, null)).toBeNull();
-    expect(read(null, null)).toBeNull();
+  describe('예전 저장', () => {
+    /** 이웃이 부탁을 하지 않던 때. 없던 칸은 JSON으로 적으면 사라진다 */
+    const beforeFavors = {
+      ...PLAYED,
+      keptFavors: undefined,
+      heartTalks: undefined,
+      morning: { ...PLAYED.morning, heardFavors: undefined, favor: undefined },
+    };
+    /** 가게를 키울 수 없던 때 */
+    const beforeShopping = {
+      ...beforeFavors,
+      upgrades: undefined,
+      seatLevel: undefined,
+      seatStoriesSeen: undefined,
+    };
+    const readOld = (version: number, journey: unknown, earned: number | null = null) =>
+      parseJourneySave(JSON.stringify({ version, journey, earned }));
+    const withoutFavors: Journey = {
+      ...PLAYED,
+      keptFavors: [],
+      heartTalks: [],
+      morning: { ...PLAYED.morning, heardFavors: [], favor: null },
+    };
+
+    it('가게를 키울 수 없던 때의 저장도 모은 돈을 그대로 들고 이어 간다', () => {
+      const expected = {
+        ...withoutFavors,
+        upgrades: NO_UPGRADES,
+        seatLevel: 0,
+        seatStoriesSeen: 0,
+      };
+      expect(readOld(1, beforeShopping, 90)).toEqual(journeySaveOf(expected, 90));
+    });
+
+    it('이웃이 부탁을 하지 않던 때의 저장도 그때까지 도운 일로 하트가 찬다', () => {
+      const save = readOld(2, beforeFavors, 90);
+      expect(save).toEqual(journeySaveOf(withoutFavors, 90));
+      expect(save && heartsOf(save.journey, 'deokbae')).toBe(1);
+    });
+
+    it.each([1, 2])('%i번 저장도 못 읽는 것이 있으면 이어 갈 수 없다', (version) => {
+      expect(readOld(version, { ...beforeShopping, coins: '150' })).toBeNull();
+      expect(readOld(version, null)).toBeNull();
+    });
   });
 
   it('창가 자리는 파는 데까지만 놓은 것으로 읽고, 안 놓은 것의 이야기는 아직 안 본 것이다', () => {
@@ -136,6 +177,18 @@ describe('2판의 저장', () => {
       ...PLAYED,
       doneErrands: ['kitten'],
       morning: { ...PLAYED.morning, errands: ['brew'], gifts: [] },
+    });
+  });
+
+  it('모르는 부탁과 이웃도 버리고 나머지는 지킨다', () => {
+    const save = readWith({
+      keptFavors: ['없어진 부탁', 'empty-chairs'],
+      heartTalks: ['없어진 이웃', 'deokbae'],
+      morning: { ...PLAYED.morning, heardFavors: ['없어진 부탁'], favor: '없어진 부탁' },
+    });
+    expect(save?.journey).toEqual({
+      ...PLAYED,
+      morning: { ...PLAYED.morning, heardFavors: [], favor: null },
     });
   });
 

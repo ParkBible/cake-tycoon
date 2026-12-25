@@ -202,18 +202,49 @@ const PUDDLE: Layer = (p) => {
 
 const BANG = ['xxx', 'xxx', 'xxx', 'xxx', '.x.', '...', 'xxx', 'xxx'];
 const BUBBLE = { width: 15, height: 18 } as const;
-/** 노란 것은 메인 이야기, 흰 것은 동네 일, 회색은 아직 못 하는 일 */
 const bubble =
-  (material: Material, base: 2 | 3 | 4, bang: string): Layer =>
+  (material: Material, base: 2 | 3 | 4): Layer =>
   (p) => {
     const mask = union(box(1, 1, 13, 13, 4), polygon([5, 13], [10, 13], [7.5, 17]));
     p.cel(mask, material, { base, line: 0 });
-    p.stamp(BANG, 6, 3, { x: bang });
   };
+/** 노란 것은 메인 이야기, 흰 것은 동네 일, 회색은 아직 못 하는 일 */
+const bang =
+  (material: Material, base: 2 | 3 | 4, color: string): Layer =>
+  (p) => {
+    bubble(material, base)(p);
+    p.stamp(BANG, 6, 3, { x: color });
+  };
+/** 가게에 붙는 부탁 쪽지. 압정으로 꽂혀 있다 */
+const NOTE = [
+  '...rR...',
+  'nnnrrnnn',
+  'nNNNNNNn',
+  'nNllllNn',
+  'nNNNNNNn',
+  'nNlllNNn',
+  'nNNNNNNn',
+  'nnnnnnnn',
+];
+const HEART = ['.xx.xx.', 'xXxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
 const MARKS: Readonly<Record<AlleyMark, Layer>> = {
-  main: bubble('gold', 3, tone('red', 1)),
-  errand: bubble('cream', 4, tone('berry', 2)),
-  locked: bubble('silver', 2, tone('silver', 4)),
+  main: bang('gold', 3, tone('red', 1)),
+  errand: bang('cream', 4, tone('berry', 2)),
+  locked: bang('silver', 2, tone('silver', 4)),
+  favor: (p) => {
+    bubble('sky', 3)(p);
+    p.stamp(NOTE, 4, 3, {
+      n: tone('caramel', 1),
+      N: tone('cream', 4),
+      l: tone('caramel', 2),
+      r: tone('red', 1),
+      R: tone('red', 3),
+    });
+  },
+  heart: (p) => {
+    bubble('cream', 4)(p);
+    p.stamp(HEART, 4, 4, { x: tone('rose', 2), X: tone('rose', 4) });
+  },
   scared: (p) => {
     const drop = { t: tone('sky', 0), T: tone('sky', 2), c: tone('cream', 4) };
     p.stamp(['..t..', '.tTt.', '.tTt.', 'tcTTt', 'tTTTt', '.ttt.'], 1, 8, drop);

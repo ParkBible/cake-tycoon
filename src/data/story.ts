@@ -160,6 +160,8 @@ const daon = (text: string, mood: DaonMood = 'calm'): StoryLine => ({
 const folk =
   (speaker: FolkId) =>
   (text: string, mood: FolkMood = 'calm'): StoryLine => ({ speaker, mood, text });
+export const deokbae = folk('deokbae');
+export const teaGrandpa = folk('tea-grandpa');
 export const sanggu = folk('sanggu');
 export const duchil = folk('duchil');
 export const chan = folk('chan');

@@ -100,6 +100,14 @@ describe('골목에서 벌어지는 일', () => {
     expect(run.isChoosingReward).toBe(false);
   });
 
+  it('부탁을 맡을지 미룰지도 직접 고르는 차례다', () => {
+    const promise: AlleyOutcome = { ...left, gain: null, gift: null, favor: 'empty-chairs' };
+    const later: AlleyOutcome = { ...right, gain: null, gift: null };
+    const run = new EventRun({ opening: [question], outcomes: [promise, later] });
+    run.next();
+    expect(run.isChoosingReward).toBe(true);
+  });
+
   it('어느 쪽이든 받는 것이 같으면 무엇을 받을지 고르는 차례가 아니다', () => {
     const run = new EventRun(FORKED);
     run.next();
