@@ -54,6 +54,8 @@ export function cuesFor(event: DayEvent): readonly SfxCue[] {
       return [{ id: 'scamper' }];
     case 'favor-done':
       return [{ id: 'favor' }];
+    // 앉거나 받거나 떠나는 소리와 함께 온다
+    case 'neighbor-spoke':
     case 'scary-left':
     case 'favor-failed':
     case 'rush-started':

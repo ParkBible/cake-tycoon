@@ -22,7 +22,10 @@ import { autoPlayDay } from '../../support/autoPlayer';
 
 const CASUAL_MS = 1200;
 const SLOW_MS = 1800;
-const SEEDS = Array.from({ length: 40 }, (_, index) => index + 1);
+const seedsUpTo = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
+const SEEDS = seedsUpTo(40);
+/** 거의 비기는 둘을 견줄 때나 지킨 날의 비율을 볼 때. 마흔 번으로는 운에 따라 뒤집힌다 */
+const MANY_SEEDS = seedsUpTo(400);
 const ALLEY_DAYS = DAYS.slice(0, LAST_ALLEY_DAY);
 const LAST_PLAN = ALLEY_DAYS[LAST_ALLEY_DAY - 1];
 if (!LAST_PLAN) throw new Error('마지막 날이 없다');
@@ -32,8 +35,8 @@ const journeyWith = (abilities: AbilityLevels, gifts: readonly GiftId[] = []): J
   abilities,
   morning: { ...NEW_JOURNEY.morning, gifts },
 });
-const earnings = (journey: Journey, plan = LAST_PLAN, reactionMs = CASUAL_MS) =>
-  SEEDS.map((seed) => autoPlayDay(shopDayFor(journey, plan), seed, reactionMs).money);
+const earnings = (journey: Journey, plan = LAST_PLAN, reactionMs = CASUAL_MS, seeds = SEEDS) =>
+  seeds.map((seed) => autoPlayDay(shopDayFor(journey, plan), seed, reactionMs).money);
 const average = (values: readonly number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
 
@@ -74,8 +77,8 @@ describe('골목을 다녀온 날의 밸런스', () => {
 
   describe('차를 배우면', () => {
     const PERFECT_CUPS = 3;
-    const earnedWith = (perfectCups: number, reactionMs = CASUAL_MS) =>
-      average(earnings(brewTea(NEW_JOURNEY, perfectCups), LAST_PLAN, reactionMs));
+    const earnedWith = (perfectCups: number) =>
+      average(earnings(brewTea(NEW_JOURNEY, perfectCups), LAST_PLAN));
 
     it('냉차를 팔아서 더 벌고, 잘 우리면 거기서 더 번다', () => {
       expect(earnedWith(0) / IDLE).toBeGreaterThan(1.05);
@@ -84,8 +87,8 @@ describe('골목을 다녀온 날의 밸런스', () => {
     });
 
     it('손이 느린 사람도 손해가 아니다', () => {
-      const slow = average(earnings(NEW_JOURNEY, LAST_PLAN, SLOW_MS));
-      expect(earnedWith(0, SLOW_MS)).toBeGreaterThanOrEqual(slow);
+      const slow = (journey: Journey) => average(earnings(journey, LAST_PLAN, SLOW_MS, MANY_SEEDS));
+      expect(slow(brewTea(NEW_JOURNEY, 0))).toBeGreaterThanOrEqual(slow(NEW_JOURNEY));
     });
 
     it.each(ALLEY_DAYS)('$day일차: 별 1개는 딴다', (plan) => {
@@ -108,18 +111,16 @@ describe('골목을 다녀온 날의 밸런스', () => {
   });
 
   describe('이웃의 부탁', () => {
-    /** 지킨 날의 비율은 번 돈의 평균보다 들쭉날쭉해서 더 여러 번 해 본다 */
-    const FAVOR_SEEDS = Array.from({ length: 150 }, (_, index) => index + 1);
     /** 부탁을 맡고 연 장사에서 그 부탁을 지킨 날이 얼마나 되는지. 0~1 */
     const keptShare = (id: FavorId, reactionMs: number, learnsTea: boolean) => {
       const { day } = FAVORS[id];
       const plan = DAYS[day - 1] ?? LAST_PLAN;
       const morning = finishMainStory({ ...NEW_JOURNEY, day });
       const promised = acceptFavor(learnsTea ? brewTea(morning, 0) : morning, id);
-      const kept = FAVOR_SEEDS.filter(
+      const kept = MANY_SEEDS.filter(
         (seed) => autoPlayDay(shopDayFor(promised, plan), seed, reactionMs).favor?.isDone,
       );
-      return kept.length / FAVOR_SEEDS.length;
+      return kept.length / MANY_SEEDS.length;
     };
     const EASY = ['ripe-strawberries', 'seven-in-a-row'] as const;
     const HARD = 'empty-chairs';

@@ -7,12 +7,20 @@ import { helpWithAbilities } from '../abilities';
 import type { DayConfig, FreshIngredient } from '../day';
 import { dayConfigFor } from '../economy';
 import { preparedIngredient, promisedFavor, teaPrice, type Journey } from './journey';
+import { awayLooksOn, neighborVisits } from './shopGuests';
 
-/** 저녁에 산 것과 아침에 한 일까지 더한 그날 장사. 새미의 부탁 대신 이웃에게 맡은 부탁이 걸리고, 상구파가 찾아온다 */
+/**
+ * 저녁에 산 것과 아침에 한 일까지 더한 그날 장사. 새미의 부탁 대신 이웃에게 맡은 부탁이 걸리고,
+ * 이웃과 상구파가 찾아온다
+ */
 export function shopDayFor(journey: Journey, plan: DayPlan): DayConfig {
-  const visits = SHOP_VISITS[plan.day - 1] ?? [];
   const favor = promisedFavor(journey)?.favor ?? null;
-  const base = { ...dayConfigFor({ ...plan, favor }, journey.upgrades), visits };
+  const base: DayConfig = {
+    ...dayConfigFor({ ...plan, favor }, journey.upgrades),
+    visits: SHOP_VISITS[plan.day - 1] ?? [],
+    neighbors: neighborVisits(journey, plan),
+    awayLooks: awayLooksOn(journey, plan.day),
+  };
   const helped = helpWithAbilities(withTea(base, teaPrice(journey)), journey.abilities);
   return withFresh(journey.morning.gifts.reduce(withGift, helped), preparedIngredient(journey));
 }

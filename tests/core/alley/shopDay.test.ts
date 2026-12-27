@@ -14,6 +14,7 @@ import { GIFT_EFFECTS } from '../../../src/data/alley/errands';
 import { FAVORS } from '../../../src/data/alley/favors';
 import { PREP_BONUS } from '../../../src/data/alley/prep';
 import type { GiftId } from '../../../src/data/alley/script';
+import { SHOP_GUESTS } from '../../../src/data/alley/shopGuests';
 import { SHOP_VISITS } from '../../../src/data/alley/visits';
 import { DAYS } from '../../../src/data/days';
 import { TEA_SERVICE } from '../../../src/data/tea';
@@ -29,12 +30,20 @@ const withGifts = (...gifts: GiftId[]): Journey => ({
 });
 
 describe('골목을 다녀온 날의 장사', () => {
-  it('아무것도 안 하면 부탁이 없고 상구파가 찾아오는 1판의 장사와 같다', () => {
+  it('아무것도 안 해도 1판의 장사에 상구파와 이웃이 찾아온다', () => {
     const plain = dayConfigFor({ ...THIRD_DAY, favor: null }, NO_UPGRADES);
-    expect(shopDayFor(NEW_JOURNEY, THIRD_DAY)).toEqual({
+    const config = shopDayFor(NEW_JOURNEY, THIRD_DAY);
+    const { neighbors, awayLooks } = config;
+    expect(config).toEqual({
       ...plain,
       visits: SHOP_VISITS[2],
+      neighbors,
+      awayLooks,
     });
+    const expected = SHOP_GUESTS.filter(({ day, needsBrew }) => day === 3 && !needsBrew);
+    expect(neighbors.map(({ atMs }) => atMs)).toEqual(expected.map(({ atMs }) => atMs));
+    // 오기로 한 이웃과 똑같이 생긴 손님이 먼저 앉아 있으면 안 된다
+    expect(neighbors.every(({ look }) => awayLooks.includes(look))).toBe(true);
   });
 
   it('이웃에게 맡은 부탁이 그날 장사의 부탁이 된다', () => {

@@ -14,6 +14,7 @@ import { CakeView } from './CakeView';
 import type { SeatView } from './SeatView';
 import {
   FLOATING_TEXT_RISE,
+  NEIGHBOR_WORDS,
   comboWordPlace,
   floatingTextBottom,
   ovenRect,
@@ -26,6 +27,8 @@ import {
 } from './layout';
 
 const FLOATING_TEXT_MS = 700;
+/** 이웃이 하는 말은 바쁜 중에도 읽을 수 있게 더 오래 둔다 */
+const NEIGHBOR_WORDS_MS = 1600;
 const RUSH_WORD_MS = 1800;
 const COMBO_WORD_MS = 1000;
 
@@ -55,6 +58,7 @@ const MONEY_HOP = { height: 2, durationMs: 60 } as const;
 
 type ServedEvent = Extract<DayEvent, { readonly type: 'served' }>;
 type TeaServedEvent = Extract<DayEvent, { readonly type: 'tea-served' }>;
+type NeighborSpokeEvent = Extract<DayEvent, { readonly type: 'neighbor-spoke' }>;
 
 export interface EventEffectsOptions {
   readonly layout: KitchenLayout;
@@ -68,8 +72,10 @@ export interface EventEffectsOptions {
  * 누르는 것을 막지 않는다
  */
 export class EventEffects {
-  /** 손님 자리마다 지금 떠 있는 글자 */
-  private readonly seatFloats = new Map<number, PixelText>();
+  /** 손님 자리마다 지금 떠 있는 글자. 이웃의 말은 번 돈과 함께 뜬다 */
+  private readonly seatFloats = new Map<number, readonly PixelText[]>();
+  /** 날아가는 케이크가 닿으면 이웃이 할 말 */
+  private readonly wordsOnArrival = new Map<number, string>();
   private rushWord: Phaser.GameObjects.Image | null = null;
   private comboWord: Phaser.GameObjects.Image | null = null;
   private flyingMoney = 0;
@@ -99,6 +105,9 @@ export class EventEffects {
       }
       case 'rejected':
         this.floatOverSeat(event.seat, '이게 아니야!', TEXT_COLORS.angry);
+        return;
+      case 'neighbor-spoke':
+        this.hearNeighbor(event);
         return;
       case 'customer-left':
         this.options.seats[event.seat]?.breakLastHeart();
@@ -191,7 +200,7 @@ export class EventEffects {
         seatView?.release();
         if (earned === null) this.floatOverSeat(seat, '냠!', TEXT_COLORS.normal);
         else {
-          this.floatOverSeat(seat, `+${earned}`, TEXT_COLORS.earned);
+          this.payFrom(seat, earned);
           this.throwCoins(this.seatTop(seat), earned);
         }
         this.announceCombo(streak);
@@ -263,23 +272,65 @@ export class EventEffects {
     });
   }
 
-  /** 잘못 냈다가 바로 맞게 내면 두 글자가 겹쳐 읽을 수 없다. 자리마다 마지막 것만 남긴다 */
-  private floatOverSeat(seat: number, text: string, color: string): void {
-    this.seatFloats.get(seat)?.setVisible(false);
+  /** 이웃이 앉거나 떠나며 하는 말은 바로 띄우고, 케이크를 받고 하는 말은 케이크가 닿기를 기다린다 */
+  private hearNeighbor({ seat, moment, neighbor }: NeighborSpokeEvent): void {
+    const { name, words } = neighbor;
+    const text = `${name}:${this.options.layout.wordsSeparator}${words[moment]}`;
+    if (moment === 'served') this.wordsOnArrival.set(seat, text);
+    else this.floatWords(seat, text, null);
+  }
+
+  /** 번 돈이 떠오른다. 이웃이 할 말이 있으면 함께 띄운다 */
+  private payFrom(seat: number, earned: number): void {
+    const words = this.wordsOnArrival.get(seat);
+    this.wordsOnArrival.delete(seat);
+    if (words === undefined) this.floatOverSeat(seat, `+${earned}`, TEXT_COLORS.earned);
+    else this.floatWords(seat, words, earned);
+  }
+
+  /** 누가 하는 말인지 적혀 있어서, 그 자리에 새 손님이 바로 앉아도 그대로 둔다. 번 돈은 말풍선을 피해 말 위에 띄운다 */
+  private floatWords(seat: number, text: string, earned: number | null): void {
+    this.clearSeat(seat);
+    const { rise } = NEIGHBOR_WORDS;
+    const x = this.seatX(seat);
     const bottom = floatingTextBottom(this.options.layout);
-    const label = this.floatText(this.seatX(seat), bottom, text, color);
-    this.seatFloats.set(seat, label);
+    const words = this.floatText(x, bottom, text, TEXT_COLORS.normal, {
+      rise,
+      durationMs: NEIGHBOR_WORDS_MS,
+    });
+    this.seatFloats.set(seat, [words]);
+    if (earned === null) return;
+    const moneyBottom = bottom - words.displayHeight + NEIGHBOR_WORDS.overlapWithMoney;
+    const money = this.floatText(x, moneyBottom, `+${earned}`, TEXT_COLORS.earned, { rise });
+    this.seatFloats.set(seat, [words, money]);
+  }
+
+  private floatOverSeat(seat: number, text: string, color: string): void {
+    this.clearSeat(seat);
+    const bottom = floatingTextBottom(this.options.layout);
+    this.seatFloats.set(seat, [this.floatText(this.seatX(seat), bottom, text, color)]);
+  }
+
+  /** 잘못 냈다가 바로 맞게 내면 두 글자가 겹쳐 읽을 수 없다. 자리마다 마지막 것만 남긴다 */
+  private clearSeat(seat: number): void {
+    for (const label of this.seatFloats.get(seat) ?? []) label.setVisible(false);
   }
 
   /** 글자가 잠깐 떠올랐다가 사라진다. bottom은 글자 아래쪽이 시작하는 높이 */
-  private floatText(x: number, bottom: number, text: string, color: string): PixelText {
-    const label = addPixelText(this.scene, { x, y: bottom, text, color })
+  private floatText(
+    x: number,
+    bottom: number,
+    text: string,
+    color: string,
+    { rise = FLOATING_TEXT_RISE, durationMs = FLOATING_TEXT_MS } = {},
+  ): PixelText {
+    const label = addPixelText(this.scene, { x, y: bottom, text, color, align: 'center' })
       .setOrigin(0.5, 1)
       .setStroke(TEXT_COLORS.outline, TEXT_OUTLINE_PX);
     this.scene.tweens.add({
       targets: label,
-      y: bottom - FLOATING_TEXT_RISE,
-      duration: FLOATING_TEXT_MS,
+      y: bottom - rise,
+      duration: durationMs,
       ease: 'Quad.easeOut',
       onUpdate: () => label.setY(Math.round(label.y)),
       onComplete: () => label.destroy(),

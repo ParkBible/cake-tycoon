@@ -5,6 +5,7 @@ import type { Journey } from '../../core/alley/journey';
 import { guestsIn, type Spot } from '../../core/alley/spots';
 import type { Stroll } from '../../core/alley/stroll';
 import type { RoomGuestId, RoomId } from '../../data/alley/rooms';
+import { SHOP_GUEST_LOOKS } from '../../data/alley/shopGuests';
 import { decorationsAt } from '../../data/upgrades';
 import { screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
@@ -28,8 +29,8 @@ const ROOM_WIDTH = SCREEN_SIZES.wide.width / STORY_STAGE_SCALE;
 const GUEST_LOOKS: Readonly<Record<RoomGuestId, string>> = {
   saemi: SPRITE_KEYS.alleyPerson('saemi', 'stand'),
   'tea-grandpa': SPRITE_KEYS.alleyPerson('tea-grandpa', 'stand'),
-  auntie: SPRITE_KEYS.customer('bun', 'calm'),
-  youth: SPRITE_KEYS.customer('messy', 'calm'),
+  auntie: SPRITE_KEYS.customer(SHOP_GUEST_LOOKS.auntie, 'calm'),
+  youth: SPRITE_KEYS.customer(SHOP_GUEST_LOOKS.youth, 'calm'),
 };
 
 /** 건물 안의 그림 전부. 들어가 있는 동안 골목 대신 보인다 */

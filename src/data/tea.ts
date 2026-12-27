@@ -7,7 +7,7 @@ export const TEA_NAME = '냉차';
 
 /** 차를 배운 날부터 가게에 더해지는 것. price는 아침에 차를 안 우린 날의 한 잔 값이다 */
 export const TEA_SERVICE: TeaService = {
-  price: 12,
+  price: 14,
   pourMs: 2400,
   readyLevel: 0.7,
   thirstyShare: 0.45,

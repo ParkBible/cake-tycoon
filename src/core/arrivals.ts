@@ -1,7 +1,7 @@
-import type { CustomerKind } from '../data/customers';
+import type { CustomerKind, CustomerTraits } from '../data/customers';
 import { TROUBLE } from '../data/troublemakers';
 import { createCustomer, pickCustomerKind, type Customer } from './customer';
-import type { DayConfig, RushHour } from './day';
+import type { DayConfig, NeighborVisit, RushHour } from './day';
 import { createOrder } from './order';
 import type { Rng } from './rng';
 import { pickTeaWish, type TeaWish } from './tea';
@@ -13,6 +13,7 @@ export class Arrivals {
   private guestInMs: number;
   private nextId = 1;
   private visitCount = 0;
+  private neighborCount = 0;
   /** 말썽꾼을 막은 뒤 아무도 안 들어오는 남은 시간 */
   private reliefLeftMs = 0;
   private elapsedMs = 0;
@@ -56,7 +57,10 @@ export class Arrivals {
     const { config, rng } = this;
     const { customerMix, arrivalIntervalMs } = rush ?? config;
     const kind = pickCustomerKind(customerMix, rng);
-    const guest = this.createGuest(kind, this.pickTeaWishOf(kind));
+    const neighbor = this.neighborInPlaceOf(kind);
+    const guest = neighbor
+      ? this.enterNeighbor(neighbor)
+      : this.createGuest(kind, this.pickTeaWishOf(kind));
     this.guestInMs = rng.int(...arrivalIntervalMs);
     return guest;
   }
@@ -78,6 +82,26 @@ export class Arrivals {
     return { ...this.createGuest('normal', 'cake-only'), kind, looks };
   }
 
+  /** 올 때가 된 이웃은 보통 손님 한 명을 대신한다. 새미가 짚어 주는 첫 손님은 그대로 둔다. 올 이웃이 없으면 null */
+  private neighborInPlaceOf(kind: CustomerKind): NeighborVisit | null {
+    const visit = this.config.neighbors[this.neighborCount];
+    const isFirst = this.nextId === 1;
+    if (!visit || isFirst || kind !== 'normal') return null;
+    return this.elapsedMs >= visit.atMs ? visit : null;
+  }
+
+  private enterNeighbor(visit: NeighborVisit): Customer {
+    this.neighborCount += 1;
+    const { look, order, neighbor, patienceScale, tipMultiplier } = visit;
+    const { normal } = this.config.customerTraits;
+    const guest = this.createGuest('normal', 'cake-only', {
+      ...normal,
+      patienceScale: normal.patienceScale * patienceScale,
+      tipMultiplier: normal.tipMultiplier * tipMultiplier,
+    });
+    return { ...guest, looks: [look], orders: order ? [order] : guest.orders, neighbor };
+  }
+
   /** 새미가 첫 손님으로 케이크 만드는 법을 짚어 주는 날이 있어서, 첫 손님은 늘 케이크만 시킨다 */
   private pickTeaWishOf(kind: CustomerKind): TeaWish {
     const { tea, customerTraits } = this.config;
@@ -86,9 +110,12 @@ export class Arrivals {
     return pickTeaWish(tea, this.rng);
   }
 
-  private createGuest(kind: CustomerKind, teaWish: TeaWish): Customer {
+  private createGuest(
+    kind: CustomerKind,
+    teaWish: TeaWish,
+    traits: CustomerTraits = this.config.customerTraits[kind],
+  ): Customer {
     const { config, rng } = this;
-    const traits = config.customerTraits[kind];
     return createCustomer({
       id: this.nextId++,
       kind,
@@ -99,6 +126,7 @@ export class Arrivals {
       hearts: config.patienceHearts,
       baseMsPerHeart: config.msPerHeart,
       traits,
+      awayLooks: config.awayLooks,
     });
   }
 }
