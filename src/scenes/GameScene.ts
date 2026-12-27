@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { gameAudio } from '../audio/gameAudio';
 import { shopBriefing } from '../core/alley/briefing';
-import { promisedFavor, shopDayFor, type Journey } from '../core/alley/journey';
+import { promisedFavor, type Journey } from '../core/alley/journey';
 import { recordShop } from '../core/alley/neighbors';
+import { shopDayFor } from '../core/alley/shopDay';
 import { Day, type DayResult } from '../core/day';
 import { dayConfigFor } from '../core/economy';
 import { openingLines } from '../core/guide';

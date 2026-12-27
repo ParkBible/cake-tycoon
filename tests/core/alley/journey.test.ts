@@ -14,34 +14,26 @@ import {
   journeyFrom,
   nextMorning,
   preparedIngredient,
-  shopDayFor,
   teaPrice,
   todaysPrep,
   waitingPrep,
   todaysErrands,
   type Journey,
 } from '../../../src/core/alley/journey';
-import { acceptFavor } from '../../../src/core/alley/neighbors';
-import { addCoins, dayConfigFor } from '../../../src/core/economy';
+import { addCoins } from '../../../src/core/economy';
 import {
   ERRANDS,
   ERRANDS_PER_MORNING,
   ERRAND_IDS,
-  GIFT_EFFECTS,
   type ErrandId,
 } from '../../../src/data/alley/errands';
-import { FAVORS } from '../../../src/data/alley/favors';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { PREP_BONUS, PREP_BY_DAY } from '../../../src/data/alley/prep';
-import type { GiftId } from '../../../src/data/alley/script';
-import { SHOP_VISITS } from '../../../src/data/alley/visits';
 import { DAYS } from '../../../src/data/days';
 import { PRICE_PER_PERFECT_CUP, TEA_SERVICE } from '../../../src/data/tea';
-import { NO_UPGRADES, UPGRADES } from '../../../src/data/upgrades';
+import { NO_UPGRADES } from '../../../src/data/upgrades';
 
 const NOTHING = { gain: null, gift: null } as const;
-const THIRD_DAY = DAYS[2];
-if (!THIRD_DAY) throw new Error('3일차가 없다');
 
 const seenIds = (journey: Journey) => todaysErrands(journey).map(({ id }) => id);
 const openIds = (journey: Journey) =>
@@ -50,11 +42,6 @@ const openIds = (journey: Journey) =>
     .map(({ id }) => id);
 const doAll = (journey: Journey, ids: readonly ErrandId[]) =>
   ids.reduce((current, id) => finishErrand(current, id, NOTHING), journey);
-const withGifts = (...gifts: GiftId[]): Journey => ({
-  ...NEW_JOURNEY,
-  day: 3,
-  morning: { ...NEW_JOURNEY.morning, gifts },
-});
 
 describe('아침 골목', () => {
   it('첫날에는 바로 할 수 있는 일이 하루에 할 수 있는 수보다 많아서 골라야 한다', () => {
@@ -191,110 +178,51 @@ describe('아침 골목', () => {
   });
 });
 
-describe('골목을 다녀온 날의 장사', () => {
-  it('아무것도 안 하면 부탁이 없고 상구파가 찾아오는 1판의 장사와 같다', () => {
-    const plain = dayConfigFor({ ...THIRD_DAY, favor: null }, NO_UPGRADES);
-    expect(shopDayFor(NEW_JOURNEY, THIRD_DAY)).toEqual({
-      ...plain,
-      visits: SHOP_VISITS[2],
-    });
+describe('냉차', () => {
+  it('차를 배운 날부터 팔 수 있다', () => {
+    expect(teaPrice(NEW_JOURNEY)).toBeNull();
+    expect(teaPrice(brewTea(NEW_JOURNEY, 0))).toBe(TEA_SERVICE.price);
   });
 
-  it('이웃에게 맡은 부탁이 그날 장사의 부탁이 된다', () => {
-    const morning = finishMainStory({ ...NEW_JOURNEY, day: 3 });
-    const promised = acceptFavor(morning, 'ripe-strawberries');
-    expect(shopDayFor(morning, THIRD_DAY).favor).toBeNull();
-    expect(shopDayFor(promised, THIRD_DAY).favor).toBe(FAVORS['ripe-strawberries'].favor);
+  it('한 번에 맞춘 잔이 많을수록 그날만 비싸게 팔린다', () => {
+    const brewed = brewTea(NEW_JOURNEY, 3);
+    expect(teaPrice(brewed)).toBe(TEA_SERVICE.price + 3 * PRICE_PER_PERFECT_CUP);
+    expect(teaPrice(nextMorning(brewed))).toBe(TEA_SERVICE.price);
   });
 
-  it('저녁에 산 것이 다음 날 장사에 쓰인다', () => {
-    const upgrades = { ...NO_UPGRADES, 'third-plate': 1, 'oven-speed': 1 };
-    const config = shopDayFor({ ...NEW_JOURNEY, upgrades }, THIRD_DAY);
-    expect(config.plateCount).toBe(UPGRADES['third-plate'][0]?.effect.plateCount);
-    expect(config.bakeMs).toBeLessThan(shopDayFor(NEW_JOURNEY, THIRD_DAY).bakeMs);
+  it('처음 배운 날만 처음 파는 날이다', () => {
+    const brewed = brewTea(NEW_JOURNEY, 0);
+    expect(isFirstTeaDay(NEW_JOURNEY)).toBe(false);
+    expect(isFirstTeaDay(brewed)).toBe(true);
+    expect(isFirstTeaDay(nextMorning(brewed))).toBe(false);
+    expect(isFirstTeaDay(brewTea(nextMorning(brewed), 1))).toBe(false);
+  });
+});
+
+describe('재료 손질', () => {
+  it('날마다 다른 재료를 하루에 한 번만 손질하고, 도울 수 있는 횟수는 그대로다', () => {
+    expect([1, 2, 3].map((day) => waitingPrep({ ...NEW_JOURNEY, day }))).toEqual(PREP_BY_DAY);
+    const done = finishPrep(NEW_JOURNEY, 2);
+    expect(waitingPrep(done)).toBeNull();
+    expect(todaysPrep(done)).toBe('whisk');
+    expect(errandsLeft(done)).toBe(errandsLeft(NEW_JOURNEY));
+    expect(finishPrep(done, 3)).toBe(done);
+    expect(waitingPrep(nextMorning(done))).toBe('zest');
   });
 
-  it('오른 능력치가 장사에 더해진다', () => {
-    const abilities = { ...NEW_JOURNEY.abilities, stamina: NEW_JOURNEY.abilities.stamina + 1 };
-    const config = shopDayFor({ ...NEW_JOURNEY, abilities }, THIRD_DAY);
-    expect(config.durationMs).toBeGreaterThan(THIRD_DAY.durationMs);
+  it('만들어 둔 날이 지나면 손질할 것이 없다', () => {
+    const late = { ...NEW_JOURNEY, day: PREP_BY_DAY.length + 1 };
+    expect(waitingPrep(late)).toBeNull();
+    expect(finishPrep(late, 3)).toBe(late);
   });
 
-  describe('냉차', () => {
-    it('차를 배운 날부터 팔고, 손님이 더 자주 온다', () => {
-      expect(teaPrice(NEW_JOURNEY)).toBeNull();
-      expect(shopDayFor(NEW_JOURNEY, THIRD_DAY).tea).toBeNull();
-      const config = shopDayFor(brewTea(NEW_JOURNEY, 0), THIRD_DAY);
-      expect(config.tea).toEqual(TEA_SERVICE);
-      expect(config.arrivalIntervalMs[0]).toBeLessThan(THIRD_DAY.arrivalIntervalMs[0]);
-      expect(config.arrivalIntervalMs[1]).toBeLessThan(THIRD_DAY.arrivalIntervalMs[1]);
-    });
-
-    it('한 번에 맞춘 잔이 많을수록 그날만 비싸게 팔린다', () => {
-      const brewed = brewTea(NEW_JOURNEY, 3);
-      expect(teaPrice(brewed)).toBe(TEA_SERVICE.price + 3 * PRICE_PER_PERFECT_CUP);
-      expect(teaPrice(nextMorning(brewed))).toBe(TEA_SERVICE.price);
-    });
-
-    it('처음 배운 날만 처음 파는 날이다', () => {
-      const brewed = brewTea(NEW_JOURNEY, 0);
-      expect(isFirstTeaDay(NEW_JOURNEY)).toBe(false);
-      expect(isFirstTeaDay(brewed)).toBe(true);
-      expect(isFirstTeaDay(nextMorning(brewed))).toBe(false);
-      expect(isFirstTeaDay(brewTea(nextMorning(brewed), 1))).toBe(false);
-    });
-  });
-
-  describe('재료 손질', () => {
+  it('안 하면 덤이 없고, 서툴러도 조금은 받고, 별이 많을수록 더 받는다', () => {
     const third = { ...NEW_JOURNEY, day: 3 };
-
-    it('날마다 다른 재료를 하루에 한 번만 손질하고, 도울 수 있는 횟수는 그대로다', () => {
-      expect([1, 2, 3].map((day) => waitingPrep({ ...NEW_JOURNEY, day }))).toEqual(PREP_BY_DAY);
-      const done = finishPrep(NEW_JOURNEY, 2);
-      expect(waitingPrep(done)).toBeNull();
-      expect(todaysPrep(done)).toBe('whisk');
-      expect(errandsLeft(done)).toBe(errandsLeft(NEW_JOURNEY));
-      expect(finishPrep(done, 3)).toBe(done);
-      expect(waitingPrep(nextMorning(done))).toBe('zest');
-    });
-
-    it('만들어 둔 날이 지나면 손질할 것이 없다', () => {
-      const late = { ...NEW_JOURNEY, day: PREP_BY_DAY.length + 1 };
-      expect(waitingPrep(late)).toBeNull();
-      expect(finishPrep(late, 3)).toBe(late);
-    });
-
-    it('안 하면 덤이 없고, 서툴러도 조금은 받고, 별이 많을수록 더 받는다', () => {
-      expect(preparedIngredient(third)).toBeNull();
-      const bonuses = [0, 1, 2, 3].map(
-        (stars) => preparedIngredient(finishPrep(third, stars))?.bonus,
-      );
-      const { base, perStar } = PREP_BONUS;
-      expect(bonuses).toEqual([0, 1, 2, 3].map((stars) => base + stars * perStar));
-    });
-
-    it('손질한 재료는 그날 장사에서만 비싸게 팔리고, 선물받은 딸기와 함께 더해진다', () => {
-      const ready = finishPrep({ ...withGifts('strawberry'), day: 3 }, 3);
-      const strawberry = { kind: 'topping', id: 'strawberry' };
-      expect(shopDayFor(ready, THIRD_DAY).freshIngredients).toEqual([
-        { ingredient: strawberry, bonus: GIFT_EFFECTS.strawberryBonus },
-        { ingredient: strawberry, bonus: PREP_BONUS.base + 3 * PREP_BONUS.perStar },
-      ]);
-      expect(shopDayFor(nextMorning(ready), THIRD_DAY).freshIngredients).toEqual([]);
-    });
-  });
-
-  it('받은 것은 딸기 값, 손님이 기다리는 시간, 팁을 하나씩 바꾼다', () => {
-    const plain = shopDayFor(withGifts(), THIRD_DAY);
-    const { strawberryBonus, boriTipPerHeart } = GIFT_EFFECTS;
-    expect(shopDayFor(withGifts('strawberry'), THIRD_DAY).freshIngredients).toEqual([
-      { ingredient: { kind: 'topping', id: 'strawberry' }, bonus: strawberryBonus },
-    ]);
-    expect(shopDayFor(withGifts('teaguests'), THIRD_DAY).msPerHeart).toBeGreaterThan(
-      plain.msPerHeart,
+    expect(preparedIngredient(third)).toBeNull();
+    const bonuses = [0, 1, 2, 3].map(
+      (stars) => preparedIngredient(finishPrep(third, stars))?.bonus,
     );
-    expect(shopDayFor(withGifts('bori'), THIRD_DAY).tipPerHeart).toBeCloseTo(
-      plain.tipPerHeart + boriTipPerHeart,
-    );
+    const { base, perStar } = PREP_BONUS;
+    expect(bonuses).toEqual([0, 1, 2, 3].map((stars) => base + stars * perStar));
   });
 });

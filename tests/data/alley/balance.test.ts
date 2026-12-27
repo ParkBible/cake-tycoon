@@ -5,10 +5,10 @@ import {
   brewTea,
   finishMainStory,
   finishPrep,
-  shopDayFor,
   type Journey,
 } from '../../../src/core/alley/journey';
 import { acceptFavor } from '../../../src/core/alley/neighbors';
+import { shopDayFor } from '../../../src/core/alley/shopDay';
 import { MAX_ABILITY, STARTING_ABILITIES, type AbilityLevels } from '../../../src/data/abilities';
 import { FAVORS, FAVOR_IDS, type FavorId } from '../../../src/data/alley/favors';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
