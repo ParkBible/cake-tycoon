@@ -12,7 +12,8 @@ import { HEART_TALKS } from '../../src/data/alley/heartTalks';
 import { KITCHEN_TALK, PREP_STORIES } from '../../src/data/alley/kitchen';
 import { MAIN_STORIES } from '../../src/data/alley/mainStories';
 import { SEAT_STORIES } from '../../src/data/alley/seatStories';
-import { FIRST_TEA_BRIEFING, SHOP_BRIEFINGS } from '../../src/data/alley/shopTalk';
+import { RUMORS, RUMOR_IDS } from '../../src/data/alley/rumors';
+import { FIRST_TEA_BRIEFING, FRIEND_BRIEFING, SHOP_BRIEFINGS } from '../../src/data/alley/shopTalk';
 import { RESIDENT_IDS, SMALL_TALK } from '../../src/data/alley/smallTalk';
 import { BREW_STORIES, TEAHOUSE_TALK } from '../../src/data/alley/teahouse';
 import { BRIEFINGS } from '../../src/data/guide';
@@ -73,6 +74,8 @@ const ALLEY_LINES = [
   ...TOMORROW_LINES,
   ...SHOP_BRIEFINGS.flat(),
   ...FIRST_TEA_BRIEFING,
+  FRIEND_BRIEFING.line,
+  ...RUMOR_IDS.flatMap((id) => [...RUMORS[id].lines.map(({ text }) => text), RUMORS[id].reply]),
 ];
 
 const LINES = [

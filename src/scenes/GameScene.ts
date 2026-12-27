@@ -3,6 +3,7 @@ import { gameAudio } from '../audio/gameAudio';
 import { shopBriefing } from '../core/alley/briefing';
 import { promisedFavor, type Journey } from '../core/alley/journey';
 import { recordShop } from '../core/alley/neighbors';
+import { knowsPopular } from '../core/alley/rumors';
 import { shopDayFor } from '../core/alley/shopDay';
 import { Day, type DayResult } from '../core/day';
 import { dayConfigFor } from '../core/economy';
@@ -149,6 +150,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
       shopName: signName(saveStore.data.shopName),
       decorLevel: upgrades.decor,
       favorFrom: (journey && promisedFavor(journey))?.from ?? null,
+      isPopularKnown: !journey || knowsPopular(journey),
       selectedPlate,
       onRestart: restart,
       onQuit: beforeClosed(() => this.quit()),

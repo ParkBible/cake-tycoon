@@ -4,6 +4,7 @@ import type { ErrandId } from '../../data/alley/errands';
 import type { DodgeMove } from '../../data/alley/fights';
 import { KITTEN_REST_X } from '../../data/alley/street';
 import type { RoomGuestId } from '../../data/alley/rooms';
+import type { Point } from '../../ui/arc';
 import type { Rect } from '../../ui/rect';
 import type { TapArea } from './tapArea';
 
@@ -40,13 +41,21 @@ export interface AlleyLayout {
   readonly toast: Rect;
   /** 오늘의 준비 */
   readonly preparation: Rect;
-  /** 오늘의 준비 옆에 붙이는, 이웃의 부탁을 적은 쪽지 */
-  readonly favorNote: {
-    readonly rect: Rect;
-    /** 누구의 부탁인지, 무엇인지, 얼마를 더 받는지, 장사를 건너뛰면 어떻게 되는지. 가운데를 맞춘다 */
-    readonly textYs: readonly [who: number, goal: number, reward: number, skipping: number];
-    /** 부탁을 한 줄에 적을지 두 줄로 나눌지 */
-    readonly goalSeparator: ' ' | '\n';
+  /** 오늘의 준비 옆에 위에서부터 차례로 붙이는 쪽지. 쪽지 안의 자리는 그 쪽지의 위쪽 끝에서 잰다 */
+  readonly notes: {
+    readonly centerX: number;
+    readonly top: number;
+    /** 이웃의 부탁 */
+    readonly favor: {
+      readonly width: number;
+      readonly height: number;
+      /** 누구의 부탁인지, 무엇인지, 얼마를 더 받는지, 장사를 건너뛰면 어떻게 되는지. 가운데를 맞춘다 */
+      readonly textYs: readonly [who: number, goal: number, reward: number, skipping: number];
+      /** 부탁을 한 줄에 적을지 두 줄로 나눌지 */
+      readonly goalSeparator: ' ' | '\n';
+    };
+    /** 들은 소문. 둘이면 아래나 옆으로 step만큼 옮겨 적는다 */
+    readonly rumor: { readonly width: number; readonly step: Point };
   };
 }
 
@@ -71,10 +80,11 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     },
     toast: { left: 200, top: 10, width: 240, height: 62 },
     preparation: { left: 130, top: 20, width: 380, height: 320 },
-    favorNote: {
-      rect: { left: 516, top: 40, width: 116, height: 116 },
-      textYs: [50, 72, 112, 132],
-      goalSeparator: '\n',
+    notes: {
+      centerX: 574,
+      top: 40,
+      favor: { width: 116, height: 116, textYs: [10, 32, 72, 92], goalSeparator: '\n' },
+      rumor: { width: 116, step: { x: 0, y: 38 } },
     },
   },
   tall: {
@@ -98,13 +108,25 @@ export const LAYOUTS: Readonly<Record<ScreenShape, AlleyLayout>> = {
     },
     toast: { left: 60, top: 70, width: 240, height: 62 },
     preparation: { left: 12, top: 150, width: 336, height: 320 },
-    favorNote: {
-      rect: { left: 80, top: 478, width: 200, height: 84 },
-      textYs: [486, 504, 522, 540],
-      goalSeparator: ' ',
+    notes: {
+      centerX: 180,
+      top: 476,
+      favor: { width: 200, height: 84, textYs: [8, 26, 44, 62], goalSeparator: ' ' },
+      rumor: { width: 240, step: { x: 114, y: 0 } },
     },
   },
 };
+
+/** 쪽지와 쪽지 사이 */
+export const NOTE_GAP = 6;
+/** 소문 쪽지. 제목 아래에 소문마다 그림 하나와 글 두 줄을 적는다 */
+export const RUMOR_NOTE = {
+  titleY: 8,
+  entriesTop: 26,
+  bottomMargin: 6,
+  /** 소문 하나가 차지하는 자리. 글은 그림 오른쪽에 적는다 */
+  entry: { width: 106, height: 34, iconCenterX: 15, textX: 35, textY: 3 },
+} as const;
 
 // ── 골목 안의 자리 ──
 

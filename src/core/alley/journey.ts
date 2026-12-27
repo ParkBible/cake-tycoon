@@ -10,6 +10,7 @@ import { FAVORS, type FavorId, type NeighborFavor } from '../../data/alley/favor
 import { LAST_ALLEY_DAY } from '../../data/alley/mainStories';
 import type { FriendId } from '../../data/alley/neighbors';
 import { PREPS, PREP_BONUS, PREP_BY_DAY, type PrepId } from '../../data/alley/prep';
+import type { RumorId } from '../../data/alley/rumors';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
 import { DAYS } from '../../data/days';
 import { PRICE_PER_PERFECT_CUP, TEA_SERVICE } from '../../data/tea';
@@ -31,6 +32,8 @@ export interface Morning {
   readonly heardFavors: readonly FavorId[];
   /** 오늘 장사에서 지키기로 한 부탁. 안 맡았으면 null */
   readonly favor: FavorId | null;
+  /** 이웃에게 들은 소문 */
+  readonly rumors: readonly RumorId[];
 }
 
 /** 하루하루 이어지는 2판의 기록. 저장할 때는 journeySave.ts가 이 모양 그대로 적는다 */
@@ -61,6 +64,7 @@ const NEW_MORNING: Morning = {
   prepStars: null,
   heardFavors: [],
   favor: null,
+  rumors: [],
 };
 
 export const NEW_JOURNEY: Journey = {

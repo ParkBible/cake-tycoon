@@ -245,6 +245,10 @@ const MARKS: Readonly<Record<AlleyMark, Layer>> = {
     bubble('cream', 4)(p);
     p.stamp(HEART, 4, 4, { x: tone('rose', 2), X: tone('rose', 4) });
   },
+  rumor: (p) => {
+    bubble('cream', 4)(p);
+    for (const x of [3, 6, 9]) p.rect(x, 6, 2, 2, tone('caramel', 1));
+  },
   scared: (p) => {
     const drop = { t: tone('sky', 0), T: tone('sky', 2), c: tone('cream', 4) };
     p.stamp(['..t..', '.tTt.', '.tTt.', 'tcTTt', 'tTTTt', '.ttt.'], 1, 8, drop);

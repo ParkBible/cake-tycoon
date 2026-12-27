@@ -9,6 +9,7 @@ type AudibleEvent = Exclude<StrollEvent, { readonly type: 'skipped' | 'befriende
 const EVENT_SFX: Readonly<Record<Exclude<AudibleEvent['type'], 'steeped' | 'poured'>, SfxId>> = {
   rewarded: 'favor',
   promised: 'favor',
+  rumored: 'enough',
   pushed: 'push',
   hit: 'serve',
   missed: 'rejected',

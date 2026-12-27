@@ -7,6 +7,7 @@ import {
 import { ERRAND_IDS } from '../../data/alley/errands';
 import { FAVOR_IDS } from '../../data/alley/favors';
 import { FRIEND_IDS } from '../../data/alley/neighbors';
+import { RUMOR_IDS } from '../../data/alley/rumors';
 import { GIFT_IDS } from '../../data/alley/script';
 import { SEAT_PIECES } from '../../data/alley/windowSeat';
 import { LAST_DAY } from '../../data/days';
@@ -17,7 +18,7 @@ import { isStars } from '../scoring';
 import { isCount, isRecord, parseJson } from '../validate';
 import { NEW_JOURNEY, coinsAfter, isPastLastDay, type Journey, type Morning } from './journey';
 
-const JOURNEY_SAVE_VERSION = 3;
+const JOURNEY_SAVE_VERSION = 4;
 
 /**
  * 2판에서 이어 할 기록. 날짜를 고르는 1판의 기록(core/save.ts)과는 모양이 달라서 따로 둔다.
@@ -43,6 +44,14 @@ const MIGRATIONS: Migrations = {
   2: (old) => ({
     ...old,
     journey: isRecord(old.journey) ? { ...old.journey, keptFavors: [], heartTalks: [] } : null,
+  }),
+  // 이웃이 소문을 알려 주지 않던 때의 기록. 오늘 아침에 다시 가면 들을 수 있다
+  3: ({ journey, ...old }) => ({
+    ...old,
+    journey:
+      isRecord(journey) && isRecord(journey.morning)
+        ? { ...journey, morning: { ...journey.morning, rumors: [] } }
+        : journey,
   }),
 };
 
@@ -131,6 +140,7 @@ function parseMorning(value: unknown): Morning {
     prepStars: isStars(prepStars) ? prepStars : null,
     heardFavors: knownIds(value.heardFavors, FAVOR_IDS),
     favor: FAVOR_IDS.find((id) => id === value.favor) ?? null,
+    rumors: knownIds(value.rumors, RUMOR_IDS),
   };
 }
 

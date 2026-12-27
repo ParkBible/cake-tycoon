@@ -54,6 +54,8 @@ export interface KitchenViewOptions {
   readonly decorLevel: number;
   /** 오늘의 부탁을 한 이웃. 새미의 부탁이거나 부탁이 없으면 null */
   readonly favorFrom: FriendId | null;
+  /** 인기 재료에 표시를 붙일지. 골목에서 소문을 못 들은 날에는 인기 재료가 있어도 모른다 */
+  readonly isPopularKnown: boolean;
   /** 처음부터 골라 둘 접시. 화면을 돌려서 새로 만들 때 잇는다 */
   readonly selectedPlate: number | null;
   readonly onRestart: () => void;
@@ -96,7 +98,7 @@ export class KitchenView {
     addShopSign(scene, layout, options.shopName);
 
     const { patienceHearts, menu, favor, tea } = day.config;
-    const { popular } = menu;
+    const popular = options.isPopularKnown ? menu.popular : undefined;
     this.seats = day.seats.map((_, seat) => {
       const centerX = seatCenterX(layout, seat);
       return scene.add.existing(new SeatView(scene, layout, centerX, patienceHearts));

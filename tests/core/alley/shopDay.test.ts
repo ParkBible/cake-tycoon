@@ -30,12 +30,13 @@ const withGifts = (...gifts: GiftId[]): Journey => ({
 });
 
 describe('골목을 다녀온 날의 장사', () => {
-  it('아무것도 안 해도 1판의 장사에 상구파와 이웃이 찾아온다', () => {
+  it('아무것도 안 해도 1판의 장사에 상구파와 이웃이 찾아오고, 소문난 재료가 잘 나간다', () => {
     const plain = dayConfigFor({ ...THIRD_DAY, favor: null }, NO_UPGRADES);
     const config = shopDayFor(NEW_JOURNEY, THIRD_DAY);
     const { neighbors, awayLooks } = config;
     expect(config).toEqual({
       ...plain,
+      menu: { ...plain.menu, popular: { sheet: 'choco' } },
       visits: SHOP_VISITS[2],
       neighbors,
       awayLooks,
