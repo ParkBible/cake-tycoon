@@ -392,12 +392,14 @@ export class StreetView {
   private renderMarks(): void {
     const { activity, spots, journey, speech } = this.stroll;
     const isFree = activity.kind === 'free';
-    // 하트가 떠 있는 사람과 말을 건 이웃의 표시도 감춘다. 민구가 받아치는 동안 잠깐씩 나타나면 어수선하다
+    // 하트가 떠 있는 사람과 말을 건 이웃의 표시도, 가게 문의 손가락도 감춘다. 민구가 받아치는 동안 잠깐씩 나타나면 어수선하다
     const hiddenXs = [this.heartsX, speech && this.personX(speech.from)];
     const isShown = (spot: Spot): boolean =>
       !hiddenXs.includes(spot.x) && !this.bubble.covers(this.markRectOf(spot));
     this.marks.render(isFree ? spots.filter(isShown) : []);
-    this.hand.setVisible(isFree && isMorningOver(journey)).setY(HAND.top - this.marks.lift);
+    this.hand
+      .setVisible(isFree && speech === null && isMorningOver(journey))
+      .setY(HAND.top - this.marks.lift);
   }
 
   /** 표시가 뜨는 화면의 자리. 까딱이며 올라간 만큼은 빼야 말풍선 끝에 걸친 표시가 깜빡거리지 않는다 */

@@ -113,7 +113,7 @@ export const TEAHOUSE_TALK: Readonly<Record<TeaDrinkerId, readonly (readonly All
       teaGrandpa('하나씩 깨지고 남은 것들이야. 혼자 남은 잔이 제일 오래 가더구먼.'),
     ],
     [
-      teaGrandpa('나도 처음엔 장사가 안돼서 밤마다 찻잔만 닦았지.'),
+      teaGrandpa('처음 찻집을 열었을 때는 손님이 없어서 밤마다 찻잔만 닦았지.'),
       mingu('닦으면 손님이 옵니까?'),
       teaGrandpa('안 오지. 그래도 찻잔은 깨끗해져.', 'stirred'),
     ],

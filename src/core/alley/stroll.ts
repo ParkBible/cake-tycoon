@@ -571,8 +571,9 @@ export class Stroll {
     const event = eventFor(target, this.current);
     if (!event) return;
     const talker = greeterOf(target, event);
+    const isMidway = this.speech?.from === talker;
     const greeting = this.greetings.takeOver(this.current, talker);
-    const opened = openedWith(greeting, event);
+    const opened = openedWith(greeting, event, isMidway);
     this.happening = {
       run: new EventRun(opened),
       target,
@@ -924,13 +925,19 @@ function greeterOf(target: TalkTarget, event: AlleyEvent): GreeterId | null {
   return asGreeter(partnerOf(target) ?? firstLinesOf(event)[0]?.speaker ?? null);
 }
 
-/** 이야기 앞에 어제 장사 이야기를 붙인다. 지문으로 장면부터 그리는 이야기면 그 이웃이 입을 열 때 끼운다 */
-function openedWith(greeting: readonly AlleyLine[], event: AlleyEvent): AlleyEvent {
-  const [first] = greeting;
-  if (!first) return event;
+/**
+ * 이야기 앞에 어제 장사 이야기를 붙인다. 지문으로 장면부터 그리는 이야기면 첫마디 바로 앞에 끼운다.
+ * 듣던 중이면(isMidway) 묻고 답하던 사이가 지문으로 갈라지지 않게 듣던 말부터 마저 한다
+ */
+function openedWith(
+  greeting: readonly AlleyLine[],
+  event: AlleyEvent,
+  isMidway: boolean,
+): AlleyEvent {
+  if (greeting.length === 0) return event;
   const lines = firstLinesOf(event);
   const speakingAt = lines.findIndex(({ speaker }) => speaker !== null);
-  if (speakingAt <= 0 || lines[speakingAt]?.speaker !== first.speaker) {
+  if (isMidway || speakingAt <= 0) {
     return { ...event, opening: [say(...greeting), ...event.opening] };
   }
   const opening = say(...lines.slice(0, speakingAt), ...greeting, ...lines.slice(speakingAt));
