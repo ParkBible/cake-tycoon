@@ -127,12 +127,11 @@ function aboutFavor(person: TalkerId, journey: Journey): readonly AlleyLine[] {
 
 /** 메인 이야기와 상관없는 소문은 그날의 첫인사를 나눈 다음에 이어서 한다. 이미 들었거나 아직 할 때가 아니면 없다 */
 function rumorLines(id: RumorId, journey: Journey): readonly AlleyLine[] | undefined {
-  const { from, isAfterMain, lines } = RUMORS[id];
-  if (rumorFrom(journey, from) !== id) return undefined;
-  if (isAfterMain) return lines;
-  const index = journey.day - 1;
-  const greeting = from === 'deokbae' ? SMALL_TALK[from][index] : GUEST_TALK[from][index];
-  return [...(greeting ?? []), ...lines];
+  const rumor = RUMORS[id];
+  if (rumorFrom(journey, rumor.from) !== id) return undefined;
+  if (rumor.isAfterMain) return rumor.lines;
+  const greeting = GUEST_TALK[rumor.from][journey.day - 1] ?? [];
+  return [...greeting, ...rumor.lines];
 }
 
 function smallTalkOf(id: TalkerId, journey: Journey): readonly AlleyLine[] | undefined {

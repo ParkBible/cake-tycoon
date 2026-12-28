@@ -71,8 +71,8 @@ export const SHOP_GUESTS: readonly ShopGuest[] = [
     atMs: 10_000,
     needsBrew: false,
     words: [
-      { seated: '저기… 또 왔어요.', served: '음! 역시 맛있어요.', left: DEOKBAE_LEAVING },
-      { seated: '오늘은 안 놀랐어요!', served: '이 맛이에요, 이 맛!', left: DEOKBAE_LEAVING },
+      { seated: '저기… 또 왔어요.', served: '음! 진짜 맛있어요.', left: DEOKBAE_LEAVING },
+      { seated: '오늘은 안 놀랐어요!', served: '골목에 소문낼래요!', left: DEOKBAE_LEAVING },
     ],
   },
   {
@@ -80,7 +80,7 @@ export const SHOP_GUESTS: readonly ShopGuest[] = [
     day: 2,
     atMs: 78_000,
     needsBrew: true,
-    words: [{ seated: '사, 살려… 케이크요!', served: '이것도 적어야지.', left: '다, 다음에요…!' }],
+    words: [{ seated: '사, 살려… 케이크요!', served: '수첩에 적어야지!', left: '다, 다음에요…!' }],
   },
   {
     id: 'tea-grandpa',
@@ -101,7 +101,7 @@ export const SHOP_GUESTS: readonly ShopGuest[] = [
     words: [
       { seated: '딸기 올린 거로요!', served: '이게 내 딸기라고…?', left: DEOKBAE_LEAVING },
       { seated: '오늘은 딸기도요!', served: '내 딸기 출세했네!', left: DEOKBAE_LEAVING },
-      { seated: '늘 먹던 거에 딸기요!', served: '거스름돈은 됐어요!', left: DEOKBAE_LEAVING },
+      { seated: '늘 시키던 거에 딸기!', served: '거스름돈은 됐어요!', left: DEOKBAE_LEAVING },
     ],
   },
   {
@@ -109,6 +109,8 @@ export const SHOP_GUESTS: readonly ShopGuest[] = [
     day: 3,
     atMs: 92_000,
     needsBrew: true,
-    words: [{ seated: '면접 보고 왔어요!', served: '숨이 잘 쉬어져요!', left: '버스 놓치겠다…!' }],
+    words: [
+      { seated: '면접 보고 왔어요!', served: '이제 숨이 쉬어져요!', left: '버스 놓치겠다…!' },
+    ],
   },
 ];

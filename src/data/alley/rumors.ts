@@ -1,4 +1,5 @@
 import type { Ingredient } from '../recipes';
+import type { RegularId } from './rooms';
 import { auntie, deokbae, mingu, narrate, youth, type AlleyLine } from './script';
 import type { ShopGuestId } from './shopGuests';
 
@@ -21,14 +22,14 @@ export type RumorNews =
   /** 아는 사람이 케이크를 사러 온다 */
   | { readonly kind: 'guest'; readonly guest: ShopGuestId };
 
-export interface Rumor {
+type Teller =
+  /** 그날 메인 이야기에서 벌어진 일이라 그 뒤에야 들을 수 있다 */
+  | { readonly isAfterMain: true; readonly from: 'youth' | 'deokbae' }
+  /** 아침부터 들을 수 있다. 그날 첫인사가 먼저라서, 찻집에서 나누는 수다에 이어서 말한다 */
+  | { readonly isAfterMain: false; readonly from: RegularId };
+
+export type Rumor = Teller & {
   readonly day: number;
-  readonly from: 'auntie' | 'youth' | 'deokbae';
-  /**
-   * 그날 메인 이야기에서 벌어진 일이라 그 뒤에야 들을 수 있는지.
-   * 아니면 그날 첫인사가 먼저라서, 그날의 수다에 이어서 말한다
-   */
-  readonly isAfterMain: boolean;
   readonly news: RumorNews;
   /** 때와 재료는 여기에도 글자로 적혀 있다. 장사를 바꾸면 둘 다 고친다 (tests/data/alley/rumors.test.ts) */
   readonly lines: readonly AlleyLine[];
@@ -38,7 +39,7 @@ export interface Rumor {
   readonly note: readonly [string, string];
   /** 문을 열기 전에 새미가 받아치는 말 */
   readonly reply: string;
-}
+};
 
 export const RUMORS: Readonly<Record<RumorId, Rumor>> = {
   'truck-uncle': {
@@ -89,12 +90,12 @@ export const RUMORS: Readonly<Record<RumorId, Rumor>> = {
       deokbae('숨도 못 쉬고 있었죠. 근데 작전을 짜는데 목소리가 커서 다 들었어요.'),
       deokbae('덩치 큰 녀석이 먼저 가서 겁을 주고, 모자 쓴 애는 한참 뒤에 간대요.'),
       mingu('…따로 옵니까.'),
-      deokbae('같이 앉으면 케이크를 두 개 시켜야 해서래요. 돈이 없대요.'),
+      deokbae('같이 앉으면 꼬르륵 소리가 두 배라 겁을 못 준대요. 어제 점심부터 굶었대요.'),
       mingu('…작전이 아니라 사정이네요.'),
     ],
     toast: '상구파가 언제 오는지 알았어요',
     note: ['처음에 하나', '한참 뒤 하나'],
-    reply: '덩치가 먼저, 모자는 한참 뒤라고? 좋아, 째려볼 준비!',
+    reply: '상구파 덩치가 먼저고, 모자는 한참 뒤라고? 좋아, 째려볼 준비!',
   },
   'choco-sheet': {
     day: 3,
@@ -124,10 +125,10 @@ export const RUMORS: Readonly<Record<RumorId, Rumor>> = {
       youth('그리고 덩치는 한참 뒤에 한 번 더 간대요.'),
       mingu('…왜 두 번입니까.'),
       youth('두목도 그걸 묻던데요. "냄새가 좋아서"라고….'),
-      mingu('…접시를 넉넉히 꺼내야겠군.'),
+      mingu('…접시를 넉넉히 꺼내야겠네요.'),
     ],
     toast: '상구파가 언제 오는지 알았어요',
     note: ['처음에 둘', '한참 뒤 하나'],
-    reply: '처음에 둘, 한참 뒤에 한 번 더? …그 덩치, 우리 단골 아니야?',
+    reply: '상구파가 처음에 둘, 한참 뒤에 덩치만 또 온다고? …우리 단골 아니야?',
   },
 };

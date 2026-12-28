@@ -10,10 +10,11 @@ const MAX_EXTRAS = 2;
 export function shopBriefing(journey: Journey): readonly string[] {
   const { day } = journey;
   const favor = promisedFavor(journey);
+  const { day: friendDay, friend, line } = FRIEND_BRIEFING;
   const extras: readonly (readonly string[])[] = [
     ...(isFirstTeaDay(journey) ? [FIRST_TEA_BRIEFING] : []),
     ...(favor ? [[favor.briefing]] : []),
-    ...(day === FRIEND_BRIEFING.day && isFriendComing(journey) ? [[FRIEND_BRIEFING.line]] : []),
+    ...(day === friendDay && isFriendComing(journey, friend) ? [[line]] : []),
     ...rumorsHeard(journey).map(({ reply }) => [reply]),
   ];
   return [...(SHOP_BRIEFINGS[day - 1] ?? []), ...extras.slice(0, MAX_EXTRAS).flat()];

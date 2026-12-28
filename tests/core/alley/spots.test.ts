@@ -111,7 +111,7 @@ describe('부탁과 속 이야기', () => {
     expect(kinds(finishHeartTalk(friend, 'tea-grandpa'))).toEqual(['favor', 'errand', 'chat']);
   });
 
-  it('소문은 부탁 다음이고, 도울 일보다 먼저다', () => {
+  it('소문은 도울 일보다 먼저고, 메인 이야기에서 벌어진 일이면 그 뒤에야 들을 수 있다', () => {
     const rumorDay = finishMainStory({ ...NEW_JOURNEY, day: 2 });
     const kinds = (journey: Journey) =>
       talksWith(journey, 'deokbae').map(({ target }) => target.kind);

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_JOURNEY, finishErrand, type Journey } from '../../../src/core/alley/journey';
+import {
+  NEW_JOURNEY,
+  finishErrand,
+  finishMainStory,
+  type Journey,
+} from '../../../src/core/alley/journey';
+import { acceptFavor, recordShop } from '../../../src/core/alley/neighbors';
 import { awayLooksOn, isFriendComing, neighborVisits } from '../../../src/core/alley/shopGuests';
 import { MAX_HEARTS } from '../../../src/data/alley/neighbors';
 import { HEART_PERKS, LOOKALIKES } from '../../../src/data/alley/shopGuests';
@@ -54,9 +60,23 @@ describe('케이크를 사러 오는 이웃', () => {
   });
 
   it('이미 친한 이웃이 오는 날인지 안다', () => {
-    expect(isFriendComing({ ...NEW_JOURNEY, day: 2 })).toBe(false);
-    expect(isFriendComing({ ...NEW_JOURNEY, day: 2, doneErrands: ['boxes'] })).toBe(true);
-    // 할아버지는 이틀째에 안 온다
-    expect(isFriendComing({ ...NEW_JOURNEY, day: 2, doneErrands: ['janggi'] })).toBe(false);
+    const onDay2 = (doneErrands: Journey['doneErrands']): Journey => ({
+      ...NEW_JOURNEY,
+      day: 2,
+      doneErrands,
+    });
+    expect(isFriendComing(onDay2([]), 'deokbae')).toBe(false);
+    expect(isFriendComing(onDay2(['boxes']), 'deokbae')).toBe(true);
+    // 할아버지와만 친해도 덕배와 친한 것은 아니고, 할아버지는 이틀째에 안 온다
+    expect(isFriendComing(onDay2(['janggi']), 'deokbae')).toBe(false);
+    expect(isFriendComing(onDay2(['janggi']), 'tea-grandpa')).toBe(false);
+  });
+
+  it('부탁을 지키고 같은 날 장사를 다시 해도 방금 찬 하트로 덤을 주지 않는다', () => {
+    const morning = finishMainStory({ ...NEW_JOURNEY, day: 3, doneErrands: ['boxes'] });
+    const promised = acceptFavor(morning, 'ripe-strawberries');
+    const kept = recordShop(promised, { favor: { isDone: true, reward: 25 } });
+    expect(kept.keptFavors).toEqual(['ripe-strawberries']);
+    expect(visitsOn(3, kept)).toEqual(visitsOn(3, promised));
   });
 });

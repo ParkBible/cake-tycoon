@@ -40,9 +40,10 @@ export function awayLooksOn(journey: Journey, day: number): readonly CustomerLoo
   return [...LOOKALIKES, ...shopGuestsOn(journey, day).map(({ id }) => SHOP_GUEST_LOOKS[id])];
 }
 
-/** 그날 오는 이웃 가운데 이미 친한 사람이 있는지 */
-export function isFriendComing(journey: Journey): boolean {
-  return shopGuestsOn(journey, journey.day).some(({ id }) => heartsWith(journey, id) > 0);
+/** 이미 친한 그 이웃이 오늘 오는지 */
+export function isFriendComing(journey: Journey, friend: ShopGuestId): boolean {
+  const isComing = shopGuestsOn(journey, journey.day).some(({ id }) => id === friend);
+  return isComing && heartsWith(journey, friend) > 0;
 }
 
 function shopGuestsOn({ morning }: Journey, day: number): readonly ShopGuest[] {
@@ -51,10 +52,15 @@ function shopGuestsOn({ morning }: Journey, day: number): readonly ShopGuest[] {
   });
 }
 
-/** 찻집 단골과는 하트를 주고받지 않는다 */
+/**
+ * 문을 열기 전까지 찬 하트. 오늘의 부탁을 지키고 나서 같은 날 장사를 다시 해도, 방금 찬 하트로 덤을 받지는 않는다.
+ * 찻집 단골과는 하트를 주고받지 않는다
+ */
 function heartsWith(journey: Journey, id: ShopGuestId): number {
   const friend = asFriend(id);
-  return friend ? heartsOf(journey, friend) : 0;
+  if (!friend) return 0;
+  const keptFavors = journey.keptFavors.filter((kept) => kept !== journey.morning.favor);
+  return heartsOf({ ...journey, keptFavors }, friend);
 }
 
 function usualCake(id: ShopGuestId, { steps }: Menu): Cake | null {

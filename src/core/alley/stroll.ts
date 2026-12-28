@@ -18,7 +18,7 @@ import { PREP_IDS, type PrepId } from '../../data/alley/prep';
 import { ROOMS, type Room, type RoomId, type RoomPlace } from '../../data/alley/rooms';
 import { RUMORS, type RumorId } from '../../data/alley/rumors';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
-import { RESIDENT_XS } from '../../data/alley/smallTalk';
+import { RESIDENT_IDS, RESIDENT_XS } from '../../data/alley/smallTalk';
 import {
   ALLEY_PLACES,
   BORI,
@@ -433,7 +433,7 @@ export class Stroll {
         return FAVORS[target.id].from;
       case 'rumor': {
         const { from } = RUMORS[target.id];
-        return from === 'deokbae' ? from : null;
+        return this.visit ? null : (RESIDENT_IDS.find((id) => id === from) ?? null);
       }
       case 'heart':
       case 'chat':
@@ -693,7 +693,8 @@ export class Stroll {
       return;
     }
     const next = talksWith(this.current, FAVORS[id].from).find(({ target }) => {
-      return target.kind === 'heart' || target.kind === 'chat';
+      // 도울 일은 횟수를 써서 저절로 시작하지 않는다. 부탁을 듣고 고를 때 따로 고른다
+      return target.kind !== 'favor' && target.kind !== 'errand';
     });
     if (wasHeard && next) this.begin(next.target);
   }

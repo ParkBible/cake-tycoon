@@ -24,6 +24,7 @@ import {
 import { HEART_TALKS } from '../../../src/data/alley/heartTalks';
 import { KITCHEN_TALK, PREP_STORIES } from '../../../src/data/alley/kitchen';
 import { LAST_ALLEY_DAY, MAIN_STORIES } from '../../../src/data/alley/mainStories';
+import { RUMORS, RUMOR_IDS } from '../../../src/data/alley/rumors';
 import { say } from '../../../src/data/alley/script';
 import { BORI_FRIEND_TALK, SMALL_TALK } from '../../../src/data/alley/smallTalk';
 import { BREW_STORIES, TEAHOUSE_TALK } from '../../../src/data/alley/teahouse';
@@ -39,6 +40,20 @@ describe('누르면 벌어지는 이야기', () => {
     const told = finishMainStory(NEW_JOURNEY);
     expect(waitingStory(told)).toBe(null);
     expect(eventFor({ kind: 'main' }, told)).toBe(null);
+  });
+
+  it('아침부터 들을 수 있는 소문은 그날 첫인사에 이어지고, 메인 이야기 뒤의 소문은 바로 시작한다', () => {
+    for (const id of RUMOR_IDS) {
+      const { day, isAfterMain, from, lines } = RUMORS[id];
+      const greeting = isAfterMain ? [] : TEAHOUSE_TALK[from][day - 1];
+      const told = finishMainStory({ ...NEW_JOURNEY, day });
+      expect(eventFor({ kind: 'rumor', id }, told)?.opening).toEqual([
+        say(...(greeting ?? []), ...lines),
+      ]);
+      expect(greeting?.length === 0).toBe(isAfterMain);
+      const beforeMain = eventFor({ kind: 'rumor', id }, { ...NEW_JOURNEY, day });
+      expect(beforeMain === null).toBe(isAfterMain);
+    }
   });
 
   it('차 우리기는 할 때마다 이야기가 달라지고, 다 떨어지면 마지막 것을 되풀이한다', () => {
