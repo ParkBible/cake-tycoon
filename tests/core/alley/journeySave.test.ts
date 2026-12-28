@@ -36,6 +36,7 @@ const PLAYED: Journey = {
     heardFavors: ['ripe-strawberries', 'seven-in-a-row'],
     favor: 'seven-in-a-row',
     rumors: ['choco-cream'],
+    greeted: ['saemi', 'bori'],
   },
 };
 
@@ -112,11 +113,15 @@ describe('2판의 저장', () => {
 
   describe('예전 저장', () => {
     /** 이웃이 어제 장사 이야기를 하지 않던 때. 없던 칸은 JSON으로 적으면 사라진다 */
-    const beforePraises = { ...PLAYED, lastStars: undefined };
+    const beforePraises = {
+      ...PLAYED,
+      lastStars: undefined,
+      morning: { ...PLAYED.morning, greeted: undefined },
+    };
     /** 이웃이 소문을 알려 주지 않던 때 */
     const beforeRumors = {
       ...beforePraises,
-      morning: { ...PLAYED.morning, rumors: undefined },
+      morning: { ...beforePraises.morning, rumors: undefined },
     };
     /** 이웃이 부탁을 하지 않던 때 */
     const beforeFavors = {
@@ -134,10 +139,14 @@ describe('2판의 저장', () => {
     };
     const readOld = (version: number, journey: unknown, earned: number | null = null) =>
       parseJourneySave(JSON.stringify({ version, journey, earned }));
-    const withoutPraises: Journey = { ...PLAYED, lastStars: null };
+    const withoutPraises: Journey = {
+      ...PLAYED,
+      lastStars: null,
+      morning: { ...PLAYED.morning, greeted: [] },
+    };
     const withoutRumors: Journey = {
       ...withoutPraises,
-      morning: { ...PLAYED.morning, rumors: [] },
+      morning: { ...withoutPraises.morning, rumors: [] },
     };
     const withoutFavors: Journey = {
       ...withoutRumors,
@@ -222,6 +231,7 @@ describe('2판의 저장', () => {
         heardFavors: ['없어진 부탁'],
         favor: '없어진 부탁',
         rumors: ['없어진 소문', 'choco-cream'],
+        greeted: ['saemi', '없어진 이웃', 'bori'],
       },
     });
     expect(save?.journey).toEqual({

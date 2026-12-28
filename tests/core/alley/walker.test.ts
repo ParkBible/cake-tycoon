@@ -17,6 +17,16 @@ describe('Walker', () => {
     expect(walker.isWalking).toBe(false);
   });
 
+  it('가려는 자리까지 얼마나 남았는지 알고, 서 있거나 방향키로 걸으면 0이다', () => {
+    const walker = new Walker(10, RANGE);
+    expect(walker.distanceLeft).toBe(0);
+    walker.walkTo(40);
+    walker.update(200, SPEED);
+    expect(walker.distanceLeft).toBeCloseTo(20);
+    walker.steer(-1);
+    expect(walker.distanceLeft).toBe(0);
+  });
+
   it('가는 쪽을 보고, 멈춘 뒤에도 그쪽을 본다', () => {
     const walker = new Walker(50, RANGE);
     walker.walkTo(20);

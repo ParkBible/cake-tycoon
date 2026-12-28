@@ -7,6 +7,7 @@ import {
 import { ERRAND_IDS } from '../../data/alley/errands';
 import { FAVOR_IDS } from '../../data/alley/favors';
 import { FRIEND_IDS } from '../../data/alley/neighbors';
+import { GREETER_IDS } from '../../data/alley/praises';
 import { RUMOR_IDS } from '../../data/alley/rumors';
 import { GIFT_IDS } from '../../data/alley/script';
 import { SEAT_PIECES } from '../../data/alley/windowSeat';
@@ -53,7 +54,7 @@ const MIGRATIONS: Migrations = {
         ? { ...journey, morning: { ...journey.morning, rumors: [] } }
         : journey,
   }),
-  // 이웃이 어제 장사 이야기를 하지 않던 때의 기록. 어제 별을 몇 개 땄는지 몰라서 다음 날부터 한다
+  // 이웃이 어제 장사 이야기를 하지 않던 때의 기록. 별을 몇 개 땄는지 몰라서, 그 뒤로 장사를 한 다음 날부터 한다
   4: ({ journey, ...old }) => ({
     ...old,
     journey: isRecord(journey) ? { ...journey, lastStars: null } : journey,
@@ -147,6 +148,7 @@ function parseMorning(value: unknown): Morning {
     heardFavors: knownIds(value.heardFavors, FAVOR_IDS),
     favor: FAVOR_IDS.find((id) => id === value.favor) ?? null,
     rumors: knownIds(value.rumors, RUMOR_IDS),
+    greeted: knownIds(value.greeted, GREETER_IDS),
   };
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   NEW_JOURNEY,
+  earningsWhenSkipped,
   finishErrand,
   finishMainStory,
   nextMorning,
@@ -22,9 +23,12 @@ import {
   recordShop,
   skipShop,
 } from '../../../src/core/alley/neighbors';
+import { starsFor } from '../../../src/core/scoring';
 import { FAREWELLS } from '../../../src/data/alley/farewells';
 import { CALLERS, FAVOR_IDS } from '../../../src/data/alley/favors';
+import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { MAX_HEARTS } from '../../../src/data/alley/neighbors';
+import { DAYS } from '../../../src/data/days';
 
 const NOTHING = { gain: null, gift: null } as const;
 const FAVOR_DAY = 3;
@@ -147,7 +151,13 @@ describe('이웃의 부탁', () => {
   });
 
   it('장사를 건너뛰면 첫 목표만큼 번 것으로 쳐서 별도 하나다', () => {
-    expect(skipShop({ ...afterStory, lastStars: 3 }).lastStars).toBe(1);
+    for (let day = 1; day <= LAST_ALLEY_DAY; day++) {
+      const journey: Journey = { ...NEW_JOURNEY, day, lastStars: 3 };
+      const goals = DAYS[day - 1]?.goals;
+      if (!goals) throw new Error(`${day}일차의 목표가 없다`);
+      expect(skipShop(journey).lastStars).toBe(1);
+      expect(starsFor(earningsWhenSkipped(journey), goals)).toBe(1);
+    }
   });
 
   it('장사를 건너뛰면 맡은 부탁은 없던 일이 되고, 다음 날에도 남지 않는다', () => {
