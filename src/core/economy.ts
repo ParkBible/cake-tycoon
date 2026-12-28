@@ -107,6 +107,8 @@ export function dayConfigFor(plan: DayPlan, levels: UpgradeLevels): DayConfig {
     freshIngredients: [],
     tea: null,
     visits: [],
+    neighbors: [],
+    awayLooks: [],
     ...plan,
   };
 }

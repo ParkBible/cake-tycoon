@@ -34,6 +34,7 @@ const PLAYED: Journey = {
     prepStars: 3,
     heardFavors: ['ripe-strawberries', 'seven-in-a-row'],
     favor: 'seven-in-a-row',
+    rumors: ['choco-cream'],
   },
 };
 
@@ -81,6 +82,7 @@ describe('2판의 저장', () => {
     '{"version":99}',
     '{"version":2}',
     '{"version":3}',
+    '{"version":4}',
   ])('저장이 없거나 깨졌으면 null이다: %s', (text) => {
     expect(parseJourneySave(text)).toBeNull();
   });
@@ -107,12 +109,14 @@ describe('2판의 저장', () => {
   });
 
   describe('예전 저장', () => {
-    /** 이웃이 부탁을 하지 않던 때. 없던 칸은 JSON으로 적으면 사라진다 */
+    /** 이웃이 소문을 알려 주지 않던 때. 없던 칸은 JSON으로 적으면 사라진다 */
+    const beforeRumors = { ...PLAYED, morning: { ...PLAYED.morning, rumors: undefined } };
+    /** 이웃이 부탁을 하지 않던 때 */
     const beforeFavors = {
-      ...PLAYED,
+      ...beforeRumors,
       keptFavors: undefined,
       heartTalks: undefined,
-      morning: { ...PLAYED.morning, heardFavors: undefined, favor: undefined },
+      morning: { ...beforeRumors.morning, heardFavors: undefined, favor: undefined },
     };
     /** 가게를 키울 수 없던 때 */
     const beforeShopping = {
@@ -123,11 +127,12 @@ describe('2판의 저장', () => {
     };
     const readOld = (version: number, journey: unknown, earned: number | null = null) =>
       parseJourneySave(JSON.stringify({ version, journey, earned }));
+    const withoutRumors: Journey = { ...PLAYED, morning: { ...PLAYED.morning, rumors: [] } };
     const withoutFavors: Journey = {
-      ...PLAYED,
+      ...withoutRumors,
       keptFavors: [],
       heartTalks: [],
-      morning: { ...PLAYED.morning, heardFavors: [], favor: null },
+      morning: { ...withoutRumors.morning, heardFavors: [], favor: null },
     };
 
     it('가게를 키울 수 없던 때의 저장도 모은 돈을 그대로 들고 이어 간다', () => {
@@ -146,7 +151,16 @@ describe('2판의 저장', () => {
       expect(save && heartsOf(save.journey, 'deokbae')).toBe(1);
     });
 
-    it.each([1, 2])('%i번 저장도 못 읽는 것이 있으면 이어 갈 수 없다', (version) => {
+    it('소문을 알려 주지 않던 때의 저장도 하던 데서 이어 가고, 소문은 아직 안 들은 것이다', () => {
+      expect(readOld(3, beforeRumors, 90)).toEqual(journeySaveOf(withoutRumors, 90));
+    });
+
+    it('아침에 한 일을 못 읽는 예전 저장도 그날 아침부터 이어 간다', () => {
+      const save = readOld(3, { ...beforeRumors, morning: null });
+      expect(save?.journey).toEqual({ ...PLAYED, morning: NEW_JOURNEY.morning });
+    });
+
+    it.each([1, 2, 3])('%i번 저장도 못 읽는 것이 있으면 이어 갈 수 없다', (version) => {
       expect(readOld(version, { ...beforeShopping, coins: '150' })).toBeNull();
       expect(readOld(version, null)).toBeNull();
     });
@@ -180,11 +194,16 @@ describe('2판의 저장', () => {
     });
   });
 
-  it('모르는 부탁과 이웃도 버리고 나머지는 지킨다', () => {
+  it('모르는 부탁과 이웃과 소문도 버리고 나머지는 지킨다', () => {
     const save = readWith({
       keptFavors: ['없어진 부탁', 'empty-chairs'],
       heartTalks: ['없어진 이웃', 'deokbae'],
-      morning: { ...PLAYED.morning, heardFavors: ['없어진 부탁'], favor: '없어진 부탁' },
+      morning: {
+        ...PLAYED.morning,
+        heardFavors: ['없어진 부탁'],
+        favor: '없어진 부탁',
+        rumors: ['없어진 소문', 'choco-cream'],
+      },
     });
     expect(save?.journey).toEqual({
       ...PLAYED,

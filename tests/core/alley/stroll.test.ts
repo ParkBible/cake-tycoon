@@ -803,6 +803,26 @@ describe('이웃의 하트', () => {
   });
 });
 
+describe('골목에서 듣는 소문', () => {
+  const RUMOR: StrollTarget = { kind: 'rumor', id: 'one-by-one' };
+
+  it('이웃에게 걸어가 마주 보고 들으면, 이제 그 이웃을 도울 수 있다', () => {
+    const stroll = new Stroll(toldOn(2));
+    stroll.approach(RUMOR);
+    waitUntilBusy(stroll);
+    expect(Math.abs(stroll.mingu.x - RESIDENT_XS.deokbae)).toBeLessThanOrEqual(TALK_DISTANCE);
+    playThrough(stroll);
+    expect(stroll.drainEvents()).toContainEqual({ type: 'rumored', rumor: 'one-by-one' });
+    const spot = stroll.spots.find(({ x }) => x === RESIDENT_XS.deokbae);
+    expect(spot).toMatchObject({ target: { kind: 'errand' }, mark: 'errand' });
+  });
+
+  it('메인 이야기를 듣기 전에는 못 듣는다', () => {
+    const stroll = new Stroll({ ...NEW_JOURNEY, day: 2 });
+    expect(stroll.spots.some(({ target }) => target.kind === 'rumor')).toBe(false);
+  });
+});
+
 describe('찻집 안', () => {
   const { teahouse } = ROOMS;
   const BREW = errand('brew');
@@ -916,8 +936,25 @@ describe('찻집 안', () => {
     expect(guest).toMatchObject({ target: { kind: 'guest', id: 'tea-grandpa' }, mark: null });
     stroll.approach({ kind: 'exit' });
     run(stroll, 3000);
+    // 할 일은 끝났고, 단골에게 들을 소문만 남았다
     const door = stroll.spots.find(({ x }) => x === teahouse.doorX);
-    expect(door?.mark).toBeNull();
+    expect(door?.mark).toBe('rumor');
+  });
+
+  it('단골에게 걸어가서 소문을 들으면 알려 주고, 다시 누르면 수다를 떤다', () => {
+    const stroll = visit();
+    const { x, standX } = teahouse.guests.auntie;
+    stroll.approach({ kind: 'rumor', id: 'truck-uncle' });
+    waitUntilBusy(stroll);
+    expect(stroll.mingu.x).toBe(standX);
+    expect(stroll.activity.kind).toBe('talk');
+    playThrough(stroll);
+    expect(stroll.drainEvents()).toContainEqual({ type: 'rumored', rumor: 'truck-uncle' });
+    expect(stroll.journey.morning).toMatchObject({ rumors: ['truck-uncle'], errands: [] });
+    expect(stroll.spots.find((spot) => spot.x === x)?.target).toEqual({
+      kind: 'guest',
+      id: 'auntie',
+    });
   });
 
   it('손을 놓고 있어도 언젠가 끝나고, 한 번에 맞춘 잔은 없다', () => {

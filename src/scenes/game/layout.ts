@@ -30,6 +30,11 @@ const SEAT_MARK = { aboveBubble: 4, width: 80 } as const;
 const FLOATING_TEXT_GAP = 2;
 /** 떠오르는 글자가 올라가는 거리. 더 올리면 가로 화면에서 맨 윗줄 글자와 겹친다 */
 export const FLOATING_TEXT_RISE = 20;
+/**
+ * 이웃의 말은 읽을 동안 거의 그대로 떠 있다. 번 돈은 그 위에 뜨는데, 글자 위아래의 빈 줄만큼 겹쳐야
+ * 가로 화면의 맨 윗줄 글자에 닿지 않는다
+ */
+export const NEIGHBOR_WORDS = { rise: 2, overlapWithMoney: 6 } as const;
 
 // ── 카운터와 작업대 ──
 /** 접시는 주방 그림의 작업대(art/sprites/shop.ts) 위에 놓인다 */
@@ -104,6 +109,8 @@ export interface KitchenLayout {
   /** 문을 열 때 뜨는 큰 말. 아직 비어 있는 손님 자리에서 화분 위에 뜬다 */
   readonly openingWord: BottomCenter;
   readonly seatRow: SpacedRow;
+  /** 이웃의 이름과 말 사이. 자리가 좁은 화면에서는 줄을 바꾼다 */
+  readonly wordsSeparator: ' ' | '\n';
   readonly plateRow: SpacedRow;
   /** bottom은 발끝 높이 */
   readonly mingu: BottomCenter;
@@ -156,6 +163,7 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
     decorCenterXs: [240, 400],
     openingWord: { centerX: SCREEN_SIZES.wide.width / 2, bottom: 102 },
     seatRow: { firstCenterX: 160, gap: 160 },
+    wordsSeparator: ' ',
     plateRow: { firstCenterX: 168, gap: 96 },
     mingu: { centerX: 480, bottom: 208 },
     trash: { left: 552, top: 156, width: 32, height: 33 },
@@ -199,6 +207,7 @@ const LAYOUTS: Readonly<Record<ScreenShape, KitchenLayout>> = {
     decorCenterXs: [120, 240],
     openingWord: { centerX: SCREEN_SIZES.tall.width / 2, bottom: 190 },
     seatRow: { firstCenterX: 60, gap: 120 },
+    wordsSeparator: '\n',
     plateRow: { firstCenterX: 72, gap: 108 },
     mingu: { centerX: 240, bottom: 404 },
     trash: { left: 300, top: 371, width: 32, height: 33 },

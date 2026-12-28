@@ -76,9 +76,17 @@ export type BoriPose = (typeof BORI_POSES)[number];
 
 /**
  * 머리 위에 뜨는 표시. main은 메인 이야기, errand는 동네 일, locked는 아직 못 하는 일, favor는 장사할 때 지킬 부탁,
- * heart는 친해진 이웃의 속 이야기, scared는 민구를 보고 놀란 사람
+ * heart는 친해진 이웃의 속 이야기, rumor는 오늘의 소문, scared는 민구를 보고 놀란 사람
  */
-export const ALLEY_MARKS = ['main', 'errand', 'locked', 'favor', 'heart', 'scared'] as const;
+export const ALLEY_MARKS = [
+  'main',
+  'errand',
+  'locked',
+  'favor',
+  'heart',
+  'rumor',
+  'scared',
+] as const;
 export type AlleyMark = (typeof ALLEY_MARKS)[number];
 
 /** 동네 일을 하면 고쳐지는 것 */

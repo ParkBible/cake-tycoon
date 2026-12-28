@@ -19,6 +19,8 @@ const guest = createCustomer({
   hearts: 3,
   baseMsPerHeart: 1000,
   traits: { patienceScale: 1, cakeCount: 1, tipMultiplier: 1, orderStyle: 'whole-cake' },
+  awayLooks: [],
+  seatedLooks: [],
 });
 
 describe('무서운 손님', () => {

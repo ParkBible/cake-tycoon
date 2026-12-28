@@ -22,6 +22,7 @@ import { GIFTS } from '../data/alley/errands';
 import { FAVORS } from '../data/alley/favors';
 import { PREPS } from '../data/alley/prep';
 import { ROOM_IDS, type RoomId } from '../data/alley/rooms';
+import { RUMORS } from '../data/alley/rumors';
 import { MENU } from '../data/music/menu';
 import { SMILE } from '../data/music/smile';
 import { TEA_NAME } from '../data/tea';
@@ -276,6 +277,12 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
         return;
       case 'promised':
         showToast(this, layout.toast, promisedMessage(event));
+        return;
+      case 'rumored':
+        showToast(this, layout.toast, {
+          title: '소문을 들었어요!',
+          detail: RUMORS[event.rumor].toast,
+        });
         return;
       case 'moved':
         this.fadeIntoView();

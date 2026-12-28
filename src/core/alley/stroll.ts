@@ -16,8 +16,9 @@ import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
 import { FRIEND_IDS, type FriendId } from '../../data/alley/neighbors';
 import { PREP_IDS, type PrepId } from '../../data/alley/prep';
 import { ROOMS, type Room, type RoomId, type RoomPlace } from '../../data/alley/rooms';
+import { RUMORS, type RumorId } from '../../data/alley/rumors';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
-import { RESIDENT_XS } from '../../data/alley/smallTalk';
+import { RESIDENT_IDS, RESIDENT_XS } from '../../data/alley/smallTalk';
 import {
   ALLEY_PLACES,
   BORI,
@@ -60,6 +61,7 @@ import {
 import { passAllBy, passFor, type Passerby, type Threat } from './passerby';
 import { startPrep, type PrepEvent, type PrepRun } from './prepGame';
 import { PushGame } from './pushGame';
+import { hearRumor } from './rumors';
 import { RunGame } from './runGame';
 import { guestsIn, roomSpots, streetSpots, talksWith, type Spot, type StrollTarget } from './spots';
 import { StreetCast, type CastId } from './streetCast';
@@ -89,6 +91,8 @@ export type StrollEvent =
   | { readonly type: 'rewarded'; readonly gain: AbilityId | null; readonly gift: GiftId | null }
   /** 이웃의 부탁을 맡았다 */
   | { readonly type: 'promised'; readonly favor: FavorId }
+  /** 오늘의 소문을 들었다 */
+  | { readonly type: 'rumored'; readonly rumor: RumorId }
   /** 이웃의 하트가 하나 찼다. count는 이제 몇 개인지 */
   | { readonly type: 'befriended'; readonly friend: FriendId; readonly count: number }
   /** 싸움에서 한 대도 안 맞았다. 이미 끝까지 올라서 더 오를 것이 없으면 gain은 null이다 */
@@ -427,6 +431,10 @@ export class Stroll {
         return this.visit ? null : ERRANDS[target.id].from;
       case 'favor':
         return FAVORS[target.id].from;
+      case 'rumor': {
+        const { from } = RUMORS[target.id];
+        return this.visit ? null : (RESIDENT_IDS.find((id) => id === from) ?? null);
+      }
       case 'heart':
       case 'chat':
         return target.id;
@@ -443,14 +451,13 @@ export class Stroll {
         return this.roomInside?.exit.standX ?? this.mingu.x;
       case 'open':
         return this.roomInside?.sign?.standX ?? this.mingu.x;
-      case 'guest':
-      case 'prep':
-        return this.guestFor(target)?.standX ?? this.mingu.x;
       case 'errand': {
         const { x, standX } = ERRANDS[target.id];
         return standX ?? besideX(x, this.mingu.x, this.takenXs);
       }
     }
+    const guest = this.guestFor(target);
+    if (guest) return guest.standX;
     const person = this.personOf(target);
     return person ? besideX(this.cast.xOf(person), this.mingu.x, this.takenXs) : this.mingu.x;
   }
@@ -462,8 +469,8 @@ export class Stroll {
 
   /** 건물 안에서 말을 걸거나 함께 일할 사람이 있는 자리. 건물 안의 사람을 누른 것이 아니면 null */
   private guestFor(target: StrollTarget): RoomPlace | null {
-    if (!this.visit || (target.kind !== 'guest' && target.kind !== 'prep')) return null;
-    const wanted = target.kind === 'prep' ? 'saemi' : target.id;
+    if (!this.visit) return null;
+    const wanted = guestIdOf(target);
     return guestsIn(this.visit.room).find(({ id }) => id === wanted) ?? null;
   }
 
@@ -642,6 +649,11 @@ export class Stroll {
       this.current = finishHeartTalk(this.current, target.id);
       return;
     }
+    if (target.kind === 'rumor') {
+      this.current = hearRumor(this.current, target.id);
+      this.events.push({ type: 'rumored', rumor: target.id });
+      return;
+    }
     if (target.kind === 'prep') {
       this.current = finishPrep(this.current, this.prepStars);
       const id = todaysPrep(this.current);
@@ -681,7 +693,8 @@ export class Stroll {
       return;
     }
     const next = talksWith(this.current, FAVORS[id].from).find(({ target }) => {
-      return target.kind === 'heart' || target.kind === 'chat';
+      // 도울 일은 횟수를 써서 저절로 시작하지 않는다. 부탁을 듣고 고를 때 따로 고른다
+      return target.kind !== 'favor' && target.kind !== 'errand';
     });
     if (wasHeard && next) this.begin(next.target);
   }
@@ -783,6 +796,20 @@ function raisedFrom(before: Journey, after: Journey, id: AbilityId): AbilityId |
 
 function isHandsOn(activity: Activity): activity is HandsOn {
   return HANDS_ON_KINDS.some((kind) => kind === activity.kind);
+}
+
+/** 건물 안의 누구를 누른 것인지. 사람을 누른 것이 아니면 null */
+function guestIdOf(target: StrollTarget): string | null {
+  switch (target.kind) {
+    case 'guest':
+      return target.id;
+    case 'prep':
+      return 'saemi';
+    case 'rumor':
+      return RUMORS[target.id].from;
+    default:
+      return null;
+  }
 }
 
 /** 가게로 들어가는 문인지 */

@@ -12,6 +12,15 @@ import {
 import { fitsOrder, type Cake, type Order } from './order';
 import type { Rng } from './rng';
 
+/** 이름을 아는 손님이 입을 여는 때. 자리에 앉았을 때, 시킨 것을 다 받았을 때, 기다리다 떠날 때 */
+export type NeighborMoment = 'seated' | 'served' | 'left';
+
+/** 이름을 아는 손님과, 그 손님이 가게에서 하는 말 */
+export interface Neighbor {
+  readonly name: string;
+  readonly words: Readonly<Record<NeighborMoment, string>>;
+}
+
 export interface Customer {
   readonly id: number;
   readonly kind: SeatedKind;
@@ -28,6 +37,8 @@ export interface Customer {
   readonly tipMultiplier: number;
   /** 케이크를 먹고 아직 안 낸 돈. 먹튀 손님이 아니면 늘 null이다 (core/troublemaker.ts) */
   readonly owed: number | null;
+  /** 골목에서 알고 지내는 이웃이면 누구인지. 모르는 손님이면 null */
+  readonly neighbor: Neighbor | null;
 }
 
 export interface CustomerOptions extends Pick<Customer, 'id' | 'orders' | 'wantsTea'> {
@@ -36,6 +47,10 @@ export interface CustomerOptions extends Pick<Customer, 'id' | 'orders' | 'wants
   /** 보통 손님의 하트 하나가 버티는 시간 */
   readonly baseMsPerHeart: number;
   readonly traits: CustomerTraits;
+  /** 오늘 모르는 손님으로는 오지 않는 겉모습 */
+  readonly awayLooks: readonly CustomerLook[];
+  /** 지금 앉아 있어서 되도록 피할 겉모습 */
+  readonly seatedLooks: readonly CustomerLook[];
 }
 
 export function createCustomer(options: CustomerOptions): Customer {
@@ -44,13 +59,14 @@ export function createCustomer(options: CustomerOptions): Customer {
   return {
     id,
     kind,
-    looks: customerLooks({ id, kind }),
+    looks: customerLooks(options),
     orders,
     wantsTea,
     patienceMs: hearts * msPerHeart,
     msPerHeart,
     tipMultiplier: traits.tipMultiplier,
     owed: null,
+    neighbor: null,
   };
 }
 
@@ -73,8 +89,17 @@ export function heartsLeft(customer: Customer): number {
  * 종류에 맞는 겉모습을 번호로 고른다.
  * 일행은 목록에서 멀리 떨어진 사람끼리 골라서, 비슷한 때 온 다른 손님과 되도록 겹치지 않게 한다
  */
-export function customerLooks({ id, kind }: Pick<CustomerOptions, 'id' | 'kind'>): CustomerLook[] {
-  const { peopleCount, looks } = CUSTOMER_PARTIES[kind];
+export function customerLooks({
+  id,
+  kind,
+  awayLooks,
+  seatedLooks,
+}: Pick<CustomerOptions, 'id' | 'kind' | 'awayLooks' | 'seatedLooks'>): CustomerLook[] {
+  const { peopleCount, looks: allLooks } = CUSTOMER_PARTIES[kind];
+  const present = allLooks.filter((look) => !awayLooks.includes(look));
+  const unseated = present.filter((look) => !seatedLooks.includes(look));
+  // 올 수 있는 얼굴이 모자라면 아무도 안 보이는 것보다 닮은 사람이 오는 편이 낫다
+  const looks = [unseated, present].find(({ length }) => length >= peopleCount) ?? allLooks;
   const step = Math.floor(looks.length / peopleCount);
   const picked = Array.from(
     { length: peopleCount },

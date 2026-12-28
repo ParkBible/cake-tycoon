@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Day, parseDayResult, type DayConfig } from '../../src/core/day';
+import { Day, parseDayResult, type DayConfig, type NeighborVisit } from '../../src/core/day';
 import { heartsLeft } from '../../src/core/customer';
 import type { FavorGoal } from '../../src/core/favor';
 import { createRng, type Rng } from '../../src/core/rng';
@@ -49,6 +49,8 @@ const config: DayConfig = {
   favor: null,
   freshIngredients: [],
   visits: [],
+  neighbors: [],
+  awayLooks: [],
   tea: null,
 };
 
@@ -863,6 +865,57 @@ describe('Day', () => {
       day.update(3000);
       expect(day.lostCount).toBe(1);
       expect(day.comboStreak).toBe(0);
+    });
+  });
+
+  describe('이웃', () => {
+    const neighbor = {
+      name: '덕배',
+      words: { seated: '저 왔어요', served: '맛있어요', left: '다음에 올게요' },
+    };
+    const visit: NeighborVisit = {
+      atMs: 0,
+      neighbor,
+      look: 'relaxed',
+      order: null,
+      patienceScale: 1,
+      tipMultiplier: 1,
+    };
+    /** 첫 손님을 보내고, 두 번째로 이웃이 막 앉았다 */
+    const openWithNeighbor = (overrides: Partial<DayConfig> = {}) => {
+      const day = openDay({ seatCount: 1, neighbors: [visit], ...overrides });
+      day.update(500);
+      serveFirstCustomer(day);
+      day.drainEvents();
+      day.update(2000);
+      return day;
+    };
+    const spoke = (moment: string) => ({ type: 'neighbor-spoke', seat: 0, moment, neighbor });
+
+    it('앉을 때와 다 받았을 때 한마디씩 한다', () => {
+      const day = openWithNeighbor();
+      expect(day.drainEvents()).toEqual([{ type: 'customer-arrived', seat: 0 }, spoke('seated')]);
+      serveFirstCustomer(day);
+      expect(day.drainEvents().slice(-2)).toEqual([
+        expect.objectContaining({ type: 'served', seat: 0 }),
+        spoke('served'),
+      ]);
+    });
+
+    it('못 받고 떠날 때는 떠나는 말을 한다', () => {
+      const day = openWithNeighbor({ arrivalIntervalMs: [2000, 2000] });
+      day.drainEvents();
+      day.update(3000);
+      expect(day.drainEvents().slice(0, 2)).toEqual([
+        { type: 'customer-left', seat: 0 },
+        spoke('left'),
+      ]);
+    });
+
+    it('모르는 손님은 아무 말도 안 한다', () => {
+      const day = openWithNeighbor({ neighbors: [] });
+      serveFirstCustomer(day);
+      expect(day.drainEvents().some(({ type }) => type === 'neighbor-spoke')).toBe(false);
     });
   });
 

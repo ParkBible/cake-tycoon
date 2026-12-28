@@ -13,7 +13,7 @@ import {
 } from '../../src/core/customer';
 import type { Cake } from '../../src/core/order';
 import { createRng } from '../../src/core/rng';
-import { CUSTOMER_KINDS } from '../../src/data/customers';
+import { CUSTOMER_KINDS, type CustomerKind, type CustomerLook } from '../../src/data/customers';
 import { ANYTHING } from '../../src/data/recipes';
 
 const cherryCake: Cake = { sheet: 'vanilla', cream: 'fresh', topping: 'cherry' };
@@ -27,6 +27,8 @@ const options: CustomerOptions = {
   hearts: 3,
   baseMsPerHeart: 1000,
   traits: { patienceScale: 1, cakeCount: 1, tipMultiplier: 1, orderStyle: 'whole-cake' },
+  awayLooks: [],
+  seatedLooks: [],
 };
 
 describe('customer', () => {
@@ -96,24 +98,56 @@ describe('pickCustomerKind', () => {
 });
 
 describe('customerLooks', () => {
+  const IDS = [1, 2, 3, 4, 5, 6, 7, 8];
+  const looksOf = (
+    id: number,
+    kind: CustomerKind,
+    awayLooks: readonly CustomerLook[] = [],
+    seatedLooks: readonly CustomerLook[] = [],
+  ) => customerLooks({ id, kind, awayLooks, seatedLooks });
+
   it('종류마다 겉모습이 달라서 보통 손님과 헷갈리지 않는다', () => {
-    const ids = [1, 2, 3, 4, 5, 6, 7, 8];
-    const normalLooks = ids.flatMap((id) => customerLooks({ id, kind: 'normal' }));
+    const normalLooks = IDS.flatMap((id) => looksOf(id, 'normal'));
     expect(new Set(normalLooks).size).toBe(8);
     // 단체는 둘이 함께 와서 알아보므로 보통 손님과 같은 사람들이다
     const specialKinds = CUSTOMER_KINDS.filter((kind) => kind !== 'normal' && kind !== 'group');
-    const specialLooks = specialKinds.flatMap((kind) => customerLooks({ id: 1, kind }));
+    const specialLooks = specialKinds.flatMap((kind) => looksOf(1, kind));
     expect(new Set([...normalLooks, ...specialLooks]).size).toBe(8 + specialKinds.length);
   });
 
   it('연달아 온 손님 셋은 단체가 섞여 있어도 모두 다른 사람이다', () => {
-    for (const id of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    for (const id of IDS) {
       const people = [
-        ...customerLooks({ id, kind: 'group' }),
-        ...customerLooks({ id: id + 1, kind: 'group' }),
-        ...customerLooks({ id: id + 2, kind: 'group' }),
+        ...looksOf(id, 'group'),
+        ...looksOf(id + 1, 'group'),
+        ...looksOf(id + 2, 'group'),
       ];
       expect(new Set(people).size).toBe(6);
+    }
+  });
+
+  it('오늘 안 오는 얼굴은 빼고, 연달아 온 손님은 그래도 서로 다르다', () => {
+    const away = ['granny', 'student', 'grandpa'] as const;
+    const people = IDS.flatMap((id) => looksOf(id, 'normal', away));
+    expect(people.some((look) => away.some((other) => other === look))).toBe(false);
+    for (const id of IDS) {
+      const inRow = [id, id + 1, id + 2].flatMap((next) => looksOf(next, 'normal', away));
+      expect(new Set(inRow).size).toBe(3);
+    }
+  });
+
+  it('빼고 나면 올 사람이 없는 종류는 그대로 온다', () => {
+    expect(looksOf(1, 'easygoing', ['relaxed'])).toEqual(['relaxed']);
+  });
+
+  it('앉아 있는 얼굴은 피하고, 피할 얼굴이 모자라도 오늘 안 오기로 한 얼굴은 오지 않는다', () => {
+    const away = ['granny', 'student', 'grandpa', 'relaxed'] as const;
+    for (const id of IDS) {
+      const [seated] = looksOf(id, 'normal', away);
+      if (!seated) throw new Error('손님의 얼굴이 없다');
+      expect(looksOf(id, 'normal', away, [seated])).not.toContain(seated);
+      const group = looksOf(id, 'group', away, ['bob', 'short', 'curly']);
+      expect(group.some((look) => away.some((other) => other === look))).toBe(false);
     }
   });
 });

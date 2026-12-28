@@ -8,6 +8,7 @@ import {
   type Journey,
 } from '../../../src/core/alley/journey';
 import { acceptFavor, finishHeartTalk, hearFavor } from '../../../src/core/alley/neighbors';
+import { hearRumor } from '../../../src/core/alley/rumors';
 import {
   roomSpots,
   streetSpots,
@@ -49,9 +50,12 @@ describe('골목에서 누를 수 있는 것', () => {
     });
   });
 
-  it('찻집에서 할 일을 마치면 문의 "!"가 사라져도 들어갈 수는 있다', () => {
+  it('찻집에서 할 일을 마치면 문의 표시가 소문으로 바뀌고, 다 들으면 사라져도 들어갈 수 있다', () => {
+    const doorMark = (journey: Journey) =>
+      spotFor(streetSpots(journey, NOBODY), { kind: 'enter', id: 'teahouse' })?.mark;
     const done = finishErrand(brewTea(NEW_JOURNEY, 3), 'brew', NOTHING);
-    expect(spotFor(streetSpots(done, NOBODY), { kind: 'enter', id: 'teahouse' })?.mark).toBe(null);
+    expect(doorMark(done)).toBe('rumor');
+    expect(doorMark(hearRumor(done, 'truck-uncle'))).toBe(null);
   });
 
   it('메인 이야기를 하러 나온 사람은 그 이야기만 한다', () => {
@@ -107,6 +111,17 @@ describe('부탁과 속 이야기', () => {
     expect(kinds(finishHeartTalk(friend, 'tea-grandpa'))).toEqual(['favor', 'errand', 'chat']);
   });
 
+  it('소문은 도울 일보다 먼저고, 메인 이야기에서 벌어진 일이면 그 뒤에야 들을 수 있다', () => {
+    const rumorDay = finishMainStory({ ...NEW_JOURNEY, day: 2 });
+    const kinds = (journey: Journey) =>
+      talksWith(journey, 'deokbae').map(({ target }) => target.kind);
+    expect(kinds(rumorDay)).toEqual(['rumor', 'errand', 'chat']);
+    expect(kinds(hearRumor(rumorDay, 'one-by-one'))).toEqual(['errand', 'chat']);
+    // 메인 이야기에서 쫓겨난 사람들의 이야기라서 그 전에는 들을 수 없다
+    expect(kinds({ ...NEW_JOURNEY, day: 2 })).toEqual(['errand', 'chat']);
+    expect(talksWith(rumorDay, 'deokbae')[0].mark).toBe('rumor');
+  });
+
   it('이웃마다 표시는 하나만 뜬다', () => {
     const friend: Journey = { ...lastMorning, doneErrands: ['boxes', 'janggi'] };
     const spots = streetSpots(friend, { ...NOBODY, caller: 'sundeok' });
@@ -156,7 +171,7 @@ describe('가게 안에서 누를 수 있는 것', () => {
 });
 
 describe('찻집 안에서 누를 수 있는 것', () => {
-  it('차를 우리기 전에는 할아버지에게 "!"가 뜨고, 단골들과는 수다를 떤다', () => {
+  it('차를 우리기 전에는 할아버지에게 "!"가 뜨고, 단골에게는 소문을 듣거나 수다를 떤다', () => {
     const spots = roomSpots(NEW_JOURNEY, 'teahouse');
     expect(spotFor(spots, { kind: 'open' })).toBeUndefined();
     expect(spotFor(spots, { kind: 'errand', id: 'brew' })).toMatchObject({
@@ -164,8 +179,14 @@ describe('찻집 안에서 누를 수 있는 것', () => {
       mark: 'errand',
     });
     expect(spotFor(spots, { kind: 'guest', id: 'tea-grandpa' })).toBeUndefined();
-    expect(spotFor(spots, { kind: 'guest', id: 'auntie' })?.mark).toBe(null);
+    const { x } = ROOMS.teahouse.guests.auntie;
+    const rumor: StrollTarget = { kind: 'rumor', id: 'truck-uncle' };
+    expect(spotFor(spots, rumor)).toMatchObject({ x, mark: 'rumor' });
+    expect(spotFor(spots, { kind: 'guest', id: 'auntie' })).toBeUndefined();
     expect(spotFor(spots, { kind: 'guest', id: 'youth' })?.mark).toBe(null);
+    const heard = roomSpots(hearRumor(NEW_JOURNEY, 'truck-uncle'), 'teahouse');
+    expect(spotFor(heard, rumor)).toBeUndefined();
+    expect(spotFor(heard, { kind: 'guest', id: 'auntie' })).toMatchObject({ x, mark: null });
   });
 
   it('차를 우린 뒤에는 할아버지와도 수다만 떤다', () => {

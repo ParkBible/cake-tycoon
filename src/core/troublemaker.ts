@@ -20,6 +20,7 @@ export function createScary({ id, looks, hearts }: ScaryOptions): Customer {
     msPerHeart,
     tipMultiplier: 1,
     owed: null,
+    neighbor: null,
   };
 }
 

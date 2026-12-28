@@ -58,8 +58,8 @@ export const FAVOR_ENDINGS: Readonly<Record<FavorId, FavorEnding>> = {
       ...GRANDPA_COMES_IN,
       teaGrandpa('기다리다 그냥 일어난 손님이 하나도 없었구먼.'),
       mingu('…어떻게 아십니까.'),
-      teaGrandpa('찻집 앞에 앉아서 세었지. 다들 배를 두드리며 지나가더구먼.'),
-      saemi('할아버지, 하루 종일 그것만 세셨어요?', 'laugh'),
+      teaGrandpa('케이크 먹고 나가서 찻집 앞에 앉아 세었지. 다들 배를 두드리며 지나가더구먼.'),
+      saemi('할아버지, 드시고 나가서 내내 그것만 세셨어요?', 'laugh'),
       teaGrandpa('장기보다 재미있던데.', 'stirred'),
       // 두칠은 부탁을 지킨 날에도 빈속으로 나가고, 바로 뒤의 저녁 이야기에서 처음 먹는다
       teaGrandpa('덩치 큰 녀석 하나만 꼬르륵 소리를 내며 가더구먼. 손님은 아닌 것 같았네만.'),

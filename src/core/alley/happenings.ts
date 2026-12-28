@@ -11,6 +11,7 @@ import { HEART_TALKS } from '../../data/alley/heartTalks';
 import { KITCHEN_TALK, PREP_STORIES } from '../../data/alley/kitchen';
 import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
 import type { RoomGuestId } from '../../data/alley/rooms';
+import { RUMORS, type RumorId } from '../../data/alley/rumors';
 import {
   narrate,
   say,
@@ -22,6 +23,7 @@ import { BORI_FRIEND_TALK, SMALL_TALK } from '../../data/alley/smallTalk';
 import { BREW_STORIES, TEAHOUSE_TALK } from '../../data/alley/teahouse';
 import { errandsWith, todaysErrands, waitingPrep, type Journey } from './journey';
 import { asFriend, callerToday, favorFrom, hasHeartTalk, openFavors } from './neighbors';
+import { rumorFrom } from './rumors';
 import type { StrollTarget, TalkerId } from './spots';
 
 // 무엇을 누르면 어떤 이야기가 벌어지는지. 지금까지의 기록만 보고 정한다
@@ -68,6 +70,8 @@ export function eventFor(target: TalkTarget, journey: Journey): AlleyEvent | nul
       if (!talk || !hasHeartTalk(journey, target.id)) return null;
       return { opening: talk.steps, outcomes: [] };
     }
+    case 'rumor':
+      return chat(rumorLines(target.id, journey));
     case 'chat': {
       const talk = smallTalkOf(target.id, journey);
       return chat(talk && [...aboutFavor(target.id, journey), ...talk]);
@@ -119,6 +123,15 @@ function aboutFavor(person: TalkerId, journey: Journey): readonly AlleyLine[] {
   const asked = friend && favorFrom(journey, friend);
   if (favor === null || asked === null) return [];
   return favor === asked ? FAVORS[asked].cheer : FAVORS[asked].tooLate;
+}
+
+/** 메인 이야기와 상관없는 소문은 그날의 첫인사를 나눈 다음에 이어서 한다. 이미 들었거나 아직 할 때가 아니면 없다 */
+function rumorLines(id: RumorId, journey: Journey): readonly AlleyLine[] | undefined {
+  const rumor = RUMORS[id];
+  if (rumorFrom(journey, rumor.from) !== id) return undefined;
+  if (rumor.isAfterMain) return rumor.lines;
+  const greeting = GUEST_TALK[rumor.from][journey.day - 1] ?? [];
+  return [...greeting, ...rumor.lines];
 }
 
 function smallTalkOf(id: TalkerId, journey: Journey): readonly AlleyLine[] | undefined {

@@ -4,17 +4,14 @@ import {
   helpableCount,
   isFirstTeaDay,
   preparedIngredient,
-  promisedFavor,
   teaPrice,
   todaysPrep,
   type Journey,
 } from '../../core/alley/journey';
-import { favorTitle, hasUnheardFavor } from '../../core/alley/neighbors';
+import { hasUnheardFavor } from '../../core/alley/neighbors';
 import { abilityHelp } from '../../core/abilities';
-import { favorLabel } from '../../core/favor';
 import { ABILITY_IDS, ABILITY_NAMES } from '../../data/abilities';
 import { GIFTS } from '../../data/alley/errands';
-import type { NeighborFavor } from '../../data/alley/favors';
 import { PREPS } from '../../data/alley/prep';
 import { TEA_NAME } from '../../data/tea';
 import { addPixelText } from '../../ui/PixelText';
@@ -27,6 +24,7 @@ import { SPRITE_KEYS } from '../../ui/sprites';
 import { TEXT_COLORS, paletteColor } from '../../ui/theme';
 import type { AlleyLayout } from './layout';
 import type { Overlay } from './overlay';
+import { addPreparationNotes } from './preparationNotes';
 
 const DIM_ALPHA = 0.35;
 const TITLE_Y = 14;
@@ -52,7 +50,7 @@ export class PreparationOverlay implements Overlay {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    { preparation: rect, favorNote }: Pick<AlleyLayout, 'preparation' | 'favorNote'>,
+    { preparation: rect, notes }: Pick<AlleyLayout, 'preparation' | 'notes'>,
     journey: Journey,
     { onOpen, onSkip, onBack }: PreparationActions,
   ) {
@@ -86,8 +84,7 @@ export class PreparationOverlay implements Overlay {
     );
     this.addAbilities(journey);
     this.addExtras(journey);
-    const favor = promisedFavor(journey);
-    if (favor) this.addFavor(favor, favorNote);
+    this.parts.push(...addPreparationNotes(scene, notes, journey));
 
     const buttonsTop = rect.top + rect.height - BUTTONS.bottomMargin - BUTTONS.height;
     this.parts.push(
@@ -154,26 +151,6 @@ export class PreparationOverlay implements Overlay {
         color: isReady ? TEXT_COLORS.earned : TEXT_COLORS.normal,
       });
     });
-  }
-
-  /** 맡은 부탁은 옆에 쪽지로 붙인다 */
-  private addFavor(
-    promised: NeighborFavor,
-    { rect, textYs, goalSeparator }: AlleyLayout['favorNote'],
-  ): void {
-    const { goal, reward } = promised.favor;
-    const card = this.scene.add.graphics();
-    drawPanel(card, rect, 'card');
-    const addLine = (y: number, text: string, color: string) =>
-      addPixelText(this.scene, { x: rectCenterX(rect), y, text, color, align: 'center' });
-    const [whoY, goalY, rewardY, skippingY] = textYs;
-    this.parts.push(
-      card,
-      addLine(whoY, favorTitle(promised), TEXT_COLORS.accent),
-      addLine(goalY, favorLabel(goal).join(goalSeparator), TEXT_COLORS.normal),
-      addLine(rewardY, `지키면 +${reward}`, TEXT_COLORS.earned),
-      addLine(skippingY, '건너뛰면 취소', TEXT_COLORS.normal),
-    );
   }
 
   private addRow(

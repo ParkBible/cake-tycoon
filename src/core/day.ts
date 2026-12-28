@@ -1,4 +1,4 @@
-import type { CustomerKind, CustomerMix, CustomerTraits } from '../data/customers';
+import type { CustomerKind, CustomerLook, CustomerMix, CustomerTraits } from '../data/customers';
 import { CLOSING_SOON_MS } from '../data/days';
 import type { CreamId, Ingredient, Menu, SheetId, ToppingId } from '../data/recipes';
 import { TROUBLE, type Visit } from '../data/troublemakers';
@@ -10,6 +10,8 @@ import {
   regainHeart,
   tickCustomer,
   type Customer,
+  type Neighbor,
+  type NeighborMoment,
 } from './customer';
 import {
   NEW_FAVOR,
@@ -68,6 +70,18 @@ export interface FreshIngredient {
   readonly bonus: number;
 }
 
+/** 정해 둔 때가 지나면 보통 손님 한 명을 대신해 찾아오는 이웃. 손님 수는 늘지 않는다 */
+export interface NeighborVisit {
+  readonly atMs: number;
+  readonly neighbor: Neighbor;
+  readonly look: CustomerLook;
+  /** 늘 시키는 케이크. null이면 그날의 보통 손님처럼 시킨다 */
+  readonly order: Cake | null;
+  /** 보통 손님보다 이만큼 오래 기다린다 */
+  readonly patienceScale: number;
+  readonly tipMultiplier: number;
+}
+
 export interface DayConfig extends ScoringRules {
   readonly menu: Menu;
   /** 손님을 받는 시간. 지나면 새 손님은 안 오고, 남은 손님만 받고 문을 닫는다 */
@@ -98,6 +112,10 @@ export interface DayConfig extends ScoringRules {
   readonly freshIngredients: readonly FreshIngredient[];
   /** 말썽꾼이 찾아오는 때. 이른 것부터 */
   readonly visits: readonly Visit[];
+  /** 찾아오는 이웃. 이른 것부터 */
+  readonly neighbors: readonly NeighborVisit[];
+  /** 오늘 모르는 손님으로는 오지 않는 겉모습. 그날 오기로 한 이웃과 똑같이 생긴 사람이 섞여 오지 않게 한다 */
+  readonly awayLooks: readonly CustomerLook[];
   /** 냉차를 안 파는 날이면 null */
   readonly tea: TeaService | null;
 }
@@ -134,6 +152,13 @@ export type DayEvent =
   | { readonly type: 'burnt'; readonly oven: number }
   | { readonly type: 'customer-arrived'; readonly seat: number }
   | { readonly type: 'customer-left'; readonly seat: number }
+  /** 이웃이 한마디 했다. 앉았거나, 다 받았거나, 떠났다는 소식 바로 다음에 온다 */
+  | {
+      readonly type: 'neighbor-spoke';
+      readonly seat: number;
+      readonly moment: NeighborMoment;
+      readonly neighbor: Neighbor;
+    }
   | {
       readonly type: 'served';
       readonly seat: number;
@@ -533,6 +558,7 @@ export class Day {
     const earned = this.handOver(seat, waiting, price);
     const { streak } = this;
     this.pendingEvents.push({ type: 'served', seat, plate, cake, earned, streak });
+    if (!isWaiting(waiting)) this.letSpeak(customer, seat, 'served');
     this.reportToFavor({
       type: 'served',
       cake,
@@ -608,7 +634,12 @@ export class Day {
     this.lostTotal += 1;
     this.streak = 0;
     this.pendingEvents.push({ type: 'customer-left', seat });
+    this.letSpeak(customer, seat, 'left');
     this.reportToFavor({ type: 'lost' });
+  }
+
+  private letSpeak({ neighbor }: Customer, seat: number, moment: NeighborMoment): void {
+    if (neighbor) this.pendingEvents.push({ type: 'neighbor-spoke', seat, moment, neighbor });
   }
 
   /** 자리가 없으면 밖에서 기다렸다가 자리가 나자마자 앉는다 */
@@ -617,12 +648,14 @@ export class Day {
       const freeSeats = this.seatSlots.flatMap((customer, seat) => (customer ? [] : [seat]));
       if (freeSeats.length === 0) return;
       const seat = this.rng.pick(freeSeats);
-      const customer = this.arrivals.enter(this.rushHour);
+      const seatedLooks = this.seatSlots.flatMap((seated) => seated?.looks ?? []);
+      const customer = this.arrivals.enter(this.rushHour, seatedLooks);
       this.seatSlots[seat] = customer;
       this.pendingEvents.push({
         type: isScary(customer) ? 'scary-arrived' : 'customer-arrived',
         seat,
       });
+      this.letSpeak(customer, seat, 'seated');
     }
   }
 

@@ -21,3 +21,10 @@ export const FIRST_TEA_BRIEFING: readonly string[] = [
   '통을 누르면 잔이 차올라. 막대가 노란 칸까지 오면 한 번 더 눌러서 멈춰!',
   '말풍선에 냉차가 떠 있는 손님을 누르면 건네줄 수 있어. 넘치면 다시 따르면 되고!',
 ];
+
+/** 친해진 이웃이 처음으로 케이크를 사러 오는 날 덧붙이는 말. 1일차에는 배울 것이 많아 말하지 않는다 */
+export const FRIEND_BRIEFING = {
+  day: 2,
+  friend: 'deokbae',
+  line: '참, 덕배 아저씨도 오신대. 친해진 손님은 더 오래 기다려 주고 팁도 더 주셔!',
+} as const;
