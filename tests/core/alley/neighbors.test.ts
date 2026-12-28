@@ -10,6 +10,8 @@ import {
   acceptFavor,
   asFriend,
   callerToday,
+  closestFriend,
+  farewellFrom,
   favorFrom,
   finishHeartTalk,
   hasHeartTalk,
@@ -20,6 +22,7 @@ import {
   recordShop,
   skipShop,
 } from '../../../src/core/alley/neighbors';
+import { FAREWELLS } from '../../../src/data/alley/farewells';
 import { CALLERS, FAVOR_IDS } from '../../../src/data/alley/favors';
 import { MAX_HEARTS } from '../../../src/data/alley/neighbors';
 
@@ -66,6 +69,29 @@ describe('이웃의 하트', () => {
     expect(asFriend('deokbae')).toBe('deokbae');
     expect(asFriend('saemi')).toBeNull();
     expect(asFriend(null)).toBeNull();
+  });
+});
+
+describe('가장 친해진 이웃', () => {
+  const lastEvening: Journey = { ...NEW_JOURNEY, day: 4 };
+
+  it('하트가 가장 많이 찬 이웃이고, 아무도 안 도왔으면 함께 걸은 할머니다', () => {
+    expect(closestFriend(lastEvening)).toBe('sundeok');
+    expect(closestFriend({ ...lastEvening, doneErrands: ['janggi', 'sign'] })).toBe('tea-grandpa');
+  });
+
+  it('똑같이 친하면 부탁을 들어준 이웃이 먼저고, 그것도 같으면 적힌 차례다', () => {
+    const doneErrands = ['boxes', 'janggi'] as const;
+    expect(closestFriend({ ...lastEvening, doneErrands })).toBe('deokbae');
+    const kept: Journey = { ...lastEvening, doneErrands: ['boxes', 'truck', 'janggi'] };
+    expect(closestFriend({ ...kept, keptFavors: ['empty-chairs'] })).toBe('tea-grandpa');
+  });
+
+  it('부탁을 들어준 이웃은 그 이야기를 이어서 인사한다', () => {
+    const { kept, usual } = FAREWELLS.sundeok;
+    expect(farewellFrom(lastEvening, 'sundeok')).toBe(usual);
+    expect(farewellFrom({ ...lastEvening, keptFavors: ['seven-in-a-row'] }, 'sundeok')).toBe(kept);
+    expect(farewellFrom({ ...lastEvening, keptFavors: ['empty-chairs'] }, 'sundeok')).toBe(usual);
   });
 });
 

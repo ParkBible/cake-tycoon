@@ -1,4 +1,5 @@
 import { FOLK_NAMES } from '../../data/alley/cast';
+import { FAREWELLS } from '../../data/alley/farewells';
 import {
   CALLERS,
   FAVORS,
@@ -31,6 +32,21 @@ export function heartsOf(
   );
   const kept = keptFavors.filter((id) => FAVORS[id].from === friend);
   return Math.min(helped.length + told.length + kept.length, MAX_HEARTS);
+}
+
+/** 하트가 가장 많이 찬 이웃. 똑같으면 부탁을 들어준 이웃이 먼저다 */
+export function closestFriend(journey: Journey): FriendId {
+  const closenessOf = (friend: FriendId): number =>
+    heartsOf(journey, friend) + (hasKeptFavorOf(journey, friend) ? 0.5 : 0);
+  return FRIEND_IDS.reduce((closest, friend) =>
+    closenessOf(friend) > closenessOf(closest) ? friend : closest,
+  );
+}
+
+/** 가장 친해진 이웃이 내일을 두고 하는 말 */
+export function farewellFrom(journey: Journey, friend: FriendId): string {
+  const { kept, usual } = FAREWELLS[friend];
+  return hasKeptFavorOf(journey, friend) ? kept : usual;
 }
 
 /** 지금 맡을 수 있는 부탁. 메인 이야기를 마쳐야 들을 수 있고, 하나를 맡으면 나머지는 사라진다 */
@@ -103,6 +119,10 @@ export function finishHeartTalk(journey: Journey, friend: FriendId): Journey {
 export function callerToday({ day, morning }: Journey): Caller | null {
   if (!morning.isMainDone) return null;
   return CALLERS.find((caller) => caller.day === day) ?? null;
+}
+
+function hasKeptFavorOf({ keptFavors }: Journey, friend: FriendId): boolean {
+  return keptFavors.some((id) => FAVORS[id].from === friend);
 }
 
 function favorsToday({ day, morning }: Pick<Journey, 'day' | 'morning'>): readonly FavorId[] {
