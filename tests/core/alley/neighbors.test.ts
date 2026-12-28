@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   NEW_JOURNEY,
+  earningsWhenSkipped,
   finishErrand,
   finishMainStory,
   nextMorning,
@@ -10,6 +11,8 @@ import {
   acceptFavor,
   asFriend,
   callerToday,
+  closestFriend,
+  farewellFrom,
   favorFrom,
   finishHeartTalk,
   hasHeartTalk,
@@ -20,15 +23,19 @@ import {
   recordShop,
   skipShop,
 } from '../../../src/core/alley/neighbors';
+import { starsFor } from '../../../src/core/scoring';
+import { FAREWELLS } from '../../../src/data/alley/farewells';
 import { CALLERS, FAVOR_IDS } from '../../../src/data/alley/favors';
+import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
 import { MAX_HEARTS } from '../../../src/data/alley/neighbors';
+import { DAYS } from '../../../src/data/days';
 
 const NOTHING = { gain: null, gift: null } as const;
 const FAVOR_DAY = 3;
 const beforeStory: Journey = { ...NEW_JOURNEY, day: FAVOR_DAY };
 const afterStory = finishMainStory(beforeStory);
-/** 장사를 마친 결과 가운데 부탁만 */
-const shopWith = (isDone: boolean) => ({ favor: { isDone, reward: 25 } });
+/** 장사를 마친 결과 가운데 이웃이 아는 것만 */
+const shopWith = (isDone: boolean) => ({ favor: { isDone, reward: 25 }, stars: 2 }) as const;
 
 describe('이웃의 하트', () => {
   it('처음에는 비어 있고, 도와줄 때마다 하나씩 찬다', () => {
@@ -69,6 +76,29 @@ describe('이웃의 하트', () => {
   });
 });
 
+describe('가장 친해진 이웃', () => {
+  const lastEvening: Journey = { ...NEW_JOURNEY, day: 4 };
+
+  it('하트가 가장 많이 찬 이웃이고, 아무도 안 도왔으면 함께 걸은 할머니다', () => {
+    expect(closestFriend(lastEvening)).toBe('sundeok');
+    expect(closestFriend({ ...lastEvening, doneErrands: ['janggi', 'sign'] })).toBe('tea-grandpa');
+  });
+
+  it('똑같이 친하면 부탁을 들어준 이웃이 먼저고, 그것도 같으면 적힌 차례다', () => {
+    const doneErrands = ['boxes', 'janggi'] as const;
+    expect(closestFriend({ ...lastEvening, doneErrands })).toBe('deokbae');
+    const kept: Journey = { ...lastEvening, doneErrands: ['boxes', 'truck', 'janggi'] };
+    expect(closestFriend({ ...kept, keptFavors: ['empty-chairs'] })).toBe('tea-grandpa');
+  });
+
+  it('부탁을 들어준 이웃은 그 이야기를 이어서 인사한다', () => {
+    const { kept, usual } = FAREWELLS.sundeok;
+    expect(farewellFrom(lastEvening, 'sundeok')).toBe(usual);
+    expect(farewellFrom({ ...lastEvening, keptFavors: ['seven-in-a-row'] }, 'sundeok')).toBe(kept);
+    expect(farewellFrom({ ...lastEvening, keptFavors: ['empty-chairs'] }, 'sundeok')).toBe(usual);
+  });
+});
+
 describe('이웃의 부탁', () => {
   it('그날 메인 이야기를 마쳐야 들을 수 있다', () => {
     expect(openFavors(beforeStory)).toEqual([]);
@@ -103,7 +133,7 @@ describe('이웃의 부탁', () => {
     const kept = recordShop(promised, shopWith(true));
     expect(kept.keptFavors).toEqual(['empty-chairs']);
     expect(heartsOf(kept, 'tea-grandpa')).toBe(heartsOf(promised, 'tea-grandpa') + 1);
-    expect(recordShop(promised, shopWith(false))).toEqual(promised);
+    expect(recordShop(promised, shopWith(false)).keptFavors).toEqual([]);
   });
 
   it('같은 날 장사를 다시 하면 마지막 결과만 남고, 두 번 적히지 않는다', () => {
@@ -113,8 +143,21 @@ describe('이웃의 부탁', () => {
     expect(recordShop(kept, shopWith(false)).keptFavors).toEqual(['seven-in-a-row']);
   });
 
-  it('맡은 부탁이 없으면 장사를 마쳐도 적을 것이 없다', () => {
-    expect(recordShop(afterStory, { favor: null })).toBe(afterStory);
+  it('딴 별은 부탁을 안 맡은 날에도 적히고, 다음 날 아침까지 남는다', () => {
+    const sold = recordShop(afterStory, { favor: null, stars: 3 });
+    expect(sold).toEqual({ ...afterStory, lastStars: 3 });
+    expect(nextMorning(sold).lastStars).toBe(3);
+    expect(recordShop(sold, { favor: null, stars: 0 }).lastStars).toBe(0);
+  });
+
+  it('장사를 건너뛰면 첫 목표만큼 번 것으로 쳐서 별도 하나다', () => {
+    for (let day = 1; day <= LAST_ALLEY_DAY; day++) {
+      const journey: Journey = { ...NEW_JOURNEY, day, lastStars: 3 };
+      const goals = DAYS[day - 1]?.goals;
+      if (!goals) throw new Error(`${day}일차의 목표가 없다`);
+      expect(skipShop(journey).lastStars).toBe(1);
+      expect(starsFor(earningsWhenSkipped(journey), goals)).toBe(1);
+    }
   });
 
   it('장사를 건너뛰면 맡은 부탁은 없던 일이 되고, 다음 날에도 남지 않는다', () => {

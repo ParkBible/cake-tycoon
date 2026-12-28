@@ -56,7 +56,7 @@ export const FAVORS: Readonly<Record<FavorId, NeighborFavor>> = {
       reward: 25,
     },
     request: [
-      deokbae('사장님, 큰일 났어요. 오늘 새벽 시장 딸기가 너무 예뻐서 그만….', 'stirred'),
+      deokbae('아 참, 사장님! 큰일 났어요. 오늘 새벽 시장 딸기가 너무 예뻐서 그만….', 'stirred'),
       narrate('트럭 뒤가 온통 딸기 상자였다.'),
       mingu('…몇 상자입니까.'),
       deokbae('세지 마요. 세면 무서워져요. 딸기는 하루만 지나도 무르는데….'),

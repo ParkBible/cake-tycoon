@@ -8,7 +8,7 @@ import { screenSizeOf } from './screen';
 import { paletteColor } from './theme';
 
 /** 글자 하나가 나오는 데 걸리는 시간 */
-const CHAR_MS = 35;
+export const CHAR_MS = 35;
 /** 목소리와 목소리 사이. 글자마다 다 내면 오르골처럼 붙어 버려서 두 글자에 한 번쯤만 낸다 */
 const VOICE_GAP_MS = 65;
 
@@ -86,7 +86,7 @@ function addDim(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
 }
 
 /** 새 글자가 나올 때마다 목소리를 낸다. 한 줄을 한꺼번에 띄워도 한 번만 낸다 */
-class TalkVoice {
+export class TalkVoice {
   private spokenText = '';
   private sinceLastMs = VOICE_GAP_MS;
 

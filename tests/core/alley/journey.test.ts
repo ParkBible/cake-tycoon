@@ -165,6 +165,11 @@ describe('아침 골목', () => {
     expect(journeyFrom(99).day).toBe(LAST_ALLEY_DAY);
   });
 
+  it('건너뛴 전날에 딴 것으로 칠 별을 정할 수 있고, 1일차에는 전날이 없다', () => {
+    expect(journeyFrom(3, 2)).toEqual({ ...NEW_JOURNEY, day: 3, lastStars: 2 });
+    expect(journeyFrom(1, 3)).toEqual(NEW_JOURNEY);
+  });
+
   it('장사를 건너뛰면 별 하나를 딸 만큼 번 것으로 친다', () => {
     for (let day = 1; day <= LAST_ALLEY_DAY; day++) {
       const goals = DAYS[day - 1]?.goals;

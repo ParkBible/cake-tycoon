@@ -11,6 +11,7 @@ import { CALLERS, FAVORS, FAVOR_IDS, ONE_FAVOR_NOTE } from '../../src/data/alley
 import { HEART_TALKS } from '../../src/data/alley/heartTalks';
 import { KITCHEN_TALK, PREP_STORIES } from '../../src/data/alley/kitchen';
 import { MAIN_STORIES } from '../../src/data/alley/mainStories';
+import { BORI_PRAISES, PRAISES } from '../../src/data/alley/praises';
 import { SEAT_STORIES } from '../../src/data/alley/seatStories';
 import { RUMORS, RUMOR_IDS } from '../../src/data/alley/rumors';
 import { FIRST_TEA_BRIEFING, FRIEND_BRIEFING, SHOP_BRIEFINGS } from '../../src/data/alley/shopTalk';
@@ -61,7 +62,13 @@ const FAVOR_LABELS = FAVOR_IDS.flatMap((id) => {
     return outcomes.flatMap(({ label }) => label ?? []);
   });
 });
+/** 어제 장사 이야기. 걸어가며 말풍선으로 듣거나, 말을 걸어서 대화창으로 듣는다 */
+const PRAISE_LINES = [
+  ...Object.values(PRAISES).flatMap((days) => days.flatMap((day) => Object.values(day).flat())),
+  ...[...BORI_PRAISES.stranger, BORI_PRAISES.friend].flat(),
+].map(({ text }) => text);
 const ALLEY_LINES = [
+  ...PRAISE_LINES,
   ...FAVOR_LINES,
   ...linesIn(ALLEY_STEPS).map(({ text }) => text),
   ...ERRAND_IDS.flatMap((id) => ERRANDS[id].lockedText ?? []),

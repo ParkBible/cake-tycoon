@@ -7,6 +7,7 @@ import {
 import { ERRAND_IDS } from '../../data/alley/errands';
 import { FAVOR_IDS } from '../../data/alley/favors';
 import { FRIEND_IDS } from '../../data/alley/neighbors';
+import { GREETER_IDS } from '../../data/alley/praises';
 import { RUMOR_IDS } from '../../data/alley/rumors';
 import { GIFT_IDS } from '../../data/alley/script';
 import { SEAT_PIECES } from '../../data/alley/windowSeat';
@@ -18,7 +19,7 @@ import { isStars } from '../scoring';
 import { isCount, isRecord, parseJson } from '../validate';
 import { NEW_JOURNEY, coinsAfter, isPastLastDay, type Journey, type Morning } from './journey';
 
-const JOURNEY_SAVE_VERSION = 4;
+const JOURNEY_SAVE_VERSION = 5;
 
 /**
  * 2판에서 이어 할 기록. 날짜를 고르는 1판의 기록(core/save.ts)과는 모양이 달라서 따로 둔다.
@@ -52,6 +53,11 @@ const MIGRATIONS: Migrations = {
       isRecord(journey) && isRecord(journey.morning)
         ? { ...journey, morning: { ...journey.morning, rumors: [] } }
         : journey,
+  }),
+  // 이웃이 어제 장사 이야기를 하지 않던 때의 기록. 별을 몇 개 땄는지 몰라서, 그 뒤로 장사를 한 다음 날부터 한다
+  4: ({ journey, ...old }) => ({
+    ...old,
+    journey: isRecord(journey) ? { ...journey, lastStars: null } : journey,
   }),
 };
 
@@ -89,7 +95,7 @@ export function parseJourneySave(text: string | null): JourneySave | null {
 /** 날짜와 돈과 능력치를 못 읽으면 이어 갈 수 없다. 나머지는 이상해도 진행을 잃지 않게 처음 값으로 읽는다 */
 function parseJourney(value: unknown): Journey | null {
   if (!isRecord(value)) return null;
-  const { day, coins, brewCount } = value;
+  const { day, coins, brewCount, lastStars } = value;
   const abilities = parseAbilities(value.abilities);
   if (!isJourneyDay(day) || !isCount(coins) || !abilities) return null;
   const seatLevel = parseSeatCount(value.seatLevel);
@@ -105,6 +111,7 @@ function parseJourney(value: unknown): Journey | null {
     brewCount: isCount(brewCount) ? brewCount : 0,
     keptFavors: knownIds(value.keptFavors, FAVOR_IDS),
     heartTalks: knownIds(value.heartTalks, FRIEND_IDS),
+    lastStars: isStars(lastStars) ? lastStars : null,
     morning: parseMorning(value.morning),
   };
 }
@@ -141,6 +148,7 @@ function parseMorning(value: unknown): Morning {
     heardFavors: knownIds(value.heardFavors, FAVOR_IDS),
     favor: FAVOR_IDS.find((id) => id === value.favor) ?? null,
     rumors: knownIds(value.rumors, RUMOR_IDS),
+    greeted: knownIds(value.greeted, GREETER_IDS),
   };
 }
 

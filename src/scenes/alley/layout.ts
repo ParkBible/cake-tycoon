@@ -128,6 +128,16 @@ export const RUMOR_NOTE = {
   entry: { width: 106, height: 34, iconCenterX: 15, textX: 35, textY: 3 },
 } as const;
 
+/** 걸어가는 동안 머리 위에 뜨는 말풍선. 화면 좌표이고, bottom만 골목 좌표로 적은 꼬리 끝의 높이다 */
+export const STREET_BUBBLE = {
+  /** 글자 한 줄이 들어가는 폭. 두 줄까지 쓴다 */
+  textWidth: 150,
+  padding: { x: 8, y: 4 },
+  /** 말하는 사람이 화면 밖에 있어도 이만큼은 안쪽에 뜬다 */
+  edgeGap: 6,
+  bottom: { person: 63, dog: 80 },
+} as const;
+
 // ── 골목 안의 자리 ──
 
 /** 이웃과 민구의 발끝. 민구가 한 발 앞에 있어야 스쳐 지나갈 때도 잘 보인다 */
@@ -162,6 +172,9 @@ export const KITTEN = {
   onGround: { x: KITTEN_REST_X, bottom: 108 },
 } as const satisfies Readonly<Record<string, Place>>;
 export const PUDDLE_BOTTOM = 119;
+
+/** 머리 위에 뜨는 "!" 그림의 크기 */
+export const MARK_SIZE = { width: 15, height: 18 } as const;
 
 export const PERSON_AREA: TapArea = { halfWidth: 16, top: 44, bottom: 122, markBottom: 66 };
 export const DOG_AREA: TapArea = { halfWidth: 18, top: 68, bottom: 122, markBottom: 82 };

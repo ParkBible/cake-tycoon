@@ -75,7 +75,7 @@ describe('케이크를 사러 오는 이웃', () => {
   it('부탁을 지키고 같은 날 장사를 다시 해도 방금 찬 하트로 덤을 주지 않는다', () => {
     const morning = finishMainStory({ ...NEW_JOURNEY, day: 3, doneErrands: ['boxes'] });
     const promised = acceptFavor(morning, 'ripe-strawberries');
-    const kept = recordShop(promised, { favor: { isDone: true, reward: 25 } });
+    const kept = recordShop(promised, { favor: { isDone: true, reward: 25 }, stars: 2 });
     expect(kept.keptFavors).toEqual(['ripe-strawberries']);
     expect(visitsOn(3, kept)).toEqual(visitsOn(3, promised));
   });

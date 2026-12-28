@@ -14,10 +14,17 @@ import { FAVORS, type FavorId } from '../../data/alley/favors';
 import { FIGHTS, type DodgeMove } from '../../data/alley/fights';
 import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
 import { FRIEND_IDS, type FriendId } from '../../data/alley/neighbors';
+import { GREETER_IDS, GREETING, type GreeterId } from '../../data/alley/praises';
 import { PREP_IDS, type PrepId } from '../../data/alley/prep';
 import { ROOMS, type Room, type RoomId, type RoomPlace } from '../../data/alley/rooms';
 import { RUMORS, type RumorId } from '../../data/alley/rumors';
-import type { AlleyOutcome, GiftId } from '../../data/alley/script';
+import {
+  say,
+  type AlleyEvent,
+  type AlleyLine,
+  type AlleyOutcome,
+  type GiftId,
+} from '../../data/alley/script';
 import { RESIDENT_IDS, RESIDENT_XS } from '../../data/alley/smallTalk';
 import {
   ALLEY_PLACES,
@@ -37,6 +44,7 @@ import { BrewGame, type BrewVerdict } from './brewGame';
 import { asideX, besideX } from './elbowRoom';
 import { EventRun, type AlleyMoment } from './eventRun';
 import { FightGame, type FightEvent } from './fightGame';
+import { Greetings, asGreeter, hearGreeting, isBoriProud, type StreetSpeech } from './greetings';
 import { eventFor, isBoriFriend, nthOrLast, waitingStory, type TalkTarget } from './happenings';
 import {
   brewTea,
@@ -121,6 +129,8 @@ interface Happening {
   readonly run: EventRun;
   /** 메인 이야기인지, 어떤 동네 일인지, 그냥 나누는 말인지 */
   readonly target: TalkTarget;
+  /** 이 이야기에서 어제 장사 이야기를 먼저 꺼내는 이웃. 없으면 null */
+  readonly greeter: GreeterId | null;
 }
 
 /** 건물 안에 들어가 있는 동안. 골목은 그대로 멈춰서 기다린다 */
@@ -153,6 +163,10 @@ export class Stroll {
   /** 걸어가서 할 것. 다른 데로 걸으면 잊는다 */
   private pending: StrollTarget | null = null;
   private wasBarking = false;
+  /** 민구가 코앞에 있는 동안 서먹한 보리가 꼬리를 흔든 시간. 민구가 안 보일 만큼 멀어지면 0이다 */
+  private boriWaggedMs = 0;
+  /** 이웃이 어제 장사를 두고 걸어가는 민구에게 하는 말 */
+  private readonly greetings = new Greetings();
   private events: StrollEvent[] = [];
 
   constructor(journey: Journey) {
@@ -201,11 +215,29 @@ export class Stroll {
     return isBoriFriend(this.current);
   }
 
+  /** 친해진 보리는 말풍선으로 짖을 때만 짖는다. 서먹한 보리는 반가운 아침이면 꼬리를 들킨 뒤에야 짖는다 */
   get isBoriBarking(): boolean {
-    const { bori } = this;
+    const { bori, speech } = this;
     if (!bori) return false;
     if (this.rescueX !== null) return !bori.isWalking;
-    return !this.isBoriFriend && Math.abs(bori.x - this.mingu.x) < BORI.barkDistance;
+    if (this.isBoriFriend) return speech?.line.speaker === 'bori';
+    // 민구가 지나쳐 가도 하던 시치미는 끝까지 뗀다
+    if (speech?.from === 'bori') return true;
+    return this.isNearBori(BORI.barkDistance) && (!this.isBoriGlad || this.isBoriCaught);
+  }
+
+  /** 앉아서 꼬리를 흔드는지. 반가운 아침이거나, 친해진 보리를 쓰다듬는 중이다 */
+  get isBoriWagging(): boolean {
+    if (this.bori?.isWalking !== false || this.isBoriBarking) return false;
+    const { target } = this.happening ?? {};
+    if (this.isBoriFriend && target?.kind === 'chat' && target.id === 'bori') return true;
+    if (!this.isBoriGlad || !this.isNearBori(BORI.wagDistance)) return false;
+    return this.isBoriFriend || !this.isBoriCaught;
+  }
+
+  /** 걸어가는 동안 누군가의 머리 위에 떠 있는 말. 없으면 null */
+  get speech(): StreetSpeech | null {
+    return this.greetings.speech;
   }
 
   /** 메인 이야기에 나오는 짐을 지금 누가 들었는지. 짐이 없는 날이면 null */
@@ -374,8 +406,11 @@ export class Stroll {
     this.updateActivity(dtMs);
     // 방금 건물에 들어갔으면 민구의 자리는 이제 방 안의 좌표다
     if (this.visit) return;
+    this.watchBoriTail(dtMs);
+    const spoken = this.updateGreetings(dtMs);
     this.people = passAllBy(this.people, dtMs, this.threat);
-    if (this.isBoriBarking && !this.wasBarking) this.events.push({ type: 'barked' });
+    const isBarkStarting = this.isBoriBarking && !this.wasBarking;
+    if (isBarkStarting || spoken?.sound === 'bark') this.events.push({ type: 'barked' });
     this.wasBarking = this.isBoriBarking;
   }
 
@@ -404,6 +439,37 @@ export class Stroll {
 
   private get bori(): Walker | null {
     return this.cast.now.get('bori') ?? null;
+  }
+
+  private isNearBori(distance: number): boolean {
+    return this.bori !== null && Math.abs(this.bori.x - this.mingu.x) < distance;
+  }
+
+  /** 어제 별 셋을 다 따서 보리가 반가운지. 양아치나 한결이 와 있는 동안에는 꼬리를 흔들 틈이 없다 */
+  private get isBoriGlad(): boolean {
+    return isBoriProud(this.current) && !this.cast.hasIntruder;
+  }
+
+  /** 서먹한 보리가 꼬리를 흔들다가 민구에게 들켰는지 */
+  private get isBoriCaught(): boolean {
+    return this.boriWaggedMs >= BORI.pretendAfterMs;
+  }
+
+  /** 지금 어제 장사 이야기를 꺼낼 만큼 가까이 서 있는 이웃 */
+  private get greetersNearby(): readonly GreeterId[] {
+    return GREETER_IDS.filter((id) => {
+      const walker = this.cast.now.get(id);
+      if (!walker || walker.isWalking) return false;
+      // 서먹한 보리는 꼬리를 들킨 다음에 시치미를 뗀다
+      if (id === 'bori' && !this.isBoriFriend && !this.isBoriCaught) return false;
+      return Math.abs(walker.x - this.mingu.x) <= GREETING.hearDistance;
+    });
+  }
+
+  /** 걸어가서 할 일이 있으면 그걸 시작할 때까지 남은 시간. 말을 걸러 오는 이웃이 먼저 부르지 않는 것도 이 덕분이다 */
+  private get freeMs(): number {
+    if (!this.pending) return Infinity;
+    return (this.mingu.distanceLeft / this.minguSpeed) * 1000;
   }
 
   /** 싸우다 지친 민구를 도우러 온 보리가 설 자리. 두 사람 사이다. 도울 일이 없으면 null */
@@ -470,7 +536,7 @@ export class Stroll {
   /** 건물 안에서 말을 걸거나 함께 일할 사람이 있는 자리. 건물 안의 사람을 누른 것이 아니면 null */
   private guestFor(target: StrollTarget): RoomPlace | null {
     if (!this.visit) return null;
-    const wanted = guestIdOf(target);
+    const wanted = partnerOf(target);
     return guestsIn(this.visit.room).find(({ id }) => id === wanted) ?? null;
   }
 
@@ -504,7 +570,20 @@ export class Stroll {
     }
     const event = eventFor(target, this.current);
     if (!event) return;
-    this.happening = { run: new EventRun(event), target };
+    const talker = greeterOf(target, event);
+    const isMidway = this.speech?.from === talker;
+    const greeting = this.greetings.takeOver(this.current, talker);
+    const opened = openedWith(greeting, event, isMidway);
+    this.happening = {
+      run: new EventRun(opened),
+      target,
+      greeter: greeting.length > 0 ? talker : null,
+    };
+    if (this.personOf(target) === 'bori') {
+      // 말을 걸면 바로 들킨다. 첫마디로 짖는 대화면 그 소리로 충분해서 한 번 더 짖지 않는다
+      this.boriWaggedMs = BORI.pretendAfterMs;
+      this.wasBarking ||= firstLinesOf(opened)[0]?.sound === 'bark';
+    }
     this.faceEachOther(target);
     this.enterMoment();
   }
@@ -514,6 +593,7 @@ export class Stroll {
     // 문을 등지고 들어온다
     const heading = enterX > exit.x ? 1 : -1;
     this.visit = { room, mingu: new Walker(enterX, walkRange, heading) };
+    this.greetings.interrupt();
     this.events.push({ type: 'moved' });
   }
 
@@ -618,8 +698,10 @@ export class Stroll {
 
   private finish(happening: Happening): void {
     const before = this.current;
+    const { greeter } = happening;
     this.happening = null;
     this.doing = FREE;
+    if (greeter) this.current = hearGreeting(before, greeter);
     this.record(happening);
     for (const friend of FRIEND_IDS) {
       const count = heartsOf(this.current, friend);
@@ -760,6 +842,21 @@ export class Stroll {
     }
   }
 
+  /** 민구가 코앞에서 꼬리를 볼 수 있을 때만 센다. 다른 이야기를 하는 동안에는 못 본다 */
+  private watchBoriTail(dtMs: number): void {
+    if (!this.isNearBori(BORI.wagDistance)) this.boriWaggedMs = 0;
+    const isSeen = this.doing.kind === 'free' && this.isNearBori(BORI.barkDistance);
+    if (isSeen && this.isBoriWagging) this.boriWaggedMs += dtMs;
+  }
+
+  /** 새로 뜬 말풍선의 말을 돌려준다. 이야기나 놀이를 하는 동안에는 아무도 부르지 않는다 */
+  private updateGreetings(dtMs: number): AlleyLine | null {
+    if (this.doing.kind !== 'free') return null;
+    const event = this.greetings.update(dtMs, this.current, this.greetersNearby, this.freeMs);
+    if (event?.type === 'finished') this.current = hearGreeting(this.current, event.from);
+    return event?.type === 'spoke' ? event.line : null;
+  }
+
   private updateCast(dtMs: number): void {
     this.updateBori();
     this.cast.update(dtMs, {
@@ -798,18 +895,59 @@ function isHandsOn(activity: Activity): activity is HandsOn {
   return HANDS_ON_KINDS.some((kind) => kind === activity.kind);
 }
 
-/** 건물 안의 누구를 누른 것인지. 사람을 누른 것이 아니면 null */
-function guestIdOf(target: StrollTarget): string | null {
+/** 누른 것이 누구와 하는 일인지. 메인 이야기나 문이나, 물건만 있는 일이면 null */
+function partnerOf(target: StrollTarget): string | null {
   switch (target.kind) {
-    case 'guest':
-      return target.id;
-    case 'prep':
-      return 'saemi';
+    case 'errand':
+      return ERRANDS[target.id].from;
+    case 'favor':
+      return FAVORS[target.id].from;
     case 'rumor':
       return RUMORS[target.id].from;
+    case 'prep':
+      return 'saemi';
+    case 'heart':
+    case 'chat':
+    case 'guest':
+      return target.id;
     default:
       return null;
   }
+}
+
+/**
+ * 말을 걸면 어제 장사 이야기부터 꺼낼 이웃. 간판이나 트럭처럼 물건을 눌러도 먼저 말하는 이웃이 있으면 그 이웃이다.
+ * 메인 이야기와 차를 배우는 이야기는 바로 시작하고, 어제 장사 이야기는 마친 뒤에 말을 걸면 한다
+ */
+function greeterOf(target: TalkTarget, event: AlleyEvent): GreeterId | null {
+  if (target.kind === 'main') return null;
+  if (target.kind === 'errand' && ERRANDS[target.id].room !== null) return null;
+  return asGreeter(partnerOf(target) ?? firstLinesOf(event)[0]?.speaker ?? null);
+}
+
+/**
+ * 이야기 앞에 어제 장사 이야기를 붙인다. 지문으로 장면부터 그리는 이야기면 첫마디 바로 앞에 끼운다.
+ * 듣던 중이면(isMidway) 묻고 답하던 사이가 지문으로 갈라지지 않게 듣던 말부터 마저 한다
+ */
+function openedWith(
+  greeting: readonly AlleyLine[],
+  event: AlleyEvent,
+  isMidway: boolean,
+): AlleyEvent {
+  if (greeting.length === 0) return event;
+  const lines = firstLinesOf(event);
+  const speakingAt = lines.findIndex(({ speaker }) => speaker !== null);
+  if (isMidway || speakingAt <= 0) {
+    return { ...event, opening: [say(...greeting), ...event.opening] };
+  }
+  const opening = say(...lines.slice(0, speakingAt), ...greeting, ...lines.slice(speakingAt));
+  return { ...event, opening: [opening, ...event.opening.slice(1)] };
+}
+
+/** 이야기를 여는 말들. 말로 시작하지 않으면 비어 있다 */
+function firstLinesOf(event: AlleyEvent): readonly AlleyLine[] {
+  const [step] = event.opening;
+  return step?.kind === 'talk' ? step.lines : [];
 }
 
 /** 가게로 들어가는 문인지 */

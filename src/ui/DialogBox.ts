@@ -133,11 +133,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
    * 글자를 하나씩 내보내면서 나누면, 줄 끝에서 쓰던 낱말이 중간에 다음 줄로 튀어 내려간다
    */
   wrap(text: string): string {
-    this.lineText.setWordWrapWidth(dialogLineWidth(screenShapeOf(this.scene)));
-    const lines = this.lineText.getWrappedText(text);
-    // 풀어 두지 않으면 이미 나눈 줄을 한 번 더 나눈다
-    this.lineText.setWordWrapWidth(null);
-    return lines.join('\n');
+    return this.lineText.wrapLines(text, dialogLineWidth(screenShapeOf(this.scene))).join('\n');
   }
 
   /** 매 프레임 불러도 된다. 글자가 그대로면 다시 그리지 않는다 */

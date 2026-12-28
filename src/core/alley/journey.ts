@@ -9,6 +9,7 @@ import {
 import { FAVORS, type FavorId, type NeighborFavor } from '../../data/alley/favors';
 import { LAST_ALLEY_DAY } from '../../data/alley/mainStories';
 import type { FriendId } from '../../data/alley/neighbors';
+import type { GreeterId } from '../../data/alley/praises';
 import { PREPS, PREP_BONUS, PREP_BY_DAY, type PrepId } from '../../data/alley/prep';
 import type { RumorId } from '../../data/alley/rumors';
 import type { AlleyOutcome, GiftId } from '../../data/alley/script';
@@ -18,6 +19,7 @@ import { NO_UPGRADES } from '../../data/upgrades';
 import { meetsNeed, raiseAbility } from '../abilities';
 import type { FreshIngredient } from '../day';
 import type { Wallet } from '../economy';
+import type { Stars } from '../scoring';
 
 /** 오늘 아침에 한 일. 날이 바뀌면 비운다 */
 export interface Morning {
@@ -34,6 +36,8 @@ export interface Morning {
   readonly favor: FavorId | null;
   /** 이웃에게 들은 소문 */
   readonly rumors: readonly RumorId[];
+  /** 어제 장사 이야기를 끝까지 들은 이웃 */
+  readonly greeted: readonly GreeterId[];
 }
 
 /** 하루하루 이어지는 2판의 기록. 저장할 때는 journeySave.ts가 이 모양 그대로 적는다 */
@@ -53,6 +57,8 @@ export interface Journey extends Wallet {
   readonly keptFavors: readonly FavorId[];
   /** 속 이야기를 들려준 이웃 */
   readonly heartTalks: readonly FriendId[];
+  /** 마지막으로 한 장사에서 딴 별. 다음 날 아침에 이웃들이 이걸 보고 한마디씩 한다. 아직 장사한 적이 없으면 null */
+  readonly lastStars: Stars | null;
   readonly morning: Morning;
 }
 
@@ -65,6 +71,7 @@ const NEW_MORNING: Morning = {
   heardFavors: [],
   favor: null,
   rumors: [],
+  greeted: [],
 };
 
 export const NEW_JOURNEY: Journey = {
@@ -78,12 +85,17 @@ export const NEW_JOURNEY: Journey = {
   brewCount: 0,
   keptFavors: [],
   heartTalks: [],
+  lastStars: null,
   morning: NEW_MORNING,
 };
 
-/** 앞의 날을 건너뛰고 그날 아침부터 시작한다. 만들어 둔 날을 벗어나면 가장 가까운 날이다 */
-export function journeyFrom(day: number): Journey {
-  return { ...NEW_JOURNEY, day: Math.min(Math.max(day, 1), LAST_ALLEY_DAY) };
+/**
+ * 앞의 날을 건너뛰고 그날 아침부터 시작한다. 만들어 둔 날을 벗어나면 가장 가까운 날이다.
+ * lastStars는 전날 딴 것으로 치는 별. 1일차에는 전날이 없어서 넘겨도 버린다
+ */
+export function journeyFrom(day: number, lastStars: Stars | null = null): Journey {
+  const startDay = Math.min(Math.max(day, 1), LAST_ALLEY_DAY);
+  return { ...NEW_JOURNEY, day: startDay, lastStars: startDay === 1 ? null : lastStars };
 }
 
 /** 오늘 아침에 더 도울 수 있는 횟수 */

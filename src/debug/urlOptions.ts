@@ -1,3 +1,5 @@
+import { isStars, type Stars } from '../core/scoring';
+
 const params = (): URLSearchParams => new URLSearchParams(window.location.search);
 
 /**
@@ -18,6 +20,13 @@ export function isDebugMode(): boolean {
 export function readStartDay(): number | null {
   const day = Number(params().get('day') ?? NaN);
   return Number.isInteger(day) ? day : null;
+}
+
+/** 주소 뒤에 ?scene=alley&day=2&stars=3 처럼 붙이면 전날 장사에서 별을 그만큼 딴 아침이 된다. 안 붙였으면 null */
+export function readStars(): Stars | null {
+  const text = params().get('stars');
+  const stars = text === null ? null : Number(text);
+  return isStars(stars) ? stars : null;
 }
 
 /** 주소 뒤에 ?scene=gallery 처럼 붙인 장면 이름. 어떤 장면이 있는지는 main.ts가 안다 */

@@ -9,8 +9,10 @@ import {
 } from '../../../src/core/alley/journey';
 import type { StrollTarget } from '../../../src/core/alley/spots';
 import { Stroll, isMorningOver, isOnlyFavorLeft } from '../../../src/core/alley/stroll';
+import type { Stars } from '../../../src/core/scoring';
 import { MAX_ABILITY, STARTING_ABILITIES } from '../../../src/data/abilities';
 import { BREW_WISHES } from '../../../src/data/alley/brewing';
+import { INTRUDER_IDS } from '../../../src/data/alley/cast';
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
 import {
   CALLERS,
@@ -22,8 +24,15 @@ import {
 import { DODGE_FOR } from '../../../src/data/alley/fights';
 import { RUN_GAME } from '../../../src/data/alley/games';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
+import {
+  BORI_PRAISES,
+  PRAISES,
+  type GreeterId,
+  type PraiserId,
+} from '../../../src/data/alley/praises';
 import { PREP_BY_DAY } from '../../../src/data/alley/prep';
 import { ROOMS, TEA_DRINKER_IDS, type RoomId } from '../../../src/data/alley/rooms';
+import type { AlleyLine } from '../../../src/data/alley/script';
 import { RESIDENT_IDS, RESIDENT_XS, SMALL_TALK } from '../../../src/data/alley/smallTalk';
 import {
   ALLEY_PLACES,
@@ -35,6 +44,7 @@ import {
   TALK_DISTANCE,
   WALK_RANGE,
 } from '../../../src/data/alley/street';
+import { linesIn } from '../../support/alleyScript';
 import { closestGap } from '../../support/crowd';
 
 const STEP_MS = 1000 / 60;
@@ -820,6 +830,483 @@ describe('골목에서 듣는 소문', () => {
   it('메인 이야기를 듣기 전에는 못 듣는다', () => {
     const stroll = new Stroll({ ...NEW_JOURNEY, day: 2 });
     expect(stroll.spots.some(({ target }) => target.kind === 'rumor')).toBe(false);
+  });
+});
+
+describe('어제 장사 이야기', () => {
+  const praised = (journey: Partial<Journey> = {}, day = 2): Journey =>
+    toldOn(day, { ...NEW_JOURNEY, lastStars: 3, ...journey });
+  /** 그 이웃들의 이야기는 이미 들은 아침 */
+  const praisedExcept = (greeted: readonly GreeterId[], journey: Partial<Journey> = {}): Journey =>
+    praised({ ...journey, morning: { ...NEW_JOURNEY.morning, greeted } });
+  const strong = { stamina: MAX_ABILITY, dexterity: MAX_ABILITY, kindness: MAX_ABILITY };
+  const praiseOf = (id: PraiserId, day = 2) => PRAISES[id][day - 2]?.best ?? [];
+  const speechText = (stroll: Stroll) => stroll.speech?.line.text ?? null;
+  const countBarks = (stroll: Stroll): number =>
+    stroll.drainEvents().filter(({ type }) => type === 'barked').length;
+  const spokenIn = ({ activity }: Stroll): readonly AlleyLine[] =>
+    activity.kind === 'talk' ? activity.lines : [];
+
+  /** 가까운 이웃이 하는 말을 다 듣는다 */
+  function hearOut(stroll: Stroll): void {
+    playUntil(stroll, () => stroll.speech !== null, { isIdle: true });
+    playUntil(stroll, () => stroll.speech === null, { isIdle: true });
+  }
+  /** 걸어가서 말을 건다. room이 있으면 그 건물에 들어가서 건다 */
+  function talkTo(target: StrollTarget, journey: Journey, room: RoomId | null = null): Stroll {
+    const stroll = room ? enterRoom(room, journey) : new Stroll(journey);
+    stroll.approach(target);
+    waitUntilBusy(stroll);
+    return stroll;
+  }
+
+  it('지나가면 걸음을 멈추지 않아도 말풍선으로 들린다', () => {
+    const stroll = new Stroll(praised());
+    hearOut(stroll);
+    stroll.walkTo(RESIDENT_XS['tea-grandpa']);
+    playUntil(stroll, () => stroll.speech !== null, { isIdle: true });
+    expect(speechText(stroll)).toBe(praiseOf('deokbae')[0]?.text);
+    expect(stroll.mingu.isWalking).toBe(true);
+    expect(stroll.activity.kind).toBe('free');
+  });
+
+  it('어제 장사를 안 했으면 아무도 부르지 않는다', () => {
+    const stroll = new Stroll(praised({ lastStars: null }));
+    stroll.walkTo(WALK_RANGE.max);
+    for (let elapsed = 0; elapsed < 10_000; elapsed += STEP_MS) {
+      stroll.update(STEP_MS);
+      expect(stroll.speech).toBeNull();
+    }
+  });
+
+  it('끝까지 들은 이웃은 기록에 남아서, 창을 닫았다가 이어 해도 되풀이하지 않는다', () => {
+    const stroll = new Stroll(praised());
+    playUntil(stroll, () => stroll.speech !== null, { isIdle: true });
+    expect(stroll.journey.morning.greeted).toEqual([]);
+    playUntil(stroll, () => stroll.speech === null, { isIdle: true });
+    expect(stroll.journey.morning.greeted).toEqual(['saemi']);
+
+    const resumed = new Stroll(stroll.journey);
+    run(resumed, 5000);
+    expect(resumed.speech).toBeNull();
+  });
+
+  it('말을 걸러 가는 이웃은 부르지 않고 기다렸다가, 그 이야기부터 대화로 한다', () => {
+    const stroll = new Stroll(praised());
+    hearOut(stroll);
+    stroll.approach(errand('boxes'));
+    playUntil(
+      stroll,
+      () => {
+        expect(stroll.speech).toBeNull();
+        return stroll.activity.kind === 'talk';
+      },
+      { isIdle: true },
+    );
+    const [firstLine] = linesIn(ERRANDS.boxes.opening);
+    expect(spokenIn(stroll)).toEqual(praiseOf('deokbae'));
+    stroll.finishTalk();
+    expect(spokenIn(stroll)[0]).toEqual(firstLine);
+  });
+
+  it('곧 다른 이웃과 말할 참이면, 첫마디만 듣다 끊길 이야기는 꺼내지 않는다', () => {
+    const stroll = new Stroll(praisedExcept(['saemi']));
+    // 덕배 앞을 지나서 할아버지에게 간다
+    stroll.approach(errand('janggi'));
+    playUntil(
+      stroll,
+      () => {
+        expect(stroll.speech).toBeNull();
+        return stroll.activity.kind === 'talk';
+      },
+      { isIdle: true },
+    );
+  });
+
+  it.each<{
+    name: string;
+    target: StrollTarget;
+    from: GreeterId;
+    lines: readonly AlleyLine[];
+    journey: Journey;
+    room?: RoomId;
+  }>([
+    {
+      name: '수다',
+      target: { kind: 'chat', id: 'deokbae' },
+      from: 'deokbae',
+      lines: praiseOf('deokbae'),
+      journey: praised({ doneErrands: ['boxes'] }),
+    },
+    {
+      name: '부탁',
+      target: { kind: 'favor', id: 'empty-chairs' },
+      from: 'tea-grandpa',
+      lines: praiseOf('tea-grandpa', 3),
+      journey: praised({}, 3),
+    },
+    {
+      name: '소문',
+      target: { kind: 'rumor', id: 'one-by-one' },
+      from: 'deokbae',
+      lines: praiseOf('deokbae'),
+      journey: praised(),
+    },
+    {
+      name: '할아버지가 말을 꺼내는 간판',
+      target: errand('sign'),
+      from: 'tea-grandpa',
+      lines: praiseOf('tea-grandpa'),
+      journey: praised({ abilities: strong }),
+    },
+    {
+      name: '덕배가 말을 꺼내는 트럭',
+      target: errand('truck'),
+      from: 'deokbae',
+      lines: praiseOf('deokbae', 3),
+      journey: praised({ abilities: strong }, 3),
+    },
+    {
+      name: '서먹한 보리',
+      target: errand('bori'),
+      from: 'bori',
+      lines: BORI_PRAISES.stranger[0] ?? [],
+      journey: praised({ abilities: strong }),
+    },
+    {
+      name: '가게 안의 새미',
+      target: { kind: 'guest', id: 'saemi' },
+      from: 'saemi',
+      lines: praiseOf('saemi'),
+      journey: praised({ morning: { ...NEW_JOURNEY.morning, prepStars: 1 } }),
+      room: 'shop',
+    },
+    {
+      name: '찻집 안의 할아버지',
+      target: { kind: 'guest', id: 'tea-grandpa' },
+      from: 'tea-grandpa',
+      lines: praiseOf('tea-grandpa'),
+      journey: praised(),
+      room: 'teahouse',
+    },
+  ])('$name: 어제 장사 이야기부터 하고, 마치면 들은 것으로 적는다', (talk) => {
+    const { target, from, lines, journey, room = null } = talk;
+    const stroll = talkTo(target, journey, room);
+    expect(lines).not.toEqual([]);
+    expect(spokenIn(stroll)).toEqual(lines);
+    // 듣는 도중에 창을 닫으면 다음에 처음부터 다시 듣는다
+    expect(stroll.journey.morning.greeted).not.toContain(from);
+    playThrough(stroll);
+    expect(stroll.journey.morning.greeted).toContain(from);
+  });
+
+  it.each<{ name: string; target: StrollTarget; from: PraiserId; room: RoomId | null }>([
+    { name: '재료 손질', target: { kind: 'prep' }, from: 'saemi', room: 'shop' },
+    { name: '장기', target: errand('janggi'), from: 'tea-grandpa', room: null },
+  ])(
+    '$name: 지문으로 여는 이야기는 그 이웃이 입을 열 때 어제 이야기를 한다',
+    ({ target, from, room }) => {
+      const heard = talkTo(target, praisedExcept([from]), room);
+      const [scene, ...rest] = spokenIn(heard);
+      expect(scene?.speaker).toBeNull();
+      expect(rest[0]?.speaker).toBe(from);
+      const stroll = talkTo(target, praised(), room);
+      expect(spokenIn(stroll)).toEqual([scene, ...praiseOf(from), ...rest]);
+    },
+  );
+
+  it('할아버지의 말을 듣던 중에 장기를 시작하면, 장기 이야기보다 듣던 말을 먼저 마저 한다', () => {
+    const lines = praiseOf('tea-grandpa');
+    for (const index of [1, 2, 3]) {
+      const stroll = new Stroll(praisedExcept(['saemi', 'deokbae']));
+      stroll.walkTo(RESIDENT_XS['tea-grandpa']);
+      playUntil(stroll, () => stroll.speech?.line === lines[index], { isIdle: true });
+      stroll.approach(errand('janggi'));
+      waitUntilBusy(stroll);
+      expect(spokenIn(stroll)).toEqual(lines.slice(index));
+    }
+  });
+
+  it('차를 배울 때는 차 이야기만 하고, 어제 이야기는 다음에 말을 걸면 한다', () => {
+    const stroll = talkTo(errand('brew'), praised(), 'teahouse');
+    expect(spokenIn(stroll)).toEqual(linesIn(ERRANDS.brew.opening).slice(0, 6));
+    playThrough(stroll);
+    expect(stroll.journey.brewCount).toBe(1);
+    expect(stroll.journey.morning.greeted).toEqual([]);
+    stroll.approach({ kind: 'guest', id: 'tea-grandpa' });
+    waitUntilBusy(stroll);
+    expect(spokenIn(stroll)).toEqual(praiseOf('tea-grandpa'));
+  });
+
+  it('아직 못 고치는 간판을 볼 때는 할아버지가 없는 셈이라 어제 이야기를 안 한다', () => {
+    const stroll = talkTo(errand('sign'), praised());
+    expect(spokenIn(stroll).map(({ speaker }) => speaker)).toEqual([null, null]);
+    playThrough(stroll);
+    expect(stroll.journey.morning.greeted).toEqual([]);
+  });
+
+  it('부탁을 다시 미루고 다른 이야기로 이어져도 어제 이야기는 한 번만 한다', () => {
+    const morning = { ...NEW_JOURNEY.morning, heardFavors: ['ripe-strawberries'] } as const;
+    const stroll = talkTo(
+      { kind: 'favor', id: 'ripe-strawberries' },
+      praised({ doneErrands: ['boxes'], morning }, 3),
+    );
+    const [opening] = praiseOf('deokbae', 3);
+    let times = 0;
+    let lines: readonly AlleyLine[] = [];
+    while (stroll.activity.kind !== 'free') {
+      if (spokenIn(stroll) !== lines) {
+        lines = spokenIn(stroll);
+        times += lines.filter((line) => line === opening).length;
+      }
+      if (stroll.activity.kind === 'choose') stroll.choose(stroll.activity.labels.length - 1);
+      else stroll.finishTalk();
+    }
+    expect(times).toBe(1);
+  });
+
+  it('찻집으로 가는 동안 문 앞의 할아버지는 기다렸다가, 나오면 이야기한다', () => {
+    const stroll = new Stroll(praisedExcept(['saemi', 'deokbae', 'bori']));
+    stroll.approach({ kind: 'enter', id: 'teahouse' });
+    playUntil(
+      stroll,
+      () => {
+        expect(stroll.speech).toBeNull();
+        return stroll.room === 'teahouse';
+      },
+      { isIdle: true },
+    );
+    stroll.approach({ kind: 'exit' });
+    playUntil(stroll, () => stroll.speech !== null, { isIdle: true });
+    expect(stroll.room).toBeNull();
+    expect(stroll.speech?.from).toBe('tea-grandpa');
+  });
+
+  it('가게로 뛰어가는 길에는 문에서 끊길 말을 아무도 꺼내지 않는다', () => {
+    const stroll = new Stroll(praisedExcept(['saemi'], { lastStars: 1 }));
+    // 걸어가면 가는 길에 다 들어 버려서, 골목 끝에 바로 세워 둔다
+    stroll.mingu.moveTo(ALLEY_PLACES.bakery);
+    stroll.approach(SHOP_DOOR);
+    const talkers = new Set<string>();
+    playUntil(
+      stroll,
+      () => {
+        const { room, speech } = stroll;
+        if (speech) talkers.add(speech.from);
+        return room === 'shop';
+      },
+      { isIdle: true },
+    );
+    expect([...talkers]).toEqual([]);
+  });
+
+  it('건물에 들어가면 말풍선을 거둔다', () => {
+    const stroll = new Stroll(praised());
+    playUntil(stroll, () => stroll.speech !== null, { isIdle: true });
+    stroll.approach(SHOP_DOOR);
+    playUntil(stroll, () => stroll.room === 'shop', { isIdle: true });
+    expect(stroll.speech).toBeNull();
+    run(stroll, 3000);
+    expect(stroll.speech).toBeNull();
+    expect(stroll.journey.morning.greeted).toEqual([]);
+  });
+
+  it('어제 이야기가 붙어도 열 줄 넘게 말만 하지 않는다', () => {
+    const mornings = [2, 3].flatMap((day) =>
+      ([0, 1, 3] as const).flatMap((lastStars) =>
+        [[], STREET_ERRAND_IDS].flatMap((doneErrands) =>
+          [null, ...FAVOR_IDS].map((favor) =>
+            praised(
+              {
+                lastStars,
+                doneErrands,
+                abilities: strong,
+                morning: { ...NEW_JOURNEY.morning, favor },
+              },
+              day,
+            ),
+          ),
+        ),
+      ),
+    );
+    /** 고르거나 놀이가 나올 때까지 이어지는 말의 수 */
+    const linesInRow = (stroll: Stroll): number => {
+      let count = 0;
+      while (stroll.activity.kind === 'talk') {
+        count += stroll.activity.lines.length;
+        stroll.finishTalk();
+      }
+      return count;
+    };
+    const tooLong = mornings.flatMap((journey) =>
+      ([null, 'shop', 'teahouse'] as const).flatMap((room) => {
+        const { spots } = room ? enterRoom(room, journey) : new Stroll(journey);
+        return spots
+          .map(({ target }) => target)
+          .filter(({ kind }) => kind !== 'enter' && kind !== 'exit' && kind !== 'open')
+          .map((target) => ({ target, count: linesInRow(talkTo(target, journey, room)) }))
+          .filter(({ count }) => count > 10);
+      }),
+    );
+    expect(tooLong).toEqual([]);
+  });
+
+  describe('보리의 꼬리', () => {
+    const boriX = RESIDENT_XS.bori;
+    /** 다른 이웃의 말을 안 들으려고 이미 다 들은 아침으로 한다 */
+    const proud = (journey: Partial<Journey> = {}): Journey =>
+      praisedExcept(['saemi', 'deokbae', 'tea-grandpa'], journey);
+    const walkNear = (stroll: Stroll, distance: number): void => {
+      stroll.walkTo(boriX - distance);
+      playUntil(stroll, () => !stroll.mingu.isWalking, { isIdle: true });
+    };
+
+    it('별 셋을 다 딴 다음 날, 서먹한 보리는 꼬리를 흔들다가 들키고 나서야 짖는다', () => {
+      const stroll = new Stroll(proud());
+      walkNear(stroll, BORI.barkDistance + 20);
+      expect(stroll.isBoriWagging).toBe(true);
+      stroll.drainEvents();
+
+      walkNear(stroll, BORI.barkDistance - 10);
+      expect(stroll.isBoriWagging).toBe(true);
+      expect(stroll.isBoriBarking).toBe(false);
+      run(stroll, BORI.pretendAfterMs);
+      expect(stroll.isBoriWagging).toBe(false);
+      expect(stroll.isBoriBarking).toBe(true);
+      expect(stroll.speech?.from).toBe('bori');
+      // 짖기 시작하는 소리와 말풍선이 뜨는 소리는 한 번으로 친다
+      expect(countBarks(stroll)).toBe(1);
+      playUntil(stroll, () => stroll.speech === null, { isIdle: true });
+      expect(countBarks(stroll)).toBe(1);
+    });
+
+    it('가게로 뛰어서 지나가기만 해도 들킨다', () => {
+      const stroll = new Stroll(proud());
+      stroll.mingu.moveTo(boriX + BORI.wagDistance + 10);
+      stroll.approach(SHOP_DOOR);
+      playUntil(stroll, () => stroll.isBoriWagging, { isIdle: true });
+      playUntil(
+        stroll,
+        () => {
+          expect(stroll.room).toBeNull();
+          return stroll.speech?.from === 'bori';
+        },
+        { isIdle: true },
+      );
+      expect(stroll.isBoriBarking).toBe(true);
+    });
+
+    it('들킨 뒤에는 민구가 뛰어서 멀어져도 하던 시치미를 끝까지 뗀다', () => {
+      const stroll = new Stroll(proud());
+      walkNear(stroll, -BORI.barkDistance - 20);
+      stroll.approach(SHOP_DOOR);
+      const poses = new Set<string>();
+      playUntil(
+        stroll,
+        () => {
+          if (stroll.speech?.from === 'bori') poses.add(stroll.isBoriBarking ? '짖기' : '딴청');
+          return stroll.journey.morning.greeted.includes('bori');
+        },
+        { isIdle: true },
+      );
+      expect([...poses]).toEqual(['짖기']);
+    });
+
+    it('들킨 뒤에는 조금 물러나도 안 흔들고, 멀리 갔다 오면 또 흔들다가 들킨다', () => {
+      const stroll = new Stroll(proud());
+      walkNear(stroll, BORI.barkDistance - 30);
+      hearOut(stroll);
+      walkNear(stroll, BORI.barkDistance + 30);
+      expect(stroll.isBoriWagging).toBe(false);
+      expect(stroll.isBoriBarking).toBe(false);
+
+      walkNear(stroll, BORI.wagDistance + 10);
+      walkNear(stroll, BORI.barkDistance + 30);
+      expect(stroll.isBoriWagging).toBe(true);
+      stroll.drainEvents();
+      walkNear(stroll, BORI.barkDistance - 30);
+      run(stroll, BORI.pretendAfterMs);
+      expect(stroll.isBoriBarking).toBe(true);
+      expect(stroll.speech).toBeNull();
+      expect(countBarks(stroll)).toBe(1);
+    });
+
+    it('꼬리를 흔드는 보리에게 말을 걸면 바로 들키고, 짖는 소리는 대화에서만 난다', () => {
+      const stroll = new Stroll(proud({ abilities: strong }));
+      walkNear(stroll, BORI.barkDistance + 20);
+      stroll.drainEvents();
+      stroll.approach(errand('bori'));
+      waitUntilBusy(stroll);
+      expect(spokenIn(stroll)[0]?.sound).toBe('bark');
+      expect(stroll.isBoriWagging).toBe(false);
+      expect(stroll.isBoriBarking).toBe(true);
+      run(stroll, 3000);
+      expect(countBarks(stroll)).toBe(0);
+    });
+
+    it('할머니와 이야기하며 지나갈 때는 못 봐서, 보리가 그대로 꼬리를 흔든다', () => {
+      const stroll = storyOn(2, { ...NEW_JOURNEY, lastStars: 3 });
+      let nearbyMs = 0;
+      playThrough(stroll, {
+        onFrame: () => {
+          if (stroll.activity.kind === 'free') return;
+          if (Math.abs(stroll.mingu.x - boriX) >= BORI.barkDistance) return;
+          nearbyMs += STEP_MS;
+          expect(stroll.isBoriWagging).toBe(true);
+        },
+      });
+      expect(nearbyMs).toBeGreaterThan(BORI.pretendAfterMs);
+      expect(countBarks(stroll)).toBe(0);
+    });
+
+    it('친해진 보리는 별 셋을 딴 다음 날 반갑게 짖고, 아니면 조용히 따라온다', () => {
+      const heardWith = (lastStars: Stars) => {
+        const stroll = new Stroll(proud({ lastStars, doneErrands: ['bori'] }));
+        run(stroll, 200);
+        const { isBoriWagging } = stroll;
+        const poses = new Set<string>();
+        for (let elapsed = 0; elapsed < 10_000; elapsed += STEP_MS) {
+          stroll.update(STEP_MS);
+          const { speech, isBoriBarking } = stroll;
+          if (speech) poses.add(`${speech.line.speaker}: ${isBoriBarking ? '짖기' : '꼬리'}`);
+        }
+        stroll.walkTo(WALK_RANGE.max);
+        run(stroll, 20_000);
+        return { isBoriWagging, poses: [...poses], barks: countBarks(stroll) };
+      };
+      const poses = ['bori: 짖기', 'mingu: 꼬리'];
+      expect(heardWith(3)).toEqual({ isBoriWagging: true, poses, barks: 1 });
+      expect(heardWith(2)).toEqual({ isBoriWagging: false, poses: [], barks: 0 });
+    });
+
+    it('친해진 보리는 별이 몇 개든 쓰다듬는 동안 꼬리를 흔든다', () => {
+      const stroll = new Stroll(proud({ lastStars: 1, doneErrands: ['bori'] }));
+      run(stroll, 200);
+      expect(stroll.isBoriWagging).toBe(false);
+      stroll.approach({ kind: 'chat', id: 'bori' });
+      waitUntilBusy(stroll);
+      expect(stroll.isBoriWagging).toBe(true);
+    });
+
+    it.each([{ doneErrands: [] }, { doneErrands: ['bori'] }] as const)(
+      '양아치나 한결이 와 있는 동안에는 꼬리를 흔들지 않는다: $doneErrands',
+      ({ doneErrands }) => {
+        let framesNearby = 0;
+        for (const day of [2, 3]) {
+          const stroll = storyOn(day, { ...NEW_JOURNEY, lastStars: 3, doneErrands });
+          playThrough(stroll, {
+            onFrame: () => {
+              const { castNow, mingu } = stroll;
+              if (!INTRUDER_IDS.some((id) => castNow.has(id))) return;
+              const gap = Math.abs((castNow.get('bori')?.x ?? Infinity) - mingu.x);
+              if (gap < BORI.wagDistance) framesNearby += 1;
+              expect(stroll.isBoriWagging).toBe(false);
+            },
+          });
+        }
+        expect(framesNearby).toBeGreaterThan(0);
+      },
+    );
   });
 });
 

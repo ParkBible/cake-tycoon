@@ -36,6 +36,11 @@ export class Walker {
     return this.goalX !== null || this.steering !== null;
   }
 
+  /** 가고 있는 자리까지 남은 거리. 서 있거나 방향키로 걸으면 0 */
+  get distanceLeft(): number {
+    return this.goalX === null ? 0 : Math.abs(this.goalX - this.currentX);
+  }
+
   walkTo(x: number): void {
     this.steering = null;
     const goalX = this.clamp(x);

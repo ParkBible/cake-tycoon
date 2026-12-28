@@ -7,6 +7,7 @@ import type { FightGame } from '../../core/alley/fightGame';
 import type { CastId } from '../../core/alley/streetCast';
 import {
   GANG_IDS,
+  type BoriPose,
   type FighterPose,
   type FoePose,
   type GangId,
@@ -17,12 +18,14 @@ import type { FriendId } from '../../data/alley/neighbors';
 import { ALLEY_PLACES, ALLEY_WIDTH, PASSERSBY } from '../../data/alley/street';
 import { PixelText } from '../../ui/PixelText';
 import { isBlinkOn } from '../../ui/blink';
+import type { Rect } from '../../ui/rect';
 import { screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { TEXT_COLORS, paletteColor, TEXT_OUTLINE_PX } from '../../ui/theme';
 import { signText } from '../story/signText';
 import { HeartPop } from './HeartPop';
 import { SpotMarks } from './SpotMarks';
+import { StreetBubble } from './StreetBubble';
 import { WalkerImage, personLook, toScreenPixel, type WalkerLook } from './WalkerImage';
 import {
   BOXES,
@@ -31,10 +34,12 @@ import {
   FEET_Y,
   FLOWER_POT,
   KITTEN,
+  MARK_SIZE,
   PASSERBY_FEET_Y,
   PERSON_AREA,
   PUDDLE_BOTTOM,
   ROOM_ENTRANCE_AREA,
+  STREET_BUBBLE,
   TEA_SIGN,
   THING_AREAS,
   TRUCK,
@@ -50,6 +55,7 @@ const ANCHOR_EASE_MS = 160;
 /** 놀라 돌아선 행인이 앞줄과 뒷줄을 바꾸는 속도 */
 const LANE_EASE_MS = 120;
 const BARK_INTERVAL_MS = 220;
+const WAG_INTERVAL_MS = 130;
 /** 힘을 쓸 때 몸이 들썩이는 폭 */
 const HEAVE_PX = 1.5;
 /** 짐은 가슴 앞에 안는다. 할머니는 키가 작아서 낮게 든다. rise는 발끝에서 잰 높이 */
@@ -141,6 +147,7 @@ export class StreetView {
   private readonly bundle: Phaser.GameObjects.Image;
   private readonly hand: Phaser.GameObjects.Image;
   private readonly foeMark: Phaser.GameObjects.Image;
+  private readonly bubble: StreetBubble;
   /** 방금 찬 이웃의 하트와 그 하트가 머리 위에 뜬 사람. 없으면 null */
   private heartPop: { readonly over: FriendId | 'mingu'; readonly view: HeartPop } | null = null;
   /** 화면에 보이는 폭. 골목 좌표 */
@@ -195,6 +202,7 @@ export class StreetView {
 
     this.dawn = scene.add.rectangle(0, 0, width, height, DAWN.color).setOrigin(0);
     this.dawn.setAlpha(this.dawnAlpha());
+    this.bubble = scene.add.existing(new StreetBubble(scene));
     this.render(0);
   }
 
@@ -202,6 +210,7 @@ export class StreetView {
   setVisible(isVisible: boolean): void {
     this.street.setVisible(isVisible);
     this.dawn.setVisible(isVisible);
+    if (!isVisible) this.bubble.setVisible(false);
   }
 
   /** 도운 일이 늘었으면 그만큼 날이 밝는다 */
@@ -270,9 +279,10 @@ export class StreetView {
     this.renderPassersby(deltaMs);
     this.renderThings();
     this.renderBundle();
-    this.renderMarks();
     this.moveCamera(deltaMs);
     this.renderHeartPop(deltaMs);
+    this.renderSpeech(deltaMs);
+    this.renderMarks();
   }
 
   private renderCast(): void {
@@ -286,10 +296,16 @@ export class StreetView {
       const image = this.cast.get(id) ?? this.addToCast(id);
       if (isGang(id) && this.stroll.isLeaving(id)) image.look = fleeingLook(id);
       image.show(walker);
-      if (id !== 'bori' || walker.isWalking) continue;
-      const isOpen = isBlinkOn(this.scene.time.now, BARK_INTERVAL_MS);
-      if (this.stroll.isBoriBarking && isOpen) image.setTexture(SPRITE_KEYS.bori('bark'));
+      if (id === 'bori' && !walker.isWalking) image.setTexture(SPRITE_KEYS.bori(this.boriPose));
     }
+  }
+
+  /** 앉아 있는 보리. 짖거나 꼬리를 흔들 때는 앉은 그림과 번갈아 보여 준다 */
+  private get boriPose(): BoriPose {
+    const { isBoriBarking, isBoriWagging } = this.stroll;
+    const { now } = this.scene.time;
+    if (isBoriBarking && isBlinkOn(now, BARK_INTERVAL_MS)) return 'bark';
+    return isBoriWagging && isBlinkOn(now, WAG_INTERVAL_MS) ? 'wag' : 'sit';
   }
 
   /** 싸우는 두 사람은 걷는 그림 대신 싸우는 자세로 바꿔 그린다 */
@@ -372,20 +388,58 @@ export class StreetView {
     );
   }
 
-  /** 걸어 다닐 때만 표시를 띄운다. 이야기하는 동안에는 얼굴에 눈이 가야 한다 */
+  /** 걸어 다닐 때만 표시를 띄운다. 이야기하는 동안에는 얼굴에 눈이 가야 한다. 말풍선에 가리는 표시는 감추므로 말풍선 다음에 부른다 */
   private renderMarks(): void {
-    const { activity, spots, journey } = this.stroll;
+    const { activity, spots, journey, speech } = this.stroll;
     const isFree = activity.kind === 'free';
-    const { heartsX } = this;
-    this.marks.render(isFree ? spots.filter(({ x }) => x !== heartsX) : []);
-    this.hand.setVisible(isFree && isMorningOver(journey)).setY(HAND.top - this.marks.lift);
+    // 하트가 떠 있는 사람과 말을 건 이웃의 표시도, 가게 문의 손가락도 감춘다. 민구가 받아치는 동안 잠깐씩 나타나면 어수선하다
+    const hiddenXs = [this.heartsX, speech && this.personX(speech.from)];
+    const isShown = (spot: Spot): boolean =>
+      !hiddenXs.includes(spot.x) && !this.bubble.covers(this.markRectOf(spot));
+    this.marks.render(isFree ? spots.filter(isShown) : []);
+    this.hand
+      .setVisible(isFree && speech === null && isMorningOver(journey))
+      .setY(HAND.top - this.marks.lift);
+  }
+
+  /** 표시가 뜨는 화면의 자리. 까딱이며 올라간 만큼은 빼야 말풍선 끝에 걸친 표시가 깜빡거리지 않는다 */
+  private markRectOf(spot: Spot): Rect {
+    const width = MARK_SIZE.width * STORY_STAGE_SCALE;
+    const height = MARK_SIZE.height * STORY_STAGE_SCALE;
+    const bottom = this.street.y + areaOf(spot).markBottom * STORY_STAGE_SCALE;
+    return { left: this.toScreenX(spot.x) - width / 2, top: bottom - height, width, height };
   }
 
   /** 하트가 떠 있는 사람의 자리 */
   private get heartsX(): number | undefined {
-    const { over } = this.heartPop ?? {};
-    if (over === 'mingu') return this.stroll.mingu.x;
-    return over && this.stroll.castNow.get(over)?.x;
+    return this.heartPop ? this.personX(this.heartPop.over) : undefined;
+  }
+
+  /** 골목에 없는 사람이면 undefined */
+  private personX(person: string | null): number | undefined {
+    if (person === 'mingu') return this.stroll.mingu.x;
+    const found = [...this.stroll.castNow].find(([id]) => id === person);
+    return found?.[1].x;
+  }
+
+  private toScreenX(x: number): number {
+    return this.street.x + toScreenPixel(x) * STORY_STAGE_SCALE;
+  }
+
+  /** 말풍선은 화면이 다 움직인 다음에 놓아야 걷는 사람의 머리 위에서 떨리지 않는다 */
+  private renderSpeech(deltaMs: number): void {
+    const { speech } = this.stroll;
+    const speakerX = speech ? this.personX(speech.line.speaker) : undefined;
+    if (!speech || speakerX === undefined) {
+      this.bubble.setVisible(false);
+      return;
+    }
+    const { bottom } = STREET_BUBBLE;
+    const tipY = speech.line.speaker === 'bori' ? bottom.dog : bottom.person;
+    this.bubble.render(deltaMs, speech, {
+      x: this.toScreenX(speakerX),
+      y: this.street.y + tipY * STORY_STAGE_SCALE,
+    });
   }
 
   /** 하트는 걸어가는 사람을 따라간다 */

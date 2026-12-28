@@ -39,7 +39,7 @@ const GUEST_TALK: Readonly<Record<RoomGuestId, readonly (readonly AlleyLine[])[]
   saemi: KITCHEN_TALK,
 };
 
-export function isBoriFriend({ doneErrands }: Journey): boolean {
+export function isBoriFriend({ doneErrands }: Pick<Journey, 'doneErrands'>): boolean {
   return doneErrands.includes('bori');
 }
 

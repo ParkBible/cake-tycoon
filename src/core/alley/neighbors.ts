@@ -1,4 +1,5 @@
 import { FOLK_NAMES } from '../../data/alley/cast';
+import { FAREWELLS } from '../../data/alley/farewells';
 import {
   CALLERS,
   FAVORS,
@@ -33,6 +34,21 @@ export function heartsOf(
   return Math.min(helped.length + told.length + kept.length, MAX_HEARTS);
 }
 
+/** 하트가 가장 많이 찬 이웃. 똑같으면 부탁을 들어준 이웃이 먼저다 */
+export function closestFriend(journey: Journey): FriendId {
+  const closenessOf = (friend: FriendId): number =>
+    heartsOf(journey, friend) + (hasKeptFavorOf(journey, friend) ? 0.5 : 0);
+  return FRIEND_IDS.reduce((closest, friend) =>
+    closenessOf(friend) > closenessOf(closest) ? friend : closest,
+  );
+}
+
+/** 가장 친해진 이웃이 내일을 두고 하는 말 */
+export function farewellFrom(journey: Journey, friend: FriendId): string {
+  const { kept, usual } = FAREWELLS[friend];
+  return hasKeptFavorOf(journey, friend) ? kept : usual;
+}
+
 /** 지금 맡을 수 있는 부탁. 메인 이야기를 마쳐야 들을 수 있고, 하나를 맡으면 나머지는 사라진다 */
 export function openFavors({ day, morning }: Journey): readonly FavorId[] {
   return morning.favor === null ? favorsToday({ day, morning }) : [];
@@ -65,17 +81,26 @@ export function acceptFavor(journey: Journey, id: FavorId): Journey {
   return { ...journey, morning: { ...journey.morning, favor: id } };
 }
 
-/** 장사를 마치고 맡은 부탁을 지켰는지 적는다. 같은 날 장사를 다시 하면 마지막 결과만 남는다 */
-export function recordShop(journey: Journey, { favor }: Pick<DayResult, 'favor'>): Journey {
+/** 장사를 마치고 딴 별과, 맡은 부탁을 지켰는지 적는다. 같은 날 장사를 다시 하면 마지막 결과만 남는다 */
+export function recordShop(
+  journey: Journey,
+  { favor, stars }: Pick<DayResult, 'favor' | 'stars'>,
+): Journey {
   const { favor: id } = journey.morning;
-  if (id === null) return journey;
   const others = journey.keptFavors.filter((kept) => kept !== id);
-  return { ...journey, keptFavors: favor?.isDone ? [...others, id] : others };
+  return {
+    ...journey,
+    keptFavors: id !== null && favor?.isDone ? [...others, id] : others,
+    lastStars: stars,
+  };
 }
 
-/** 장사를 건너뛰면 맡은 부탁도 없던 일이 된다. 못 지켰다고 서운해하는 사람은 없다 */
+/**
+ * 장사를 건너뛰면 별 하나만큼 번 것으로 친다 (journey.ts의 earningsWhenSkipped).
+ * 맡은 부탁은 없던 일이 된다. 못 지켰다고 서운해하는 사람은 없다
+ */
 export function skipShop(journey: Journey): Journey {
-  return { ...journey, morning: { ...journey.morning, favor: null } };
+  return { ...journey, lastStars: 1, morning: { ...journey.morning, favor: null } };
 }
 
 /** 친해진 이웃에게 아직 안 들은 속 이야기가 있는지 */
@@ -94,6 +119,10 @@ export function finishHeartTalk(journey: Journey, friend: FriendId): Journey {
 export function callerToday({ day, morning }: Journey): Caller | null {
   if (!morning.isMainDone) return null;
   return CALLERS.find((caller) => caller.day === day) ?? null;
+}
+
+function hasKeptFavorOf({ keptFavors }: Journey, friend: FriendId): boolean {
+  return keptFavors.some((id) => FAVORS[id].from === friend);
 }
 
 function favorsToday({ day, morning }: Pick<Journey, 'day' | 'morning'>): readonly FavorId[] {
