@@ -28,7 +28,7 @@ import {
 
 const FLOATING_TEXT_MS = 700;
 /** 이웃이 하는 말은 바쁜 중에도 읽을 수 있게 더 오래 둔다 */
-const NEIGHBOR_WORDS_MS = 1600;
+export const NEIGHBOR_WORDS_MS = 1600;
 const RUSH_WORD_MS = 1800;
 const COMBO_WORD_MS = 1000;
 
@@ -60,6 +60,12 @@ type ServedEvent = Extract<DayEvent, { readonly type: 'served' }>;
 type TeaServedEvent = Extract<DayEvent, { readonly type: 'tea-served' }>;
 type NeighborSpokeEvent = Extract<DayEvent, { readonly type: 'neighbor-spoke' }>;
 
+/** 손님에게 날아가는 케이크나 냉차 */
+interface Flight {
+  /** 닿으면 뜰 이웃의 말. 없으면 null */
+  words: string | null;
+}
+
 export interface EventEffectsOptions {
   readonly layout: KitchenLayout;
   readonly seats: readonly SeatView[];
@@ -74,8 +80,8 @@ export interface EventEffectsOptions {
 export class EventEffects {
   /** 손님 자리마다 지금 떠 있는 글자. 이웃의 말은 번 돈과 함께 뜬다 */
   private readonly seatFloats = new Map<number, readonly PixelText[]>();
-  /** 날아가는 케이크가 닿으면 이웃이 할 말 */
-  private readonly wordsOnArrival = new Map<number, string>();
+  /** 자리마다 날아가고 있는 것. 먼저 던진 것이 먼저 닿는다 */
+  private readonly flights = new Map<number, readonly Flight[]>();
   private rushWord: Phaser.GameObjects.Image | null = null;
   private comboWord: Phaser.GameObjects.Image | null = null;
   private flyingMoney = 0;
@@ -190,6 +196,8 @@ export class EventEffects {
     this.flyingMoney += earned ?? 0;
     // 규칙에서는 이미 받은 것이지만, 닿을 때까지는 받을 손님과 주문이 그대로 보여야 한다
     seatView?.hold();
+    const flight: Flight = { words: null };
+    this.flights.set(seat, [...this.flightsTo(seat), flight]);
     fly(this.scene, item, {
       from,
       to: this.seatTop(seat),
@@ -198,11 +206,14 @@ export class EventEffects {
       onArrive: () => {
         item.destroy();
         seatView?.release();
-        if (earned === null) this.floatOverSeat(seat, '냠!', TEXT_COLORS.normal);
-        else {
-          this.payFrom(seat, earned);
-          this.throwCoins(this.seatTop(seat), earned);
-        }
+        this.flights.set(
+          seat,
+          this.flightsTo(seat).filter((other) => other !== flight),
+        );
+        if (flight.words !== null) this.floatWords(seat, flight.words, earned);
+        else if (earned === null) this.floatOverSeat(seat, '냠!', TEXT_COLORS.normal);
+        else this.floatOverSeat(seat, `+${earned}`, TEXT_COLORS.earned);
+        if (earned !== null) this.throwCoins(this.seatTop(seat), earned);
         this.announceCombo(streak);
       },
     });
@@ -272,20 +283,20 @@ export class EventEffects {
     });
   }
 
-  /** 이웃이 앉거나 떠나며 하는 말은 바로 띄우고, 케이크를 받고 하는 말은 케이크가 닿기를 기다린다 */
+  /**
+   * 그 자리로 날아가는 것이 있으면 마지막 것이 닿을 때 말한다. 케이크를 받고 하는 말도,
+   * 앞 손님이 방금 받고 나간 자리에 앉으며 하는 말도 그래야 번 돈 글자에 지워지지 않는다
+   */
   private hearNeighbor({ seat, moment, neighbor }: NeighborSpokeEvent): void {
     const { name, words } = neighbor;
     const text = `${name}:${this.options.layout.wordsSeparator}${words[moment]}`;
-    if (moment === 'served') this.wordsOnArrival.set(seat, text);
+    const flight = this.flightsTo(seat).at(-1);
+    if (flight) flight.words = text;
     else this.floatWords(seat, text, null);
   }
 
-  /** 번 돈이 떠오른다. 이웃이 할 말이 있으면 함께 띄운다 */
-  private payFrom(seat: number, earned: number): void {
-    const words = this.wordsOnArrival.get(seat);
-    this.wordsOnArrival.delete(seat);
-    if (words === undefined) this.floatOverSeat(seat, `+${earned}`, TEXT_COLORS.earned);
-    else this.floatWords(seat, words, earned);
+  private flightsTo(seat: number): readonly Flight[] {
+    return this.flights.get(seat) ?? [];
   }
 
   /** 누가 하는 말인지 적혀 있어서, 그 자리에 새 손님이 바로 앉아도 그대로 둔다. 번 돈은 말풍선을 피해 말 위에 띄운다 */

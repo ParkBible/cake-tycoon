@@ -13,6 +13,7 @@ import { recordDay } from '../core/save';
 import { signName } from '../core/shopName';
 import { isTimeStopped, tutorialFor, tutorialStep } from '../core/tutorial';
 import { DAYS } from '../data/days';
+import { CAKE_FLIGHT_MS } from '../data/effects';
 import { MENU } from '../data/music/menu';
 import { SHOP_DAY, SHOP_DAY_CLOSING_BPM, SHOP_DAY_RUSH_BPM } from '../data/music/shopDay';
 import { TALK_SFX } from '../data/sfx';
@@ -27,6 +28,7 @@ import { showBigWord } from '../ui/bigWord';
 import { screenShapeOf } from '../ui/screen';
 import { SPRITE_KEYS } from '../ui/sprites';
 import { UI_COLORS } from '../ui/theme';
+import { NEIGHBOR_WORDS_MS } from './game/EventEffects';
 import { KitchenView } from './game/KitchenView';
 import { TutorialView } from './game/TutorialView';
 import { kitchenLayoutOf } from './game/layout';
@@ -54,6 +56,8 @@ const READY_MS = 900;
 const OPEN_MS = 800;
 /** 문을 닫고 정산 화면으로 넘어가기 전에 마지막 연출을 보여 주는 시간 */
 const RESULT_DELAY_MS = 1200;
+/** 골목을 다녀온 날은 마지막 손님이 이웃일 수 있다. 케이크를 받고 하는 말까지 다 보여 준다 */
+const ALLEY_RESULT_DELAY_MS = CAKE_FLIGHT_MS + NEIGHBOR_WORDS_MS;
 /** 문을 열기 전에 앞 화면의 음악이 잦아드는 시간. READY가 사라지기 전에 조용해져야 장사 곡이 힘차게 시작한다 */
 const OPENING_FADE_SEC = 0.4;
 /** 문을 닫을 때 음악이 잦아드는 시간. 정산 화면으로 넘어가기 전에 끝난다 */
@@ -261,7 +265,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
   }
 
   private scheduleResult(result: DayResult): void {
-    this.time.delayedCall(RESULT_DELAY_MS, () =>
+    this.time.delayedCall(this.journey ? ALLEY_RESULT_DELAY_MS : RESULT_DELAY_MS, () =>
       goToResult(this, this.dayNumber, result, this.journey),
     );
   }
