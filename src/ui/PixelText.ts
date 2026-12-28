@@ -39,6 +39,17 @@ export class PixelText extends Phaser.GameObjects.Text {
     this.setOrigin(ORIGIN_X[align], 0);
   }
 
+  /**
+   * 폭에 맞게 나눈 줄들. 화면에 보이던 글자는 그대로 둔다.
+   * 나누는 폭을 풀어 두지 않으면, 나눈 줄을 이어서 다시 넣을 때 한 번 더 나눈다
+   */
+  wrapLines(text: string, width: number): string[] {
+    this.setWordWrapWidth(width);
+    const lines = this.getWrappedText(text);
+    this.setWordWrapWidth(null);
+    return lines;
+  }
+
   override updateText(): this {
     super.updateText();
 

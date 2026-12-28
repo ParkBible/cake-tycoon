@@ -173,6 +173,9 @@ export const KITTEN = {
 } as const satisfies Readonly<Record<string, Place>>;
 export const PUDDLE_BOTTOM = 119;
 
+/** 머리 위에 뜨는 "!" 그림의 크기 */
+export const MARK_SIZE = { width: 15, height: 18 } as const;
+
 export const PERSON_AREA: TapArea = { halfWidth: 16, top: 44, bottom: 122, markBottom: 66 };
 export const DOG_AREA: TapArea = { halfWidth: 18, top: 68, bottom: 122, markBottom: 82 };
 /** 표시가 간판의 가게 이름을 가리지 않게 차양 앞에 띄운다 */

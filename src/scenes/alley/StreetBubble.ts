@@ -59,13 +59,21 @@ export class StreetBubble extends Phaser.GameObjects.Container {
     );
   }
 
+  /** 화면의 그 네모를 조금이라도 가리는지 */
+  covers({ left, top, width, height }: Rect): boolean {
+    if (!this.visible) return false;
+    const isBeside = left + width <= this.x || left >= this.x + this.size.width;
+    const isAboveOrBelow = top + height <= this.y || top >= this.y + this.size.height;
+    return !isBeside && !isAboveOrBelow;
+  }
+
   /** 줄을 미리 나누고, 말풍선을 다 나왔을 때의 크기로 그린다 */
   private write(line: AlleyLine): void {
     this.line = line;
     const { padding, textWidth } = STREET_BUBBLE;
-    this.lineText.setWordWrapWidth(textWidth);
-    const rows = this.lineText.getWrappedText(line.text).map((row) => row.trimEnd());
-    this.lineText.setWordWrapWidth(null).setText(rows.join('\n'));
+    // 줄 끝의 빈칸까지 재면 말풍선이 그만큼 넓어진다
+    const rows = this.lineText.wrapLines(line.text, textWidth).map((row) => row.trimEnd());
+    this.lineText.setText(rows.join('\n'));
     this.wrappedText = rows.join('\n');
     const rect: Rect = {
       left: 0,

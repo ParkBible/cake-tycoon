@@ -18,6 +18,7 @@ import type { FriendId } from '../../data/alley/neighbors';
 import { ALLEY_PLACES, ALLEY_WIDTH, PASSERSBY } from '../../data/alley/street';
 import { PixelText } from '../../ui/PixelText';
 import { isBlinkOn } from '../../ui/blink';
+import type { Rect } from '../../ui/rect';
 import { screenSizeOf } from '../../ui/screen';
 import { SPRITE_KEYS } from '../../ui/sprites';
 import { TEXT_COLORS, paletteColor, TEXT_OUTLINE_PX } from '../../ui/theme';
@@ -33,6 +34,7 @@ import {
   FEET_Y,
   FLOWER_POT,
   KITTEN,
+  MARK_SIZE,
   PASSERBY_FEET_Y,
   PERSON_AREA,
   PUDDLE_BOTTOM,
@@ -277,10 +279,10 @@ export class StreetView {
     this.renderPassersby(deltaMs);
     this.renderThings();
     this.renderBundle();
-    this.renderMarks();
     this.moveCamera(deltaMs);
     this.renderHeartPop(deltaMs);
     this.renderSpeech(deltaMs);
+    this.renderMarks();
   }
 
   private renderCast(): void {
@@ -386,35 +388,46 @@ export class StreetView {
     );
   }
 
-  /** 걸어 다닐 때만 표시를 띄운다. 이야기하는 동안에는 얼굴에 눈이 가야 한다 */
+  /** 걸어 다닐 때만 표시를 띄운다. 이야기하는 동안에는 얼굴에 눈이 가야 한다. 말풍선에 가리는 표시는 감추므로 말풍선 다음에 부른다 */
   private renderMarks(): void {
-    const { activity, spots, journey } = this.stroll;
+    const { activity, spots, journey, speech } = this.stroll;
     const isFree = activity.kind === 'free';
-    // 하트나 말풍선이 떠 있는 사람의 표시는 그 뒤에 겹치지 않게 감춘다
-    const { heartsX, speakerX } = this;
-    this.marks.render(isFree ? spots.filter(({ x }) => x !== heartsX && x !== speakerX) : []);
+    // 하트가 떠 있는 사람과 말을 건 이웃의 표시도 감춘다. 민구가 받아치는 동안 잠깐씩 나타나면 어수선하다
+    const hiddenXs = [this.heartsX, speech && this.personX(speech.from)];
+    const isShown = (spot: Spot): boolean =>
+      !hiddenXs.includes(spot.x) && !this.bubble.covers(this.markRectOf(spot));
+    this.marks.render(isFree ? spots.filter(isShown) : []);
     this.hand.setVisible(isFree && isMorningOver(journey)).setY(HAND.top - this.marks.lift);
+  }
+
+  /** 표시가 뜨는 화면의 자리. 까딱이며 올라간 만큼은 빼야 말풍선 끝에 걸친 표시가 깜빡거리지 않는다 */
+  private markRectOf(spot: Spot): Rect {
+    const width = MARK_SIZE.width * STORY_STAGE_SCALE;
+    const height = MARK_SIZE.height * STORY_STAGE_SCALE;
+    const bottom = this.street.y + areaOf(spot).markBottom * STORY_STAGE_SCALE;
+    return { left: this.toScreenX(spot.x) - width / 2, top: bottom - height, width, height };
   }
 
   /** 하트가 떠 있는 사람의 자리 */
   private get heartsX(): number | undefined {
-    const { over } = this.heartPop ?? {};
-    if (over === 'mingu') return this.stroll.mingu.x;
-    return over && this.stroll.castNow.get(over)?.x;
+    return this.heartPop ? this.personX(this.heartPop.over) : undefined;
   }
 
-  /** 말풍선이 떠 있는 사람의 자리 */
-  private get speakerX(): number | undefined {
-    const speaker = this.stroll.speech?.line.speaker;
-    if (speaker === 'mingu') return this.stroll.mingu.x;
-    const found = [...this.stroll.castNow].find(([id]) => id === speaker);
+  /** 골목에 없는 사람이면 undefined */
+  private personX(person: string | null): number | undefined {
+    if (person === 'mingu') return this.stroll.mingu.x;
+    const found = [...this.stroll.castNow].find(([id]) => id === person);
     return found?.[1].x;
+  }
+
+  private toScreenX(x: number): number {
+    return this.street.x + toScreenPixel(x) * STORY_STAGE_SCALE;
   }
 
   /** 말풍선은 화면이 다 움직인 다음에 놓아야 걷는 사람의 머리 위에서 떨리지 않는다 */
   private renderSpeech(deltaMs: number): void {
     const { speech } = this.stroll;
-    const { speakerX } = this;
+    const speakerX = speech ? this.personX(speech.line.speaker) : undefined;
     if (!speech || speakerX === undefined) {
       this.bubble.setVisible(false);
       return;
@@ -422,7 +435,7 @@ export class StreetView {
     const { bottom } = STREET_BUBBLE;
     const tipY = speech.line.speaker === 'bori' ? bottom.dog : bottom.person;
     this.bubble.render(deltaMs, speech, {
-      x: this.street.x + toScreenPixel(speakerX) * STORY_STAGE_SCALE,
+      x: this.toScreenX(speakerX),
       y: this.street.y + tipY * STORY_STAGE_SCALE,
     });
   }

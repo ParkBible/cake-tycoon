@@ -253,7 +253,7 @@ export class GameScene extends Phaser.Scene implements ResumableScene {
 
   /**
    * 정산 화면을 다시 열어도 돈이 두 번 들어오지 않게, 저장은 문을 닫는 순간 한 번만 한다.
-   * 골목을 다녀온 날은 번 돈과 이웃의 부탁을 지켰는지만 적어 두고, 돈은 저녁에 가게를 키우러 갈 때 챙긴다
+   * 골목을 다녀온 날은 장사 결과만 적어 두고, 돈은 저녁에 가게를 키우러 갈 때 챙긴다
    */
   private finishDay(day: Day): void {
     const result = day.result();
