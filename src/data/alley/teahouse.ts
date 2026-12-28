@@ -27,7 +27,7 @@ export const BREW_STORIES: readonly [AlleyEvent, ...AlleyEvent[]] = [
       say(
         narrate('할아버지가 어느새 따라 들어와 찻물을 올렸다.'),
         teaGrandpa('왔구먼. 케이크 가게 총각.'),
-        mingu('…어떻게 아셨습니까.'),
+        mingu('…뒷모습만 보고 아셨습니까.'),
         teaGrandpa('분홍 앞치마를 두르고 다니는데 모를 수가 있나.'),
         mingu('…….'),
         teaGrandpa('케이크만 팔면 손님 목이 메지. 차도 내게. 내가 가르쳐 줌세.', 'stirred'),

@@ -12,6 +12,10 @@ export type ShopOutcome = (typeof SHOP_OUTCOMES)[number];
 export const PRAISER_IDS = ['saemi', 'deokbae', 'tea-grandpa'] as const satisfies ResidentId[];
 export type PraiserId = (typeof PRAISER_IDS)[number];
 
+/** 말 대신 꼬리와 짖는 소리로 아는 척하는 보리까지 */
+export const GREETER_IDS = [...PRAISER_IDS, 'bori'] as const;
+export type GreeterId = (typeof GREETER_IDS)[number];
+
 /** 2일차부터 차례로. 못 판 날에도 야단치는 사람은 없다 */
 export const PRAISES: Readonly<
   Record<PraiserId, readonly Readonly<Record<ShopOutcome, readonly AlleyLine[]>>[]>
@@ -32,7 +36,7 @@ export const PRAISES: Readonly<
         saemi('별 세 개!! 이럴 땐 뛰는 거야!', 'laugh'),
         mingu('…무릎.'),
         saemi('그럼 내가 네 몫까지 뛸게!', 'laugh'),
-        mingu('…사람들 본다.'),
+        mingu('…먼지 난다.'),
       ],
     },
     {
@@ -42,8 +46,8 @@ export const PRAISES: Readonly<
         saemi('그거야! 오늘은 케이크만 보고 가자!', 'laugh'),
       ],
       met: [
-        saemi('어제 별 땄어! 작아도 똑같이 반짝여!', 'laugh'),
-        mingu('…또 냉장고에 붙였나.'),
+        saemi('어제 별 땄어! 몇 개든 똑같이 반짝여!', 'laugh'),
+        mingu('…설마 냉장고에 붙였나.'),
         saemi('벌써 붙였지! 제일 잘 보이는 데!', 'laugh'),
       ],
       best: [
@@ -59,15 +63,14 @@ export const PRAISES: Readonly<
         deokbae('나도 장사 첫날엔 수박을 반 통밖에 못 팔았어요!'),
         mingu('…나머지 반 통은요.'),
         deokbae('내가 먹었죠! 맛있던데요?', 'stirred'),
-        mingu('…다행입니다.'),
       ],
       met: [
-        deokbae('어제 그 가게, 저녁까지 불이 환하던데요!', 'stirred'),
-        mingu('…청소했습니다.'),
-        deokbae('장사 잘된 날은 청소도 길죠! 하하!', 'stirred'),
+        deokbae('어제 케이크 상자가 트럭 앞을 줄줄이 지나가던데요!', 'stirred'),
+        mingu('…상자가 걸어갔습니까.'),
+        deokbae('하하! 사람이 들고 갔죠! 다들 입이 귀에 걸려서!', 'stirred'),
       ],
       best: [
-        deokbae('어제 손님들이 접시까지 핥았다면서요?', 'stirred'),
+        deokbae('어제 손님들이 접시까지 먹을 뻔했다면서요?', 'stirred'),
         mingu('…접시는 두고 갔습니다.'),
         deokbae('하하! 오늘은 접시를 꽉 붙들고 있어요!', 'stirred'),
       ],
@@ -84,10 +87,9 @@ export const PRAISES: Readonly<
         deokbae('사과는 왜 줘요! 사과는 나한테 많은데!', 'stirred'),
       ],
       best: [
-        deokbae('별 세 개라면서요? 골목 끝까지 들렸어요!', 'stirred'),
-        mingu('…새미가 외쳤습니다.'),
-        deokbae('나도 트럭에 써 붙일까 봐요! "별 세 개!"', 'stirred'),
+        deokbae('"별 세 개!" 다 들렸어요! 나도 트럭에 써 붙일까요?', 'stirred'),
         mingu('…과일 트럭입니다.'),
+        deokbae('그러니까 더 눈에 띄죠! 하하!', 'stirred'),
       ],
     },
   ],

@@ -197,8 +197,8 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     from: 'tea-grandpa',
     opening: [
       say(
-        teaGrandpa('흠, 이 수가 맞나…. 어이, 거기 덩치. 자네라면 어디에 두겠나?'),
         narrate('할아버지가 혼자 장기를 두고 있다. 맞은편 의자가 비어 있다.'),
+        teaGrandpa('흠, 이 수가 맞나…. 자네라면 어디에 두겠나?'),
       ),
     ],
     outcomes: [
@@ -303,7 +303,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     x: RESIDENT_XS.bori,
     from: 'bori',
     need: { ability: 'kindness', level: 2 },
-    lockedText: '강아지가 으르렁거린다. 지금 다가가면 더 무서워할 것 같다.',
+    lockedText: '강아지가 으르렁거린다. 아직은 곁을 내주지 않을 것 같다.',
     opening: [
       say(bark('으르르…. 왈!'), narrate('골목 강아지 보리가 꼬리를 내리고 민구를 올려다본다.')),
     ],
@@ -342,7 +342,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     lockedText: '트럭 바퀴가 도랑에 빠졌다. 지금 힘으로는 꿈쩍도 안 한다.',
     opening: [
       say(
-        deokbae('사장님! 바퀴가 도랑에 빠졌어요. 혼자서는 꿈쩍도 안 해!', 'stirred'),
+        deokbae('아 참, 사장님! 바퀴가 도랑에 빠졌는데 혼자서는 꿈쩍도 안 해요!', 'stirred'),
         mingu('비켜 계십시오.'),
       ),
       play('truck'),

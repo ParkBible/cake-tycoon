@@ -27,7 +27,7 @@ export const SMALL_TALK: Readonly<Record<ResidentId, readonly (readonly AlleyLin
       saemi('또 오면 돌려주려고! 참, 더 둘러봐. 다들 은근히 너 기다리는 눈치야.'),
     ],
     [
-      saemi('어제는 세 명이나 안 도망갔어. 장족의 발전이야!', 'laugh'),
+      saemi('어제는 골목에서 세 명이나 안 도망갔어. 장족의 발전이야!', 'laugh'),
       mingu('…한 명은 신발 끈 묶던 거다.'),
       saemi('그럼 두 명! 그래도 발전이야.', 'laugh'),
     ],

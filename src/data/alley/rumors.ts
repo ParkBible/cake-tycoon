@@ -83,7 +83,7 @@ export const RUMORS: Readonly<Record<RumorId, Rumor>> = {
     news: { kind: 'gang' },
     lines: [
       deokbae(
-        '사장님! 그 녀석들, 골목을 한 바퀴 빙 돌아서 하필 내 트럭 뒤에 숨더라고요!',
+        '아 참, 사장님! 그 녀석들, 골목을 한 바퀴 빙 돌아서 하필 내 트럭 뒤에 숨더라고요!',
         'stirred',
       ),
       mingu('…괜찮으셨습니까.'),
