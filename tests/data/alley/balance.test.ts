@@ -111,8 +111,16 @@ describe('골목을 다녀온 날의 밸런스', () => {
   });
 
   describe('이웃의 부탁', () => {
+    /** 여러 테스트가 같은 장사를 견주는데, 400번씩 다시 하면 느린 컴퓨터에서는 제한 시간을 넘긴다 */
+    const played = new Map<string, number>();
     /** 부탁을 맡고 연 장사에서 그 부탁을 지킨 날이 얼마나 되는지. 0~1 */
-    const keptShare = (id: FavorId, reactionMs: number, learnsTea: boolean) => {
+    const keptShare = (id: FavorId, reactionMs: number, learnsTea: boolean): number => {
+      const key = [id, reactionMs, learnsTea].join();
+      const share = played.get(key) ?? playForShare(id, reactionMs, learnsTea);
+      played.set(key, share);
+      return share;
+    };
+    const playForShare = (id: FavorId, reactionMs: number, learnsTea: boolean): number => {
       const { day } = FAVORS[id];
       const plan = DAYS[day - 1] ?? LAST_PLAN;
       const morning = finishMainStory({ ...NEW_JOURNEY, day });
