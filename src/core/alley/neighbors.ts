@@ -65,17 +65,26 @@ export function acceptFavor(journey: Journey, id: FavorId): Journey {
   return { ...journey, morning: { ...journey.morning, favor: id } };
 }
 
-/** 장사를 마치고 맡은 부탁을 지켰는지 적는다. 같은 날 장사를 다시 하면 마지막 결과만 남는다 */
-export function recordShop(journey: Journey, { favor }: Pick<DayResult, 'favor'>): Journey {
+/** 장사를 마치고 딴 별과, 맡은 부탁을 지켰는지 적는다. 같은 날 장사를 다시 하면 마지막 결과만 남는다 */
+export function recordShop(
+  journey: Journey,
+  { favor, stars }: Pick<DayResult, 'favor' | 'stars'>,
+): Journey {
   const { favor: id } = journey.morning;
-  if (id === null) return journey;
   const others = journey.keptFavors.filter((kept) => kept !== id);
-  return { ...journey, keptFavors: favor?.isDone ? [...others, id] : others };
+  return {
+    ...journey,
+    keptFavors: id !== null && favor?.isDone ? [...others, id] : others,
+    lastStars: stars,
+  };
 }
 
-/** 장사를 건너뛰면 맡은 부탁도 없던 일이 된다. 못 지켰다고 서운해하는 사람은 없다 */
+/**
+ * 장사를 건너뛰면 별 하나만큼 번 것으로 친다 (journey.ts의 earningsWhenSkipped).
+ * 맡은 부탁은 없던 일이 된다. 못 지켰다고 서운해하는 사람은 없다
+ */
 export function skipShop(journey: Journey): Journey {
-  return { ...journey, morning: { ...journey.morning, favor: null } };
+  return { ...journey, lastStars: 1, morning: { ...journey.morning, favor: null } };
 }
 
 /** 친해진 이웃에게 아직 안 들은 속 이야기가 있는지 */

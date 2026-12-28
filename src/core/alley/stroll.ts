@@ -14,10 +14,17 @@ import { FAVORS, type FavorId } from '../../data/alley/favors';
 import { FIGHTS, type DodgeMove } from '../../data/alley/fights';
 import { MAIN_STORIES, type MainStory } from '../../data/alley/mainStories';
 import { FRIEND_IDS, type FriendId } from '../../data/alley/neighbors';
+import { GREETING } from '../../data/alley/praises';
 import { PREP_IDS, type PrepId } from '../../data/alley/prep';
 import { ROOMS, type Room, type RoomId, type RoomPlace } from '../../data/alley/rooms';
 import { RUMORS, type RumorId } from '../../data/alley/rumors';
-import type { AlleyOutcome, GiftId } from '../../data/alley/script';
+import {
+  say,
+  type AlleyEvent,
+  type AlleyLine,
+  type AlleyOutcome,
+  type GiftId,
+} from '../../data/alley/script';
 import { RESIDENT_IDS, RESIDENT_XS } from '../../data/alley/smallTalk';
 import {
   ALLEY_PLACES,
@@ -37,6 +44,14 @@ import { BrewGame, type BrewVerdict } from './brewGame';
 import { asideX, besideX } from './elbowRoom';
 import { EventRun, type AlleyMoment } from './eventRun';
 import { FightGame, type FightEvent } from './fightGame';
+import {
+  GREETER_IDS,
+  Greetings,
+  asGreeter,
+  isBoriProud,
+  type GreeterId,
+  type StreetSpeech,
+} from './greetings';
 import { eventFor, isBoriFriend, nthOrLast, waitingStory, type TalkTarget } from './happenings';
 import {
   brewTea,
@@ -153,6 +168,10 @@ export class Stroll {
   /** 걸어가서 할 것. 다른 데로 걸으면 잊는다 */
   private pending: StrollTarget | null = null;
   private wasBarking = false;
+  /** 꼬리를 흔들던 보리가 민구에게 들킨 지 얼마나 됐는지. 민구가 멀어지면 0이다 */
+  private boriCaughtMs = 0;
+  /** 이웃이 어제 장사를 두고 걸어가는 민구에게 하는 말 */
+  private readonly greetings = new Greetings();
   private events: StrollEvent[] = [];
 
   constructor(journey: Journey) {
@@ -201,11 +220,26 @@ export class Stroll {
     return isBoriFriend(this.current);
   }
 
+  /** 어제 별 셋을 다 딴 아침에는 꼬리를 흔들던 게 들킨 뒤에야 짖는다 */
   get isBoriBarking(): boolean {
     const { bori } = this;
     if (!bori) return false;
     if (this.rescueX !== null) return !bori.isWalking;
-    return !this.isBoriFriend && Math.abs(bori.x - this.mingu.x) < BORI.barkDistance;
+    if (this.isBoriFriend || !this.isNearBori(BORI.barkDistance)) return false;
+    return !isBoriProud(this.current) || this.boriCaughtMs >= BORI.pretendAfterMs;
+  }
+
+  /** 앉아서 꼬리를 흔드는지. 별 셋을 다 딴 다음 날이거나, 친해진 보리를 쓰다듬는 중이다 */
+  get isBoriWagging(): boolean {
+    if (this.bori?.isWalking !== false || this.isBoriBarking) return false;
+    const { target } = this.happening ?? {};
+    if (this.isBoriFriend && target?.kind === 'chat' && target.id === 'bori') return true;
+    return isBoriProud(this.current) && this.isNearBori(BORI.wagDistance);
+  }
+
+  /** 걸어가는 동안 누군가의 머리 위에 떠 있는 말. 없으면 null */
+  get speech(): StreetSpeech | null {
+    return this.greetings.speech;
   }
 
   /** 메인 이야기에 나오는 짐을 지금 누가 들었는지. 짐이 없는 날이면 null */
@@ -374,6 +408,7 @@ export class Stroll {
     this.updateActivity(dtMs);
     // 방금 건물에 들어갔으면 민구의 자리는 이제 방 안의 좌표다
     if (this.visit) return;
+    this.updateGreetings(dtMs);
     this.people = passAllBy(this.people, dtMs, this.threat);
     if (this.isBoriBarking && !this.wasBarking) this.events.push({ type: 'barked' });
     this.wasBarking = this.isBoriBarking;
@@ -404,6 +439,22 @@ export class Stroll {
 
   private get bori(): Walker | null {
     return this.cast.now.get('bori') ?? null;
+  }
+
+  private isNearBori(distance: number): boolean {
+    return this.bori !== null && Math.abs(this.bori.x - this.mingu.x) < distance;
+  }
+
+  /** 지금 어제 장사 이야기를 꺼낼 만큼 가까이 서 있는 이웃. 민구가 말을 걸러 오는 중이면 기다렸다가 대화로 한다 */
+  private get greetersNearby(): readonly GreeterId[] {
+    const awaited = this.pending && greeterOf(this.pending);
+    return GREETER_IDS.filter((id) => {
+      const walker = this.cast.now.get(id);
+      if (!walker || walker.isWalking || id === awaited) return false;
+      // 서먹한 보리는 시치미를 떼고 짖을 때 말풍선이 뜬다
+      if (id === 'bori' && !this.isBoriFriend && !this.isBoriBarking) return false;
+      return Math.abs(walker.x - this.mingu.x) <= GREETING.hearDistance;
+    });
   }
 
   /** 싸우다 지친 민구를 도우러 온 보리가 설 자리. 두 사람 사이다. 도울 일이 없으면 null */
@@ -504,7 +555,8 @@ export class Stroll {
     }
     const event = eventFor(target, this.current);
     if (!event) return;
-    this.happening = { run: new EventRun(event), target };
+    const greeting = this.greetings.stopFor(this.current, greeterOf(target));
+    this.happening = { run: new EventRun(openedWith(greeting, event)), target };
     this.faceEachOther(target);
     this.enterMoment();
   }
@@ -514,6 +566,7 @@ export class Stroll {
     // 문을 등지고 들어온다
     const heading = enterX > exit.x ? 1 : -1;
     this.visit = { room, mingu: new Walker(enterX, walkRange, heading) };
+    this.greetings.stopFor(this.current, null);
     this.events.push({ type: 'moved' });
   }
 
@@ -760,6 +813,15 @@ export class Stroll {
     }
   }
 
+  /** 이야기나 놀이를 하는 동안에는 아무도 부르지 않는다 */
+  private updateGreetings(dtMs: number): void {
+    this.boriCaughtMs = this.isNearBori(BORI.barkDistance) ? this.boriCaughtMs + dtMs : 0;
+    if (this.doing.kind !== 'free') return;
+    const begun = this.greetings.update(dtMs, this.current, this.greetersNearby);
+    // 서먹한 보리가 짖는 소리는 update에서 이미 난다
+    if (begun?.sound && this.isBoriFriend) this.events.push({ type: 'barked' });
+  }
+
   private updateCast(dtMs: number): void {
     this.updateBori();
     this.cast.update(dtMs, {
@@ -810,6 +872,27 @@ function guestIdOf(target: StrollTarget): string | null {
     default:
       return null;
   }
+}
+
+/** 말을 걸면 어제 장사 이야기부터 꺼낼 이웃. 메인 이야기는 그 이야기부터 한다 */
+function greeterOf(target: StrollTarget): GreeterId | null {
+  switch (target.kind) {
+    case 'errand':
+      return asGreeter(ERRANDS[target.id].from);
+    case 'favor':
+      return asGreeter(FAVORS[target.id].from);
+    case 'heart':
+    case 'chat':
+      return asGreeter(target.id);
+    default:
+      return asGreeter(guestIdOf(target));
+  }
+}
+
+/** 이야기 앞에 할 말이 있으면 붙인다 */
+function openedWith(lines: readonly AlleyLine[], event: AlleyEvent): AlleyEvent {
+  if (lines.length === 0) return event;
+  return { ...event, opening: [say(...lines), ...event.opening] };
 }
 
 /** 가게로 들어가는 문인지 */

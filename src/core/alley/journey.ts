@@ -18,6 +18,7 @@ import { NO_UPGRADES } from '../../data/upgrades';
 import { meetsNeed, raiseAbility } from '../abilities';
 import type { FreshIngredient } from '../day';
 import type { Wallet } from '../economy';
+import type { Stars } from '../scoring';
 
 /** 오늘 아침에 한 일. 날이 바뀌면 비운다 */
 export interface Morning {
@@ -53,6 +54,8 @@ export interface Journey extends Wallet {
   readonly keptFavors: readonly FavorId[];
   /** 속 이야기를 들려준 이웃 */
   readonly heartTalks: readonly FriendId[];
+  /** 마지막으로 한 장사에서 딴 별. 다음 날 아침에 이웃들이 이걸 보고 한마디씩 한다. 아직 장사한 적이 없으면 null */
+  readonly lastStars: Stars | null;
   readonly morning: Morning;
 }
 
@@ -78,12 +81,13 @@ export const NEW_JOURNEY: Journey = {
   brewCount: 0,
   keptFavors: [],
   heartTalks: [],
+  lastStars: null,
   morning: NEW_MORNING,
 };
 
-/** 앞의 날을 건너뛰고 그날 아침부터 시작한다. 만들어 둔 날을 벗어나면 가장 가까운 날이다 */
-export function journeyFrom(day: number): Journey {
-  return { ...NEW_JOURNEY, day: Math.min(Math.max(day, 1), LAST_ALLEY_DAY) };
+/** 앞의 날을 건너뛰고 그날 아침부터 시작한다. 만들어 둔 날을 벗어나면 가장 가까운 날이다. lastStars는 전날 딴 것으로 치는 별 */
+export function journeyFrom(day: number, lastStars: Stars | null = null): Journey {
+  return { ...NEW_JOURNEY, day: Math.min(Math.max(day, 1), LAST_ALLEY_DAY), lastStars };
 }
 
 /** 오늘 아침에 더 도울 수 있는 횟수 */

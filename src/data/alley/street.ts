@@ -92,6 +92,9 @@ export const KITTEN_REST_X = 574;
 export const BORI = {
   /** 친해지기 전에는 민구가 이만큼 다가오면 짖는다 */
   barkDistance: 70,
+  /** 어제 별 셋을 다 땄으면 민구가 이만큼 다가올 때부터 꼬리를 흔들고, 코앞까지 와도 잠깐은 더 흔들다가 짖는다 */
+  wagDistance: 200,
+  pretendAfterMs: 1500,
   /** 친해진 뒤에는 이만큼 뒤에서 따라온다 */
   followDistance: 26,
   /** 바로 뒤에 누가 있으면 더 떨어져서 앉는다 */

@@ -27,8 +27,8 @@ const NOTHING = { gain: null, gift: null } as const;
 const FAVOR_DAY = 3;
 const beforeStory: Journey = { ...NEW_JOURNEY, day: FAVOR_DAY };
 const afterStory = finishMainStory(beforeStory);
-/** 장사를 마친 결과 가운데 부탁만 */
-const shopWith = (isDone: boolean) => ({ favor: { isDone, reward: 25 } });
+/** 장사를 마친 결과 가운데 이웃이 아는 것만 */
+const shopWith = (isDone: boolean) => ({ favor: { isDone, reward: 25 }, stars: 2 }) as const;
 
 describe('이웃의 하트', () => {
   it('처음에는 비어 있고, 도와줄 때마다 하나씩 찬다', () => {
@@ -103,7 +103,7 @@ describe('이웃의 부탁', () => {
     const kept = recordShop(promised, shopWith(true));
     expect(kept.keptFavors).toEqual(['empty-chairs']);
     expect(heartsOf(kept, 'tea-grandpa')).toBe(heartsOf(promised, 'tea-grandpa') + 1);
-    expect(recordShop(promised, shopWith(false))).toEqual(promised);
+    expect(recordShop(promised, shopWith(false)).keptFavors).toEqual([]);
   });
 
   it('같은 날 장사를 다시 하면 마지막 결과만 남고, 두 번 적히지 않는다', () => {
@@ -113,8 +113,15 @@ describe('이웃의 부탁', () => {
     expect(recordShop(kept, shopWith(false)).keptFavors).toEqual(['seven-in-a-row']);
   });
 
-  it('맡은 부탁이 없으면 장사를 마쳐도 적을 것이 없다', () => {
-    expect(recordShop(afterStory, { favor: null })).toBe(afterStory);
+  it('딴 별은 부탁을 안 맡은 날에도 적히고, 다음 날 아침까지 남는다', () => {
+    const sold = recordShop(afterStory, { favor: null, stars: 3 });
+    expect(sold).toEqual({ ...afterStory, lastStars: 3 });
+    expect(nextMorning(sold).lastStars).toBe(3);
+    expect(recordShop(sold, { favor: null, stars: 0 }).lastStars).toBe(0);
+  });
+
+  it('장사를 건너뛰면 첫 목표만큼 번 것으로 쳐서 별도 하나다', () => {
+    expect(skipShop({ ...afterStory, lastStars: 3 }).lastStars).toBe(1);
   });
 
   it('장사를 건너뛰면 맡은 부탁은 없던 일이 되고, 다음 날에도 남지 않는다', () => {

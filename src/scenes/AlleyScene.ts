@@ -26,7 +26,7 @@ import { RUMORS } from '../data/alley/rumors';
 import { MENU } from '../data/music/menu';
 import { SMILE } from '../data/music/smile';
 import { TEA_NAME } from '../data/tea';
-import { readStartDay } from '../debug/urlOptions';
+import { readStars, readStartDay } from '../debug/urlOptions';
 import { journeyStore } from '../storage/journeyStore';
 import { saveStore } from '../storage/saveStore';
 import { TextButton } from '../ui/TextButton';
@@ -380,7 +380,7 @@ export class AlleyScene extends Phaser.Scene implements ResumableScene {
 /** 주소에 날짜를 적었으면 그날 아침. 안 적었으면 null */
 function visitedJourney(): Journey | null {
   const day = readStartDay();
-  return day === null ? null : journeyFrom(day);
+  return day === null ? null : journeyFrom(day, readStars());
 }
 
 function flawlessMessage({

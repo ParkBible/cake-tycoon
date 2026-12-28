@@ -44,7 +44,7 @@ describe('저녁 이야기', () => {
     const { day } = FAVORS[id];
     const promised = acceptFavor(finishMainStory({ ...NEW_JOURNEY, day }), id);
     const afterShop = (isDone: boolean): Journey =>
-      recordShop(promised, { favor: { isDone, reward: FAVORS[id].favor.reward } });
+      recordShop(promised, { favor: { isDone, reward: FAVORS[id].favor.reward }, stars: 2 });
 
     it('지켰는지에 따라 그 이웃의 뒷이야기를 그날 이야기보다 먼저 본다', () => {
       const { kept, missed } = FAVOR_ENDINGS[id];

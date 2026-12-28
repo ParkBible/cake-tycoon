@@ -9,6 +9,7 @@ import {
 } from '../../../src/core/alley/journey';
 import type { StrollTarget } from '../../../src/core/alley/spots';
 import { Stroll, isMorningOver, isOnlyFavorLeft } from '../../../src/core/alley/stroll';
+import type { Stars } from '../../../src/core/scoring';
 import { MAX_ABILITY, STARTING_ABILITIES } from '../../../src/data/abilities';
 import { BREW_WISHES } from '../../../src/data/alley/brewing';
 import { ERRANDS, ERRAND_IDS, type ErrandId } from '../../../src/data/alley/errands';
@@ -22,6 +23,7 @@ import {
 import { DODGE_FOR } from '../../../src/data/alley/fights';
 import { RUN_GAME } from '../../../src/data/alley/games';
 import { LAST_ALLEY_DAY } from '../../../src/data/alley/mainStories';
+import { PRAISES } from '../../../src/data/alley/praises';
 import { PREP_BY_DAY } from '../../../src/data/alley/prep';
 import { ROOMS, TEA_DRINKER_IDS, type RoomId } from '../../../src/data/alley/rooms';
 import { RESIDENT_IDS, RESIDENT_XS, SMALL_TALK } from '../../../src/data/alley/smallTalk';
@@ -35,6 +37,7 @@ import {
   TALK_DISTANCE,
   WALK_RANGE,
 } from '../../../src/data/alley/street';
+import { linesIn } from '../../support/alleyScript';
 import { closestGap } from '../../support/crowd';
 
 const STEP_MS = 1000 / 60;
@@ -820,6 +823,103 @@ describe('골목에서 듣는 소문', () => {
   it('메인 이야기를 듣기 전에는 못 듣는다', () => {
     const stroll = new Stroll({ ...NEW_JOURNEY, day: 2 });
     expect(stroll.spots.some(({ target }) => target.kind === 'rumor')).toBe(false);
+  });
+});
+
+describe('어제 장사 이야기', () => {
+  const praised = (journey: Partial<Journey> = {}): Journey =>
+    toldOn(2, { ...NEW_JOURNEY, lastStars: 3, ...journey });
+  const deokbaeLines = PRAISES.deokbae[0]?.best ?? [];
+  const speechText = (stroll: Stroll) => stroll.speech?.line.text ?? null;
+  /** 골목에 나오자마자 새미가 하는 말을 다 듣는다 */
+  function hearSaemi(stroll: Stroll): void {
+    playUntil(stroll, () => stroll.speech !== null, { isIdle: true });
+    playUntil(stroll, () => stroll.speech === null, { isIdle: true });
+  }
+
+  it('지나가면 걸음을 멈추지 않아도 말풍선으로 들린다', () => {
+    const stroll = new Stroll(praised());
+    hearSaemi(stroll);
+    stroll.walkTo(RESIDENT_XS['tea-grandpa']);
+    playUntil(stroll, () => stroll.speech !== null, { isIdle: true });
+    expect(speechText(stroll)).toBe(deokbaeLines[0]?.text);
+    expect(stroll.mingu.isWalking).toBe(true);
+    expect(stroll.activity.kind).toBe('free');
+  });
+
+  it('어제 장사를 안 했으면 아무도 부르지 않는다', () => {
+    const stroll = new Stroll(praised({ lastStars: null }));
+    stroll.walkTo(WALK_RANGE.max);
+    for (let elapsed = 0; elapsed < 10_000; elapsed += STEP_MS) {
+      stroll.update(STEP_MS);
+      expect(stroll.speech).toBeNull();
+    }
+  });
+
+  it('말을 걸러 가는 이웃은 부르지 않고 기다렸다가, 그 이야기부터 대화로 한다', () => {
+    const stroll = new Stroll(praised());
+    hearSaemi(stroll);
+    stroll.approach(errand('boxes'));
+    playUntil(
+      stroll,
+      () => {
+        expect(stroll.speech).toBeNull();
+        return stroll.activity.kind === 'talk';
+      },
+      { isIdle: true },
+    );
+    const { activity } = stroll;
+    const [firstLine] = linesIn(ERRANDS.boxes.opening);
+    if (activity.kind !== 'talk') throw new Error('대화가 아니다');
+    expect(activity.lines).toEqual(deokbaeLines);
+    stroll.finishTalk();
+    const next = stroll.activity;
+    expect(next.kind === 'talk' && next.lines[0]).toEqual(firstLine);
+  });
+
+  it('건물에 들어가면 말풍선을 거둔다', () => {
+    const stroll = new Stroll(praised());
+    stroll.approach(SHOP_DOOR);
+    playUntil(stroll, () => stroll.room === 'shop', { isIdle: true });
+    expect(stroll.speech).toBeNull();
+    run(stroll, 3000);
+    expect(stroll.speech).toBeNull();
+  });
+
+  it('별 셋을 다 딴 다음 날, 서먹한 보리는 꼬리를 흔들다가 들키고 나서야 짖는다', () => {
+    const stroll = new Stroll(praised());
+    const boriX = RESIDENT_XS.bori;
+    stroll.walkTo(boriX - BORI.barkDistance - 20);
+    run(stroll, 12_000);
+    expect(stroll.isBoriWagging).toBe(true);
+    stroll.drainEvents();
+
+    stroll.walkTo(boriX - BORI.barkDistance + 20);
+    run(stroll, BORI.pretendAfterMs);
+    expect(stroll.isBoriWagging).toBe(true);
+    expect(stroll.isBoriBarking).toBe(false);
+    run(stroll, BORI.pretendAfterMs);
+    expect(stroll.isBoriWagging).toBe(false);
+    expect(stroll.isBoriBarking).toBe(true);
+    expect(stroll.speech?.line.speaker).toBe('bori');
+    expect(stroll.drainEvents().filter(({ type }) => type === 'barked')).toHaveLength(1);
+  });
+
+  it('친해진 보리는 별 셋을 딴 다음 날 반갑게 짖고, 아니면 조용히 따라온다', () => {
+    const heardWith = (lastStars: Stars) => {
+      const stroll = new Stroll(praised({ lastStars, doneErrands: ['bori'] }));
+      stroll.walkTo(WALK_RANGE.max);
+      const speakers = new Set<string | null>();
+      let barks = 0;
+      for (let elapsed = 0; elapsed < 60_000; elapsed += STEP_MS) {
+        stroll.update(STEP_MS);
+        if (stroll.speech) speakers.add(stroll.speech.line.speaker);
+        barks += stroll.drainEvents().filter(({ type }) => type === 'barked').length;
+      }
+      return { isHeard: speakers.has('bori'), barks };
+    };
+    expect(heardWith(3)).toEqual({ isHeard: true, barks: 1 });
+    expect(heardWith(2)).toEqual({ isHeard: false, barks: 0 });
   });
 });
 

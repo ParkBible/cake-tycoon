@@ -71,7 +71,8 @@ export type FoePose = (typeof FOE_POSES)[number];
 export const FIGHTER_POSES = ['guard', 'duck', 'jump', 'flick', 'hurt', 'down'] as const;
 export type FighterPose = (typeof FIGHTER_POSES)[number];
 
-export const BORI_POSES = ['sit', 'bark', 'walk-1', 'walk-2'] as const;
+/** wag는 앉아서 꼬리를 치켜든 모습. sit과 번갈아 보여 주면 꼬리를 흔든다 */
+export const BORI_POSES = ['sit', 'wag', 'bark', 'walk-1', 'walk-2'] as const;
 export type BoriPose = (typeof BORI_POSES)[number];
 
 /**

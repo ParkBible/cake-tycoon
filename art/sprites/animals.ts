@@ -52,9 +52,11 @@ const TAIL_UP: Layer = (p) => {
   p.cel(brushstroke([6, 17, 2], [3, 13, 2.2], [5, 9, 1.4]), 'caramel', { line: 1 });
 };
 
-const SITTING: readonly Layer[] = [
-  (p) =>
-    void p.cel(brushstroke([7, 24, 1.8], [3, 23, 1.8], [1.6, 19, 1.2]), 'caramel', { line: 1 }),
+/** 앉아 있을 때의 꼬리. 바닥에 내려놓거나, 반가워서 치켜든다 */
+const TAIL_RESTING = brushstroke([7, 24, 1.8], [3, 23, 1.8], [1.6, 19, 1.2]);
+const TAIL_WAGGING = brushstroke([7, 22, 1.8], [4, 18, 2], [6, 13.4, 1.3]);
+const sitting = (tail: Mask): readonly Layer[] => [
+  (p) => void p.cel(tail, 'caramel', { line: 1 }),
   (p) => {
     const back = ellipse(12, 20, 7, 6);
     p.cel(back, 'caramel', { line: 1, shade: shadeOf(back, 1.4) });
@@ -78,8 +80,9 @@ const walking = (stride: number): readonly Layer[] => [
 ];
 
 const BORI: Readonly<Record<BoriPose, readonly Layer[]>> = {
-  sit: [...SITTING, SCARF, dogHead(CLOSED_MUZZLE)],
-  bark: [...SITTING, movedBy(0, -1, SCARF, dogHead(BARKING_MUZZLE))],
+  sit: [...sitting(TAIL_RESTING), SCARF, dogHead(CLOSED_MUZZLE)],
+  wag: [...sitting(TAIL_WAGGING), SCARF, dogHead(CLOSED_MUZZLE)],
+  bark: [...sitting(TAIL_RESTING), movedBy(0, -1, SCARF, dogHead(BARKING_MUZZLE))],
   'walk-1': [...walking(2), SCARF, dogHead(CLOSED_MUZZLE)],
   'walk-2': [movedBy(0, -1, ...walking(0), SCARF, dogHead(CLOSED_MUZZLE))],
 };
