@@ -70,7 +70,7 @@ export interface FreshIngredient {
   readonly bonus: number;
 }
 
-/** 정해 둔 때가 지나면 보통 손님 한 명을 대신해 찾아오는 이웃. 손님 수는 그대로라서 온다고 더 벌지는 않는다 */
+/** 정해 둔 때가 지나면 보통 손님 한 명을 대신해 찾아오는 이웃. 손님 수는 늘지 않는다 */
 export interface NeighborVisit {
   readonly atMs: number;
   readonly neighbor: Neighbor;
@@ -114,7 +114,7 @@ export interface DayConfig extends ScoringRules {
   readonly visits: readonly Visit[];
   /** 찾아오는 이웃. 이른 것부터 */
   readonly neighbors: readonly NeighborVisit[];
-  /** 오늘 모르는 손님으로는 오지 않는 겉모습. 이웃과 똑같이 생긴 사람이 섞여 오지 않게 한다 */
+  /** 오늘 모르는 손님으로는 오지 않는 겉모습. 그날 오기로 한 이웃과 똑같이 생긴 사람이 섞여 오지 않게 한다 */
   readonly awayLooks: readonly CustomerLook[];
   /** 냉차를 안 파는 날이면 null */
   readonly tea: TeaService | null;
@@ -648,7 +648,8 @@ export class Day {
       const freeSeats = this.seatSlots.flatMap((customer, seat) => (customer ? [] : [seat]));
       if (freeSeats.length === 0) return;
       const seat = this.rng.pick(freeSeats);
-      const customer = this.arrivals.enter(this.rushHour);
+      const seatedLooks = this.seatSlots.flatMap((seated) => seated?.looks ?? []);
+      const customer = this.arrivals.enter(this.rushHour, seatedLooks);
       this.seatSlots[seat] = customer;
       this.pendingEvents.push({
         type: isScary(customer) ? 'scary-arrived' : 'customer-arrived',

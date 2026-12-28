@@ -28,6 +28,7 @@ const options: CustomerOptions = {
   baseMsPerHeart: 1000,
   traits: { patienceScale: 1, cakeCount: 1, tipMultiplier: 1, orderStyle: 'whole-cake' },
   awayLooks: [],
+  seatedLooks: [],
 };
 
 describe('customer', () => {
@@ -98,8 +99,12 @@ describe('pickCustomerKind', () => {
 
 describe('customerLooks', () => {
   const IDS = [1, 2, 3, 4, 5, 6, 7, 8];
-  const looksOf = (id: number, kind: CustomerKind, awayLooks: readonly CustomerLook[] = []) =>
-    customerLooks({ id, kind, awayLooks });
+  const looksOf = (
+    id: number,
+    kind: CustomerKind,
+    awayLooks: readonly CustomerLook[] = [],
+    seatedLooks: readonly CustomerLook[] = [],
+  ) => customerLooks({ id, kind, awayLooks, seatedLooks });
 
   it('종류마다 겉모습이 달라서 보통 손님과 헷갈리지 않는다', () => {
     const normalLooks = IDS.flatMap((id) => looksOf(id, 'normal'));
@@ -133,6 +138,17 @@ describe('customerLooks', () => {
 
   it('빼고 나면 올 사람이 없는 종류는 그대로 온다', () => {
     expect(looksOf(1, 'easygoing', ['relaxed'])).toEqual(['relaxed']);
+  });
+
+  it('앉아 있는 얼굴은 피하고, 피할 얼굴이 모자라도 오늘 안 오기로 한 얼굴은 오지 않는다', () => {
+    const away = ['granny', 'student', 'grandpa', 'relaxed'] as const;
+    for (const id of IDS) {
+      const [seated] = looksOf(id, 'normal', away);
+      if (!seated) throw new Error('손님의 얼굴이 없다');
+      expect(looksOf(id, 'normal', away, [seated])).not.toContain(seated);
+      const group = looksOf(id, 'group', away, ['bob', 'short', 'curly']);
+      expect(group.some((look) => away.some((other) => other === look))).toBe(false);
+    }
   });
 });
 

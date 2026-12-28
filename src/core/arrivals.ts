@@ -1,4 +1,4 @@
-import type { CustomerKind, CustomerTraits } from '../data/customers';
+import type { CustomerKind, CustomerLook, CustomerTraits } from '../data/customers';
 import { TROUBLE } from '../data/troublemakers';
 import { createCustomer, pickCustomerKind, type Customer } from './customer';
 import type { DayConfig, NeighborVisit, RushHour } from './day';
@@ -51,8 +51,8 @@ export class Arrivals {
     this.guestInMs = Math.max(this.guestInMs, restMs);
   }
 
-  /** 기다리던 사람이 들어온다. 말썽꾼이 보통 손님보다 먼저다 */
-  enter(rush: RushHour | null): Customer {
+  /** 기다리던 사람이 들어온다. 말썽꾼이 보통 손님보다 먼저다. seatedLooks는 지금 앉아 있는 얼굴들 */
+  enter(rush: RushHour | null, seatedLooks: readonly CustomerLook[] = []): Customer {
     if (this.isVisitorDue) return this.enterVisitor();
     const { config, rng } = this;
     const { customerMix, arrivalIntervalMs } = rush ?? config;
@@ -60,9 +60,14 @@ export class Arrivals {
     const neighbor = this.neighborInPlaceOf(kind);
     const guest = neighbor
       ? this.enterNeighbor(neighbor)
-      : this.createGuest(kind, this.pickTeaWishOf(kind));
+      : this.createGuest(kind, this.pickTeaWishOf(kind), { seatedLooks });
     this.guestInMs = rng.int(...arrivalIntervalMs);
     return guest;
+  }
+
+  /** 새미가 케이크 만드는 법을 짚어 주는 날이 있어서, 첫 손님은 늘 케이크만 시키는 모르는 손님이다 */
+  private get isFirstGuest(): boolean {
+    return this.nextId === 1;
   }
 
   private get isVisitorDue(): boolean {
@@ -82,11 +87,10 @@ export class Arrivals {
     return { ...this.createGuest('normal', 'cake-only'), kind, looks };
   }
 
-  /** 올 때가 된 이웃은 보통 손님 한 명을 대신한다. 새미가 짚어 주는 첫 손님은 그대로 둔다. 올 이웃이 없으면 null */
+  /** 올 때가 된 이웃은 보통 손님 한 명을 대신한다. 올 이웃이 없으면 null */
   private neighborInPlaceOf(kind: CustomerKind): NeighborVisit | null {
     const visit = this.config.neighbors[this.neighborCount];
-    const isFirst = this.nextId === 1;
-    if (!visit || isFirst || kind !== 'normal') return null;
+    if (!visit || this.isFirstGuest || kind !== 'normal') return null;
     return this.elapsedMs >= visit.atMs ? visit : null;
   }
 
@@ -95,27 +99,31 @@ export class Arrivals {
     const { look, order, neighbor, patienceScale, tipMultiplier } = visit;
     const { normal } = this.config.customerTraits;
     const guest = this.createGuest('normal', 'cake-only', {
-      ...normal,
-      patienceScale: normal.patienceScale * patienceScale,
-      tipMultiplier: normal.tipMultiplier * tipMultiplier,
+      traits: {
+        ...normal,
+        patienceScale: normal.patienceScale * patienceScale,
+        tipMultiplier: normal.tipMultiplier * tipMultiplier,
+      },
     });
     return { ...guest, looks: [look], orders: order ? [order] : guest.orders, neighbor };
   }
 
-  /** 새미가 첫 손님으로 케이크 만드는 법을 짚어 주는 날이 있어서, 첫 손님은 늘 케이크만 시킨다 */
   private pickTeaWishOf(kind: CustomerKind): TeaWish {
     const { tea, customerTraits } = this.config;
-    const isFirst = this.nextId === 1;
-    if (!tea || isFirst || customerTraits[kind].cakeCount > 1) return 'cake-only';
+    if (!tea || this.isFirstGuest || customerTraits[kind].cakeCount > 1) return 'cake-only';
     return pickTeaWish(tea, this.rng);
   }
 
   private createGuest(
     kind: CustomerKind,
     teaWish: TeaWish,
-    traits: CustomerTraits = this.config.customerTraits[kind],
+    {
+      traits = this.config.customerTraits[kind],
+      seatedLooks = [],
+    }: { traits?: CustomerTraits; seatedLooks?: readonly CustomerLook[] } = {},
   ): Customer {
     const { config, rng } = this;
+    const { awayLooks } = config;
     return createCustomer({
       id: this.nextId++,
       kind,
@@ -126,7 +134,9 @@ export class Arrivals {
       hearts: config.patienceHearts,
       baseMsPerHeart: config.msPerHeart,
       traits,
-      awayLooks: config.awayLooks,
+      awayLooks,
+      // 빠진 얼굴이 없으면 번호대로 돌아가기만 해도 겹치지 않는다. 몇이 빠진 날에는 금방 같은 얼굴 차례가 온다
+      seatedLooks: awayLooks.length > 0 ? seatedLooks : [],
     });
   }
 }

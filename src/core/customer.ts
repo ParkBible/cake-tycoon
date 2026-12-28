@@ -49,15 +49,17 @@ export interface CustomerOptions extends Pick<Customer, 'id' | 'orders' | 'wants
   readonly traits: CustomerTraits;
   /** 오늘 모르는 손님으로는 오지 않는 겉모습 */
   readonly awayLooks: readonly CustomerLook[];
+  /** 지금 앉아 있어서 되도록 피할 겉모습 */
+  readonly seatedLooks: readonly CustomerLook[];
 }
 
 export function createCustomer(options: CustomerOptions): Customer {
-  const { id, kind, orders, wantsTea, hearts, baseMsPerHeart, traits, awayLooks } = options;
+  const { id, kind, orders, wantsTea, hearts, baseMsPerHeart, traits } = options;
   const msPerHeart = Math.round(baseMsPerHeart * traits.patienceScale);
   return {
     id,
     kind,
-    looks: customerLooks({ id, kind, awayLooks }),
+    looks: customerLooks(options),
     orders,
     wantsTea,
     patienceMs: hearts * msPerHeart,
@@ -91,11 +93,13 @@ export function customerLooks({
   id,
   kind,
   awayLooks,
-}: Pick<CustomerOptions, 'id' | 'kind' | 'awayLooks'>): CustomerLook[] {
+  seatedLooks,
+}: Pick<CustomerOptions, 'id' | 'kind' | 'awayLooks' | 'seatedLooks'>): CustomerLook[] {
   const { peopleCount, looks: allLooks } = CUSTOMER_PARTIES[kind];
   const present = allLooks.filter((look) => !awayLooks.includes(look));
+  const unseated = present.filter((look) => !seatedLooks.includes(look));
   // 올 수 있는 얼굴이 모자라면 아무도 안 보이는 것보다 닮은 사람이 오는 편이 낫다
-  const looks = present.length < peopleCount ? allLooks : present;
+  const looks = [unseated, present].find(({ length }) => length >= peopleCount) ?? allLooks;
   const step = Math.floor(looks.length / peopleCount);
   const picked = Array.from(
     { length: peopleCount },

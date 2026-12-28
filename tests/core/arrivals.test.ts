@@ -3,6 +3,7 @@ import { Arrivals } from '../../src/core/arrivals';
 import type { DayConfig, NeighborVisit } from '../../src/core/day';
 import { dayConfigFor } from '../../src/core/economy';
 import { createRng } from '../../src/core/rng';
+import type { CustomerLook } from '../../src/data/customers';
 import { DAYS } from '../../src/data/days';
 import { TEA_SERVICE } from '../../src/data/tea';
 import { TROUBLE } from '../../src/data/troublemakers';
@@ -176,5 +177,23 @@ describe('Arrivals', () => {
     expect(looks).not.toContain('relaxed');
     expect(looks).not.toContain('bun');
     expect(looks).not.toContain('messy');
+  });
+
+  it('안 오는 얼굴이 있어 남은 얼굴이 적은 날에는, 지금 앉아 있는 얼굴도 피한다', () => {
+    const arrivals = open({ awayLooks: ['relaxed', 'granny', 'student', 'grandpa'] });
+    let seated: readonly CustomerLook[] = [];
+    for (let i = 0; i < 30; i++) {
+      const { looks } = arrivals.enter(null, seated);
+      expect(seated).not.toEqual(expect.arrayContaining([...looks]));
+      seated = [...seated.slice(-1), ...looks];
+    }
+  });
+
+  it('빠진 얼굴이 없는 날에는 누가 앉아 있든 번호대로 온다', () => {
+    const looksWith = (seated: readonly CustomerLook[]) => {
+      const arrivals = open({});
+      return Array.from({ length: 20 }, () => arrivals.enter(null, seated).looks);
+    };
+    expect(looksWith(['relaxed', 'bun'])).toEqual(looksWith([]));
   });
 });
