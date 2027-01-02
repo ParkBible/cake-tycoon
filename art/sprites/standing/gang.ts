@@ -21,7 +21,17 @@ import {
   stroke,
   symmetric,
 } from '../../standing.ts';
-import { EARS, NECK, clothed, face, folkStandings, type Folk } from './folk.ts';
+import {
+  BIG_BUST,
+  FOLK_BUST,
+  armStripe,
+  arms,
+  handsOf,
+  wornOn,
+  type Sleeve,
+  startled,
+} from '../../bust.ts';
+import { EARS, NECK, face, folkStandings, type Folk } from './folk.ts';
 
 // 골목 양아치 셋의 큰 그림. 겁을 주려고 애쓰지만 어딘가 엉성해야 한다.
 
@@ -35,10 +45,13 @@ const CHEEK_PLASTER: Layer = (p) => {
   });
 };
 
+const HANDS = handsOf(FOLK_BUST);
+const BIG_HANDS = handsOf(BIG_BUST);
+
 // ── 상구: 앞머리를 부풀려 넘긴 두목 ──
 
 const JACKET: Layer = (p) => {
-  clothed('lilac', 18, 2)(p);
+  wornOn(FOLK_BUST, 'lilac', 2)(p);
   // 단추를 세 개나 풀었다
   p.cel(shape([-9, 49], [9, 49], [0, 74]), 'skin', { base: 2, line: 1 });
   stroke(p, tone('skin', 1), [-1, 62], [-1, 69]);
@@ -112,7 +125,13 @@ const SHARP_ROWS = [
   '...wmmw..',
   '...rrrr..',
 ];
+const JACKET_SLEEVE: Sleeve = { material: 'lilac', base: 2, cuff: 'gold' };
 const SANGGU: Folk = {
+  arms: {
+    // 허리에 손을 얹고 으스댄다
+    calm: arms(FOLK_BUST, JACKET_SLEEVE, HANDS.hip),
+    stirred: startled(FOLK_BUST, JACKET_SLEEVE),
+  },
   behind: [NECK, JACKET, CHAIN, EARS, face(23), blush(9, 41), CHEEK_PLASTER],
   moods: {
     calm: [
@@ -146,17 +165,7 @@ const wideFace: Layer = (p) => {
 const THICK_NECK: Layer = (p) =>
   void p.cel(symmetric([9, 40], [10, 52], [14, 57], [3, 60]), 'skin', { base: 2, line: 1 });
 const TRACK_TOP: Layer = (p) => {
-  clothed('night', 24, 2)(p);
-  // 어깨에서 소매로 내려오는 두 줄
-  for (const side of [-1, 1]) {
-    for (const x of [25, 28.6]) {
-      p.recolor(
-        strand([x * side, 58, 0.8], [(x + 1.6) * side, 98, 0.8]),
-        tone('night', 2),
-        tone('cream', 3),
-      );
-    }
-  }
+  wornOn(BIG_BUST, 'night', 2)(p);
   const collar = shape([-12, 49], [12, 49], [9, 57], [0, 60], [-9, 57]);
   p.cel(collar, 'night', { base: 3, line: 0 });
   p.cel(shape([-7, 48], [7, 48], [0, 56]), 'skin', { base: 2, line: 1 });
@@ -199,7 +208,15 @@ const HUNGRY_EYES = openEyes({
   iris: 'choco',
   shine: [2, 2],
 });
+const TRACK_SLEEVE: Sleeve = { material: 'night', base: 2, cuff: 'silver' };
+/** 배고프면 배를 감싼다 */
+const ON_BELLY = [6, 82] as const;
+const striped = (hand: readonly [number, number]): readonly Layer[] => [
+  ...arms(BIG_BUST, TRACK_SLEEVE, hand),
+  armStripe(BIG_BUST, hand, tone('night', 2), tone('cream', 3)),
+];
 const DUCHIL: Folk = {
+  arms: { calm: striped(BIG_HANDS.down), stirred: striped(ON_BELLY) },
   behind: [THICK_NECK, TRACK_TOP, wideFace, blush(11, 41)],
   moods: {
     calm: [SLEEPY_EYES, facing(['.KKKKKKK', 'KKKKKKKK'], 5, 27), mouth(['qqqqqqq'], 43)],
@@ -218,7 +235,7 @@ const DUCHIL: Folk = {
 // ── 찬이: 모자를 거꾸로 쓴 막내 ──
 
 const HOODIE: Layer = (p) => {
-  clothed('sky', 15, 2)(p);
+  wornOn(FOLK_BUST, 'sky', 2)(p);
   for (const side of pair(shape([1, 61], [-6, 50], [-18, 50], [-19, 57], [-9, 63]))) {
     p.cel(side, 'sky', { base: 1, line: 0, shade: shadeOf(side, 2) });
   }
@@ -280,7 +297,13 @@ const CHAN_EYES = openEyes({
   iris: 'amber',
   shine: [3, 2],
 });
+const HOODIE_SLEEVE: Sleeve = { material: 'sky', base: 2 };
 const CHAN: Folk = {
+  arms: {
+    // 한 손은 허리에, 다른 손은 덤비라는 듯 주먹을 쥔다
+    calm: arms(FOLK_BUST, HOODIE_SLEEVE, HANDS.hip, [24, 62]),
+    stirred: arms(FOLK_BUST, HOODIE_SLEEVE, [15, 47]),
+  },
   behind: [NECK, HOODIE, EARS, face(26), blush(9, 41)],
   moods: {
     calm: [

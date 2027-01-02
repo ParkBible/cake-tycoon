@@ -22,28 +22,35 @@ import {
   stroke,
   symmetric,
 } from '../../standing.ts';
-import { EARS, NECK, cap, clothed, face, folkStandings, type Folk, type Parting } from './folk.ts';
+import { FOLK_BUST, SLIM_BUST, arms, handsOf, wornOn, type Sleeve, startled } from '../../bust.ts';
+import { EARS, NECK, cap, face, folkStandings, type Folk, type Parting } from './folk.ts';
 
 // 골목 이웃들의 큰 그림. 골목에 서 있는 작은 그림(alleyPeople.ts)과 머리 모양과 옷이 같다.
 
 const CX = STANDING.centerX;
 
+const HANDS = handsOf(FOLK_BUST);
+const SLIM_HANDS = handsOf(SLIM_BUST);
+
 // ── 덕배: 밀짚모자를 쓴 과일 장수 ──
 
-const STRIPED_SHIRT: Layer = (p) => {
-  clothed('cream', 18, 4)(p);
+const STRIPES: Layer = (p) => {
   for (let y = 58; y < STANDING.height; y += 7) {
     p.recolor(box(0, y, STANDING.width, 3), tone('cream', 4), tone('sage', 3));
     p.recolor(box(0, y, STANDING.width, 3), tone('cream', 3), tone('sage', 2));
   }
+};
+const STRIPED_SHIRT: Layer = (p) => {
+  wornOn(FOLK_BUST, 'cream', 4)(p);
+  STRIPES(p);
   p.cel(shape([-6, 49], [6, 49], [3, 55], [0, 56], [-3, 55]), 'skin', { base: 2, line: 1 });
 };
 const FRUIT_APRON: Layer = (p) => {
   for (const strap of pair(box(CX - 11, 53, 4, 14))) p.cel(strap, 'sage', { base: 2, line: 1 });
-  const bib = symmetric([10, 65], [11, 76], [14, 80], [15, 98], [6, 100]);
+  const bib = symmetric([9, 65], [10, 76], [12, 80], [13, 98], [6, 100]);
   p.cel(bib, 'sage', { base: 2, line: 1, shade: shadeOf(bib, 3) });
   // 주머니에 꽂아 둔 딸기 그림
-  p.cel(box(CX - 8, 80, 16, 14, 2), 'sage', { base: 3, line: 1 });
+  p.cel(box(CX - 7, 80, 14, 14, 2), 'sage', { base: 3, line: 1 });
   p.stamp(['.f.f.', 'rfffr', 'rrrrr', 'rcrrr', '.rrr.', '..r..'], CX - 2, 69, {
     f: tone('leaf', 1),
     r: tone('red', 2),
@@ -79,7 +86,23 @@ const STRAW_HAT: Layer = (p) => {
 /** 까칠한 턱 */
 const STUBBLE: Layer = (p) =>
   void p.stamp(['s.s.s.s', '.s.s.s.'], CX - 3, 44, { s: tone('skin', 2) });
+const SHIRT_SLEEVE: Sleeve = { material: 'cream', base: 4, cover: 0.3 };
+const OFFERED: readonly [number, number] = [25, 70];
+/** 손바닥 위에 올려 권하는 사과 */
+const APPLE: Layer = (p) => {
+  const apple = ellipse(CX + OFFERED[0], OFFERED[1] - 8, 5, 4.8);
+  p.cel(apple, 'red', { base: 2, line: 1, shade: shadeOf(apple, 2) });
+  p.stamp(['cc', 'c.'], CX + OFFERED[0] - 3, OFFERED[1] - 11, FACE_COLORS);
+  p.stamp(['..ff', '.ff.', 'b...', 'b...'], CX + OFFERED[0], OFFERED[1] - 16, {
+    f: tone('leaf', 2),
+    b: tone('choco', 1),
+  });
+};
 const DEOKBAE: Folk = {
+  arms: {
+    calm: [...arms(FOLK_BUST, SHIRT_SLEEVE, HANDS.hip, OFFERED), STRIPES, APPLE],
+    stirred: [...startled(FOLK_BUST, SHIRT_SLEEVE), STRIPES],
+  },
   behind: [
     NECK,
     STRIPED_SHIRT,
@@ -155,7 +178,7 @@ const SWEPT_PARTINGS: readonly Parting[] = [
 ];
 const swept = cap(SWEPT, 'silver', ellipse(CX, 28, 18, 18), SWEPT_PARTINGS);
 const VEST: Layer = (p) => {
-  clothed('caramel', 18, 2)(p);
+  wornOn(FOLK_BUST, 'caramel', 2)(p);
   // 셔츠와 넥타이
   p.cel(polygon([CX - 7, 50], [CX + 7, 50], [CX, 74]), 'cream', { base: 4, line: 2 });
   p.cel(polygon([CX - 2, 55], [CX + 2, 55], [CX + 3, 68], [CX, 72], [CX - 3, 68]), 'red', {
@@ -186,7 +209,23 @@ const BUSHY: Layer = (p) => {
 };
 /** 눈가의 주름 */
 const CROWS_FEET = facing(['r', '.', 'r'], 13, 33);
+const VEST_SLEEVE: Sleeve = { material: 'caramel', base: 2, cuff: 'cream' };
+/** 두 손으로 받쳐 든 찻잔 */
+const TEACUP: Layer = (p) => {
+  const cup = symmetric([6.4, 70], [6, 76], [3, 79]);
+  p.cel(cup, 'cream', { base: 4, line: 1, shade: shadeOf(cup, 2) });
+  p.cel(ellipse(CX, 70.6, 6.4, 1.8), 'leaf', { base: 2, line: 1 });
+  p.stamp(['.p.', 'pgp', '.p.'], CX - 1, 73, { p: tone('berry', 3), g: tone('gold', 3) });
+  p.stamp(['.c', 'c.', '.c', 'c.'], CX - 3, 63, FACE_COLORS).stamp(
+    ['c.', '.c', 'c.'],
+    CX + 2,
+    64,
+    FACE_COLORS,
+  );
+};
+const HOLDING_CUP = [TEACUP, ...arms(FOLK_BUST, VEST_SLEEVE, [7.6, 77])];
 const TEA_GRANDPA: Folk = {
+  arms: { calm: HOLDING_CUP, stirred: HOLDING_CUP },
   behind: [NECK, VEST, EARS, face(20), blush(9, 39)],
   moods: {
     calm: [NARROW_EYES, BUSHY, mouth(['qqq'], 44), CROWS_FEET],
@@ -206,20 +245,23 @@ const BUN: Layer = (p) => {
   p.stamp(['.p.', 'pgp', '.p.'], CX + 7, 5, { p: tone('rose', 2), g: tone('gold', 4) });
 };
 const KNIT: Layer = (p) => {
-  clothed('rose', 16)(p);
-  for (const flap of pair(shape([0, 51], [-10, 50], [-22, 59], [-23, 70], [-12, 72], [0, 78]))) {
+  wornOn(SLIM_BUST, 'rose')(p);
+};
+/** 숄은 팔 위에 걸친다 */
+const KNIT_SHAWL: Layer = (p) => {
+  for (const flap of pair(shape([0, 51], [-10, 50], [-19, 58], [-20, 69], [-11, 72], [0, 78]))) {
     p.cel(flap, 'cream', { base: 4, line: 2, shade: shadeOf(flap, 2) });
   }
   // 뜨개 숄의 무늬와 술
   for (const [x, y] of [
-    [-16, 62],
+    [-15, 62],
     [-10, 58],
     [-9, 66],
-    [-17, 67],
+    [-15, 67],
     [8, 58],
-    [14, 62],
+    [13, 62],
     [8, 66],
-    [15, 67],
+    [13, 67],
   ] as const) {
     p.stamp(['d.d', '.d.', 'd.d'], CX + x, y, { d: tone('cream', 2) });
   }
@@ -238,7 +280,10 @@ const THIN_BROWS: Layer = (p) => {
   const brow = { x: tone('silver', 1) };
   p.stamp(['...xxx', 'xxx...'], CX - 11, 28, brow).stamp(['xxx...', '...xxx'], CX + 5, 28, brow);
 };
+const KNIT_SLEEVE: Sleeve = { material: 'rose', cuff: 'cream' };
+const CLASPED = [...arms(SLIM_BUST, KNIT_SLEEVE, [2.6, 83]), KNIT_SHAWL];
 const SUNDEOK: Folk = {
+  arms: { calm: CLASPED, stirred: CLASPED },
   behind: [NECK, KNIT, BUN, face(20), blush(9, 41), THIN_BROWS],
   moods: {
     // 무뚝뚝하게 다문 입
@@ -317,7 +362,7 @@ const YUNA_PARTINGS: readonly Parting[] = [
   ],
 ];
 const UNIFORM: Layer = (p) => {
-  clothed('cream', 14, 4)(p);
+  wornOn(SLIM_BUST, 'cream', 4)(p);
   p.cel(shape([-5, 49], [5, 49], [0, 60]), 'skin', { base: 2, line: 1 });
   for (const flap of pair(shape([0, 62], [-5, 50], [-14, 54], [-13, 62], [-6, 66]))) {
     p.cel(flap, 'navy', { base: 2, line: 1 });
@@ -327,7 +372,7 @@ const UNIFORM: Layer = (p) => {
   }
   p.stamp(RIBBON, CX - 3, 61, FACE_COLORS);
   // 책가방 끈
-  for (const strap of pair(strand([-11, 66, 1.6], [-11.6, 80, 1.6], [-13, 98, 1.6]))) {
+  for (const strap of pair(strand([-7.6, 65, 1.5], [-7.6, 78, 1.5], [-8.6, 88, 1.5]))) {
     p.cel(strap, 'choco', { line: 1 });
   }
   p.cel(symmetric([13, 86], [16, 98], [6, 100]), 'navy', { base: 2, line: 1 });
@@ -353,7 +398,13 @@ const YUNA_HAIR: readonly Layer[] = [
   cap(YUNA_FRINGE, 'hazel', ellipse(CX, 32, 19, 18), YUNA_PARTINGS),
   HAIR_TIES,
 ];
+const UNIFORM_SLEEVE: Sleeve = { material: 'cream', base: 4, cuff: 'navy' };
 const YUNA: Folk = {
+  arms: {
+    // 못마땅하면 허리에 손을 얹고, 신나면 두 주먹을 불끈 쥔다
+    calm: arms(SLIM_BUST, UNIFORM_SLEEVE, SLIM_HANDS.hip),
+    stirred: arms(SLIM_BUST, UNIFORM_SLEEVE, [19, 52]),
+  },
   behind: [PIGTAILS, NECK, UNIFORM, face(30), blush(9, 41)],
   moods: {
     // 못마땅한 눈썹

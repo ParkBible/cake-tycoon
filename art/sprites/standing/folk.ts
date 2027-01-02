@@ -4,7 +4,7 @@ import { both, box, ellipse, shifted, union, without, type Mask, type Point } fr
 import type { Layer } from '../../mini.ts';
 import type { Material, Tone } from '../../ramps.ts';
 import type { SpriteSource } from '../../sprite.ts';
-import { STANDING, drawParting, drawStanding, pair, strand, symmetric } from '../../standing.ts';
+import { STANDING, drawParting, drawStanding, pair, symmetric } from '../../standing.ts';
 
 // 골목 사람들의 큰 그림이 같이 쓰는 몸과 얼굴
 
@@ -15,12 +15,14 @@ export interface Folk {
   /** 표정보다 뒤에 그리는 몸과 얼굴 */
   readonly behind: readonly Layer[];
   readonly moods: Readonly<Record<FolkMood, readonly Layer[]>>;
+  /** 기분에 따라 달라지는 팔. 몸과 얼굴 위에 그린다 */
+  readonly arms: Readonly<Record<FolkMood, readonly Layer[]>>;
   /** 표정 위에 얹는 머리카락과 안경 */
   readonly front: readonly Layer[];
 }
-export const folkStandings = (id: string, { behind, moods, front }: Folk): SpriteSource[] =>
+export const folkStandings = (id: string, { behind, arms, moods, front }: Folk): SpriteSource[] =>
   FOLK_MOODS.map((mood) =>
-    drawStanding(`standing-${id}-${mood}`, [...behind, ...moods[mood], ...front]),
+    drawStanding(`standing-${id}-${mood}`, [...behind, ...arms[mood], ...moods[mood], ...front]),
   );
 
 export const NECK: Layer = (p) =>
@@ -35,22 +37,6 @@ export const face =
 export const EARS: Layer = (p) => {
   for (const ear of pair(ellipse(CX - 16.4, 35, 3, 4))) p.cel(ear, 'skin', { line: 1 });
 };
-
-/** 어깨에서 대화창 아래까지 곧게 내린 팔과 몸통. half는 어깨너비의 반 */
-export const clothed =
-  (material: Material, half: number, base: Tone = 3): Layer =>
-  (p) => {
-    const body = symmetric([6, 50], [half - 3, 53], [half, 60], [half - 1, 98], [8, 100]);
-    p.cel(body, material, { base, line: 1, shade: shadeOf(body, 3) });
-    for (const side of [-1, 1]) {
-      const sleeve = strand(
-        [(half - 3) * side, 58, 4.6],
-        [(half + 2) * side, 70, 5],
-        [(half + 2.6) * side, 98, 4.6],
-      );
-      p.cel(sleeve, material, { base, line: 1, shade: shadeOf(sleeve, 2) });
-    }
-  };
 
 /** 머리를 둥글게 감싸는 윤기 */
 const shineOn = (mask: Mask, dome: Mask): Mask =>

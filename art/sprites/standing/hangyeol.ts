@@ -13,7 +13,8 @@ import {
   stroke,
   symmetric,
 } from '../../standing.ts';
-import { EARS, NECK, cap, clothed, face, folkStandings } from './folk.ts';
+import { FOLK_BUST, arms, handsOf, wornOn, type Sleeve } from '../../bust.ts';
+import { EARS, NECK, cap, face, folkStandings } from './folk.ts';
 
 // 방긋 케이크 대표 한결의 큰 그림. 민구와 거꾸로다. 얼굴은 다정한데 가까이 있으면 서늘해야 한다.
 // 평소에는 눈을 감고 웃고, 속을 드러낼 때만 눈을 뜬다. 그때도 입은 웃고 있다
@@ -32,7 +33,7 @@ const SMILE_BADGE = [
   '..ooooo..',
 ];
 const SUIT: Layer = (p) => {
-  clothed('cream', 17, 4)(p);
+  wornOn(FOLK_BUST, 'cream', 4)(p);
   // 라일락색 셔츠와 짙은 넥타이
   p.cel(shape([-8, 49], [8, 49], [5, 62], [0, 74], [-5, 62]), 'lilac', { base: 4, line: 2 });
   for (const wing of pair(shape([0, 57], [-7, 48], [-9, 53], [-5, 60]))) {
@@ -55,7 +56,7 @@ const SUIT: Layer = (p) => {
     b: tone('berry', 2),
     B: tone('berry', 3),
   });
-  p.stamp(SMILE_BADGE, CX - 17, 66, {
+  p.stamp(SMILE_BADGE, CX - 12, 75, {
     o: tone('gold', 0),
     g: tone('gold', 3),
     G: tone('gold', 4),
@@ -123,8 +124,16 @@ const LOW_BROWS: Layer = (p) => {
 const SHADOWED: Layer = (p) =>
   void p.recolor(box(CX - 17, 0, 34, 32), tone('skin', 3), tone('skin', 2));
 
+const SUIT_SLEEVE: Sleeve = { material: 'cream', base: 4, cuff: 'lilac' };
+const HANDS = handsOf(FOLK_BUST);
+
 export const HANGYEOL_STANDINGS: readonly SpriteSource[] = folkStandings('hangyeol', {
   behind: [NECK, SUIT, EARS, face(20), PARTED_FOREHEAD],
+  arms: {
+    // 공손하게 한 손을 가슴에 얹는다
+    calm: arms(FOLK_BUST, SUIT_SLEEVE, HANDS.down, [3, 76]),
+    stirred: arms(FOLK_BUST, SUIT_SLEEVE, HANDS.down),
+  },
   moods: {
     calm: [CRESCENT_EYES, THIN_BROWS, mouth(['q........q', '.q......q.', '..qqqqqq..'], 41)],
     stirred: [SHADOWED, COLD_EYES, LOW_BROWS, mouth(['q......q', '.qqqqqq.'], 42)],
