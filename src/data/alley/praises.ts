@@ -24,7 +24,7 @@ export const PRAISES: Readonly<
     {
       missed: [
         saemi('첫날은 연습이야! 오늘이 진짜!', 'laugh'),
-        mingu('…어제도 진짜였다.'),
+        mingu('…어제도 진짜였는데.'),
         saemi('그럼 오늘은 진짜 진짜!', 'laugh'),
       ],
       met: [
@@ -36,23 +36,23 @@ export const PRAISES: Readonly<
         saemi('별 세 개!! 이럴 땐 뛰는 거야!', 'laugh'),
         mingu('…무릎.'),
         saemi('그럼 내가 네 몫까지 뛸게!', 'laugh'),
-        mingu('…먼지 난다.'),
+        mingu('…먼지 나.'),
       ],
     },
     {
       missed: [
         saemi('어제는 힘들었지? 크림으로 덮어 버리자!'),
-        mingu('…크림은 케이크에 바른다.'),
+        mingu('…크림은 케이크에 발라야지.'),
         saemi('그거야! 오늘은 케이크만 보고 가자!', 'laugh'),
       ],
       met: [
         saemi('어제 별 땄어! 몇 개든 똑같이 반짝여!', 'laugh'),
-        mingu('…설마 냉장고에 붙였나.'),
+        mingu('…설마 냉장고에 붙였어?'),
         saemi('벌써 붙였지! 제일 잘 보이는 데!', 'laugh'),
       ],
       best: [
         saemi('별 세 개라고 외쳤더니 보리가 대답했어!', 'laugh'),
-        mingu('…그래서 짖었나.'),
+        mingu('…그래서 짖었구나.'),
         saemi('딱 세 번! 별마다 한 번씩!', 'laugh'),
       ],
     },
@@ -61,34 +61,34 @@ export const PRAISES: Readonly<
     {
       missed: [
         deokbae('나도 장사 첫날엔 수박을 반 통밖에 못 팔았어요!'),
-        mingu('…나머지 반 통은요.'),
+        mingu('나머지 반 통은요?'),
         deokbae('내가 먹었죠! 맛있던데요?', 'stirred'),
       ],
       met: [
         deokbae('어제 케이크 상자가 트럭 앞을 줄줄이 지나가던데요!', 'stirred'),
-        mingu('…상자가 걸어갔습니까.'),
+        mingu('…상자가 걸어갔어요?'),
         deokbae('하하! 사람이 들고 갔죠! 다들 입이 귀에 걸려서!', 'stirred'),
       ],
       best: [
         deokbae('어제 손님들이 접시까지 먹을 뻔했다면서요?', 'stirred'),
-        mingu('…접시는 두고 갔습니다.'),
+        mingu('…접시는 두고 가셨어요.'),
         deokbae('하하! 오늘은 접시를 꽉 붙들고 있어요!', 'stirred'),
       ],
     },
     {
       missed: [
         deokbae('딸기도 비 오는 날엔 안 달아요. 해 뜨면 달고!'),
-        mingu('…오늘은 맑습니다.'),
+        mingu('오늘은 맑네요.'),
         deokbae('거봐요! 오늘은 달 거예요!', 'stirred'),
       ],
       met: [
         deokbae('어제 트럭에 온 손님이 케이크 얘기만 했어요!'),
-        mingu('…사과드리겠습니다.'),
+        mingu('…제가 사과드릴게요.'),
         deokbae('사과는 왜 줘요! 사과는 나한테 많은데!', 'stirred'),
       ],
       best: [
         deokbae('"별 세 개!" 다 들렸어요! 나도 트럭에 써 붙일까요?', 'stirred'),
-        mingu('…과일 트럭입니다.'),
+        mingu('…과일 트럭인데요.'),
         deokbae('그러니까 더 눈에 띄죠! 하하!', 'stirred'),
       ],
     },
@@ -97,35 +97,35 @@ export const PRAISES: Readonly<
     {
       missed: [
         teaGrandpa('차도 첫 물은 따라 버린다네.'),
-        mingu('…어제가 첫 물입니까.'),
+        mingu('…어제가 첫 물이에요?'),
         teaGrandpa('암. 맛은 오늘부터야.', 'stirred'),
       ],
       met: [
         teaGrandpa('어제 그 집 불빛이 참 따뜻하더구먼.'),
-        mingu('…전구를 갈았습니다.'),
+        mingu('…전구를 갈았거든요.'),
         teaGrandpa('허허, 전구 얘기가 아닐세.', 'stirred'),
       ],
       best: [
         teaGrandpa('어제는 골목이 북적거려서 낮잠을 못 잤네.'),
-        mingu('…죄송합니다.'),
+        mingu('…죄송해요.'),
         teaGrandpa('좋았다는 얘길세.', 'stirred'),
-        mingu('…그럼 오늘도 못 주무십니다.'),
+        mingu('…그럼 오늘도 못 주무실 텐데요.'),
       ],
     },
     {
       missed: [
         teaGrandpa('어제는 한 판 진 게지. 판은 또 벌이면 되네.'),
-        mingu('…오늘은 안 물러섭니다.'),
+        mingu('오늘은 안 물러설 거예요.'),
         teaGrandpa('암, 장기에 무르기는 없지.', 'stirred'),
       ],
       met: [
         teaGrandpa('케이크 냄새가 여기까지 오더군. 차 냄새가 졌네.'),
-        mingu('…죄송합니다.'),
+        mingu('…죄송해요.'),
         teaGrandpa('봐준 걸세.', 'stirred'),
       ],
       best: [
         teaGrandpa('사장은 안 웃는데 케이크가 웃는다더군.'),
-        mingu('…케이크는 얼굴이 없습니다.'),
+        mingu('…케이크는 얼굴이 없는데요.'),
         teaGrandpa('그러니 더 대단한 게지.', 'stirred'),
       ],
     },
@@ -138,8 +138,8 @@ export const BORI_PRAISES: {
   readonly friend: readonly AlleyLine[];
 } = {
   stranger: [
-    [bark('왈! 왈왈!'), mingu('…꼬리 봤다.'), bark('으르르…!')],
-    [bark('왈…!'), mingu('…흔든 거 다 봤다.'), bark('…왈.')],
+    [bark('왈! 왈왈!'), mingu('…꼬리 봤어.'), bark('으르르…!')],
+    [bark('왈…!'), mingu('…흔든 거 다 봤어.'), bark('…왈.')],
   ],
   friend: [bark('왈왈! 왈!'), mingu('…꼬리 떨어지겠다.')],
 };

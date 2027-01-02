@@ -65,9 +65,9 @@ export const MAIN_STORIES: readonly MainStory[] = [
     steps: [
       say(
         saemi('드디어 문 여는 날이다! 민구야, 떨려?', 'laugh'),
-        mingu('…안 떨린다.'),
+        mingu('…안 떨리는데.'),
         saemi('목소리는 떨리는데? 문 열기 전에 동네 한 바퀴 돌면서 인사하자.', 'laugh'),
-        mingu('…꼭 가야 하나.'),
+        mingu('…꼭 가야 돼?'),
         saemi('어제 우리 가게 앞에서 세 명이 뒷걸음질 쳤어. 인사부터 해야 손님이 오지!'),
         saemi('자, 연습. 웃으면서 "안녕하세요" 해 봐.'),
       ),
@@ -93,20 +93,20 @@ export const MAIN_STORIES: readonly MainStory[] = [
       say(
         saemi('덕배 아저씨, 안녕하세요! 저 분홍 가게가 저희 가게예요.', 'laugh'),
         deokbae('오, 새미 왔구나! 그 공주님 성 같은 가게? 사장님이 누군가 했더니….'),
-        mingu('접니다.'),
+        mingu('저예요.'),
         deokbae('히익! 자, 자릿세는 어제 드렸는데요!!', 'stirred'),
         mingu('…자릿세?', 'surprised'),
         saemi('아저씨, 얘는 민구예요! 케이크 굽는 사람!', 'worried'),
       ),
       ask(
         option(
-          '"무서운 사람 아닙니다."',
-          mingu('무서운 사람 아닙니다.'),
+          '"저 무서운 사람 아니에요."',
+          mingu('저 무서운 사람 아니에요.'),
           deokbae('무서운 사람들이 꼭 그렇게 말하던데….', 'stirred'),
         ),
         option(
-          '"사과 하나 주십시오."',
-          mingu('사과 하나 주십시오.'),
+          '"사과 하나 주세요."',
+          mingu('사과 하나 주세요.'),
           deokbae('어, 도, 돈을 내시네…? 진짜 손님이셨네!', 'stirred'),
         ),
       ),
@@ -140,8 +140,8 @@ export const MAIN_STORIES: readonly MainStory[] = [
         chan('더, 덩치만 크면 다야? 덤벼!', 'stirred'),
         narrate('민구는 주먹을 쥐었다가 천천히 폈다.'),
         saemi('민구야, 안 돼! 너 무릎도 그렇고, 손도….', 'worried'),
-        mingu('주먹은 안 쓴다. 케이크 만들 손이다.'),
-        mingu('딱밤이면 된다.', 'glare'),
+        mingu('주먹은 안 써. 케이크 만들 손이야.'),
+        mingu('딱밤이면 돼.', 'glare'),
       ),
       fight('chan'),
       say(
@@ -159,13 +159,13 @@ export const MAIN_STORIES: readonly MainStory[] = [
       walkTo(
         'bus-stop',
         saemi('근데 딱밤이 뭐야, 딱밤이. 너 어릴 때도 나한테 그랬잖아.', 'laugh'),
-        mingu('그때는 살살 했다.'),
+        mingu('그때는 살살 했잖아.'),
         saemi('안 살살 했거든? …그래도 주먹 안 쓴 거, 멋있었어.'),
         mingu('…크림 발라야 하니까.'),
       ),
       say(
         bark('왈! 왈왈! 으르르….'),
-        mingu('…나 아무것도 안 했다.'),
+        mingu('…나 아무것도 안 했는데.'),
         saemi('얼굴이 했지. 괜찮아, 자주 보면 다들 익숙해질 거야.', 'laugh'),
         saemi('문 열 때까지 시간이 좀 있어. "!"가 뜬 사람을 도와줘 봐. 세 번까지는 될 거야.'),
         saemi('참, 찻집도 벌써 문 열었더라. 들어가서 할아버지한테 인사드려!'),
@@ -183,13 +183,13 @@ export const MAIN_STORIES: readonly MainStory[] = [
       say(
         narrate('할머니 한 분이 제 몸만 한 보따리를 들고 서 있다. 민구를 보자 꼭 끌어안는다.'),
         sundeok('…돈 없어.'),
-        mingu('돈 말고 짐을 주십시오.'),
+        mingu('돈 말고 짐을 주세요.'),
         sundeok('짐도 못 줘.'),
       ),
       ask(
         option(
-          '"들어 드리겠습니다."',
-          mingu('…들어 드리겠다는 말이었습니다.'),
+          '"들어 드릴게요."',
+          mingu('…들어 드리겠다는 말이었어요.'),
           sundeok('그럼 그렇게 말을 해야지.'),
         ),
         option(
@@ -205,16 +205,16 @@ export const MAIN_STORIES: readonly MainStory[] = [
         sundeok('덩치는 산만 한데 걸음은 조용하네.'),
         mingu('달걀이 있다고 하셔서.'),
         sundeok('…손에 묻은 그건 뭐야. 밀가루?'),
-        mingu('어제 가게를 열었습니다. 케이크 가게.'),
+        mingu('어제 가게를 열었거든요. 케이크 가게.'),
         sundeok('그 손으로?'),
-        mingu('…다들 그렇게 묻습니다.'),
+        mingu('…다들 그렇게 물으시더라고요.'),
       ),
       walkTo(
         'ambush',
         sundeok('버터는 뭐 쓰는데.'),
         mingu('마트에서 제일 싼 걸로….'),
         sundeok('쯧. 그러니 냄새가 날아가지.'),
-        mingu('…빵을 잘 아십니까?', 'surprised'),
+        mingu('…빵을 잘 아세요?', 'surprised'),
         sundeok('몰라. 앞이나 봐. 누가 길을 막았네.'),
       ),
       gather({ sundeok: BEHIND_MINGU_X, duchil: FOE_X, chan: SECOND_X }),
@@ -223,9 +223,9 @@ export const MAIN_STORIES: readonly MainStory[] = [
         duchil('…크네.'),
         chan('여기서부터는 통행세 받는다! 할머니도 예외 없어!'),
         sundeok('…요즘 애들은 인사를 그렇게 하나.'),
-        mingu('할머니, 제 뒤에 계십시오.', 'glare'),
+        mingu('할머니, 제 뒤에 계세요.', 'glare'),
         sundeok('달걀.'),
-        mingu('한 알도 안 깨집니다.', 'glare'),
+        mingu('한 알도 안 깨져요.', 'glare'),
         duchil('…미안하다. 형님이 시켰다.'),
         narrate('꼬르르르륵. 두칠의 배에서 천둥소리가 났다.'),
         duchil('…신경 쓰지 마라. 간다.'),
@@ -234,19 +234,19 @@ export const MAIN_STORIES: readonly MainStory[] = [
       say(
         duchil('…졌다. 이마가 뜨겁다.'),
         chan('두칠이 형까지?! 보따리 들고 싸웠는데?!', 'stirred'),
-        mingu('밥은 먹고 다니냐.'),
+        mingu('밥은 먹고 다녀?'),
         duchil('…어제 점심에 먹었다.'),
       ),
       ask(
         option(
-          '"배고프면 가게로 와라."',
-          mingu('배고프면 가게로 와라. 케이크 있다.'),
+          '"배고프면 가게로 와."',
+          mingu('배고프면 가게로 와. 케이크 있어.'),
           duchil('…케이크?', 'stirred'),
           chan('형, 넘어가지 마! 침 닦아, 침!', 'stirred'),
         ),
         option(
-          '"남의 돈 뜯지 말고 밥 먹어라."',
-          mingu('남의 돈 뜯지 말고 밥부터 먹어라.'),
+          '"남의 돈 뜯지 말고 밥 먹어."',
+          mingu('남의 돈 뜯지 말고 밥부터 먹어.'),
           chan('뭐야…. 우리 엄마 같아.', 'stirred'),
           duchil('…엄마.', 'stirred'),
         ),
@@ -255,14 +255,14 @@ export const MAIN_STORIES: readonly MainStory[] = [
       leave('duchil', 'chan'),
       say(
         sundeok('…싸움을 참 이상하게 하는구먼.'),
-        mingu('달걀, 세어 보십시오.'),
+        mingu('달걀, 세어 보세요.'),
         narrate('할머니는 보따리를 풀어 하나하나 세었다. 서른 알, 그대로였다.'),
         sundeok('…허. 제법이네.', 'stirred'),
       ),
       walkTo(
         'bakery',
         sundeok('그 앞치마는 누가 골랐어.'),
-        mingu('제가 골랐습니다.'),
+        mingu('…제가 골랐는데요.'),
         sundeok('…취향 한번.', 'stirred'),
       ),
       gather({ sundeok: HOLDING_SLEEVE_X, hangyeol: SMILING_MAN_X }),
@@ -294,7 +294,7 @@ export const MAIN_STORIES: readonly MainStory[] = [
       leave('hangyeol'),
       say(
         narrate('남자는 끝까지 웃으며 멀어졌다. 할머니는 그제야 소매를 놓았다.'),
-        mingu('할머니, 아는 사람입니까.'),
+        mingu('할머니, 아는 사람이에요?'),
       ),
       returnBundle,
       say(
@@ -320,19 +320,19 @@ export const MAIN_STORIES: readonly MainStory[] = [
       ),
       ask(
         option(
-          '"옛날 일이다."',
-          mingu('…옛날 일이다.'),
+          '"옛날 일이야."',
+          mingu('…옛날 일이야.'),
           yuna('역시!! 볼에 흉터 보고 알았어요!', 'stirred'),
         ),
         option(
-          '"사람 잘못 봤다."',
-          mingu('사람 잘못 봤다.'),
+          '"사람 잘못 봤어."',
+          mingu('사람 잘못 봤어.'),
           yuna('거짓말할 때 딴 데 보는 거, 인터뷰 때랑 똑같거든요?!', 'stirred'),
         ),
       ),
       say(
         yuna('저 경기 하나도 안 빼놓고 다 봤어요! 방에 포스터도 있단 말이에요!', 'stirred'),
-        mingu('…그걸 아직도 붙여 놨나.'),
+        mingu('…그걸 아직도 붙여 놨어?'),
         yuna('당연하죠! …근데 왜 앞치마예요? 그것도 분홍색.'),
       ),
       walkTo(
@@ -341,9 +341,9 @@ export const MAIN_STORIES: readonly MainStory[] = [
         yuna('한 방이면 이겼잖아요. 딱 한 방.'),
         mingu('…그랬지.'),
         yuna('그럼 다시 하면 되죠! 다들 기다린다고요!'),
-        mingu('지금은 케이크 굽는다.'),
+        mingu('지금은 케이크 구워.'),
         yuna('……케이크요? 그 주먹으로?'),
-        mingu('주먹으로는 안 굽는다.'),
+        mingu('주먹으로는 안 굽지.'),
       ),
       gather({ yuna: BEHIND_MINGU_X, sanggu: FOE_X, duchil: SECOND_X, chan: THIRD_X }),
       say(
@@ -355,7 +355,7 @@ export const MAIN_STORIES: readonly MainStory[] = [
         sanggu('쉿!! 그건 왜 말해!!', 'stirred'),
         yuna('와, 진짜 싸워요? 아저씨 파이팅!!', 'stirred'),
         sanggu('자릿세에 통행세에 이마값까지, 오늘 다 받아 가겠다!'),
-        mingu('반죽이 기다린다. 빨리 끝내자.', 'glare'),
+        mingu('반죽이 기다려. 빨리 끝내자.', 'glare'),
       ),
       fight('sanggu'),
       say(
@@ -374,11 +374,11 @@ export const MAIN_STORIES: readonly MainStory[] = [
       ),
       ask(
         option(
-          '"오늘은 케이크가 먼저다."',
-          mingu('오늘은 케이크가 먼저다. 한번 먹으러 와라.'),
+          '"오늘은 케이크가 먼저야."',
+          mingu('오늘은 케이크가 먼저야. 한번 먹으러 와.'),
           yuna('……케이크 먹으려고 응원한 거 아니에요.'),
         ),
-        option('무릎을 얼른 감춘다', mingu('…아무것도 아니다.'), yuna('…아무것도 아닌 게 아닌데.')),
+        option('무릎을 얼른 감춘다', mingu('…아무것도 아니야.'), yuna('…아무것도 아닌 게 아닌데.')),
       ),
       say(
         narrate('학생은 분홍 앞치마를 한참 노려보더니, 입술을 꾹 깨물고 뛰어가 버렸다.'),
