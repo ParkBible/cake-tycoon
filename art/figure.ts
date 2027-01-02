@@ -115,10 +115,15 @@ export function reachOf(
 }
 
 /**
- * 정해진 자리에 손을 대는 팔의 팔꿈치. 손이 가까우면 팔꿈치가 아래로 굽어 팔 길이가 그대로 남는다.
+ * 정해진 자리에 손을 대는 팔의 팔꿈치. 손이 가까우면 팔꿈치가 toward 쪽으로 굽어 팔 길이가 그대로 남는다.
  * 팔보다 먼 자리면 null이다. 뻗은 주먹은 만화처럼 늘려서 곧게 그린다.
  */
-export function elbowTo(shoulder: Point, { upper, fore }: Build['arm'], hand: Point): Point | null {
+export function elbowTo(
+  shoulder: Point,
+  { upper, fore }: Pick<Build['arm'], 'upper' | 'fore'>,
+  hand: Point,
+  [towardX, towardY]: Point = [0, 1],
+): Point | null {
   const [dx, dy] = [hand[0] - shoulder[0], hand[1] - shoulder[1]];
   const distance = Math.hypot(dx, dy);
   if (distance >= upper + fore || distance <= Math.abs(upper - fore)) return null;
@@ -126,7 +131,7 @@ export function elbowTo(shoulder: Point, { upper, fore }: Build['arm'], hand: Po
   const along = (distance ** 2 + upper ** 2 - fore ** 2) / (2 * distance);
   const aside = Math.sqrt(Math.max(0, upper ** 2 - along ** 2));
   const [ux, uy] = [dx / distance, dy / distance];
-  const sideSign = ux >= 0 ? 1 : -1;
+  const sideSign = ux * towardY - uy * towardX >= 0 ? 1 : -1;
   return [
     shoulder[0] + ux * along - uy * aside * sideSign,
     shoulder[1] + uy * along + ux * aside * sideSign,

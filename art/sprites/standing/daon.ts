@@ -5,7 +5,7 @@ import {
   type DaonOutfit,
 } from '../../../src/data/people.ts';
 import { shadeOf } from '../../hair.ts';
-import type { StrandPoint } from '../../mask.ts';
+import type { Point, StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
@@ -20,7 +20,6 @@ import {
   drawParting,
   drawStanding,
   facing,
-  gown,
   mouth,
   openEyes,
   pair,
@@ -28,6 +27,7 @@ import {
   strand,
   symmetric,
 } from '../../standing.ts';
+import { DAON_BUST, bareArm, gown, gownArms, handsOf } from '../../bust.ts';
 
 // 키가 작아서 다른 사람보다 낮은 데서 시작한다
 
@@ -55,9 +55,33 @@ const neck: Layer = (p) =>
 
 // ── 옷 ──
 
+const HANDS = handsOf(DAON_BUST);
+const [shoulderX, shoulderY] = DAON_BUST.shoulder;
+const DRESS_HANDS: Readonly<Record<DaonMood, Point>> = { calm: HANDS.down, laugh: [2.4, 82] };
+/** 봉긋한 반소매 아래로 짧은 팔이 나온다 */
+const dressArms = (mood: DaonMood): readonly Layer[] =>
+  ([-1, 1] as const).flatMap((side) => [
+    bareArm(DAON_BUST, side, DRESS_HANDS[mood]),
+    (p) => {
+      const puff = strand(
+        [shoulderX * side, shoulderY, 4],
+        [(shoulderX + 1.4) * side, shoulderY + 2.6, 4.2],
+      );
+      p.cel(puff, 'gold', { line: 1, shade: shadeOf(puff, 2) });
+      p.cel(strand([8 * side, 80.4, 1.3], [14 * side, 79, 1.3]), 'cream', { base: 4, line: 1 });
+    },
+  ]);
 /** 흰 깃에 분홍 리본을 단 노란 원피스 */
 const dress: Layer = (p) => {
-  const body = symmetric([4, 68], [9, 71], [9, 79], [13, 86], [19, 98], [6, 100]);
+  const body = symmetric(
+    [4, 68],
+    [9, 71],
+    [9, 78],
+    DAON_BUST.waist,
+    DAON_BUST.hip,
+    [18, 99],
+    [6, 100],
+  );
   p.cel(body, 'gold', {
     line: 1,
     shade: union(
@@ -67,34 +91,20 @@ const dress: Layer = (p) => {
       box(CX + 7, 87, 2, 5),
     ),
   });
-  // 봉긋한 반소매 아래로 짧은 팔이 치마 위에 비스듬히 놓인다
-  for (const side of [-1, 1]) {
-    p.cel(strand([12 * side, 79, 2.5], [15 * side, 85, 2.5], [16.6 * side, 87, 2.9]), 'skin', {
-      line: 1,
-    });
-    const puff = strand([9.6 * side, 74, 4], [11.6 * side, 77, 4.4]);
-    p.cel(puff, 'gold', { line: 1, shade: shadeOf(puff, 2) });
-    p.cel(strand([9.4 * side, 81.4, 1.5], [15 * side, 79.4, 1.5]), 'cream', { base: 4, line: 1 });
-  }
   for (const flap of pair(shape([0, 68], [-7, 68], [-9, 72], [-6, 75], [-2, 73]))) {
     p.cel(flap, 'cream', { base: 4, line: 1 });
   }
   p.stamp(RIBBON, CX - 3, 72, FACE_COLORS);
 };
 const patientGown: Layer = (p) => {
-  gown({
-    body: symmetric([5, 68], [10, 71], [12, 80], [12, 98], [6, 100]),
-    stripeXs: [3, 8],
-    sleeve: [
-      [10, 74, 3.6],
-      [14, 84, 4.4],
-      [15, 98, 4.6],
-    ],
-  })(p);
+  gown(DAON_BUST, [3, 8])(p);
   p.cel(shape([-5, 67], [5, 67], [0, 75]), 'skin', { base: 2, line: 1 });
   p.stroke(tone('cream', 1), [CX, 75], [CX, 91]);
 };
-const OUTFITS: Readonly<Record<DaonOutfit, Layer>> = { patient: patientGown, dress };
+const OUTFITS: Readonly<Record<DaonOutfit, (mood: DaonMood) => readonly Layer[]>> = {
+  patient: () => [patientGown, ...gownArms(DAON_BUST, HANDS.down)],
+  dress: (mood) => [dress, ...dressArms(mood)],
+};
 
 // ── 머리 ──
 
@@ -201,7 +211,7 @@ export const DAON_STANDINGS: readonly SpriteSource[] = DAON_OUTFITS.flatMap((out
     drawStanding(`standing-daon-${outfit}-${mood}`, [
       backHair,
       neck,
-      OUTFITS[outfit],
+      ...OUTFITS[outfit](mood),
       face,
       blush(10, 58),
       ...MOODS[mood],

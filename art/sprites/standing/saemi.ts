@@ -19,9 +19,9 @@ import {
   openEyes,
   pair,
   shape,
-  strand,
   symmetric,
 } from '../../standing.ts';
+import { SAEMI_BUST, arms, handsOf, type Sleeve } from '../../bust.ts';
 
 const CX = STANDING.centerX;
 const HAIR = 'hazel';
@@ -72,17 +72,21 @@ const backHair: Layer = (p) => {
 
 const dress: Layer = (p) => {
   p.cel(symmetric([3, 44], [3, 52], [2, 55]), 'skin', { base: 2, line: 1 });
-  p.cel(symmetric([4, 50], [9, 53], [9, 62], [11, 68], [17, 80], [22, 98], [6, 100]), 'cream', {
-    base: 4,
-    line: 2,
-    shade: union(
-      box(CX - 15, 84, 2, 8),
-      box(CX - 7, 76, 1, 16),
-      box(CX + 1, 78, 2, 14),
-      box(CX + 9, 76, 2, 16),
-      box(CX + 15, 80, 9, 12),
-    ),
-  });
+  p.cel(
+    symmetric([4, 50], [9, 53], [9.2, 61], SAEMI_BUST.waist, SAEMI_BUST.hip, [20, 98], [6, 100]),
+    'cream',
+    {
+      base: 4,
+      line: 2,
+      shade: union(
+        box(CX - 15, 84, 2, 8),
+        box(CX - 7, 76, 1, 16),
+        box(CX + 1, 78, 2, 14),
+        box(CX + 9, 76, 2, 16),
+        box(CX + 15, 80, 9, 12),
+      ),
+    },
+  );
   p.cel(shape([-9, 66], [9, 66], [10, 70], [-10, 70]), 'rose', { line: 1 });
 };
 const cardigan: Layer = (p) => {
@@ -90,15 +94,14 @@ const cardigan: Layer = (p) => {
     p.cel(front, 'sage', { base: 2, line: 1 });
   }
 };
-/** 어깨에서 비스듬히 내려와 치마 옆에 놓인 팔. 소매는 끝으로 갈수록 넓어지고 흰 단이 달린다 */
-const arms: Layer = (p) => {
-  for (const side of [-1, 1]) {
-    p.cel(ellipse(CX + 18 * side, 83, 3, 3.4), 'skin', { line: 1 });
-    const sleeve = strand([9 * side, 56, 3.6], [13 * side, 66, 4], [16.4 * side, 76, 4.4]);
-    p.cel(sleeve, 'sage', { line: 1, shade: shadeOf(sleeve, 2) });
-    const cuff = strand([13.6 * side, 79.6, 1.8], [20.4 * side, 77.4, 1.8]);
-    p.cel(cuff, 'cream', { base: 4, line: 1 });
-  }
+const SLEEVE: Sleeve = { material: 'sage' };
+const HANDS = handsOf(SAEMI_BUST);
+const ARMS: Readonly<Record<SaemiMood, readonly Layer[]>> = {
+  calm: arms(SAEMI_BUST, SLEEVE, HANDS.down),
+  // 두 손을 모으고 웃는다
+  laugh: arms(SAEMI_BUST, SLEEVE, [2.4, 69]),
+  // 걱정되면 한 손을 가슴에 얹는다
+  worried: arms(SAEMI_BUST, SLEEVE, HANDS.down, [1, 62]),
 };
 const collar: Layer = (p) => {
   for (const flap of pair(shape([0, 50], [-7, 50], [-9, 54], [-6, 57], [-2, 55]))) {
@@ -223,7 +226,7 @@ export const SAEMI_STANDINGS: readonly SpriteSource[] = SAEMI_MOODS.map((mood) =
     backHair,
     dress,
     cardigan,
-    arms,
+    ...ARMS[mood],
     collar,
     face,
     blush(9, 41),

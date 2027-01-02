@@ -5,7 +5,7 @@ import {
   type MinguOutfit,
 } from '../../../src/data/people.ts';
 import { shadeOf } from '../../hair.ts';
-import type { StrandPoint } from '../../mask.ts';
+import type { Point, StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
@@ -22,7 +22,6 @@ import {
   drawParting,
   drawStanding,
   facing,
-  gown,
   mouth,
   openEyes,
   pair,
@@ -31,6 +30,17 @@ import {
   stroke,
   symmetric,
 } from '../../standing.ts';
+import {
+  MINGU_BUST,
+  bareArm,
+  gown,
+  gownArms,
+  handsOf,
+  jointsOf,
+  shortSleeve,
+  wornOn,
+  spreadFingers,
+} from '../../bust.ts';
 
 const CX = STANDING.centerX;
 const HAIR = 'night';
@@ -41,27 +51,27 @@ const neck: Layer = (p) => {
   p.cel(symmetric([7, 40], [7, 52], [10, 57], [3, 60]), 'skin', { base: 2, line: 1 });
 };
 
-/** 옆으로 편하게 내린 굵은 팔. 손목부터 붕대를 감았고 손은 대화창 아래에 있다 */
-const arms: Layer = (p) => {
-  for (const side of [-1, 1]) {
-    const arm = strand([23 * side, 64, 5], [26 * side, 76, 5.2], [26.4 * side, 98, 4.4]);
-    p.cel(arm, 'skin', { line: 1, shade: shadeOf(arm, 2) });
-    const tape = both(arm, box(0, 82, STANDING.width, 10));
-    p.cel(tape, 'cream', { base: 4, line: 1, shade: shadeOf(arm, 2) });
-    for (const y of [85, 89]) {
-      stroke(p, tone('cream', 2), [22.6 * side, y + 1], [29 * side, y - 1]);
-    }
-    const sleeve = strand([16 * side, 57.4, 5], [21.4 * side, 61, 6.4], [24.6 * side, 68, 6.2]);
-    p.cel(both(sleeve, box(0, 0, STANDING.width, 72)), 'navy', {
-      line: 1,
-      shade: union(shadeOf(sleeve, 2.4), box(0, 69, STANDING.width, 3)),
-    });
-  }
+const HANDS = handsOf(MINGU_BUST);
+/** 기분마다 손이 가는 자리. 왼손과 오른손 */
+const HAND_PLACES: Readonly<Record<MinguMood, readonly [Point, Point]>> = {
+  calm: [HANDS.down, HANDS.down],
+  sad: [HANDS.down, HANDS.down],
+  surprised: [HANDS.up, HANDS.up],
+  glare: [HANDS.hip, HANDS.hip],
 };
+/** 손목부터 붕대를 감은 굵은 맨팔에 짧은 소매 */
+const shirtArms = (mood: MinguMood): readonly Layer[] =>
+  HAND_PLACES[mood].flatMap((hand, index) => {
+    const side = index === 0 ? -1 : 1;
+    return [
+      bareArm(MINGU_BUST, side, hand, 'cream'),
+      ...(mood === 'surprised' ? [spreadFingers(MINGU_BUST, side, hand)] : []),
+      shortSleeve(MINGU_BUST, side, hand, 'navy'),
+    ];
+  });
 
 const tshirt: Layer = (p) => {
-  const body = symmetric([8, 50], [18, 52], [20, 60], [17, 76], [18, 98], [8, 100]);
-  p.cel(body, 'navy', { line: 1, shade: shadeOf(body, 3) });
+  wornOn(MINGU_BUST, 'navy')(p);
   p.cel(shape([-7, 49], [7, 49], [4, 55], [0, 56.5], [-4, 55]), 'skin', { base: 2, line: 1 });
 };
 
@@ -79,7 +89,7 @@ const apron: Layer = (p) => {
       p.cel(ellipse(CX + x * side, y, 2.6, 2.6), 'cream', { base: 4, line: 1 });
     }
   }
-  const bib = symmetric([10, 61], [12, 70], [16, 78], [17, 98], [8, 100]);
+  const bib = symmetric([10, 61], [11.4, 70], [14, 78], [15, 98], [8, 100]);
   p.cel(bib, 'rose', {
     line: 1,
     shade: union(shadeOf(bib, 3), box(CX - 9, 82, 2, 10), box(CX + 2, 84, 2, 8)),
@@ -87,13 +97,12 @@ const apron: Layer = (p) => {
   for (const x of [-9, -5.4, -1.8, 1.8, 5.4, 9]) {
     p.cel(ellipse(CX + x, 61.5, 2.3, 2.3), 'cream', { base: 4, line: 1 });
   }
-  p.cel(shape([-13, 75.5], [13, 75.5], [14, 79], [-14, 79]), 'cream', { base: 4, line: 1 });
+  p.cel(shape([-12, 75.5], [12, 75.5], [13, 79], [-13, 79]), 'cream', { base: 4, line: 1 });
   p.stamp(HEART, CX - 2, 67, FACE_COLORS);
 };
 
 const bareChest: Layer = (p) => {
-  const body = symmetric([9, 50], [18, 52.4], [23, 60], [22, 74], [18, 84], [18, 98], [8, 100]);
-  p.cel(body, 'skin', { line: 1, shade: shadeOf(body, 3) });
+  wornOn(MINGU_BUST, 'skin')(p);
   const muscle = tone('skin', 2);
   p.fill(
     union(
@@ -110,36 +119,29 @@ const bareChest: Layer = (p) => {
   for (const side of [-1, 1]) stroke(p, muscle, [3 * side, 56], [11 * side, 57]);
 };
 /** 턱 아래로 두 주먹을 모은 자세. 팔꿈치는 옆구리로 내리고 글러브만 앞으로 든다 */
+const GUARD: Point = [15, 65];
 const gloves: Layer = (p) => {
-  for (const side of [-1, 1]) {
-    const upperArm = strand([18 * side, 58, 5.4], [23.4 * side, 62.4, 6.4], [26 * side, 80, 5]);
-    p.cel(upperArm, 'skin', { line: 1, shade: shadeOf(upperArm, 2) });
-    const forearm = strand([25.4 * side, 81, 4.8], [18 * side, 72, 4.4]);
-    p.cel(forearm, 'skin', { line: 1, shade: shadeOf(forearm, 1.6) });
-    const cuff = strand([20.4 * side, 74.6, 4.6], [18 * side, 71.6, 4.8]);
+  for (const side of [-1, 1] as const) {
+    bareArm(MINGU_BUST, side, GUARD)(p);
+    const { elbow, hand } = jointsOf(MINGU_BUST, side, GUARD);
+    const [x, y] = hand;
+    const wrist: Point = [(elbow[0] + x * 2) / 3, (elbow[1] + y * 2) / 3];
+    const cuff = strand([...wrist, 4.8], [x, y, 5]);
     p.cel(cuff, 'cream', { base: 4, line: 1, shade: shadeOf(cuff, 2) });
-    const glove = strand([14 * side, 59, 6.8], [15.4 * side, 65.4, 7]);
+    const glove = strand([x - 0.6 * side, y - 7, 6.8], [x + 0.8 * side, y - 0.6, 7]);
     p.cel(glove, 'red', {
       line: 1,
       base: 2,
       shade: shadeOf(glove, 3),
-      light: ellipse(CX + 14 * side - 2, 57, 2.6, 2.4),
+      light: ellipse(CX + x - 2.6, y - 9, 2.6, 2.4),
     });
-    const thumb = strand([8.6 * side, 60, 2.4], [9.4 * side, 65, 2.6]);
+    const thumb = strand([x - 6 * side, y - 6, 2.4], [x - 5.2 * side, y - 1, 2.6]);
     p.cel(thumb, 'red', { line: 1, base: 2, shade: shadeOf(thumb) });
   }
 };
 
 const patientGown: Layer = (p) => {
-  gown({
-    body: symmetric([8, 50], [18, 53], [22, 62], [21, 98], [8, 100]),
-    stripeXs: [5, 11, 17],
-    sleeve: [
-      [17, 58, 5],
-      [23.4, 65, 6.4],
-      [26, 98, 6],
-    ],
-  })(p);
+  gown(MINGU_BUST, [5, 11])(p);
   p.cel(shape([-8, 49], [8, 49], [4, 56], [0, 62], [-4, 56]), 'skin', { base: 2, line: 1 });
   p.stroke(tone('cream', 1), [CX, 62], [CX, 91]);
   for (const y of [70, 80]) p.fill(box(CX + 2, y, 2, 2), tone('sage', 1));
@@ -152,13 +154,19 @@ const nosePlaster: Layer = (p) => {
 
 interface Outfit {
   readonly clothes: readonly Layer[];
+  /** 옷 위에 놓이는 팔 */
+  readonly arms: (mood: MinguMood) => readonly Layer[];
   /** 얼굴보다 앞에 오는 것 */
   readonly front: readonly Layer[];
 }
 const OUTFITS: Readonly<Record<MinguOutfit, Outfit>> = {
-  fighter: { clothes: [neck, bareChest], front: [gloves] },
-  patient: { clothes: [neck, patientGown], front: [nosePlaster] },
-  apron: { clothes: [neck, tshirt, arms, apron], front: [] },
+  fighter: { clothes: [neck, bareChest], arms: () => [], front: [gloves] },
+  patient: {
+    clothes: [neck, patientGown],
+    arms: () => gownArms(MINGU_BUST, HANDS.down),
+    front: [nosePlaster],
+  },
+  apron: { clothes: [neck, tshirt, apron], arms: shirtArms, front: [] },
 };
 
 // ── 머리 ──
@@ -313,9 +321,10 @@ const MOODS: Readonly<Record<MinguMood, readonly Layer[]>> = {
 
 export const MINGU_STANDINGS: readonly SpriteSource[] = MINGU_OUTFITS.flatMap((outfit) =>
   MINGU_MOODS.map((mood) => {
-    const { clothes, front } = OUTFITS[outfit];
+    const { clothes, arms, front } = OUTFITS[outfit];
     return drawStanding(`standing-mingu-${outfit}-${mood}`, [
       ...clothes,
+      ...arms(mood),
       face,
       blush(8, 42),
       scar,

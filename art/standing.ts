@@ -1,6 +1,6 @@
 import { centeredOn } from './centered.ts';
-import { box, type Mask, type Point, type StrandPoint } from './mask.ts';
-import { hairOn, shadeOf } from './hair.ts';
+import type { Point } from './mask.ts';
+import { hairOn } from './hair.ts';
 import type { Layer } from './mini.ts';
 import { Painter } from './painter.ts';
 import { tone, type Material } from './ramps.ts';
@@ -119,33 +119,3 @@ export const mouth =
   (rows: readonly string[], top: number): Layer =>
   (p) =>
     void p.stamp(rows, CX - Math.floor((rows[0]?.length ?? 0) / 2), top, FACE_COLORS);
-
-// ── 옷 ──
-
-const CLOTH = tone('cream', 4);
-const STRIPE = tone('sage', 4);
-
-interface Gown {
-  readonly body: Mask;
-  /** 가운데에서 오른쪽 줄까지의 거리. 왼쪽에도 같은 줄이 생긴다 */
-  readonly stripeXs: readonly number[];
-  /** 오른쪽 어깨에서 내려오는 소매 */
-  readonly sleeve: readonly StrandPoint[];
-}
-
-/** 세로 줄무늬 환자복. 소매를 몸통과 따로 그려야 팔이 보인다 */
-export const gown =
-  ({ body, stripeXs, sleeve }: Gown): Layer =>
-  (p) => {
-    p.cel(body, 'cream', { base: 4, line: 2, shade: shadeOf(body, 3) });
-    for (const x of stripeXs.flatMap((right) => [CX + right, CX - right - 2])) {
-      p.recolor(box(x, 0, 2, STANDING.height), CLOTH, STRIPE);
-    }
-    for (const side of [-1, 1]) {
-      const mask = strand(...sleeve.map(([x, y, r]): StrandPoint => [x * side, y, r]));
-      p.cel(mask, 'cream', { base: 4, line: 1, shade: shadeOf(mask, 2) });
-      // 줄무늬가 팔을 따라 내려간다
-      const stripe = strand(...sleeve.map(([x, y]): StrandPoint => [x * side, y, 1]));
-      p.recolor(stripe, CLOTH, STRIPE);
-    }
-  };
