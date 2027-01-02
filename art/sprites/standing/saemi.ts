@@ -1,8 +1,8 @@
 import { SAEMI_MOODS, type SaemiMood } from '../../../src/data/people.ts';
 import { shadeOf } from '../../hair.ts';
-import type { StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
+import { tone } from '../../ramps.ts';
 import type { SpriteSource } from '../../sprite.ts';
 import {
   FACE_COLORS,
@@ -12,13 +12,13 @@ import {
   STANDING,
   blush,
   drawLockPair,
-  drawParting,
   drawStanding,
   facing,
   mouth,
   openEyes,
   pair,
   shape,
+  stroke,
   symmetric,
 } from '../../standing.ts';
 import { SAEMI_BUST, arms, handsOf, type Sleeve } from '../../bust.ts';
@@ -26,46 +26,40 @@ import { SAEMI_BUST, arms, handsOf, type Sleeve } from '../../bust.ts';
 const CX = STANDING.centerX;
 const HAIR = 'hazel';
 
-// ── 뒷머리. 안쪽은 어둡게, 바깥 가닥은 물결치며 끝이 살짝 말린다 ──
+// ── 뒷머리. 가닥으로 나누지 않고 한 덩어리로 물결치게 한다. 긴 머리는 가닥마다 선을 두르면 조각나 보인다 ──
 
-const BACK_LOCKS: readonly (readonly StrandPoint[])[] = [
-  [
-    [14, 50, 4],
-    [17, 62, 4.5],
-    [14, 74, 4.5],
-    [18, 84, 3.4],
-    [16, 91, 1],
-  ],
-  [
-    [18, 30, 4],
-    [22, 40, 4.4],
-    [22, 50, 4.8],
-    [26, 60, 4.8],
-    [23, 70, 4.8],
-    [27, 80, 4],
-    [31, 84, 2.2],
-    [33, 81, 0.6],
-  ],
-  [
-    [23, 52, 3],
-    [28, 60, 3],
-    [29, 66, 2.6],
-    [32, 69, 1.4],
-    [33, 66, 0.6],
-  ],
-  [
-    [19, 72, 3],
-    [21, 82, 3],
-    [25, 88, 1.8],
-    [27, 90, 0.6],
-  ],
-];
+const BACK_HAIR = symmetric(
+  [12, 8],
+  [20, 17],
+  [22, 29],
+  [23, 40],
+  [26, 50],
+  [27, 58],
+  [27.2, 66],
+  [27.8, 73],
+  [28.6, 79],
+  [28.4, 83.6],
+  [26.4, 87],
+  [23, 89.6],
+  [18, 91],
+  [8, 88],
+);
+/** 목 뒤와 몸 옆의 그늘 */
+const BACK_SHADE = symmetric([14, 30], [17, 44], [18, 58], [17, 72], [19, 84], [8, 88]);
 const backHair: Layer = (p) => {
-  p.cel(symmetric([14, 10], [21, 22], [21, 40], [23, 58], [20, 76], [8, 80]), HAIR, {
-    base: 1,
-    line: 1,
-  });
-  for (const points of BACK_LOCKS) drawLockPair(p, points, { hair: HAIR, base: 2 });
+  p.cel(BACK_HAIR, HAIR, { base: 2, line: 1 });
+  p.fill(both(BACK_HAIR, BACK_SHADE), tone(HAIR, 1));
+  // 물결을 따라 흐르는 결은 양쪽에 하나씩만
+  for (const side of [-1, 1]) {
+    stroke(
+      p,
+      tone(HAIR, 1),
+      [23 * side, 59],
+      [21.8 * side, 67],
+      [22.6 * side, 75],
+      [24.6 * side, 82],
+    );
+  }
 };
 
 // ── 옷 ──
@@ -118,75 +112,53 @@ const face: Layer = (p) => {
   p.cel(FACE, 'skin', { line: 1, shade: box(0, 0, STANDING.width, 31) });
 };
 
+/** 살짝 옆으로 넘긴 앞머리. 끝이 둥글게 이어진다 */
 const FRINGE = shape(
   [0, 3],
   [9, 4],
   [17, 9],
   [21, 18],
   [22, 30],
-  [20, 40],
-  [17.5, 36],
-  [16, 27],
-  [14, 31],
-  [11, 33.5],
-  [8, 30],
-  [7, 27],
-  [5, 31],
-  [1, 34],
-  [-1, 30],
-  [-3, 24],
-  [-6, 30],
-  [-11, 33],
-  [-14, 31],
-  [-16, 27],
-  [-17.5, 36],
-  [-20, 40],
+  [20.4, 40],
+  [18, 36],
+  [16.4, 29],
+  [13, 30.6],
+  [8, 30.2],
+  [3, 29],
+  [-1, 27],
+  [-3.6, 24.6],
+  [-6, 27.6],
+  [-10, 30],
+  [-14, 30.6],
+  [-16.4, 29],
+  [-18, 36],
+  [-20.4, 40],
   [-22, 30],
   [-21, 18],
   [-17, 9],
   [-9, 4],
 );
-/** 머리를 둥글게 감싸는 윤기. 결을 따라 끊어진다 */
+/** 머리를 둥글게 감싸는 윤기. 가르마에서만 끊어진다 */
 const DOME = ellipse(CX, 32, 20, 19);
-const SHINE = without(
-  without(DOME, shifted(DOME, 0, 3)),
-  union(box(CX - 5, 0, 3, 40), box(CX + 8, 0, 2, 40), box(CX - 14, 0, 1, 40)),
-);
+const SHINE = without(without(DOME, shifted(DOME, 0, 3)), box(CX - 5, 0, 3, 40));
 const frontHair: Layer = (p) => {
+  // 얼굴 옆으로 내려오는 머리. 위는 앞머리에서, 아래는 뒷머리로 이어진다
   drawLockPair(
     p,
     [
-      [17, 24, 4],
-      [18.5, 38, 4],
-      [16.5, 48, 3.6],
+      [17.4, 24, 4],
+      [18.4, 38, 3.8],
+      [17.4, 48, 3.6],
       [19, 57, 3],
-      [17, 64, 2],
-      [18.6, 69, 0.6],
+      [18.4, 65, 1.8],
+      [19.4, 70, 0.6],
     ],
-    {
-      hair: HAIR,
-      isShiny: true,
-    },
+    { hair: HAIR, line: 2, shadeWidth: 1.2 },
   );
-  drawLockPair(
-    p,
-    [
-      [15, 26, 2.4],
-      [15.5, 36, 2.2],
-      [13.5, 45, 1.6],
-      [14, 51, 0.6],
-    ],
-    {
-      hair: HAIR,
-      isShiny: true,
-    },
-  );
-  p.cel(FRINGE, HAIR, { line: 1, shade: union(box(CX + 17, 14, 8, 30), shadeOf(FRINGE, 1)) });
+  p.cel(FRINGE, HAIR, { line: 2, shade: shadeOf(FRINGE, 1) });
   p.tint(both(FRINGE, SHINE), 1);
-  drawParting(p, HAIR, [-3, 25], [-3, 20], [0, 9]);
-  drawParting(p, HAIR, [7, 28], [7, 22], [5, 15]);
-  drawParting(p, HAIR, [-9, 32], [-10, 25], [-9, 17]);
-  drawParting(p, HAIR, [12, 32], [13, 26], [12, 19]);
+  stroke(p, tone(HAIR, 2), [-3, 24], [-3, 17], [0, 9]);
+  stroke(p, tone(HAIR, 2), [8, 29], [6.4, 24], [5.6, 19]);
   p.stamp(HEART_PIN, CX + 11, 18, HEART_PIN_COLORS);
 };
 
@@ -229,7 +201,7 @@ export const SAEMI_STANDINGS: readonly SpriteSource[] = SAEMI_MOODS.map((mood) =
     ...ARMS[mood],
     collar,
     face,
-    blush(9, 41),
+    blush(8, 40),
     ...MOODS[mood],
   ]),
 );

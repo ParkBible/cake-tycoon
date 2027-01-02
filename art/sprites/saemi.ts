@@ -20,36 +20,30 @@ import type { SpriteSource } from '../sprite.ts';
 export const CANVAS: MiniCanvas = { width: 40, height: 48, centerX: 20, groundY: 46 };
 const CX = CANVAS.centerX;
 const HAIR = 'hazel';
-const { shape, symmetric, stampMirrored } = centeredOn(CX);
-const { drawLockPair, drawParting } = hairOn(CX);
+const { shape, symmetric, stampMirrored, stroke } = centeredOn(CX);
+const { drawLockPair } = hairOn(CX);
 
+/** 가닥으로 나누지 않고 한 덩어리로 물결치게 한다. 긴 머리는 가닥마다 선을 두르면 조각나 보인다 */
+const BACK_HAIR = symmetric(
+  [8, 5],
+  [12, 12],
+  [13, 20],
+  [15, 26],
+  [16, 31],
+  [15.4, 35],
+  [16.4, 38],
+  [15.6, 40.6],
+  [13, 41],
+  [11.4, 42.4],
+  [8, 42.4],
+  [6, 41],
+);
 export const backHair: Layer = (p) => {
-  p.cel(symmetric([8, 6], [12, 13], [12, 26], [11, 38], [6, 41]), HAIR, { base: 1, line: 1 });
-  drawLockPair(
-    p,
-    [
-      [9, 26, 3],
-      [10, 34, 3],
-      [11, 39, 2],
-      [10, 42, 0.6],
-    ],
-    { hair: HAIR, base: 2 },
-  );
-  drawLockPair(
-    p,
-    [
-      [10, 14, 3],
-      [12, 22, 3],
-      [14, 29, 3.2],
-      [13, 35, 3],
-      [16, 39, 1.6],
-      [17.5, 37.5, 0.6],
-    ],
-    {
-      hair: HAIR,
-      base: 2,
-    },
-  );
+  p.cel(BACK_HAIR, HAIR, { base: 2, line: 1 });
+  p.fill(both(BACK_HAIR, symmetric([8, 16], [10, 26], [10, 34], [10.6, 42])), tone(HAIR, 1));
+  for (const side of [-1, 1]) {
+    stroke(p, tone(HAIR, 1), [12.6 * side, 29], [12.4 * side, 34], [13.4 * side, 38]);
+  }
 };
 
 /** 카디건 안에 입은 원피스. turn은 깃이 옆으로 옮겨 간 거리 */
@@ -111,15 +105,14 @@ const FRINGE = shape(
   [13, 19],
   [11.5, 23],
   [10.5, 19],
-  [9.8, 12.6],
-  [8, 15.4],
-  [5, 16],
-  [3, 13.4],
-  [0, 16],
-  [-2.4, 11],
-  [-5, 15.4],
-  [-8, 15.4],
-  [-9.8, 12.6],
+  [9.8, 14],
+  [7, 15.6],
+  [3, 15.4],
+  [0, 13.6],
+  [-2.4, 11.4],
+  [-4.4, 14],
+  [-7, 15.4],
+  [-9.8, 14],
   [-10.5, 19],
   [-11.5, 23],
   [-13, 19],
@@ -133,21 +126,15 @@ export const frontHair: Layer = (p) => {
     p,
     [
       [11, 14, 2.2],
-      [11.5, 22, 2.2],
-      [10, 28, 2.2],
-      [11.5, 34, 0.6],
+      [11.4, 22, 2.2],
+      [11, 28, 2],
+      [12, 34, 0.6],
     ],
-    {
-      hair: HAIR,
-      isShiny: true,
-      shadeWidth: 1,
-    },
+    { hair: HAIR, line: 2, shadeWidth: 1 },
   );
-  p.cel(FRINGE, HAIR, { line: 1, shade: box(CX + 10, 7, 4, 16) });
+  p.cel(FRINGE, HAIR, { line: 2, shade: box(CX + 11, 7, 3, 16) });
   p.tint(both(FRINGE, without(DOME, shifted(DOME, 0, 2))), 1);
-  drawParting(p, HAIR, [-2, 12], [-2, 9], [0, 4]);
-  drawParting(p, HAIR, [4, 14], [4, 11], [3, 7]);
-  drawParting(p, HAIR, [-7, 14], [-7, 11], [-6, 7]);
+  stroke(p, tone(HAIR, 2), [-2, 11], [-2, 8], [0, 4]);
   p.stamp(['h.h', 'hhh', '.h.'], CX + 6, 8, { h: tone('berry', 2) });
   p.set(CX + 6, 8, tone('rose', 3));
 };
