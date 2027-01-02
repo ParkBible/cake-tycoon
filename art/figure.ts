@@ -66,6 +66,16 @@ export const SAEMI_BUILD: Build = {
   hip: [5.4, 37],
   leg: { radius: 2, hipX: 2.3, shoe: { width: 6, height: 3 } },
 };
+/** 어린 다온. 팔다리가 짧다 */
+export const DAON_BUILD: Build = {
+  centerX: 24,
+  shoulder: [3.8, 34.8],
+  arm: { upper: 2.4, fore: 2.2, radius: 1.6 },
+  neckY: 31.6,
+  waist: [3.8, 37.4],
+  hip: [4.4, 39.6],
+  leg: { radius: 1.7, hipX: 2, shoe: { width: 5, height: 3 } },
+};
 
 /** 다리가 몸통 밑에서 시작하는 높이. 윗옷 끝에 살짝 겹쳐야 틈이 안 보인다 */
 export const legTopOf = ({ hip }: Build): number => hip[1] - 0.6;

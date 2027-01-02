@@ -283,9 +283,9 @@ function drawFighter(pose: FighterPose): SpriteSource {
   const isCrouching = dy >= CROUCH_Y;
   return drawMini(`fight-mingu-${pose}`, CANVAS, {
     body: [
-      armOf('far', armTo(MINGU_BUILD, 'far', farHand, walk.ARM)),
+      armOf('far', armTo(MINGU_BUILD, 'far', farHand, mingu.ARM)),
       ...(isCrouching ? [torso, legs] : [legs, torso]),
-      armOf('near', armTo(MINGU_BUILD, 'near', nearHand, walk.ARM)),
+      armOf('near', armTo(MINGU_BUILD, 'near', nearHand, mingu.ARM)),
       onBody(mingu.headWith(face, TURN)),
     ],
     around: [groundShadow(CANVAS, 30), ...effects],

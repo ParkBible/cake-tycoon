@@ -1,7 +1,7 @@
 import { centeredOn } from './centered.ts';
 import { box, ellipse } from './mask.ts';
 import { Painter } from './painter.ts';
-import { tone, type Material } from './ramps.ts';
+import { tone } from './ramps.ts';
 import type { SpriteSource } from './sprite.ts';
 
 // 게임 화면에 서 있는 작은 사람의 조각. 두 등신 남짓이다.
@@ -106,25 +106,6 @@ export const groundShadow =
   ({ centerX, groundY }: MiniCanvas, width: number): Layer =>
   (p) =>
     void p.groundShadow(ellipse(centerX + 1, groundY, width / 2, 2));
-
-/** 짧은 다리와 앞코가 둥근 신발. 앞코에 빛을 한 칸 찍는다 */
-export const feet =
-  (
-    { centerX, groundY }: MiniCanvas,
-    { apart, height }: { readonly apart: number; readonly height: number },
-    leg: Material,
-    shoe: Material,
-  ): Layer =>
-  (p) => {
-    const { pair } = centeredOn(centerX);
-    const top = groundY - height;
-    for (const mask of pair(box(centerX - apart - 5, top, 6, height)))
-      p.cel(mask, leg, { line: 1 });
-    for (const mask of pair(box(centerX - apart - 6, groundY - 4, 7, 4, 1.5))) {
-      p.cel(mask, shoe, { line: 1, base: 2 });
-    }
-    for (const x of [-apart - 4, apart + 1]) p.set(centerX + x, groundY - 3, tone(shoe, 4));
-  };
 
 /** 병원 침대의 이불과 발치. 머리맡은 병실 배경에 있다. 다리는 이불에 덮여 보이지 않는다 */
 export const bedFoot =

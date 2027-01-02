@@ -1,15 +1,17 @@
 import { DAON_POSES, type DaonPose } from '../../src/data/people.ts';
 import { centeredOn } from '../centered.ts';
+import { DAON_BUILD as BUILD, topOn } from '../figure.ts';
+import { frontArms, frontLegs } from '../front.ts';
 import { hairOn, shadeOf } from '../hair.ts';
 import { both, box, ellipse, shifted, union, without } from '../mask.ts';
 import {
   MINI_COLORS,
   bedFoot,
   drawMini,
-  feet,
   groundShadow,
   lowered,
   miniEyes,
+  stamped,
   type Layer,
   type MiniCanvas,
   type MiniLayers,
@@ -22,28 +24,34 @@ import type { SpriteSource } from '../sprite.ts';
 const CANVAS: MiniCanvas = { width: 48, height: 48, centerX: 24, groundY: 46 };
 const CX = CANVAS.centerX;
 const HAIR = 'choco';
-const { shape, symmetric, strand, pair, stampMirrored } = centeredOn(CX);
+const { shape, symmetric, stampMirrored } = centeredOn(CX);
 const { drawLock, drawLockPair, drawParting } = hairOn(CX);
 
 const backHair: Layer = (p) => {
   p.cel(symmetric([8, 14], [12, 21], [12, 31], [6, 33]), HAIR, { base: 1, line: 1 });
 };
 
-const dress: Layer = (p) => {
-  const skirt = symmetric([3, 32], [5, 35], [6, 38], [9, 41.4], [4, 42.4]);
-  p.cel(skirt, 'gold', {
-    line: 1,
-    shade: union(shadeOf(skirt, 1.4), box(CX - 3, 39, 1, 3), box(CX + 2, 39, 1, 3)),
-  });
-  for (const arm of pair(strand([6.6, 36, 1.6], [8.6, 39, 1.8]))) p.cel(arm, 'skin', { line: 1 });
-  for (const sleeve of pair(strand([5, 34, 2.2], [6.4, 35.4, 2.4]))) {
-    p.cel(sleeve, 'gold', { line: 1 });
-  }
-  p.stamp(['ccc..ccc', '.cchhcc.', '..h..h..'], CX - 4, 32, MINI_COLORS);
-};
+const dress: readonly Layer[] = [
+  (p) => {
+    const cloth = symmetric(
+      [2.4, BUILD.neckY],
+      [4.6, 34],
+      [4.2, 37],
+      [7.6, 40.2],
+      [7.4, 41.4],
+      [3.6, 41.8],
+    );
+    p.cel(cloth, 'gold', {
+      line: 1,
+      shade: union(shadeOf(cloth, 1.4), box(CX - 3, 39, 1, 3), box(CX + 2, 39, 1, 3)),
+    });
+  },
+  ...frontArms(CANVAS, BUILD, { hand: [6, 38.4] }, { sleeve: 'gold', sleeveLength: 0.36 }),
+  stamped(['ccc..ccc', '.cchhcc.', '..h..h..'], CX - 4, 32),
+];
+/** 환자복은 이불 위로 깃 언저리만 보인다 */
 const gown: Layer = (p) => {
-  p.cel(symmetric([3, 32], [9, 34], [11, 42], [6, 44]), 'cream', { base: 4, line: 1 });
-  for (const x of [-7, -4, 3, 6]) p.fill(box(CX + x, 34, 1, 9), tone('sage', 3));
+  topOn(BUILD, 'cream', 4)(p);
   p.stamp(['ssss', '.ss.'], CX - 2, 32, { s: tone('skin', 2) });
 };
 
@@ -142,8 +150,8 @@ const POSES: Readonly<Record<DaonPose, MiniLayers>> = {
   dress: {
     body: [
       backHair,
-      feet(CANVAS, { apart: 1, height: 6 }, 'skin', 'red'),
-      dress,
+      frontLegs(CANVAS, BUILD, { leg: 'skin', shoe: 'red' }),
+      ...dress,
       SHORT_LOCKS,
       ...HEAD,
     ],
