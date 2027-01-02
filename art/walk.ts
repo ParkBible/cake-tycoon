@@ -1,8 +1,8 @@
 import type { AlleyPose } from '../src/data/alley/cast.ts';
 import { centeredOn } from './centered.ts';
 import { reachOf, type ArmAngle, type Build } from './figure.ts';
-import { shadeOf } from './hair.ts';
-import { box, ellipse, type Point, type StrandPoint } from './mask.ts';
+import { creaseOf, drawLimb } from './limb.ts';
+import { box, ellipse, union, type Point, type StrandPoint } from './mask.ts';
 import { movedBy, type Layer, type MiniCanvas } from './mini.ts';
 import type { Painter } from './painter.ts';
 import { tone, type Material, type Tone } from './ramps.ts';
@@ -168,11 +168,15 @@ export const drawnArm = (
   const part = (from: number, to: number) => strand(...partOf(path, from, to, radius));
   return (p) => {
     const base = isNear ? 3 : 2;
-    p.cel(part(0.3, 0.9), 'skin', { base, line: 1 });
-    p.cel(ellipse(centerX + hand[0], hand[1], radius), 'skin', { base, line: 1 });
-    if (wrist) p.cel(part(0.66, 0.74), wrist, { base: isNear ? 4 : 3, line: 1 });
-    const cloth = part(0, sleeveLength);
-    p.cel(cloth, sleeve, { base: sleeveBase ?? base, line: 1, shade: shadeOf(cloth, 1) });
+    const fist = ellipse(centerX + hand[0], hand[1], radius);
+    p.cel(union(part(0.3, 0.9), fist), 'skin', { base, line: creaseOf(base) });
+    if (wrist) p.cel(part(0.66, 0.74), wrist, { base: isNear ? 4 : 3, line: 2 });
+    const shoulderCap = ellipse(centerX + shoulder[0], shoulder[1], radius + 0.8);
+    drawLimb(p, part(0, sleeveLength), shoulderCap, {
+      material: sleeve,
+      base: sleeveBase ?? base,
+      shadeWidth: 1,
+    });
   };
 };
 

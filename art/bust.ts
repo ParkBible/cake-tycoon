@@ -1,5 +1,6 @@
 import { elbowTo } from './figure.ts';
 import { shadeOf } from './hair.ts';
+import { drawLimb } from './limb.ts';
 import { box, ellipse, polygon, union, type Mask, type Point } from './mask.ts';
 import type { Layer } from './mini.ts';
 import { tone, type Material, type Tone } from './ramps.ts';
@@ -124,6 +125,9 @@ const fist =
     for (const dx of [-1, 1]) stroke(p, tone('skin', 2), [x + dx, y], [x + dx, y + radius * 0.5]);
   };
 
+/** 팔이 몸통에서 이어져 나오는 자리 */
+const shoulderCap = ({ arm }: Bust, [x, y]: Point): Mask => ellipse(CX + x, y, arm.radius + 2);
+
 /** 소매 없는 팔. wrap은 손목부터 감은 붕대 */
 export const bareArm =
   (bust: Bust, side: Side, to: Point, wrap?: Material): Layer =>
@@ -135,10 +139,10 @@ export const bareArm =
       limb(shoulder, elbow, radius + 0.6, radius),
       limb(elbow, wrist, radius, radius - 0.9),
     );
-    p.cel(skin, 'skin', { line: 1, shade: shadeOf(skin, 2) });
+    drawLimb(p, skin, shoulderCap(bust, shoulder), { material: 'skin', base: 3, shadeWidth: 2 });
     if (wrap) {
       const band = limb(between(elbow, hand, 0.4), wrist, radius - 0.5, radius - 0.7);
-      p.cel(band, wrap, { base: 4, line: 1, shade: shadeOf(band, 1.6) });
+      p.cel(band, wrap, { base: 4, line: 2, shade: shadeOf(band, 1.6) });
     }
     fist(hand, radius * 0.92)(p);
   };
@@ -160,7 +164,7 @@ const armTo =
     const end = between(elbow, wrist, cover);
     const upper = limb(shoulder, elbow, radius + 0.7, radius);
     const cloth = union(upper, limb(elbow, end, radius, radius - 0.3));
-    p.cel(cloth, material, { base, line: 1, shade: shadeOf(cloth, 2) });
+    drawLimb(p, cloth, shoulderCap(bust, shoulder), { material, base, shadeWidth: 2 });
     if (cuff) {
       // 팔과 직각인 띠. 둥글게 칠하면 장갑을 낀 것처럼 손을 덮는다
       const length = Math.max(1, Math.hypot(end[0] - elbow[0], end[1] - elbow[1]));
@@ -216,7 +220,7 @@ export const shortSleeve =
     const { radius } = bust.arm;
     const end = between(shoulder, elbow, 0.5);
     const cloth = strand([...shoulder, radius + 0.7], [...end, radius + 0.8]);
-    p.cel(cloth, material, { line: 1, shade: shadeOf(cloth, 2) });
+    drawLimb(p, cloth, shoulderCap(bust, shoulder), { material, base: 3, shadeWidth: 2 });
   };
 
 /** 두 손의 자리. 한 자리만 적으면 양쪽이 같다 */
