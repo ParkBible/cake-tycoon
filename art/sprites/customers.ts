@@ -25,25 +25,33 @@ const top =
     material: Material,
     {
       base = 3,
+      sleeve = material,
+      sleeveBase = base,
       sleeveLength = 0.7,
       build = FOLK_BUILD,
-    }: { readonly base?: Tone; readonly sleeveLength?: number; readonly build?: Build } = {},
+    }: {
+      readonly base?: Tone;
+      /** 조끼처럼 소매의 색이 몸통과 다를 때만 적는다 */
+      readonly sleeve?: Material;
+      readonly sleeveBase?: Tone;
+      readonly sleeveLength?: number;
+      readonly build?: Build;
+    } = {},
   ): Layer =>
   (p) => {
     topOn(build, material, base)(p);
     const arms = frontArms(CANVAS, build, hanging(build), {
-      sleeve: material,
-      sleeveBase: base,
+      sleeve,
+      sleeveBase,
       sleeveLength,
     });
     for (const arm of arms) arm(p);
   };
 export const COLLAR = stamped(['ccc..ccc', '.cCccCc.'], CX - 4, 26);
-export const SAILOR: Layer = (p) => {
-  for (const flap of pair(shape([0, 25], [-7, 25], [-6, 30], [-1, 31]))) {
-    p.cel(flap, 'navy', { line: 1 });
-  }
-  p.stamp(['hh.hh', 'hbhbh', '.hbh.', 'h...h'], CX - 2, 29, MINI_COLORS);
+/** 조끼 위로 나온 셔츠 깃과 넥타이, 가슴에 단 명찰 */
+export const SCHOOL_VEST: Layer = (p) => {
+  p.stamp(['cccccc', 'cccccc', 'ccbbcc', '.cbbc.', '..bb..', '..bb..'], CX - 3, 25, MINI_COLORS);
+  p.stamp(['gg'], CX + 2, 30, MINI_COLORS);
 };
 export const SHAWL: Layer = (p) => {
   for (const side of pair(shape([1, 27], [-5, 24], [-12, 29], [-12, 32], [-6, 32], [1, 34]))) {
@@ -111,7 +119,7 @@ const ANGER_MARK = stamped(
 const CLOTHES: Readonly<Record<CustomerLook, readonly Layer[]>> = {
   bob: [top('sage'), COLLAR],
   short: [top('gold'), BUTTONS],
-  student: [top('cream', { base: 4 }), SAILOR],
+  student: [top('navy', { base: 2, sleeve: 'cream', sleeveBase: 4 }), SCHOOL_VEST],
   granny: [top('rose'), SHAWL],
   curly: [top('leaf'), COLLAR],
   messy: [top('sky', { base: 2 }), BUTTONS],
