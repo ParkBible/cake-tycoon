@@ -1,6 +1,6 @@
 import { elbowTo } from './figure.ts';
 import { shadeOf } from './hair.ts';
-import { box, ellipse, shifted, union, without, type Mask, type Point } from './mask.ts';
+import { box, ellipse, polygon, union, type Mask, type Point } from './mask.ts';
 import type { Layer } from './mini.ts';
 import { tone, type Material, type Tone } from './ramps.ts';
 import { STANDING, strand, stroke, symmetric } from './standing.ts';
@@ -59,7 +59,7 @@ export const DAON_BUST: Bust = {
 };
 
 /** 목 밑에서 도화지 아래까지. 허리가 들어간다 */
-export const bustOf = ({ shoulder: [shoulderX, shoulderY], waist, hip }: Bust): Mask =>
+const bustOf = ({ shoulder: [shoulderX, shoulderY], waist, hip }: Bust): Mask =>
   symmetric(
     [shoulderX * 0.4, shoulderY - 8],
     [shoulderX - 1, shoulderY - 5],
@@ -81,14 +81,14 @@ export const wornOn =
 export interface Sleeve {
   readonly material: Material;
   readonly base?: Tone;
-  /** 팔뚝을 덮는 만큼. 0이면 팔꿈치까지고, 적지 않으면 긴소매다 */
+  /** 팔뚝을 덮는 만큼. 적지 않으면 긴소매다 */
   readonly cover?: number;
   /** 소매 끝의 단 */
   readonly cuff?: Material;
 }
 
 /** -1이면 왼쪽, 1이면 오른쪽 */
-export type Side = -1 | 1;
+type Side = -1 | 1;
 
 const between = ([ax, ay]: Point, [bx, by]: Point, t: number): Point => [
   ax + (bx - ax) * t,
@@ -110,10 +110,12 @@ export function jointsOf(
   return { shoulder: onSide(shoulder), elbow: onSide(elbow), hand: onSide(hand) };
 }
 
-/** 긴소매가 팔뚝을 덮는 만큼. 이보다 길면 손이 안 보인다 */
-const LONG = 0.7;
+/** 긴소매가 팔뚝을 덮는 비율. 이보다 길면 손이 안 보인다 */
+const LONG_SLEEVE = 0.7;
+/** 이보다 좁으면 두 배로 키워도 소맷단으로 안 보인다 */
+const CUFF_WIDTH = 2.6;
 
-/** 살짝 쥔 손. 손가락 사이에 선을 두 줄 긋는다 */
+/** 살짝 쥔 손. 손가락을 나누지 않으면 벙어리장갑처럼 보인다 */
 const fist =
   ([x, y]: Point, radius: number): Layer =>
   (p) => {
@@ -142,8 +144,13 @@ export const bareArm =
   };
 
 /** 틀의 팔 하나에 소매를 입힌다 */
-export const armTo =
-  (bust: Bust, side: Side, to: Point, { material, base = 3, cover = LONG, cuff }: Sleeve): Layer =>
+const armTo =
+  (
+    bust: Bust,
+    side: Side,
+    to: Point,
+    { material, base = 3, cover = LONG_SLEEVE, cuff }: Sleeve,
+  ): Layer =>
   (p) => {
     const { radius } = bust.arm;
     const { shoulder, elbow, hand } = jointsOf(bust, side, to);
@@ -152,18 +159,24 @@ export const armTo =
     bareArm(bust, side, to)(p);
     const end = between(elbow, wrist, cover);
     const upper = limb(shoulder, elbow, radius + 0.7, radius);
-    const cloth = cover > 0 ? union(upper, limb(elbow, end, radius, radius - 0.3)) : upper;
+    const cloth = union(upper, limb(elbow, end, radius, radius - 0.3));
     p.cel(cloth, material, { base, line: 1, shade: shadeOf(cloth, 2) });
     if (cuff) {
-      // 소매 끝의 둥근 테두리만 남긴다. 통째로 칠하면 장갑을 낀 것처럼 손을 덮는다
-      const tip = ellipse(CX + end[0], end[1], radius, radius);
-      const [dx, dy] = [end[0] - elbow[0], end[1] - elbow[1]];
-      const back = CUFF / Math.max(1, Math.hypot(dx, dy));
-      p.cel(without(tip, shifted(tip, -dx * back, -dy * back)), cuff, { base: 4, line: 2 });
+      // 팔과 직각인 띠. 둥글게 칠하면 장갑을 낀 것처럼 손을 덮는다
+      const length = Math.max(1, Math.hypot(end[0] - elbow[0], end[1] - elbow[1]));
+      const [ux, uy] = [(end[0] - elbow[0]) / length, (end[1] - elbow[1]) / length];
+      const corner = (along: number, aside: number): Point => [
+        CX + end[0] + ux * along - uy * aside,
+        end[1] + uy * along + ux * aside,
+      ];
+      const [near, far, half] = [radius * 0.4, radius * 0.4 + CUFF_WIDTH, radius];
+      p.cel(
+        polygon(corner(near, -half), corner(far, -half), corner(far, half), corner(near, half)),
+        cuff,
+        { base: 4, line: 1 },
+      );
     }
   };
-/** 소맷단의 너비 */
-const CUFF = 2.4;
 
 /** 놀라서 쫙 편 손. 주먹 위에 손가락을 얹는다 */
 export const spreadFingers =
@@ -226,18 +239,19 @@ export const handsOf = ({ shoulder: [x, y], waist, arm }: Bust) => {
     down: [x + length * 0.14, y + length * 0.96],
     /** 허리에 얹는다 */
     hip: [waist[0] + 1, y + length * 0.66],
-    /** 놀라서 얼굴 옆까지 번쩍 든다 */
-    up: [x + length * 0.3, y - length * 0.76],
-    /** 배 앞에 모은다 */
-    clasped: [arm.radius * 0.8, y + length * 0.6],
+    /** 놀라서 얼굴 옆으로 벌린다. 더 모으면 머리카락이나 모자와 겹친다 */
+    up: [x + length * 0.42, y - length * 0.15],
   } as const satisfies Readonly<Record<string, Point>>;
 };
 
 /** 팔 위에 세로 줄무늬를 잇는다 */
 export const armStripe =
-  (bust: Bust, to: Point, from: string, stripe: string): Layer =>
+  (bust: Bust, left: Point, right: Point, from: string, stripe: string): Layer =>
   (p) => {
-    for (const side of [-1, 1] as const) {
+    for (const [side, to] of [
+      [-1, left],
+      [1, right],
+    ] as const) {
       const { shoulder, elbow, hand } = jointsOf(bust, side, to);
       p.recolor(
         union(strand([...shoulder, 1], [...elbow, 1]), strand([...elbow, 1], [...hand, 1])),
@@ -264,5 +278,5 @@ export const gown =
 /** 환자복 소매. 줄무늬가 팔을 따라 내려간다 */
 export const gownArms = (bust: Bust, hand: Point): readonly Layer[] => [
   ...arms(bust, { material: 'cream', base: 4 }, hand),
-  armStripe(bust, hand, GOWN, GOWN_STRIPE),
+  armStripe(bust, hand, hand, GOWN, GOWN_STRIPE),
 ];

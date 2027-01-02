@@ -87,20 +87,9 @@ const STRAW_HAT: Layer = (p) => {
 const STUBBLE: Layer = (p) =>
   void p.stamp(['s.s.s.s', '.s.s.s.'], CX - 3, 44, { s: tone('skin', 2) });
 const SHIRT_SLEEVE: Sleeve = { material: 'cream', base: 4, cover: 0.3 };
-const OFFERED: readonly [number, number] = [25, 70];
-/** 손바닥 위에 올려 권하는 사과 */
-const APPLE: Layer = (p) => {
-  const apple = ellipse(CX + OFFERED[0], OFFERED[1] - 8, 5, 4.8);
-  p.cel(apple, 'red', { base: 2, line: 1, shade: shadeOf(apple, 2) });
-  p.stamp(['cc', 'c.'], CX + OFFERED[0] - 3, OFFERED[1] - 11, FACE_COLORS);
-  p.stamp(['..ff', '.ff.', 'b...', 'b...'], CX + OFFERED[0], OFFERED[1] - 16, {
-    f: tone('leaf', 2),
-    b: tone('choco', 1),
-  });
-};
 const DEOKBAE: Folk = {
   arms: {
-    calm: [...arms(FOLK_BUST, SHIRT_SLEEVE, HANDS.hip, OFFERED), STRIPES, APPLE],
+    calm: [...arms(FOLK_BUST, SHIRT_SLEEVE, HANDS.hip, HANDS.down), STRIPES],
     stirred: [...startled(FOLK_BUST, SHIRT_SLEEVE), STRIPES],
   },
   behind: [
@@ -210,22 +199,11 @@ const BUSHY: Layer = (p) => {
 /** 눈가의 주름 */
 const CROWS_FEET = facing(['r', '.', 'r'], 13, 33);
 const VEST_SLEEVE: Sleeve = { material: 'caramel', base: 2, cuff: 'cream' };
-/** 두 손으로 받쳐 든 찻잔 */
-const TEACUP: Layer = (p) => {
-  const cup = symmetric([6.4, 70], [6, 76], [3, 79]);
-  p.cel(cup, 'cream', { base: 4, line: 1, shade: shadeOf(cup, 2) });
-  p.cel(ellipse(CX, 70.6, 6.4, 1.8), 'leaf', { base: 2, line: 1 });
-  p.stamp(['.p.', 'pgp', '.p.'], CX - 1, 73, { p: tone('berry', 3), g: tone('gold', 3) });
-  p.stamp(['.c', 'c.', '.c', 'c.'], CX - 3, 63, FACE_COLORS).stamp(
-    ['c.', '.c', 'c.'],
-    CX + 2,
-    64,
-    FACE_COLORS,
-  );
-};
-const HOLDING_CUP = [TEACUP, ...arms(FOLK_BUST, VEST_SLEEVE, [7.6, 77])];
 const TEA_GRANDPA: Folk = {
-  arms: { calm: HOLDING_CUP, stirred: HOLDING_CUP },
+  arms: {
+    calm: arms(FOLK_BUST, VEST_SLEEVE, [2.8, 82]),
+    stirred: arms(FOLK_BUST, VEST_SLEEVE, HANDS.hip),
+  },
   behind: [NECK, VEST, EARS, face(20), blush(9, 39)],
   moods: {
     calm: [NARROW_EYES, BUSHY, mouth(['qqq'], 44), CROWS_FEET],
@@ -244,9 +222,7 @@ const BUN: Layer = (p) => {
   // 꽃 비녀
   p.stamp(['.p.', 'pgp', '.p.'], CX + 7, 5, { p: tone('rose', 2), g: tone('gold', 4) });
 };
-const KNIT: Layer = (p) => {
-  wornOn(SLIM_BUST, 'rose')(p);
-};
+const KNIT = wornOn(SLIM_BUST, 'rose');
 /** 숄은 팔 위에 걸친다 */
 const KNIT_SHAWL: Layer = (p) => {
   for (const flap of pair(shape([0, 51], [-10, 50], [-19, 58], [-20, 69], [-11, 72], [0, 78]))) {
@@ -280,8 +256,8 @@ const THIN_BROWS: Layer = (p) => {
   const brow = { x: tone('silver', 1) };
   p.stamp(['...xxx', 'xxx...'], CX - 11, 28, brow).stamp(['xxx...', '...xxx'], CX + 5, 28, brow);
 };
-const KNIT_SLEEVE: Sleeve = { material: 'rose', cuff: 'cream' };
-const CLASPED = [...arms(SLIM_BUST, KNIT_SLEEVE, [2.6, 83]), KNIT_SHAWL];
+const KNIT_SLEEVE: Sleeve = { material: 'rose', base: 2, cuff: 'cream' };
+const CLASPED = [...arms(SLIM_BUST, KNIT_SLEEVE, [2.6, 85]), KNIT_SHAWL];
 const SUNDEOK: Folk = {
   arms: { calm: CLASPED, stirred: CLASPED },
   behind: [NECK, KNIT, BUN, face(20), blush(9, 41), THIN_BROWS],

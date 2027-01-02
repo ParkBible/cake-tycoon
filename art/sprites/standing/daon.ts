@@ -56,20 +56,32 @@ const neck: Layer = (p) =>
 // ── 옷 ──
 
 const HANDS = handsOf(DAON_BUST);
+const [shoulderX, shoulderY] = DAON_BUST.shoulder;
 const DRESS_HANDS: Readonly<Record<DaonMood, Point>> = { calm: HANDS.down, laugh: [2.4, 82] };
 /** 봉긋한 반소매 아래로 짧은 팔이 나온다 */
 const dressArms = (mood: DaonMood): readonly Layer[] =>
   ([-1, 1] as const).flatMap((side) => [
     bareArm(DAON_BUST, side, DRESS_HANDS[mood]),
     (p) => {
-      const puff = strand([9.4 * side, 73.6, 4], [10.8 * side, 76.4, 4.2]);
+      const puff = strand(
+        [shoulderX * side, shoulderY, 4],
+        [(shoulderX + 1.4) * side, shoulderY + 2.6, 4.2],
+      );
       p.cel(puff, 'gold', { line: 1, shade: shadeOf(puff, 2) });
       p.cel(strand([8 * side, 80.4, 1.3], [14 * side, 79, 1.3]), 'cream', { base: 4, line: 1 });
     },
   ]);
 /** 흰 깃에 분홍 리본을 단 노란 원피스 */
 const dress: Layer = (p) => {
-  const body = symmetric([4, 68], [9, 71], [9, 79], [13, 86], [19, 98], [6, 100]);
+  const body = symmetric(
+    [4, 68],
+    [9, 71],
+    [9, 78],
+    DAON_BUST.waist,
+    DAON_BUST.hip,
+    [18, 99],
+    [6, 100],
+  );
   p.cel(body, 'gold', {
     line: 1,
     shade: union(

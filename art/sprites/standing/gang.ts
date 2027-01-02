@@ -1,6 +1,6 @@
 import { GANG_IDS, type GangId } from '../../../src/data/alley/cast.ts';
 import { shadeOf } from '../../hair.ts';
-import { both, box, ellipse } from '../../mask.ts';
+import { both, box, ellipse, type Point } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
 import type { SpriteSource } from '../../sprite.ts';
@@ -208,15 +208,15 @@ const HUNGRY_EYES = openEyes({
   iris: 'choco',
   shine: [2, 2],
 });
-const TRACK_SLEEVE: Sleeve = { material: 'night', base: 2, cuff: 'silver' };
-/** 배고프면 배를 감싼다 */
-const ON_BELLY = [6, 82] as const;
-const striped = (hand: readonly [number, number]): readonly Layer[] => [
-  ...arms(BIG_BUST, TRACK_SLEEVE, hand),
-  armStripe(BIG_BUST, hand, tone('night', 2), tone('cream', 3)),
+const TRACK_SLEEVE: Sleeve = { material: 'night', base: 2 };
+/** 소매의 두 줄까지 그린 팔 */
+const striped = (left: Point, right = left): readonly Layer[] => [
+  ...arms(BIG_BUST, TRACK_SLEEVE, left, right),
+  armStripe(BIG_BUST, left, right, tone('night', 2), tone('cream', 3)),
 ];
 const DUCHIL: Folk = {
-  arms: { calm: striped(BIG_HANDS.down), stirred: striped(ON_BELLY) },
+  // 배고프면 한 손으로 배를 문지른다
+  arms: { calm: striped(BIG_HANDS.down), stirred: striped(BIG_HANDS.down, [3, 82]) },
   behind: [THICK_NECK, TRACK_TOP, wideFace, blush(11, 41)],
   moods: {
     calm: [SLEEPY_EYES, facing(['.KKKKKKK', 'KKKKKKKK'], 5, 27), mouth(['qqqqqqq'], 43)],
@@ -302,7 +302,8 @@ const CHAN: Folk = {
   arms: {
     // 한 손은 허리에, 다른 손은 덤비라는 듯 주먹을 쥔다
     calm: arms(FOLK_BUST, HOODIE_SLEEVE, HANDS.hip, [24, 62]),
-    stirred: arms(FOLK_BUST, HOODIE_SLEEVE, [15, 47]),
+    // 가슴 앞에 두 주먹을 쥐고 버틴다
+    stirred: arms(FOLK_BUST, HOODIE_SLEEVE, [8, 64]),
   },
   behind: [NECK, HOODIE, EARS, face(26), blush(9, 41)],
   moods: {

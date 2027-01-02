@@ -36,6 +36,7 @@ import {
   gown,
   gownArms,
   handsOf,
+  jointsOf,
   shortSleeve,
   wornOn,
   spreadFingers,
@@ -56,11 +57,7 @@ const HAND_PLACES: Readonly<Record<MinguMood, readonly [Point, Point]>> = {
   calm: [HANDS.down, HANDS.down],
   sad: [HANDS.down, HANDS.down],
   surprised: [HANDS.up, HANDS.up],
-  // 팔짱
-  glare: [
-    [-8, 75],
-    [-8, 79],
-  ],
+  glare: [HANDS.hip, HANDS.hip],
 };
 /** 손목부터 붕대를 감은 굵은 맨팔에 짧은 소매 */
 const shirtArms = (mood: MinguMood): readonly Layer[] =>
@@ -122,20 +119,23 @@ const bareChest: Layer = (p) => {
   for (const side of [-1, 1]) stroke(p, muscle, [3 * side, 56], [11 * side, 57]);
 };
 /** 턱 아래로 두 주먹을 모은 자세. 팔꿈치는 옆구리로 내리고 글러브만 앞으로 든다 */
-const GUARD: Point = [14.6, 64];
+const GUARD: Point = [15, 65];
 const gloves: Layer = (p) => {
   for (const side of [-1, 1] as const) {
     bareArm(MINGU_BUST, side, GUARD)(p);
-    const cuff = strand([17 * side, 71.4, 4.8], [16 * side, 69, 5]);
+    const { elbow, hand } = jointsOf(MINGU_BUST, side, GUARD);
+    const [x, y] = hand;
+    const wrist: Point = [(elbow[0] + x * 2) / 3, (elbow[1] + y * 2) / 3];
+    const cuff = strand([...wrist, 4.8], [x, y, 5]);
     p.cel(cuff, 'cream', { base: 4, line: 1, shade: shadeOf(cuff, 2) });
-    const glove = strand([14 * side, 59, 6.8], [15.4 * side, 65.4, 7]);
+    const glove = strand([x - 0.6 * side, y - 7, 6.8], [x + 0.8 * side, y - 0.6, 7]);
     p.cel(glove, 'red', {
       line: 1,
       base: 2,
       shade: shadeOf(glove, 3),
-      light: ellipse(CX + 14 * side - 2, 57, 2.6, 2.4),
+      light: ellipse(CX + x - 2.6, y - 9, 2.6, 2.4),
     });
-    const thumb = strand([8.6 * side, 60, 2.4], [9.4 * side, 65, 2.6]);
+    const thumb = strand([x - 6 * side, y - 6, 2.4], [x - 5.2 * side, y - 1, 2.6]);
     p.cel(thumb, 'red', { line: 1, base: 2, shade: shadeOf(thumb) });
   }
 };

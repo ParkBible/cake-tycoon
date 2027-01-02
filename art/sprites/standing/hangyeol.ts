@@ -51,12 +51,7 @@ const SUIT: Layer = (p) => {
   }
   stroke(p, tone('cream', 1), [0, 79], [0, 92]);
   for (const y of [84, 91]) p.cel(ellipse(CX + 3, y, 1.6), 'gold', { line: 1 });
-  // 가슴 주머니에 반듯하게 꽂은 손수건
-  p.rect(CX + 7, 73, 8, 1, tone('cream', 1)).stamp(['..b.', '.bBb', 'bBBb'], CX + 9, 70, {
-    b: tone('berry', 2),
-    B: tone('berry', 3),
-  });
-  p.stamp(SMILE_BADGE, CX - 12, 75, {
+  p.stamp(SMILE_BADGE, CX - 11, 68, {
     o: tone('gold', 0),
     g: tone('gold', 3),
     G: tone('gold', 4),
@@ -131,7 +126,7 @@ export const HANGYEOL_STANDINGS: readonly SpriteSource[] = folkStandings('hangye
   behind: [NECK, SUIT, EARS, face(20), PARTED_FOREHEAD],
   arms: {
     // 공손하게 한 손을 가슴에 얹는다
-    calm: arms(FOLK_BUST, SUIT_SLEEVE, HANDS.down, [3, 76]),
+    calm: arms(FOLK_BUST, SUIT_SLEEVE, HANDS.down, [5, 67]),
     stirred: arms(FOLK_BUST, SUIT_SLEEVE, HANDS.down),
   },
   moods: {

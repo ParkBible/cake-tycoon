@@ -6,7 +6,7 @@ import type { Material, Tone } from '../../ramps.ts';
 import type { SpriteSource } from '../../sprite.ts';
 import { STANDING, drawParting, drawStanding, pair, symmetric } from '../../standing.ts';
 
-// 골목 사람들의 큰 그림이 같이 쓰는 몸과 얼굴
+// 골목 사람들의 큰 그림이 같이 쓰는 얼굴. 몸은 bust.ts에 있다
 
 const CX = STANDING.centerX;
 

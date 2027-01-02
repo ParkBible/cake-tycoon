@@ -72,17 +72,21 @@ const backHair: Layer = (p) => {
 
 const dress: Layer = (p) => {
   p.cel(symmetric([3, 44], [3, 52], [2, 55]), 'skin', { base: 2, line: 1 });
-  p.cel(symmetric([4, 50], [9, 53], [9, 62], [11, 68], [17, 80], [22, 98], [6, 100]), 'cream', {
-    base: 4,
-    line: 2,
-    shade: union(
-      box(CX - 15, 84, 2, 8),
-      box(CX - 7, 76, 1, 16),
-      box(CX + 1, 78, 2, 14),
-      box(CX + 9, 76, 2, 16),
-      box(CX + 15, 80, 9, 12),
-    ),
-  });
+  p.cel(
+    symmetric([4, 50], [9, 53], [9.2, 61], SAEMI_BUST.waist, SAEMI_BUST.hip, [20, 98], [6, 100]),
+    'cream',
+    {
+      base: 4,
+      line: 2,
+      shade: union(
+        box(CX - 15, 84, 2, 8),
+        box(CX - 7, 76, 1, 16),
+        box(CX + 1, 78, 2, 14),
+        box(CX + 9, 76, 2, 16),
+        box(CX + 15, 80, 9, 12),
+      ),
+    },
+  );
   p.cel(shape([-9, 66], [9, 66], [10, 70], [-10, 70]), 'rose', { line: 1 });
 };
 const cardigan: Layer = (p) => {
@@ -90,14 +94,14 @@ const cardigan: Layer = (p) => {
     p.cel(front, 'sage', { base: 2, line: 1 });
   }
 };
-const SLEEVE: Sleeve = { material: 'sage', cuff: 'cream' };
+const SLEEVE: Sleeve = { material: 'sage' };
 const HANDS = handsOf(SAEMI_BUST);
 const ARMS: Readonly<Record<SaemiMood, readonly Layer[]>> = {
   calm: arms(SAEMI_BUST, SLEEVE, HANDS.down),
   // 두 손을 모으고 웃는다
   laugh: arms(SAEMI_BUST, SLEEVE, [2.4, 69]),
   // 걱정되면 한 손을 가슴에 얹는다
-  worried: arms(SAEMI_BUST, SLEEVE, HANDS.down, [1, 67]),
+  worried: arms(SAEMI_BUST, SLEEVE, HANDS.down, [1, 62]),
 };
 const collar: Layer = (p) => {
   for (const flap of pair(shape([0, 50], [-7, 50], [-9, 54], [-6, 57], [-2, 55]))) {
