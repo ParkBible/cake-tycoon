@@ -13,7 +13,7 @@
 그림에 따라 만드는 방법이 셋이다.
 
 - **글자 격자**: 케이크, 재료, 별처럼 작고 단순한 것. 앞을 보고 선 것은 왼쪽 반만 적어 `mirrorRows`로 펼치고, 좌우가 다른 곳만 `patchRows`로 덧그린다. 로고와 말풍선은 `PixelCanvas`(`art/canvas.ts`)에 네모와 무늬를 찍는다
-- **사람**: `Painter`(`art/painter.ts`)에 모양(`art/mask.ts`)과 소재로 칠한다. 몸·머리카락·옷·팔을 조각으로 나눠 뒤에 있는 것부터 얹는다. 화면에 서 있는 작은 사람은 `art/mini.ts`, 작은 사람의 몸 틀(체형, 관절, 팔 길이)은 `art/figure.ts`, 그 틀로 걷는 팔다리는 `art/walk.ts`, 앞을 보고 선 팔다리는 `art/front.ts`, 대화할 때 뜨는 큰 그림의 몸 틀과 팔 자세는 `art/bust.ts`, 얼굴은 `art/standing.ts`, 머리카락은 `art/hair.ts`에 같이 쓰는 조각이 있다
+- **사람**: `Painter`(`art/painter.ts`)에 모양(`art/mask.ts`)과 소재로 칠한다. 몸·머리카락·옷·팔을 조각으로 나눠 뒤에 있는 것부터 얹는다. 화면에 서 있는 작은 사람은 `art/mini.ts`, 작은 사람의 몸 틀(체형, 관절, 팔 길이)은 `art/figure.ts`, 그 틀로 걷는 팔다리는 `art/walk.ts`, 앞을 보고 선 팔다리는 `art/front.ts`, 대화할 때 뜨는 큰 그림의 몸 틀과 팔 자세는 `art/bust.ts`, 그 몸과 고개를 비스듬히 기울이는 것은 `art/pose.ts`, 얼굴은 `art/standing.ts`, 머리카락은 `art/hair.ts`에 같이 쓰는 조각이 있다
 - **배경과 가구**: 역시 `Painter`로 칠한다. 지붕 기와, 돌바닥, 나뭇잎, 튀어나온 판, 드리운 그림자처럼 되풀이되는 것은 `art/scenery.ts`의 붓을 쓴다
 
 한 사람의 자세는 그림 크기와 발 자리를 모두 같게 한다. 자세를 바꿔도 화면에서 몸이 튀지 않는다. 자세, 표정, 옷 이름은 `src/data/people.ts`에 있다.
