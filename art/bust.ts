@@ -212,15 +212,20 @@ export const spreadFingers =
     );
   };
 
-/** 짧은 소매. 팔꿈치 위에서 끝난다 */
+/** 짧은 소매. 팔꿈치 위에서 반듯하게 끝난다. 끝을 둥글리면 어깨에 얹은 패드처럼 보인다 */
 export const shortSleeve =
   (bust: Bust, side: Side, to: Point, material: Material): Layer =>
   (p) => {
     const { shoulder, elbow } = jointsOf(bust, side, to);
     const { radius } = bust.arm;
-    const end = between(shoulder, elbow, 0.5);
-    const cloth = strand([...shoulder, radius + 0.7], [...end, radius + 0.8]);
-    drawLimb(p, cloth, shoulderCap(bust, shoulder), { material, base: 3, shadeWidth: 2 });
+    const hem = between(shoulder, elbow, 0.78);
+    const arm = strand([...shoulder, radius + 0.7], [...elbow, radius + 0.7]);
+    const [alongX, alongY] = [elbow[0] - shoulder[0], elbow[1] - shoulder[1]];
+    const cloth: Mask = {
+      bounds: arm.bounds,
+      has: (x, y) => arm.has(x, y) && (x - CX - hem[0]) * alongX + (y - hem[1]) * alongY <= 0,
+    };
+    drawLimb(p, cloth, shoulderCap(bust, shoulder), { material, base: 3, shadeWidth: 1 });
   };
 
 /** 두 손의 자리. 한 자리만 적으면 양쪽이 같다 */

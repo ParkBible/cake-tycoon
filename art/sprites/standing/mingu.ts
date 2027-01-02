@@ -55,23 +55,24 @@ const neck: Layer = (p) => {
 const HANDS = handsOf(MINGU_BUST);
 /** 왼손과 오른손이 가는 자리 */
 type Hands = readonly [left: Point, right: Point];
-/** 힘을 빼고 늘어뜨린 손. 옆구리에 붙이면 차렷한 것 같아서 조금 벌린다 */
-const LOOSE: Point = [HANDS.down[0] + 2, HANDS.down[1] - 1];
-/** 가슴에 얹은 손 */
-const CHEST: Point = [7, 69];
-/** 기분마다 몸을 싣는 쪽. 놀란 얼굴은 눈이 동그래서 기울이면 모양이 어긋나므로 똑바로 든다 */
+/** 힘을 빼고 몸통 옆에 붙여 내린 손. 몸과 팔 사이가 벌어지면 어정쩡해 보인다. 팔을 거의 다 편 자리라 더 내리면 팔이 늘어난다 */
+const RELAXED: Hands = [
+  [17.6, 92.9],
+  [18, 92.8],
+];
+/** 기분마다 어깨와 고개를 기울이는 만큼. 놀란 얼굴은 눈이 동그래서 기울이면 모양이 어긋나므로 똑바로 든다 */
 const STANCES: Readonly<Record<MinguMood, Stance>> = {
-  calm: { lean: -1, slope: 2, tilt: 1 },
-  sad: { lean: 1, slope: -1, tilt: -1, bow: 2 },
-  surprised: { lean: 1, slope: -2, tilt: 0 },
-  glare: { lean: 1, slope: -2, tilt: -1, bow: 1 },
+  calm: { slope: 1, tilt: 1 },
+  sad: { slope: 1, tilt: -1, bow: 2 },
+  surprised: { slope: -1, tilt: 0 },
+  glare: { slope: -1, tilt: -1, bow: 1 },
 };
-/** 기분마다 두 손이 가는 자리. 좌우를 다르게 두어야 뻣뻣하지 않다 */
+/** 기분마다 두 손이 가는 자리 */
 const HAND_PLACES: Readonly<Record<MinguMood, Hands>> = {
-  calm: [HANDS.hip, LOOSE],
-  sad: [LOOSE, CHEST],
+  calm: RELAXED,
+  sad: RELAXED,
   surprised: [HANDS.up, [HANDS.up[0] - 1, HANDS.up[1] + 3]],
-  glare: [[11, 69], HANDS.hip],
+  glare: RELAXED,
 };
 const bothSides = ([left, right]: Hands, draw: (side: -1 | 1, hand: Point) => readonly Layer[]) => [
   ...draw(-1, left),
@@ -136,24 +137,23 @@ const bareChest: Layer = (p) => {
   }
   for (const side of [-1, 1]) stroke(p, muscle, [3 * side, 56], [11 * side, 57]);
 };
-/** 글러브를 둔 자리. 싸울 때는 두 주먹의 높이를 다르게 들고, 슬프면 하나만 가슴에 대고 늘어뜨린다 */
+/** 팔꿈치를 옆구리에 붙이고 두 주먹을 든 자리 */
+const GUARD: Hands = [
+  [13, 64],
+  [13, 62],
+];
+/** 글러브를 둔 자리. 슬프면 늘어뜨리고 놀라면 양옆으로 든다 */
 const GLOVE_PLACES: Readonly<Record<MinguMood, Hands>> = {
-  calm: [
-    [16, 67],
-    [14, 62],
-  ],
+  calm: GUARD,
   sad: [
-    [23, 88],
-    [11, 76],
+    [19.4, 92.8],
+    [19, 92.9],
   ],
   surprised: [
     [24, 60],
     [25, 57],
   ],
-  glare: [
-    [15, 62],
-    [17, 65],
-  ],
+  glare: GUARD,
 };
 const glove =
   (side: -1 | 1, place: Point): Layer =>
@@ -181,11 +181,6 @@ const patientGown: Layer = (p) => {
   p.stroke(tone('cream', 1), [CX, 62], [CX, 91]);
   for (const y of [70, 80]) p.fill(box(CX + 2, y, 2, 2), tone('sage', 1));
 };
-/** 소매와 몸통이 같은 색이라 가슴 앞에 쥔 주먹은 떠 보인다. 노려볼 때도 허리에 얹는다 */
-const PATIENT_HANDS: Readonly<Record<MinguMood, Hands>> = {
-  ...HAND_PLACES,
-  glare: [LOOSE, HANDS.hip],
-};
 /** 크게 다친 곳은 무릎이라 얼굴에는 경기에서 긁힌 콧등에만 반창고를 붙인다 */
 const nosePlaster: Layer = (p) => {
   p.cel(box(CX - 4, 38, 8, 4, 1), 'cream', { base: 4, line: 1 });
@@ -211,8 +206,8 @@ const OUTFITS: Readonly<Record<MinguOutfit, Outfit>> = {
   patient: {
     clothes: [neck, patientGown],
     arms: (mood) => [
-      ...gownArms(MINGU_BUST, ...PATIENT_HANDS[mood]),
-      ...bothSides(PATIENT_HANDS[mood], (side, hand) => fingers(mood, side, hand)),
+      ...gownArms(MINGU_BUST, ...HAND_PLACES[mood]),
+      ...bothSides(HAND_PLACES[mood], (side, hand) => fingers(mood, side, hand)),
     ],
     onFace: [nosePlaster],
     front: () => [],

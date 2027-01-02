@@ -13,7 +13,7 @@ const painted = (layer: Layer): Painter => {
   layer(p);
   return p;
 };
-const STANCE = { lean: -2, slope: 2, tilt: 1 } as const;
+const STANCE = { slope: 2, tilt: 1 } as const;
 
 describe('큰 그림의 자세', () => {
   it('한쪽 어깨는 내려가고 반대쪽 어깨는 올라간다', () => {
@@ -31,7 +31,7 @@ describe('큰 그림의 자세', () => {
 
   it.each([-1, 1] as const)('고개를 %i 쪽으로 기울여도 입은 한 줄로 이어진다', (tilt) => {
     const mouth: Layer = (p) => void p.fill(box(CX - 4, 44, 8, 1), INK);
-    const p = painted(posed({ lean: 0, slope: 0, tilt }, [], [mouth]));
+    const p = painted(posed({ slope: 0, tilt }, [], [mouth]));
     expect(Array.from({ length: 8 }, (_, x) => p.get(CX - 4 + x, 44))).toEqual(
       Array.from({ length: 8 }, () => INK),
     );
