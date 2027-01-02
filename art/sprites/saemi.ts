@@ -90,8 +90,8 @@ const pointingArm: Layer = (p) => {
   });
 };
 /** 가슴 앞에서 두 손을 모은다 */
-const claspedArms: readonly Layer[] = [
-  ...frontArms(CANVAS, BUILD, { hand: [1.2, 32], toward: [1, 1] }, ARM),
+const CLASPED_ARMS: readonly Layer[] = [
+  ...frontArms(CANVAS, BUILD, { hand: [1.2, 32] }, ARM),
   (p) => {
     p.cel(ellipse(CX, 31.6, 2.4, 2.4), 'skin', { line: 1 });
     p.set(CX, 31, tone('skin', 1));
@@ -175,7 +175,7 @@ const POSES: Readonly<Record<SaemiPose, readonly Layer[]>> = {
     OPEN_EYES,
     pointingArm,
   ],
-  laugh: [...claspedArms, face, openSmile, frontHair, HAPPY_EYES],
+  laugh: [...CLASPED_ARMS, face, openSmile, frontHair, HAPPY_EYES],
 };
 
 export const SAEMI: readonly SpriteSource[] = SAEMI_POSES.map((pose) =>

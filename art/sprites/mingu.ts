@@ -241,19 +241,19 @@ const stirring = (lean: Side): readonly Layer[] => {
       p.fill(box(CX - 5, 44, 8, 1), tone('gold', 3));
     },
     armTo(-1, { hand: [7.6, 43.4] }),
-    armTo(1, { hand: [gripX, 34.8], toward: [1, 1] }),
+    armTo(1, { hand: [gripX, 34.8] }),
   ];
 };
 
 const servedCake: Layer = (p) => {
-  p.cel(box(CX + 11, 23, 13, 3, 1), 'silver', { base: 4, line: 1 });
-  p.cel(box(CX + 13, 16, 10, 8, 1), 'cream', { base: 4, line: 1 });
-  p.fill(box(CX + 14, 20, 8, 2), tone('gold', 3));
-  p.fill(box(CX + 14, 21, 8, 1), tone('gold', 2));
-  p.stamp(['..G.', '.RR.', 'RRRR'], CX + 16, 13, { ...MINI_COLORS, G: tone('leaf', 1) });
+  p.cel(box(CX + 12, 25, 12, 3, 1), 'silver', { base: 4, line: 1 });
+  p.cel(box(CX + 14, 18, 9, 8, 1), 'cream', { base: 4, line: 1 });
+  p.fill(box(CX + 15, 22, 7, 2), tone('gold', 3));
+  p.fill(box(CX + 15, 23, 7, 1), tone('gold', 2));
+  p.stamp(['..G.', '.RR.', 'RRRR'], CX + 16, 15, { ...MINI_COLORS, G: tone('leaf', 1) });
 };
 /** 접시를 받쳐 든 손 */
-const SERVING: Reach = { hand: [16.4, 28] };
+const SERVING: Reach = { hand: [17.6, 29.8] };
 
 // ── 시무룩, 놀람 ──
 
@@ -282,13 +282,8 @@ const SPARKS: Layer = (p) => {
   stampMirrored(p, bolt, { apart: 19, top: 15 }, MINI_COLORS);
 };
 
-/** 번쩍 든 두 손. 엄지만 머리 쪽으로 벌려 손바닥을 편 것처럼 보이게 한다 */
-const RAISED: Reach = { hand: [16.4, 27.4] };
-const thumbs: Layer = (p) => {
-  for (const thumb of pair(strand([14, 25.4, 1.3], [15.4, 27, 1.4]))) {
-    p.cel(thumb, 'skin', { line: 1 });
-  }
-};
+/** 깜짝 놀라 양옆으로 번쩍 든 두 손. 귀에 닿으면 귀를 잡은 것처럼 보인다 */
+const RAISED: Reach = { hand: [17.8, 29.6] };
 
 // ── 선수 시절 ──
 
@@ -304,13 +299,14 @@ const fighterBody: Layer = (p) => {
 /** 팔꿈치는 옆구리로 내리고 두 주먹만 턱 아래로 든다 */
 const GUARD: Reach = { hand: [5.4, 34.6] };
 const gloves: Layer = (p) => {
+  const [handX, handY] = GUARD.hand;
   for (const side of [-1, 1]) {
-    const fist = strand([7 * side, 32.2, 3.6], [7.4 * side, 34.6, 3.8]);
+    const fist = strand([(handX + 1.6) * side, handY - 2.4, 3.6], [(handX + 2) * side, handY, 3.8]);
     p.cel(fist, 'red', {
       base: 2,
       line: 1,
       shade: shadeOf(fist, 1.6),
-      light: ellipse(CX + 6.8 * side - 1, 31.6, 1.4, 1.2),
+      light: ellipse(CX + (handX + 1.4) * side - 1, handY - 3, 1.4, 1.2),
     });
   }
 };
@@ -318,7 +314,7 @@ const gloves: Layer = (p) => {
 // ── 입원 ──
 
 /** 이불 밖으로는 어깨까지만 나온다 */
-const gown: readonly Layer[] = [
+const GOWN: readonly Layer[] = [
   (p) => {
     topOn(BUILD, 'cream', 4)(p);
     for (const x of [-5, 4]) p.fill(box(CX + x, 33, 1, 12), tone('sage', 3));
@@ -378,9 +374,9 @@ const POSES: Readonly<Record<MinguPose, MiniLayers>> = {
     headWith(FIRM),
   ),
   lying: { body: [headWith(GLOOMY), NOSE_PLASTER, bedFoot(CANVAS, 28), legCast] },
-  patient: { body: [...gown, headWith(FIRM), NOSE_PLASTER, bedFoot(CANVAS, 36), legCast] },
+  patient: { body: [...GOWN, headWith(FIRM), NOSE_PLASTER, bedFoot(CANVAS, 36), legCast] },
   sad: stand(...SLUMPED),
-  surprised: stand(...dressed([...armsTo(RAISED), thumbs]), headWith(SHOCKED)),
+  surprised: stand(...dressed(armsTo(RAISED)), headWith(SHOCKED)),
   fallen: { body: [fallen], around: [impactStars] },
 };
 

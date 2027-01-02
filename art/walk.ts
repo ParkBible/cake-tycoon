@@ -176,7 +176,8 @@ export const drawnArm = (
   };
 };
 
-export type WalkingArm = Omit<Arm, 'shoulder' | 'hand' | 'elbow' | 'radius'>;
+/** 팔에 입은 것. 팔의 자리와 굵기는 몸 틀이 정한다 */
+export type ArmClothes = Omit<Arm, 'shoulder' | 'hand' | 'elbow' | 'radius'>;
 
 /** pose에 맞춰 팔꿈치까지 접히며 흔들리는 팔. 길이는 몸 틀이 정한 그대로다 */
 export const walkingArm = (
@@ -184,7 +185,7 @@ export const walkingArm = (
   pose: AlleyPose,
   side: ArmSide,
   build: Build,
-  clothes: WalkingArm,
+  clothes: ArmClothes,
 ): Layer => {
   const { nearArm, farArm } = STEPS[pose];
   const shoulder = side === 'near' ? mirroredX(build.shoulder) : build.shoulder;

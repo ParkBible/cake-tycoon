@@ -31,7 +31,7 @@ const backHair: Layer = (p) => {
   p.cel(symmetric([8, 14], [12, 21], [12, 31], [6, 33]), HAIR, { base: 1, line: 1 });
 };
 
-const dress: readonly Layer[] = [
+const DRESS: readonly Layer[] = [
   (p) => {
     const cloth = symmetric(
       [2.4, BUILD.neckY],
@@ -151,7 +151,7 @@ const POSES: Readonly<Record<DaonPose, MiniLayers>> = {
     body: [
       backHair,
       frontLegs(CANVAS, BUILD, { leg: 'skin', shoe: 'red' }),
-      ...dress,
+      ...DRESS,
       SHORT_LOCKS,
       ...HEAD,
     ],

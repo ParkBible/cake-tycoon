@@ -3,7 +3,7 @@ import { elbowTo, legTopOf, reachOf, type ArmAngle, type Build } from './figure.
 import { box, type Point } from './mask.ts';
 import type { Layer, MiniCanvas } from './mini.ts';
 import { tone, type Material } from './ramps.ts';
-import { drawnArm, mirroredX, type WalkingArm } from './walk.ts';
+import { drawnArm, mirroredX, type ArmClothes } from './walk.ts';
 
 // 앞을 보고 선 사람의 팔다리. 걷는 사람과 같은 몸 틀을 쓰고, 좌우가 마주 본다.
 // 팔 자세는 손 자리만 정한다. 팔꿈치는 팔 길이에 맞춰 저절로 굽는다.
@@ -28,12 +28,13 @@ export function frontArm(
   build: Build,
   side: Side,
   { hand, toward = [1, 1] }: Reach,
-  clothes: WalkingArm,
+  clothes: ArmClothes,
 ): Layer {
   const elbow = elbowTo(build.shoulder, build.arm, hand, toward);
   // 늘어난 팔은 금방 눈에 띈다. 자세를 고칠 때 바로 알 수 있게 그리지 않고 멈춘다
   if (!elbow) throw new Error(`손이 닿지 않는 자리다: ${hand.join(', ')}`);
   const placed = (point: Point): Point => (side < 0 ? mirroredX(point) : point);
+  // 앞에서 보면 두 팔 모두 몸 앞에 있어서 밝은 쪽으로 칠한다
   return drawnArm(canvas, 'near', {
     ...clothes,
     radius: build.arm.radius,
@@ -47,7 +48,7 @@ export const frontArms = (
   canvas: MiniCanvas,
   build: Build,
   reach: Reach,
-  clothes: WalkingArm,
+  clothes: ArmClothes,
 ): readonly Layer[] => [
   frontArm(canvas, build, -1, reach, clothes),
   frontArm(canvas, build, 1, reach, clothes),

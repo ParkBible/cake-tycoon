@@ -26,7 +26,7 @@ import {
   standingLegs,
   type Arm,
   type Footing,
-  type WalkingArm,
+  type ArmClothes,
 } from '../walk.ts';
 import { centeredOn } from '../centered.ts';
 import * as folk from './alleyPeople.ts';
@@ -69,7 +69,7 @@ function placedBody(from: MiniCanvas, drop: number, [dx, dy]: Point) {
   };
 }
 /** 몸 틀의 어깨에서 손까지 이은 팔 */
-function armTo(build: Build, side: 'near' | 'far', hand: Point, clothes: WalkingArm): Arm {
+function armTo(build: Build, side: 'near' | 'far', hand: Point, clothes: ArmClothes): Arm {
   const shoulder = side === 'near' ? mirroredX(build.shoulder) : build.shoulder;
   const elbow = elbowTo(shoulder, build.arm, hand);
   return { ...clothes, radius: build.arm.radius, shoulder, hand, ...(elbow && { elbow }) };
