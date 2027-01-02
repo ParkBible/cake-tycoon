@@ -13,7 +13,7 @@ export const STANDING = { width: 80, height: 92, centerX: 40 } as const;
 const CX = STANDING.centerX;
 
 export const { shape, symmetric, strand, pair, stroke, stampMirrored } = centeredOn(CX);
-export const { drawLock, drawLockPair, drawParting } = hairOn(CX);
+export const { comb, drawLock, drawLockPair, drawParting } = hairOn(CX);
 
 export function drawStanding(name: string, layers: readonly Layer[]): SpriteSource {
   const p = new Painter(STANDING.width, STANDING.height);

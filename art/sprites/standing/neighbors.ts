@@ -1,5 +1,5 @@
 import { NEIGHBOR_IDS, type NeighborId } from '../../../src/data/alley/cast.ts';
-import { shadeOf } from '../../hair.ts';
+import { onBothSides, overDome, shadeOf } from '../../hair.ts';
 import { both, box, ellipse, polygon, without, type Mask } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
@@ -11,6 +11,7 @@ import {
   SWEAT,
   WIDE_EYES,
   blush,
+  comb,
   drawLockPair,
   facing,
   mouth,
@@ -272,7 +273,16 @@ const SUNDEOK: Folk = {
     calm: [NARROW_EYES, mouth(['.qqqq.', 'q....q'], 43)],
     stirred: [SMILING_EYES, blush(8, 40), mouth(['q....q', '.qqqq.', '..RR..'], 42)],
   },
-  front: [ROUND_GLASSES, swept],
+  front: [
+    ROUND_GLASSES,
+    swept,
+    // 쪽으로 빗어 올린 결
+    (p) =>
+      comb(p, 'silver', {
+        dark: [-16, -12, -7, -2, 3, 8, 13, 17].map((x) => overDome([0, 4], [x, 23], 0.35)),
+        light: [-14, -9, 5, 10, 15].map((x) => overDome([0, 4], [x, 23], 0.4, 0.8)),
+      }),
+  ],
 };
 
 // ── 학생: 양 갈래 머리 ──
@@ -301,6 +311,22 @@ const PIGTAILS: Layer = (p) => {
     ],
     { hair: YUNA_HAIR_COLOR, base: 2, isShiny: true },
   );
+  // 묶은 자리에서 끝으로 모이는 결
+  for (const line of onBothSides(
+    [
+      [23, 30],
+      [25.4, 40],
+      [26, 48],
+      [25, 58],
+    ],
+    [
+      [22, 34],
+      [23, 44],
+      [23.6, 54],
+    ],
+  )) {
+    stroke(p, tone(YUNA_HAIR_COLOR, 2), ...line);
+  }
 };
 const HAIR_TIES: Layer = (p) => {
   for (const tie of pair(ellipse(CX - 18.4, 26, 3))) p.cel(tie, 'berry', { line: 1 });
@@ -411,6 +437,14 @@ const YUNA_EYES = openEyes({
 /** 눈썹이 앞머리 위로 비쳐야 해서 앞머리까지 표정에 넣는다 */
 const YUNA_HAIR: readonly Layer[] = [
   cap(YUNA_FRINGE, YUNA_HAIR_COLOR, ellipse(CX, 32, 19, 18), YUNA_PARTINGS, 2),
+  (p) =>
+    comb(p, YUNA_HAIR_COLOR, {
+      dark: [
+        ...[-18, -8, 11, 18].map((x) => overDome([0, 7], [x, 31], 0.55)),
+        ...[-14, -5, 6, 15].map((x) => overDome([0, 7], [x, 31], 0.3, 0.55)),
+      ],
+      light: [-15, -6, 3, 14].map((x) => overDome([0, 7], [x, 31], 0.5, 0.88)),
+    }),
   HAIR_TIES,
 ];
 /** 짙은 앞머리에 묻히지 않게 눈썹은 속눈썹보다 더 어둡다 */

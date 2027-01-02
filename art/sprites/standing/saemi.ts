@@ -1,5 +1,5 @@
 import { SAEMI_MOODS, type SaemiMood } from '../../../src/data/people.ts';
-import { shadeOf } from '../../hair.ts';
+import { onBothSides, overDome, shadeOf } from '../../hair.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
@@ -11,6 +11,7 @@ import {
   RIBBON,
   STANDING,
   blush,
+  comb,
   drawLockPair,
   drawStanding,
   facing,
@@ -60,6 +61,33 @@ const backHair: Layer = (p) => {
       [24.6 * side, 82],
     );
   }
+  comb(p, HAIR, {
+    dark: onBothSides(
+      [
+        [25, 56],
+        [25.4, 66],
+        [26, 75],
+      ],
+      [
+        [20, 70],
+        [20.4, 79],
+        [22, 87],
+      ],
+    ),
+    light: onBothSides(
+      [
+        [22, 42],
+        [24, 52],
+        [24, 63],
+        [24.4, 73],
+        [26.4, 82],
+      ],
+      [
+        [21, 76],
+        [22.6, 83],
+      ],
+    ),
+  });
 };
 
 // ── 옷 ──
@@ -141,6 +169,8 @@ const FRINGE = shape(
 /** 머리를 둥글게 감싸는 윤기. 가르마에서만 끊어진다 */
 const DOME = ellipse(CX, 32, 20, 19);
 const SHINE = without(without(DOME, shifted(DOME, 0, 3)), box(CX - 5, 0, 3, 40));
+/** 가르마가 시작되는 정수리 */
+const CROWN = [-1, 7] as const;
 const frontHair: Layer = (p) => {
   // 얼굴 옆으로 내려오는 머리. 위는 앞머리에서, 아래는 뒷머리로 이어진다
   drawLockPair(
@@ -158,7 +188,33 @@ const frontHair: Layer = (p) => {
   p.cel(FRINGE, HAIR, { line: 2, shade: shadeOf(FRINGE, 1) });
   p.tint(both(FRINGE, SHINE), 1);
   stroke(p, tone(HAIR, 2), [-3, 24], [-3, 17], [0, 9]);
-  stroke(p, tone(HAIR, 2), [8, 29], [6.4, 24], [5.6, 19]);
+  comb(p, HAIR, {
+    dark: [
+      ...[-19, -11, 4, 11, 18].map((x) => overDome(CROWN, [x, 31], 0.5)),
+      ...[-16, -6, 6, 16].map((x) => overDome(CROWN, [x, 31], 0.25, 0.5)),
+      ...onBothSides(
+        [
+          [16, 32],
+          [16.4, 44],
+          [16, 53],
+          [18, 62],
+        ],
+        [
+          [20, 36],
+          [20, 46],
+          [19.4, 54],
+        ],
+      ),
+    ],
+    light: [
+      ...[-16, -8, 7, 14].map((x) => overDome(CROWN, [x, 31], 0.45, 0.84)),
+      ...onBothSides([
+        [18, 34],
+        [18.4, 45],
+        [17.6, 55],
+      ]),
+    ],
+  });
   p.stamp(HEART_PIN, CX + 11, 18, HEART_PIN_COLORS);
 };
 

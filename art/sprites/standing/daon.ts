@@ -4,7 +4,7 @@ import {
   type DaonMood,
   type DaonOutfit,
 } from '../../../src/data/people.ts';
-import { shadeOf } from '../../hair.ts';
+import { onBothSides, overDome, shadeOf } from '../../hair.ts';
 import { drawLimb } from '../../limb.ts';
 import type { Point, StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
@@ -16,6 +16,7 @@ import {
   RIBBON,
   STANDING,
   blush,
+  comb,
   drawLock,
   drawLockPair,
   drawParting,
@@ -178,6 +179,20 @@ const frontHair: Layer = (p) => {
   drawParting(p, HAIR, [-12, 49], [-13, 43], [-12, 36]);
   drawParting(p, HAIR, [15, 46], [16, 41], [15, 35]);
   for (const x of [-19, 19]) drawParting(p, HAIR, [x, 60], [x, 52], [x, 44]);
+  comb(p, HAIR, {
+    dark: [
+      ...[-17, 2, 20].map((x) => overDome([0, 21], [x, 50], 0.5)),
+      ...[-18, -12, -4, 5, 15].map((x) => overDome([0, 21], [x, 50], 0.25, 0.5)),
+    ],
+    light: [
+      ...[-15, -8, -1, 5, 12].map((x) => overDome([0, 21], [x, 50], 0.5, 0.88)),
+      ...onBothSides([
+        [21, 46],
+        [21, 54],
+        [20, 60],
+      ]),
+    ],
+  });
   p.cel(strand([-3, 20, 2.4], [3, 20, 2.4]), 'gold', { line: 1 });
 };
 
