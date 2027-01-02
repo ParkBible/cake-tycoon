@@ -82,7 +82,7 @@ const mendPot = (...ending: readonly AlleyLine[]): AlleyEvent => ({
 export const POT_WHILE_WATCHED = mendPot(
   narrate('화분을 붙이고 흙을 다시 담았다. 할머니가 곁눈으로 보다가 얼른 고개를 돌렸다.'),
   sundeok('…안 봤어.', 'stirred'),
-  mingu('…아무 말도 안 했습니다.'),
+  mingu('…아무 말도 안 했는데요.'),
 );
 
 export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
@@ -94,9 +94,9 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     opening: [
       say(
         deokbae('아이고, 허리야. 수박 상자는 왜 이렇게 무거운지….'),
-        mingu('상자, 내려 드리겠습니다.'),
+        mingu('상자, 내려 드릴게요.'),
         deokbae('어어, 사장님! 손 다치면 케이크는 어쩌려고요!', 'stirred'),
-        mingu('상자는 손이 아니라 허리로 듭니다.'),
+        mingu('상자는 손이 아니라 허리로 들어요.'),
       ),
       play('boxes'),
     ],
@@ -149,7 +149,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     opening: [
       say(
         saemi('어, 앞치마 단추 떨어졌다! 네가 달아 볼래? 케이크 장식도 결국 손끝으로 하는 거야.'),
-        mingu('…바늘이 너무 작다.'),
+        mingu('…바늘이 너무 작은데.'),
         saemi('네 손이 큰 거야. 바늘이 노란 칸에 왔을 때 눌러 봐!', 'laugh'),
       ),
       play('button'),
@@ -160,7 +160,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
         steps: [
           say(
             saemi('세 땀 만에 달았네! 조금 삐뚤어도 귀여워.', 'laugh'),
-            mingu('…챔피언전보다 어렵다.'),
+            mingu('…챔피언전보다 어렵네.'),
           ),
         ],
         gain: 'dexterity',
@@ -177,7 +177,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     opening: [
       say(
         narrate('밤새 비가 왔는지 길에 물웅덩이가 남아 있다. 새벽 공기가 시원하다.'),
-        mingu('가게까지 가볍게 뛴다. 무릎이 놀라지 않을 만큼만.'),
+        mingu('가게까지 가볍게 뛸까. 무릎이 놀라지 않을 만큼만.'),
       ),
       play('run'),
     ],
@@ -207,7 +207,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
         steps: [
           say(
             teaGrandpa('옳거니! 덩치는 산만 한데 손끝은 야무지구먼.', 'stirred'),
-            mingu('…이긴 겁니까?'),
+            mingu('…이긴 거예요?'),
           ),
         ],
         gain: 'dexterity',
@@ -252,7 +252,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
         steps: [
           say(
             narrate('민구가 손끝으로 나사를 조이자 의자가 조용해졌다.'),
-            mingu('…이제 앉으셔도 됩니다.'),
+            mingu('이제 앉으셔도 돼요.'),
           ),
         ],
         gain: 'dexterity',
@@ -280,7 +280,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     opening: [
       say(
         teaGrandpa('저 간판이 기운 지 삼 년째라네. …고쳐 주겠다고? 그 손으로?'),
-        mingu('…살살 하겠습니다.'),
+        mingu('…살살 할게요.'),
       ),
       play('sign'),
     ],
@@ -311,7 +311,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
         steps: [
           say(
             narrate('한참 지나자 보리가 먼저 다가와 민구의 손등을 핥았다.'),
-            mingu('…그래. 나도 반갑다.'),
+            mingu('…그래. 나도 반가워.'),
           ),
         ],
         gain: null,
@@ -341,7 +341,7 @@ export const ERRANDS: Readonly<Record<ErrandId, Errand>> = {
     opening: [
       say(
         deokbae('사장님, 저 바퀴 좀 봐요! 도랑에 빠졌는데 혼자서는 꿈쩍도 안 해요!', 'stirred'),
-        mingu('비켜 계십시오.'),
+        mingu('잠깐 비켜 계세요.'),
       ),
       play('truck'),
     ],

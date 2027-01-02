@@ -196,7 +196,7 @@ const INTRO: Story = {
       lines: [
         narrate('챔피언 결정전, 마지막 라운드.'),
         narrate('관중석이 민구의 이름으로 들썩였다.'),
-        mingu('…한 방이면 끝난다.'),
+        mingu('…한 방이면 끝나.'),
         narrate('그때, 무릎에서 뚝 소리가 났다.'),
       ],
     },
@@ -209,7 +209,7 @@ const INTRO: Story = {
         narrate('의사는 민구가 다시는 링에 오를 수 없다고 했다.'),
         narrate('민구는 며칠째 천장만 보고 누워 있었다.'),
         daon('아저씨, 또 천장 봐? 거기 뭐 있어?'),
-        mingu('…아무것도 없다.'),
+        mingu('…아무것도 없어.'),
         narrate('옆 침대의 다온은 이 병실에서 가장 오래 지낸 아이였다.'),
       ],
     },
@@ -221,9 +221,9 @@ const INTRO: Story = {
       lines: [
         narrate('그날 오후, 소꿉친구 새미가 병문안을 왔다.'),
         saemi('민구야, 나 왔어! …얼굴이 그게 뭐야.', 'worried'),
-        mingu('왔냐.'),
+        mingu('…왔어?'),
         saemi('자, 레몬 파운드 케이크. 이거 줄 서서 사 온 거다?', 'laugh'),
-        mingu('단 거 안 먹는다.'),
+        mingu('나 단 거 안 먹는데.'),
         saemi('한 입만 먹어 봐. 옆자리 친구도 같이 먹을래?'),
         daon('응! 먹을래!', 'laugh'),
       ],
@@ -250,9 +250,9 @@ const INTRO: Story = {
       music: LEMON_CAKE,
       lines: [
         narrate('다음 날, 민구는 오랜만에 천장이 아닌 곳을 보고 있었다.'),
-        mingu('새미야. 나 케이크 가게 할 거다.'),
+        mingu('새미야. 나 케이크 가게 할 거야.'),
         saemi('뭐? 네가? …케이크를?', 'worried'),
-        mingu('다온아. 다 지으면 너를 제일 먼저 부를게. 약속이다.'),
+        mingu('다온아. 다 지으면 너를 제일 먼저 부를게. 약속.'),
         daon('진짜? 약속!', 'laugh'),
       ],
     },
@@ -267,9 +267,9 @@ const INTRO: Story = {
       lines: [
         narrate('그리고 몇 달 뒤, 먼저 퇴원한 민구가 가게 문을 열었다.'),
         saemi('분홍 벽에, 프릴에, 왕관까지…. 너랑 진짜 안 어울린다.', 'laugh'),
-        mingu('나한테 어울리라고 만든 거 아니다.'),
+        mingu('나한테 어울리라고 만든 거 아니거든.'),
         saemi('알아. 그래서 나도 도와주러 왔잖아.'),
-        mingu('다온이가 병원에서 나오면 바로 부를 거다. 그때까지 제대로 배워 둬야지.'),
+        mingu('다온이가 병원에서 나오면 바로 부를 거야. 그때까지 제대로 배워 둬야지.'),
         saemi('좋아, 그럼 시트 굽는 것부터! 오늘 첫 손님 온다!', 'laugh'),
       ],
     },
@@ -290,7 +290,7 @@ const AFTER_DAY_5: Story = {
       music: MENU,
       lines: [
         saemi('{shop} 연 지도 벌써 닷새째네. 이제 앞치마가 좀 어울린다?', 'laugh'),
-        mingu('놀리지 마라. …그보다 병원에는 다녀왔냐. 다온이는 어때.'),
+        mingu('놀리지 마. …그보다 병원에는 다녀왔어? 다온이는 어때?'),
       ],
     },
     {
@@ -316,7 +316,7 @@ const AFTER_DAY_10: Story = {
       actors: SHOP_TALK,
       cake: 'loaf',
       music: MENU,
-      lines: [mingu('내일은 일찍 닫고 병원에 가 보려고. 다온이 줄 케이크도 구웠다.')],
+      lines: [mingu('내일은 일찍 닫고 병원에 가 보려고. 다온이 줄 케이크도 구웠어.')],
     },
     {
       backdrop: 'shop',
@@ -348,7 +348,7 @@ const ENDING: Story = {
         narrate('민구는 창가 빈자리에 레몬 파운드 케이크 한 조각을 내려놓았다.'),
         mingu('제일 먼저 부르겠다고 약속했잖아.'),
         mingu('공주님처럼 예쁜 곳…. 다 만들었는데.', 'sad'),
-        mingu('…보여 주고 싶었다.', 'sad'),
+        mingu('…보여 주고 싶었는데.', 'sad'),
       ],
     },
     {
@@ -385,7 +385,7 @@ const ENDING: Story = {
       lines: [
         narrate('쿵. 민구가 의자째로 넘어갔다.'),
         daon('아저씨 울어? 레몬이 셔서 그래?'),
-        mingu('…그래. 아주 셔서 그렇다.', 'sad'),
+        mingu('…그래. 너무 셔서 그래.', 'sad'),
       ],
     },
     {
@@ -407,7 +407,7 @@ const ENDING: Story = {
       lines: [
         narrate('한 입 먹은 다온의 볼이 동그래졌다.'),
         daon('그때보다 더 맛있어!', 'laugh'),
-        mingu('…많이 먹어라. 너는 평생 공짜다.'),
+        mingu('…많이 먹어. 너는 평생 공짜야.'),
       ],
     },
     {
@@ -417,7 +417,7 @@ const ENDING: Story = {
       music: REUNION,
       lines: [
         saemi('민구야, 놀랐지?', 'laugh'),
-        mingu('새미 너…. 알고 있었냐.', 'surprised'),
+        mingu('새미 너…. 알고 있었어?', 'surprised'),
         saemi('거짓말은 안 했다? 그 병실에 없다고만 했지. 다온이가 꼭 비밀로 해 달랬거든.'),
         narrate('어느새 비가 그쳐 있었다.'),
         saemi('서프라이즈 성공!', 'laugh'),
