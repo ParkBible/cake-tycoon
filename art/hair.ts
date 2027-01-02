@@ -5,6 +5,7 @@ import { tone, type Material, type Tone } from './ramps.ts';
 
 // 머리카락은 한 덩어리로 칠하지 않고 끝이 가늘어지는 가닥을 겹쳐서 그린다.
 // 가닥마다 그늘과 옅은 선이 있어서, 색을 몇 개만 써도 머리카락으로 보인다.
+// 새미처럼 긴 머리는 예외다. 가닥이 많으면 조각나 보여서, 뒷머리를 한 덩어리로 칠하고 결만 긋는다.
 
 /** 빛이 왼쪽 위에서 오니 오른쪽 아래 가장자리에 생기는 그늘. depth는 그늘의 폭 */
 export const shadeOf = (mask: Mask, depth = 1.6): Mask =>

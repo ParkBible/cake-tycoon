@@ -23,7 +23,7 @@ const HAIR = 'hazel';
 const { shape, symmetric, stampMirrored, stroke } = centeredOn(CX);
 const { drawLockPair } = hairOn(CX);
 
-/** 가닥으로 나누지 않고 한 덩어리로 물결치게 한다 */
+/** 가닥으로 나누지 않고 한 덩어리로 물결치게 한다. 긴 머리는 가닥마다 선을 두르면 조각나 보인다 */
 const BACK_HAIR = symmetric(
   [8, 5],
   [12, 12],
@@ -132,7 +132,7 @@ export const frontHair: Layer = (p) => {
     ],
     { hair: HAIR, line: 2, shadeWidth: 1 },
   );
-  p.cel(FRINGE, HAIR, { line: 2 });
+  p.cel(FRINGE, HAIR, { line: 2, shade: box(CX + 11, 7, 3, 16) });
   p.tint(both(FRINGE, without(DOME, shifted(DOME, 0, 2))), 1);
   stroke(p, tone(HAIR, 2), [-2, 11], [-2, 8], [0, 4]);
   p.stamp(['h.h', 'hhh', '.h.'], CX + 6, 8, { h: tone('berry', 2) });

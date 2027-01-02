@@ -26,7 +26,7 @@ import { SAEMI_BUST, arms, handsOf, type Sleeve } from '../../bust.ts';
 const CX = STANDING.centerX;
 const HAIR = 'hazel';
 
-// ── 뒷머리. 가닥으로 나누지 않고 한 덩어리로 물결치게 한다 ──
+// ── 뒷머리. 가닥으로 나누지 않고 한 덩어리로 물결치게 한다. 긴 머리는 가닥마다 선을 두르면 조각나 보인다 ──
 
 const BACK_HAIR = symmetric(
   [12, 8],
@@ -34,9 +34,9 @@ const BACK_HAIR = symmetric(
   [22, 29],
   [23, 40],
   [26, 50],
-  [27.4, 58],
-  [26.4, 66],
-  [27.2, 73],
+  [27, 58],
+  [27.2, 66],
+  [27.8, 73],
   [28.6, 79],
   [28.4, 83.6],
   [26.4, 87],
@@ -54,8 +54,7 @@ const backHair: Layer = (p) => {
     stroke(
       p,
       tone(HAIR, 1),
-      [21 * side, 50],
-      [22.6 * side, 58],
+      [23 * side, 59],
       [21.8 * side, 67],
       [22.6 * side, 75],
       [24.6 * side, 82],
@@ -202,7 +201,7 @@ export const SAEMI_STANDINGS: readonly SpriteSource[] = SAEMI_MOODS.map((mood) =
     ...ARMS[mood],
     collar,
     face,
-    blush(9, 41),
+    blush(8, 40),
     ...MOODS[mood],
   ]),
 );
