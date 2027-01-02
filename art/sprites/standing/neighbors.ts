@@ -370,11 +370,15 @@ const VEST_FRONT: Layer = (p) => {
   const front = symmetric([5, 50], [13, 53], [12.4, 60], [10.4, 68], [9, 72]);
   p.fill(front, tone('navy', 2));
   for (const edge of [-1, 1]) {
-    stroke(p, tone('navy', 1), [12 * edge, 53], [11.4 * edge, 60], [9.6 * edge, 68]);
+    stroke(p, tone('navy', 1), [12.4 * edge, 54], [11.8 * edge, 60], [9.8 * edge, 69]);
   }
-  // 목둘레에 흰 줄을 두른 조끼 사이로 셔츠가 보인다
-  p.fill(shape([-8, 50], [8, 50], [0, 76]), tone('cream', 2));
+  // 목둘레에 밝은 줄을 두른 조끼 사이로 셔츠가 보인다
+  p.fill(shape([-8, 50], [8, 50], [0, 76]), tone('navy', 4));
   p.fill(shape([-6.6, 50], [6.6, 50], [0, 72]), tone('cream', 4));
+  p.fill(shape([-4, 49], [4, 49], [0, 55]), tone('skin', 2));
+  for (const collarless of [tone('cream', 4), tone('navy', 4)]) {
+    p.recolor(box(CX - 5, 45, 10, 4), collarless, tone('skin', 2));
+  }
   p.cel(shape([-2, 57], [2, 57], [3, 67], [0, 71], [-3, 67]), 'berry', { base: 2, line: 1 });
   stroke(p, tone('berry', 4), [-1, 64], [1, 62]);
   for (const collar of pair(shape([0, 57], [-4, 49], [-8, 51], [-6.4, 59]))) {

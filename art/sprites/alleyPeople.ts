@@ -82,7 +82,10 @@ const skirt =
   };
 /** 교복 치마의 체크무늬 */
 const CHECKS: Layer = (p) => {
-  const check = box(CX - 8, 36, 16, 1);
+  for (const x of [-3, 2]) {
+    p.recolor(box(CX + x, 33, 1, 8), tone('silver', 2), tone('navy', 4));
+  }
+  const check = box(CX - 8, 35, 16, 1);
   p.recolor(check, tone('silver', 3), tone('navy', 4));
   p.recolor(check, tone('silver', 2), tone('navy', 3));
 };
@@ -138,7 +141,7 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
     sleeve: 'cream',
     sleeveBase: 4,
     sleeveLength: 0.64,
-    clothes: [shirt('navy', 2), skirt('silver', 38.4), CHECKS, turned(SCHOOL_VEST)],
+    clothes: [shirt('navy', 2), skirt('silver', 37.6), CHECKS, turned(SCHOOL_VEST)],
   },
   sanggu: {
     head: 'sanggu',

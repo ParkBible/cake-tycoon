@@ -50,13 +50,8 @@ const top =
 export const COLLAR = stamped(['ccc..ccc', '.cCccCc.'], CX - 4, 26);
 /** 조끼 위로 나온 셔츠 깃과 넥타이, 가슴에 단 명찰 */
 export const SCHOOL_VEST: Layer = (p) => {
-  p.stamp(
-    ['cccccccc', 'cccccccc', 'cccbbccc', '.ccbbcc.', '..cbbc..', '...bb...'],
-    CX - 4,
-    25,
-    MINI_COLORS,
-  );
-  p.stamp(['gg'], CX + 2, 31, MINI_COLORS);
+  p.stamp(['cccccc', 'cccccc', 'ccbbcc', '.cbbc.', '..bb..', '..bb..'], CX - 3, 25, MINI_COLORS);
+  p.stamp(['gg'], CX + 2, 30, MINI_COLORS);
 };
 export const SHAWL: Layer = (p) => {
   for (const side of pair(shape([1, 27], [-5, 24], [-12, 29], [-12, 32], [-6, 32], [1, 34]))) {
