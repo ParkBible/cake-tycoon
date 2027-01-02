@@ -5,7 +5,7 @@ import { shadeOf } from './hair.ts';
 import { box, ellipse, type Point, type StrandPoint } from './mask.ts';
 import { movedBy, type Layer, type MiniCanvas } from './mini.ts';
 import type { Painter } from './painter.ts';
-import { tone, type Material } from './ramps.ts';
+import { tone, type Material, type Tone } from './ramps.ts';
 
 // 골목을 걷는 사람의 조각. 몸을 오른쪽으로 조금 틀어서, 왼쪽 팔다리가 앞에 있고 오른쪽 팔다리는 몸 뒤로 간다.
 // 왼쪽으로 걸을 때는 그림을 뒤집는다.
@@ -115,6 +115,8 @@ export interface Arm {
   readonly hand: Point;
   readonly radius: number;
   readonly sleeve: Material;
+  /** 소매의 바탕 밝기. 적지 않으면 팔과 같다 */
+  readonly sleeveBase?: Tone;
   /** 소매가 덮는 만큼. 0.7을 넘으면 손까지 가린다 */
   readonly sleeveLength: number;
   /** 손목에 감은 것 */
@@ -158,7 +160,7 @@ function partOf(path: readonly Point[], from: number, to: number, radius: number
 export const drawnArm = (
   { centerX }: MiniCanvas,
   side: ArmSide,
-  { shoulder, hand, radius, sleeve, sleeveLength, wrist, elbow }: Arm,
+  { shoulder, hand, radius, sleeve, sleeveBase, sleeveLength, wrist, elbow }: Arm,
 ): Layer => {
   const { strand } = centeredOn(centerX);
   const isNear = side === 'near';
@@ -170,11 +172,12 @@ export const drawnArm = (
     p.cel(ellipse(centerX + hand[0], hand[1], radius), 'skin', { base, line: 1 });
     if (wrist) p.cel(part(0.66, 0.74), wrist, { base: isNear ? 4 : 3, line: 1 });
     const cloth = part(0, sleeveLength);
-    p.cel(cloth, sleeve, { base, line: 1, shade: shadeOf(cloth, 1) });
+    p.cel(cloth, sleeve, { base: sleeveBase ?? base, line: 1, shade: shadeOf(cloth, 1) });
   };
 };
 
-export type WalkingArm = Omit<Arm, 'shoulder' | 'hand' | 'elbow' | 'radius'>;
+/** 팔에 입은 것. 팔의 자리와 굵기는 몸 틀이 정한다 */
+export type ArmClothes = Omit<Arm, 'shoulder' | 'hand' | 'elbow' | 'radius'>;
 
 /** pose에 맞춰 팔꿈치까지 접히며 흔들리는 팔. 길이는 몸 틀이 정한 그대로다 */
 export const walkingArm = (
@@ -182,7 +185,7 @@ export const walkingArm = (
   pose: AlleyPose,
   side: ArmSide,
   build: Build,
-  clothes: WalkingArm,
+  clothes: ArmClothes,
 ): Layer => {
   const { nearArm, farArm } = STEPS[pose];
   const shoulder = side === 'near' ? mirroredX(build.shoulder) : build.shoulder;

@@ -5,7 +5,8 @@ import {
   type CustomerMood,
 } from '../../src/data/customers.ts';
 import { centeredOn } from '../centered.ts';
-import { shadeOf } from '../hair.ts';
+import { BIG_BUILD, FOLK_BUILD, topOn, type Build } from '../figure.ts';
+import { frontArms, hanging } from '../front.ts';
 import { MINI_COLORS, drawMini, stamped, type Layer } from '../mini.ts';
 import { tone, type Material, type Tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
@@ -14,20 +15,28 @@ import { HEADS, HEAD_CANVAS as CANVAS, NECK, head } from './customerHeads.ts';
 // 카운터 너머로 윗몸만 보이는 손님. 말풍선을 보기 전에 누구인지 알 수 있게 머리 모양과 옷 색으로 나눈다.
 
 const CX = CANVAS.centerX;
-const { shape, symmetric, strand, pair } = centeredOn(CX);
+const { shape, pair } = centeredOn(CX);
 
 // ── 옷 ──
 
-/** 어깨에서 이어지는 소매가 몸통 앞에 온다. 카운터에 가려지는 아래쪽은 도화지 밖까지 그린다 */
+/** 내린 팔까지 입힌 윗옷. 손은 카운터에 가려진다. sleeveLength는 소매가 팔을 덮는 만큼 */
 const top =
-  (material: Material, base: Tone = 3): Layer =>
+  (
+    material: Material,
+    {
+      base = 3,
+      sleeveLength = 0.7,
+      build = FOLK_BUILD,
+    }: { readonly base?: Tone; readonly sleeveLength?: number; readonly build?: Build } = {},
+  ): Layer =>
   (p) => {
-    const body = symmetric([4, 25], [8, 26.6], [9.4, 31], [9.4, 40]);
-    p.cel(body, material, { base, line: 1, shade: shadeOf(body, 2) });
-    for (const side of [-1, 1]) {
-      const sleeve = strand([7.6 * side, 28.6, 2.6], [9.4 * side, 33, 2.6], [9.4 * side, 40, 2.6]);
-      p.cel(sleeve, material, { base, line: 1, shade: shadeOf(sleeve, 1) });
-    }
+    topOn(build, material, base)(p);
+    const arms = frontArms(CANVAS, build, hanging(build), {
+      sleeve: material,
+      sleeveBase: base,
+      sleeveLength,
+    });
+    for (const arm of arms) arm(p);
   };
 export const COLLAR = stamped(['ccc..ccc', '.cCccCc.'], CX - 4, 26);
 export const SAILOR: Layer = (p) => {
@@ -102,18 +111,18 @@ const ANGER_MARK = stamped(
 const CLOTHES: Readonly<Record<CustomerLook, readonly Layer[]>> = {
   bob: [top('sage'), COLLAR],
   short: [top('gold'), BUTTONS],
-  student: [top('cream', 4), SAILOR],
+  student: [top('cream', { base: 4 }), SAILOR],
   granny: [top('rose'), SHAWL],
   curly: [top('leaf'), COLLAR],
-  messy: [top('sky', 2), BUTTONS],
+  messy: [top('sky', { base: 2 }), BUTTONS],
   bun: [top('lilac'), COLLAR],
-  grandpa: [top('caramel', 2), SHIRT_AND_TIE],
-  relaxed: [top('cream', 4), STRIPES],
-  hurried: [top('red', 2), SHIRT_AND_TIE],
-  noble: [top('blueberry', 2), NOBLE_TRIM],
-  sanggu: [top('lilac', 2), GOLD_CHAIN],
-  duchil: [top('night', 2), TRACKSUIT],
-  chan: [top('sky', 2), HOOD],
+  grandpa: [top('caramel', { base: 2 }), SHIRT_AND_TIE],
+  relaxed: [top('cream', { base: 4, sleeveLength: 0.36 }), STRIPES],
+  hurried: [top('red', { base: 2 }), SHIRT_AND_TIE],
+  noble: [top('blueberry', { base: 2 }), NOBLE_TRIM],
+  sanggu: [top('lilac', { base: 2 }), GOLD_CHAIN],
+  duchil: [top('night', { base: 2, build: BIG_BUILD }), TRACKSUIT],
+  chan: [top('sky', { base: 2 }), HOOD],
 };
 
 function drawCustomer(look: CustomerLook, mood: CustomerMood): SpriteSource {

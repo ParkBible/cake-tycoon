@@ -314,8 +314,8 @@ art/                       # 픽셀 아트 원본 (글자 격자 + 팔레트). N
 ├── sprite.ts              # 글자 격자 → 픽셀, 테두리 자동, 좌우 대칭 펼치기, 색 바꾸기
 ├── canvas.ts              # 로고와 말풍선을 네모와 무늬로 그리는 도화지
 ├── painter.ts, mask.ts    # 모양과 소재로 명암을 넣어 칠하는 도화지. 사람과 배경에 쓴다
-├── mini.ts, walk.ts, standing.ts, hair.ts, centered.ts  # 서 있거나 걷는 작은 사람, 대화할 때 뜨는 큰 그림, 머리카락의 조각
-├── figure.ts, bust.ts     # 걷는 사람과 큰 그림의 몸 틀. 체형마다 어깨, 허리, 팔 길이를 정한다
+├── mini.ts, walk.ts, front.ts, standing.ts, hair.ts, centered.ts  # 서 있거나 걷는 작은 사람, 대화할 때 뜨는 큰 그림, 머리카락의 조각
+├── figure.ts, bust.ts     # 작은 사람과 큰 그림의 몸 틀. 체형마다 어깨, 허리, 팔 길이를 정한다
 ├── scenery.ts             # 지붕 기와, 돌바닥, 나뭇잎처럼 배경에 되풀이되는 것을 그리는 붓
 ├── frosting.ts            # 로고와 큰 말의 획을 크림 얹은 케이크처럼 칠하기
 ├── motifs.ts              # 여러 그림이 같이 쓰는 무늬

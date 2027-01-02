@@ -30,7 +30,7 @@ import {
   walkingLegs,
   type Arm,
   type Legs,
-  type WalkingArm,
+  type ArmClothes,
 } from '../walk.ts';
 import { HEADS, HEAD_CANVAS, NECK, head, type HeadId } from './customerHeads.ts';
 import {
@@ -212,7 +212,7 @@ export function limbsOf({
   shoe,
   build = FOLK_BUILD,
   extraHeight = 0,
-}: Outfit): { readonly build: Build; readonly arm: WalkingArm; readonly legs: Legs } {
+}: Outfit): { readonly build: Build; readonly arm: ArmClothes; readonly legs: Legs } {
   return {
     build,
     arm: { sleeve, sleeveLength },

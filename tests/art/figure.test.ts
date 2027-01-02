@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BIG_BUILD,
+  DAON_BUILD,
   FOLK_BUILD,
   MINGU_BUILD,
   SAEMI_BUILD,
@@ -18,6 +19,7 @@ describe('몸 틀', () => {
     ['큰 사람', BIG_BUILD],
     ['민구', MINGU_BUILD],
     ['새미', SAEMI_BUILD],
+    ['다온', DAON_BUILD],
   ] as const;
 
   it.each(builds)('%s: 팔을 어떻게 흔들어도 팔 길이는 그대로다', (_name, build) => {

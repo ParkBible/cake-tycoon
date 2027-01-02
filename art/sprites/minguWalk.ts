@@ -7,7 +7,7 @@ import { MINI_COLORS, drawMini, type Layer } from '../mini.ts';
 import { tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
 import { TURN, risen, walkingArm, walkingLegs } from '../walk.ts';
-import { CANVAS, FIRM, SHADOW, headWith } from './mingu.ts';
+import { ARM, CANVAS, FIRM, SHADOW, headWith } from './mingu.ts';
 
 // 골목을 걷는 민구. 앞치마 차림 그대로 몸만 옆으로 조금 튼다.
 
@@ -29,11 +29,6 @@ export const torso: Layer = (p) => {
   p.fill(box(CX - 3, 40, 12, 1), tone('cream', 4));
   p.stamp(['h.h', 'hhh', '.h.'], CX + 2, 36, MINI_COLORS);
 };
-export const ARM = {
-  sleeve: 'navy',
-  sleeveLength: 0.3,
-  wrist: 'cream',
-} as const;
 export const LEGS = {
   hipY: legTopOf(BUILD),
   size: BUILD.leg,

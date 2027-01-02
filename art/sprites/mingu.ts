@@ -1,12 +1,13 @@
 import { MINGU_POSES, type MinguPose } from '../../src/data/people.ts';
 import { centeredOn } from '../centered.ts';
+import { MINGU_BUILD as BUILD, topOn } from '../figure.ts';
+import { frontArm, frontArms, frontLegs, hanging, type Reach, type Side } from '../front.ts';
 import { hairOn, shadeOf } from '../hair.ts';
-import { box, ellipse, shifted, union, without, type Point, type StrandPoint } from '../mask.ts';
+import { box, ellipse, shifted, union, without, type StrandPoint } from '../mask.ts';
 import {
   MINI_COLORS,
   bedFoot,
   drawMini,
-  feet,
   groundShadow,
   lowered,
   miniEyes,
@@ -16,7 +17,6 @@ import {
   type MiniCanvas,
   type MiniLayers,
 } from '../mini.ts';
-import type { Painter } from '../painter.ts';
 import { tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
 
@@ -203,78 +203,57 @@ export const headWith =
 
 // ── 몸 ──
 
-const LEGS = feet(CANVAS, { apart: 2, height: 9 }, 'night', 'choco');
+const LEGS = frontLegs(CANVAS, BUILD, { leg: 'night', shoe: 'choco' });
+/** 반소매 아래로 맨팔이 나오고 손목에 붕대를 감았다 */
+export const ARM = { sleeve: 'navy', sleeveLength: 0.3, wrist: 'cream' } as const;
+const armTo = (side: Side, reach: Reach): Layer => frontArm(CANVAS, BUILD, side, reach, ARM);
+const armsTo = (reach: Reach): readonly Layer[] => frontArms(CANVAS, BUILD, reach, ARM);
+const DOWN = hanging(BUILD);
 
-/** 팔꿈치 아래. 손목에 붕대를 감고 끝에 주먹을 쥔다 */
-const drawForearm = (p: Painter, [elbowX, elbowY]: Point, [handX, handY]: Point): void => {
-  const along = (t: number): StrandPoint => [
-    elbowX + (handX - elbowX) * t,
-    elbowY + (handY - elbowY) * t,
-    2.6,
-  ];
-  const arm = strand(along(0), along(1));
-  p.cel(arm, 'skin', { line: 1, shade: shadeOf(arm, 1) });
-  p.cel(strand(along(0.4), along(0.6)), 'cream', { base: 4, line: 1 });
-  const fist = ellipse(CX + handX, handY, 2.6);
-  p.cel(fist, 'skin', { line: 1, shade: shadeOf(fist, 1) });
-};
-const armDown =
-  (side: -1 | 1): Layer =>
-  (p) =>
-    drawForearm(p, [12.6 * side, 36], [13.5 * side, 45.5]);
-/** 어깨에서 팔꿈치까지 덮는 반소매. 팔꿈치가 가는 쪽으로 기운다 */
-const sleeve =
-  (side: -1 | 1, elbow: Point = [12.4, 36.2]): Layer =>
-  (p) => {
-    const mask = strand([9.6 * side, 33, 3], [elbow[0] * side, elbow[1], 3]);
-    p.cel(mask, 'navy', { line: 1, shade: shadeOf(mask, 1) });
-  };
 const torso: Layer = (p) => {
-  const shirt = symmetric([5, 29], [11, 31], [11, 40], [10, 49], [5, 50]);
-  p.cel(shirt, 'navy', { line: 1, shade: shadeOf(shirt, 2) });
+  topOn(BUILD, 'navy')(p);
   p.stamp(['ssssss', '.ssss.'], CX - 3, 30, { s: tone('skin', 2) });
-  const skirt = symmetric([6, 35], [7, 40], [9, 48], [5, 49]);
-  for (const strap of pair(box(CX - 7, 30, 3, 7))) p.fill(strap, tone('rose', 3));
-  p.cel(skirt, 'rose', { line: 1, shade: union(shadeOf(skirt, 1.4), box(CX - 4, 45, 1, 4)) });
+  for (const strap of pair(box(CX + 4, 30, 2, 7))) p.fill(strap, tone('rose', 3));
+  const apron = symmetric([5, 35], [5.6, 39], [7, 41], [8, 46], [4, 47]);
+  p.cel(apron, 'rose', { line: 1, shade: union(shadeOf(apron, 1.4), box(CX - 4, 43, 1, 4)) });
   // 어깨끈과 가슴께의 프릴
-  stampMirrored(p, ['c.', 'cC', 'c.', 'cC', 'c.'], { apart: 7, top: 31 }, MINI_COLORS);
-  p.stamp(['cCcCcCcCcCcC'], CX - 6, 35, MINI_COLORS);
-  p.fill(box(CX - 8, 42, 16, 1), tone('cream', 4));
+  stampMirrored(p, ['c.', 'cC', 'c.', 'cC', 'c.'], { apart: 5, top: 31 }, MINI_COLORS);
+  p.stamp(['cCcCcCcCcC'], CX - 5, 35, MINI_COLORS);
+  p.fill(box(CX - 7, 41, 14, 1), tone('cream', 4));
   p.stamp(['h.h', 'hhh', '.h.'], CX - 1, 37, MINI_COLORS);
 };
 export const SHADOW = groundShadow(CANVAS, 28);
-const bothSides = (part: (side: -1 | 1) => Layer): readonly Layer[] => [part(-1), part(1)];
-const sleevesTo = (elbow: Point): readonly Layer[] => [sleeve(-1, elbow), sleeve(1, elbow)];
-const SLEEVES = [sleeve(-1), sleeve(1)] as const;
-const DRESSED: readonly Layer[] = [LEGS, ...bothSides(armDown), torso, ...SLEEVES];
 
 // ── 젓기와 내주기 ──
 
-const BOWL = symmetric([8.4, 41.6], [7.6, 45.4], [4, 48.6]);
-const BOWL_ELBOW: Point = [12.8, 36.8];
+const BOWL = symmetric([8, 42], [7.2, 45.4], [3.8, 48.4]);
 /** 한 손은 볼을 안고 다른 손은 거품기를 쥔다. lean은 거품기가 기운 쪽 */
-const stirring =
-  (lean: -1 | 1): Layer =>
-  (p) => {
-    const whiskX = 3 + lean * 2;
-    p.stroke(tone('silver', 0), [CX + 1 - lean * 2, 43], [CX + whiskX, 36]);
-    p.stroke(tone('silver', 3), [CX + 2 - lean * 2, 43], [CX + whiskX + 1, 36]);
-    p.cel(BOWL, 'sage', { line: 1, shade: shadeOf(BOWL, 2) });
-    p.fill(box(CX - 6, 43, 12, 1), tone('gold', 4));
-    p.fill(box(CX - 5, 44, 8, 1), tone('gold', 3));
-    drawForearm(p, [-12.8, 37.4], [-8, 45]);
-    drawForearm(p, [12.8, 38], [whiskX + 1, 36.6]);
-  };
-
-const SERVING_ELBOW: Point = [14.4, 34];
-const servingArm: Layer = (p) => {
-  drawForearm(p, [15.4, 33], [17.5, 22.5]);
-  p.cel(box(CX + 10, 17, 14, 3, 1), 'silver', { base: 4, line: 1 });
-  p.cel(box(CX + 12, 10, 10, 8, 1), 'cream', { base: 4, line: 1 });
-  p.fill(box(CX + 13, 14, 8, 2), tone('gold', 3));
-  p.fill(box(CX + 13, 15, 8, 1), tone('gold', 2));
-  p.stamp(['..G.', '.RR.', 'RRRR'], CX + 15, 7, { ...MINI_COLORS, G: tone('leaf', 1) });
+const stirring = (lean: Side): readonly Layer[] => {
+  const gripX = 3 + lean * 2;
+  const whiskX = 2 - lean * 2;
+  return [
+    (p) => {
+      p.stroke(tone('silver', 0), [CX + whiskX - 1, 43], [CX + gripX - 1, 36]);
+      p.stroke(tone('silver', 4), [CX + whiskX, 43], [CX + gripX, 36]);
+      p.stroke(tone('silver', 0), [CX + whiskX + 1, 43], [CX + gripX + 1, 36]);
+      p.cel(BOWL, 'sage', { line: 1, shade: shadeOf(BOWL, 2) });
+      p.fill(box(CX - 6, 43, 12, 1), tone('gold', 4));
+      p.fill(box(CX - 5, 44, 8, 1), tone('gold', 3));
+    },
+    armTo(-1, { hand: [7.6, 43.4] }),
+    armTo(1, { hand: [gripX, 34.8] }),
+  ];
 };
+
+const servedCake: Layer = (p) => {
+  p.cel(box(CX + 12, 25, 12, 3, 1), 'silver', { base: 4, line: 1 });
+  p.cel(box(CX + 14, 18, 9, 8, 1), 'cream', { base: 4, line: 1 });
+  p.fill(box(CX + 15, 22, 7, 2), tone('gold', 3));
+  p.fill(box(CX + 15, 23, 7, 1), tone('gold', 2));
+  p.stamp(['..G.', '.RR.', 'RRRR'], CX + 16, 15, { ...MINI_COLORS, G: tone('leaf', 1) });
+};
+/** 접시를 받쳐 든 손 */
+const SERVING: Reach = { hand: [17.6, 29.8] };
 
 // ── 시무룩, 놀람 ──
 
@@ -289,72 +268,60 @@ const GLOOM_CLOUD: Layer = (p) => {
 /** 어깨와 고개가 처진 몸 */
 const SLUMPED: readonly Layer[] = [
   LEGS,
-  lowered(1, ...bothSides(armDown), torso, ...SLEEVES),
+  lowered(1, torso, ...armsTo(DOWN)),
   lowered(5, headWith(GLOOMY)),
 ];
 
 // ── 째려보기 ──
 
 /** 팔꿈치를 벌리고 두 주먹을 허리에 얹는다 */
-const AKIMBO_ELBOW: Point = [14.6, 36.4];
-const handOnHip =
-  (side: -1 | 1): Layer =>
-  (p) =>
-    drawForearm(p, [15.4 * side, 38], [9.4 * side, 43]);
+const ON_HIPS: Reach = { hand: [7.4, 40], toward: [1, 0] };
 /** 무서운 손님도 움찔하게 만드는 눈빛 */
 const SPARKS: Layer = (p) => {
   const bolt = ['gg...', '.gg..', 'gggg.', '..gg.', '...gg'];
   stampMirrored(p, bolt, { apart: 19, top: 15 }, MINI_COLORS);
 };
 
-const RAISED_ELBOW: Point = [14, 32.4];
-/** 번쩍 든 팔. 엄지만 머리 쪽으로 벌려 손바닥을 편 것처럼 보이게 한다 */
-const raisedArm =
-  (side: -1 | 1): Layer =>
-  (p) => {
-    p.cel(strand([16.6 * side, 20.6, 1.5], [18 * side, 22, 1.5]), 'skin', { line: 1 });
-    drawForearm(p, [15.4 * side, 31.6], [19.5 * side, 20.5]);
-  };
+/** 깜짝 놀라 양옆으로 번쩍 든 두 손. 귀에 닿으면 귀를 잡은 것처럼 보인다 */
+const RAISED: Reach = { hand: [17.8, 29.6] };
 
 // ── 선수 시절 ──
 
 const fighterBody: Layer = (p) => {
-  const chest = symmetric([5, 29], [12, 31.6], [12, 37], [8.6, 44], [5, 45]);
-  p.cel(chest, 'skin', { line: 1, shade: shadeOf(chest, 1.6) });
+  topOn(BUILD, 'skin')(p);
   const muscle = tone('skin', 2);
-  p.fill(union(box(CX - 7, 37, 5, 1), box(CX + 2, 37, 5, 1), box(CX, 38, 1, 5)), muscle);
-  const shorts = symmetric([8.6, 42], [10.6, 50], [3, 51]);
-  p.cel(shorts, 'red', { base: 2, line: 1, shade: union(shadeOf(shorts, 2), box(CX, 46, 1, 5)) });
-  p.fill(box(CX - 8, 42, 16, 2), tone('gold', 3));
-  p.fill(box(CX - 8, 44, 16, 1), tone('gold', 1));
+  p.fill(union(box(CX - 6, 36, 5, 1), box(CX + 1, 36, 5, 1), box(CX, 37, 1, 4)), muscle);
+  const shorts = symmetric([7.8, 40], [9.4, 47.4], [2.6, 48.4]);
+  p.cel(shorts, 'red', { base: 2, line: 1, shade: union(shadeOf(shorts, 2), box(CX, 44, 1, 5)) });
+  p.fill(box(CX - 8, 40, 16, 2), tone('gold', 3));
+  p.fill(box(CX - 8, 42, 16, 1), tone('gold', 1));
 };
 /** 팔꿈치는 옆구리로 내리고 두 주먹만 턱 아래로 든다 */
-const guard =
-  (side: -1 | 1): Layer =>
-  (p) => {
-    const upperArm = strand([11 * side, 34, 3], [14 * side, 40, 2.8], [14 * side, 42, 2.6]);
-    p.cel(upperArm, 'skin', { line: 1, shade: shadeOf(upperArm, 1) });
-    p.cel(strand([13.6 * side, 42, 2.4], [11 * side, 39, 2.4]), 'skin', { line: 1 });
-    p.cel(strand([11.6 * side, 39.6, 2.6], [10.6 * side, 38.4, 2.6]), 'cream', {
-      base: 4,
-      line: 1,
-    });
-    const fist = strand([8.8 * side, 32.6, 4], [9.6 * side, 35.6, 4.2]);
+const GUARD: Reach = { hand: [5.4, 34.6] };
+const gloves: Layer = (p) => {
+  const [handX, handY] = GUARD.hand;
+  for (const side of [-1, 1]) {
+    const fist = strand([(handX + 1.6) * side, handY - 2.4, 3.6], [(handX + 2) * side, handY, 3.8]);
     p.cel(fist, 'red', {
       base: 2,
       line: 1,
       shade: shadeOf(fist, 1.6),
-      light: ellipse(CX + 8.6 * side - 1, 32, 1.4, 1.2),
+      light: ellipse(CX + (handX + 1.4) * side - 1, handY - 3, 1.4, 1.2),
     });
-  };
+  }
+};
 
 // ── 입원 ──
 
-const gown: Layer = (p) => {
-  p.cel(symmetric([5, 29], [12, 31.4], [15, 40], [12, 46]), 'cream', { base: 4, line: 1 });
-  for (const x of [-10, -6, 5, 9]) p.fill(box(CX + x, 33, 1, 12), tone('sage', 3));
-  p.stamp(['ssssss', '.ssss.', '..ss..'], CX - 3, 30, { s: tone('skin', 2) });
-};
+/** 이불 밖으로는 어깨까지만 나온다 */
+const GOWN: readonly Layer[] = [
+  (p) => {
+    topOn(BUILD, 'cream', 4)(p);
+    for (const x of [-5, 4]) p.fill(box(CX + x, 33, 1, 12), tone('sage', 3));
+    p.stamp(['ssssss', '.ssss.', '..ss..'], CX - 3, 30, { s: tone('skin', 2) });
+  },
+  ...frontArms(CANVAS, BUILD, DOWN, { sleeve: 'cream', sleeveBase: 4, sleeveLength: 0.64 }),
+];
 const NOSE_PLASTER = stamped(['cccc', 'cCCc'], CX - 2, 24);
 /** 이불 밖으로 나온 깁스한 발 */
 const legCast: Layer = (p) => {
@@ -387,40 +354,29 @@ const impactStars: Layer = (p) => {
 
 const stand = (...layers: readonly Layer[]): MiniLayers => ({ body: layers, around: [SHADOW] });
 
+const dressed = (arms: readonly Layer[]): readonly Layer[] => [LEGS, torso, ...arms];
+
 const POSES: Readonly<Record<MinguPose, MiniLayers>> = {
-  stand: stand(...DRESSED, headWith(FIRM)),
-  'stir-1': stand(LEGS, torso, stirring(-1), ...sleevesTo(BOWL_ELBOW), headWith(FIRM)),
-  'stir-2': stand(LEGS, torso, stirring(1), ...sleevesTo(BOWL_ELBOW), headWith(FIRM)),
-  serve: stand(
-    LEGS,
-    armDown(-1),
-    torso,
-    servingArm,
-    sleeve(-1),
-    sleeve(1, SERVING_ELBOW),
-    headWith(PROUD),
-  ),
+  stand: stand(...dressed(armsTo(DOWN)), headWith(FIRM)),
+  'stir-1': stand(...dressed(stirring(-1)), headWith(FIRM)),
+  'stir-2': stand(...dressed(stirring(1)), headWith(FIRM)),
+  serve: stand(...dressed([armTo(-1, DOWN), armTo(1, SERVING), servedCake]), headWith(PROUD)),
   sulk: stand(...SLUMPED, GLOOM_CLOUD),
   glare: {
-    body: [LEGS, torso, ...bothSides(handOnHip), ...sleevesTo(AKIMBO_ELBOW), headWith(GLARING)],
+    body: [...dressed(armsTo(ON_HIPS)), headWith(GLARING)],
     around: [SHADOW, SPARKS],
   },
   fighter: stand(
-    feet(CANVAS, { apart: 2, height: 8 }, 'skin', 'red'),
+    frontLegs(CANVAS, BUILD, { leg: 'skin', shoe: 'red' }),
     fighterBody,
-    ...bothSides(guard),
+    ...frontArms(CANVAS, BUILD, GUARD, { sleeve: 'skin', sleeveLength: 0.3, wrist: 'cream' }),
+    gloves,
     headWith(FIRM),
   ),
   lying: { body: [headWith(GLOOMY), NOSE_PLASTER, bedFoot(CANVAS, 28), legCast] },
-  patient: { body: [gown, headWith(FIRM), NOSE_PLASTER, bedFoot(CANVAS, 36), legCast] },
+  patient: { body: [...GOWN, headWith(FIRM), NOSE_PLASTER, bedFoot(CANVAS, 36), legCast] },
   sad: stand(...SLUMPED),
-  surprised: stand(
-    LEGS,
-    ...bothSides(raisedArm),
-    torso,
-    ...sleevesTo(RAISED_ELBOW),
-    headWith(SHOCKED),
-  ),
+  surprised: stand(...dressed(armsTo(RAISED)), headWith(SHOCKED)),
   fallen: { body: [fallen], around: [impactStars] },
 };
 
