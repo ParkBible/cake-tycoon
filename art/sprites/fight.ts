@@ -7,6 +7,7 @@ import {
   type GangId,
 } from '../../src/data/alley/cast.ts';
 import type { CustomerMood } from '../../src/data/customers.ts';
+import { MINGU_BUILD, elbowTo, type Build } from '../figure.ts';
 import type { Point } from '../mask.ts';
 import {
   MINI_COLORS,
@@ -18,7 +19,15 @@ import {
 } from '../mini.ts';
 import { tone } from '../ramps.ts';
 import type { SpriteSource } from '../sprite.ts';
-import { TURN, drawnArm, mirroredX, standingLegs, type Arm, type Footing } from '../walk.ts';
+import {
+  TURN,
+  drawnArm,
+  mirroredX,
+  standingLegs,
+  type Arm,
+  type Footing,
+  type WalkingArm,
+} from '../walk.ts';
 import { centeredOn } from '../centered.ts';
 import * as folk from './alleyPeople.ts';
 import { HEADS, NECK, head } from './customerHeads.ts';
@@ -58,6 +67,12 @@ function placedBody(from: MiniCanvas, drop: number, [dx, dy]: Point) {
         ...(elbow && { elbow: moved(elbow) }),
       }),
   };
+}
+/** 몸 틀의 어깨에서 손까지 이은 팔 */
+function armTo(build: Build, side: 'near' | 'far', hand: Point, clothes: WalkingArm): Arm {
+  const shoulder = side === 'near' ? mirroredX(build.shoulder) : build.shoulder;
+  const elbow = elbowTo(shoulder, build.arm, hand);
+  return { ...clothes, radius: build.arm.radius, shoulder, hand, ...(elbow && { elbow }) };
 }
 const WIND = tone('cream', 4);
 /** 밝은 하늘 앞에서도 또렷하게 바깥선까지 그려 둔다 */
@@ -163,15 +178,13 @@ function drawFoe(id: GangId, pose: FoePose): SpriteSource {
   const outfit = folk.OUTFITS[id];
   const { head: look, clothes, extraHeight = 0 } = outfit;
   const { behind, hairline, front, worn, faces } = HEADS[look];
-  const { arm, legs } = folk.limbsOf(outfit);
+  const { build, arm, legs } = folk.limbsOf(outfit);
   const drop = CANVAS.groundY - folk.CANVAS.groundY;
   const { onBody, armOf } = placedBody(folk.CANVAS, drop - extraHeight, shift);
   // 이마를 감싼 손은 얼굴보다 앞에 온다
   const isHoldingHead = pose === 'ouch';
   const farArm = armOf('far', {
-    ...arm,
-    shoulder: folk.SHOULDER,
-    hand: farHand,
+    ...armTo(build, 'far', farHand, arm),
     ...(isHoldingHead && folk.HOLDING_HEAD),
   });
   return drawMini(`fight-${id}-${pose}`, CANVAS, {
@@ -179,7 +192,7 @@ function drawFoe(id: GangId, pose: FoePose): SpriteSource {
       ...(isHoldingHead ? [] : [farArm]),
       standingLegs(CANVAS, { near, far }, { ...legs, hipY: legs.hipY + drop + shift[1] }),
       onBody(NECK, ...clothes),
-      armOf('near', { ...arm, shoulder: mirroredX(folk.SHOULDER), hand: nearHand }),
+      armOf('near', armTo(build, 'near', nearHand, arm)),
       onBody(...behind, head(hairline), ...front, folk.turned(faces[mood], ...worn)),
       ...(isHoldingHead ? [farArm] : []),
     ],
@@ -236,7 +249,7 @@ const FIGHTER_STANCES: Readonly<Record<FighterPose, Stance & { readonly face: mi
     near: foot(-9),
     far: foot(7),
     shift: [-1, 11],
-    nearHand: [-12, 45],
+    nearHand: [-12, 43],
     farHand: [12, 41],
     face: mingu.GLOOMY,
     effects: [
@@ -270,9 +283,9 @@ function drawFighter(pose: FighterPose): SpriteSource {
   const isCrouching = dy >= CROUCH_Y;
   return drawMini(`fight-mingu-${pose}`, CANVAS, {
     body: [
-      armOf('far', { ...walk.ARM, shoulder: walk.SHOULDER, hand: farHand }),
+      armOf('far', armTo(MINGU_BUILD, 'far', farHand, walk.ARM)),
       ...(isCrouching ? [torso, legs] : [legs, torso]),
-      armOf('near', { ...walk.ARM, shoulder: mirroredX(walk.SHOULDER), hand: nearHand }),
+      armOf('near', armTo(MINGU_BUILD, 'near', nearHand, walk.ARM)),
       onBody(mingu.headWith(face, TURN)),
     ],
     around: [groundShadow(CANVAS, 30), ...effects],
