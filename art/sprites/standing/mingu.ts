@@ -55,17 +55,17 @@ const neck: Layer = (p) => {
 const HANDS = handsOf(MINGU_BUST);
 /** 왼손과 오른손이 가는 자리 */
 type Hands = readonly [left: Point, right: Point];
-/** 힘을 빼고 몸통 옆에 붙여 내린 손. 몸과 팔 사이가 벌어지면 어정쩡해 보인다 */
+/** 힘을 빼고 몸통 옆에 붙여 내린 손. 몸과 팔 사이가 벌어지면 어정쩡해 보인다. 팔을 거의 다 편 자리라 더 내리면 팔이 늘어난다 */
 const RELAXED: Hands = [
   [17.6, 92.9],
   [18, 92.8],
 ];
-/** 기분마다 몸을 싣는 쪽. 놀란 얼굴은 눈이 동그래서 기울이면 모양이 어긋나므로 똑바로 든다 */
+/** 기분마다 어깨와 고개를 기울이는 만큼. 놀란 얼굴은 눈이 동그래서 기울이면 모양이 어긋나므로 똑바로 든다 */
 const STANCES: Readonly<Record<MinguMood, Stance>> = {
-  calm: { lean: 0, slope: 1, tilt: 1 },
-  sad: { lean: 0, slope: 1, tilt: -1, bow: 2 },
-  surprised: { lean: 0, slope: -1, tilt: 0 },
-  glare: { lean: 0, slope: -1, tilt: -1, bow: 1 },
+  calm: { slope: 1, tilt: 1 },
+  sad: { slope: 1, tilt: -1, bow: 2 },
+  surprised: { slope: -1, tilt: 0 },
+  glare: { slope: -1, tilt: -1, bow: 1 },
 };
 /** 기분마다 두 손이 가는 자리 */
 const HAND_PLACES: Readonly<Record<MinguMood, Hands>> = {
