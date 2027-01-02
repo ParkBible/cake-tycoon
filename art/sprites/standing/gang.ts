@@ -206,7 +206,8 @@ const HUNGRY_EYES = openEyes({
   apart: 4,
   top: 30,
   iris: 'choco',
-  shine: [2, 2],
+  // 동그란 눈이라 가운데 칸에 맺혀야 두 눈의 빛이 같은 자리에 온다. 어긋나면 사시로 보인다
+  shine: [3, 2],
 });
 const TRACK_SLEEVE: Sleeve = { material: 'night', base: 2 };
 /** 소매의 두 줄까지 그린 팔 */

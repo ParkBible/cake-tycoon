@@ -17,6 +17,8 @@ export interface Lock {
   /** 앞으로 나온 가닥에만 가는 윤기를 넣는다 */
   readonly isShiny?: boolean;
   readonly shadeWidth?: number;
+  /** 옆 머리와 나누는 선. 한 덩어리로 이어져 보이게 하려면 옅게 둔다 */
+  readonly line?: Tone;
 }
 
 export interface HairBrush {
@@ -33,7 +35,7 @@ export function hairOn(centerX: number): HairBrush {
   const drawLock: HairBrush['drawLock'] = (
     p,
     points,
-    { hair, base = 3, isShiny = false, shadeWidth },
+    { hair, base = 3, isShiny = false, shadeWidth, line = 1 },
   ) => {
     const placed = points.map(([x, y, radius]): StrandPoint => [centerX + x, y, radius]);
     const mask = brushstroke(...placed);
@@ -42,7 +44,7 @@ export function hairOn(centerX: number): HairBrush {
       .map(([x, y, radius]): StrandPoint => [x - radius * 0.35, y, radius * 0.22]);
     p.cel(mask, hair, {
       base,
-      line: 1,
+      line,
       shade: shadeOf(mask, shadeWidth),
       ...(isShiny ? { light: brushstroke(...shine) } : {}),
     });
