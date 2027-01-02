@@ -280,7 +280,7 @@ export const gown =
     }
   };
 /** 환자복 소매. 줄무늬가 팔을 따라 내려간다 */
-export const gownArms = (bust: Bust, hand: Point): readonly Layer[] => [
-  ...arms(bust, { material: 'cream', base: 4 }, hand),
-  armStripe(bust, hand, hand, GOWN, GOWN_STRIPE),
+export const gownArms = (bust: Bust, left: Point, right = left): readonly Layer[] => [
+  ...arms(bust, { material: 'cream', base: 4 }, left, right),
+  armStripe(bust, left, right, GOWN, GOWN_STRIPE),
 ];

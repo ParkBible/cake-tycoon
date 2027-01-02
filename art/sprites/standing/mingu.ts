@@ -8,6 +8,7 @@ import { shadeOf } from '../../hair.ts';
 import type { Point, StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
+import { posed, type Stance } from '../../pose.ts';
 import { tone } from '../../ramps.ts';
 import type { SpriteSource } from '../../sprite.ts';
 import {
@@ -52,23 +53,40 @@ const neck: Layer = (p) => {
 };
 
 const HANDS = handsOf(MINGU_BUST);
-/** 기분마다 손이 가는 자리. 왼손과 오른손 */
-const HAND_PLACES: Readonly<Record<MinguMood, readonly [Point, Point]>> = {
-  calm: [HANDS.down, HANDS.down],
-  sad: [HANDS.down, HANDS.down],
-  surprised: [HANDS.up, HANDS.up],
-  glare: [HANDS.hip, HANDS.hip],
+/** 왼손과 오른손이 가는 자리 */
+type Hands = readonly [left: Point, right: Point];
+/** 힘을 빼고 늘어뜨린 손. 옆구리에 붙이면 차렷한 것 같아서 조금 벌린다 */
+const LOOSE: Point = [HANDS.down[0] + 2, HANDS.down[1] - 1];
+/** 가슴에 얹은 손 */
+const CHEST: Point = [7, 69];
+/** 기분마다 몸을 싣는 쪽. 놀란 얼굴은 눈이 동그래서 기울이면 모양이 어긋나므로 똑바로 든다 */
+const STANCES: Readonly<Record<MinguMood, Stance>> = {
+  calm: { lean: -1, slope: 2, tilt: 1 },
+  sad: { lean: 1, slope: -1, tilt: -1, bow: 2 },
+  surprised: { lean: 1, slope: -2, tilt: 0 },
+  glare: { lean: 1, slope: -2, tilt: -1, bow: 1 },
 };
+/** 기분마다 두 손이 가는 자리. 좌우를 다르게 두어야 뻣뻣하지 않다 */
+const HAND_PLACES: Readonly<Record<MinguMood, Hands>> = {
+  calm: [HANDS.hip, LOOSE],
+  sad: [LOOSE, CHEST],
+  surprised: [HANDS.up, [HANDS.up[0] - 1, HANDS.up[1] + 3]],
+  glare: [[11, 69], HANDS.hip],
+};
+const bothSides = ([left, right]: Hands, draw: (side: -1 | 1, hand: Point) => readonly Layer[]) => [
+  ...draw(-1, left),
+  ...draw(1, right),
+];
+/** 놀라면 손을 쫙 편다 */
+const fingers = (mood: MinguMood, side: -1 | 1, hand: Point): readonly Layer[] =>
+  mood === 'surprised' ? [spreadFingers(MINGU_BUST, side, hand)] : [];
 /** 손목부터 붕대를 감은 굵은 맨팔에 짧은 소매 */
 const shirtArms = (mood: MinguMood): readonly Layer[] =>
-  HAND_PLACES[mood].flatMap((hand, index) => {
-    const side = index === 0 ? -1 : 1;
-    return [
-      bareArm(MINGU_BUST, side, hand, 'cream'),
-      ...(mood === 'surprised' ? [spreadFingers(MINGU_BUST, side, hand)] : []),
-      shortSleeve(MINGU_BUST, side, hand, 'navy'),
-    ];
-  });
+  bothSides(HAND_PLACES[mood], (side, hand) => [
+    bareArm(MINGU_BUST, side, hand, 'cream'),
+    ...fingers(mood, side, hand),
+    shortSleeve(MINGU_BUST, side, hand, 'navy'),
+  ]);
 
 const tshirt: Layer = (p) => {
   wornOn(MINGU_BUST, 'navy')(p);
@@ -118,27 +136,44 @@ const bareChest: Layer = (p) => {
   }
   for (const side of [-1, 1]) stroke(p, muscle, [3 * side, 56], [11 * side, 57]);
 };
-/** 턱 아래로 두 주먹을 모은 자세. 팔꿈치는 옆구리로 내리고 글러브만 앞으로 든다 */
-const GUARD: Point = [15, 65];
-const gloves: Layer = (p) => {
-  for (const side of [-1, 1] as const) {
-    bareArm(MINGU_BUST, side, GUARD)(p);
-    const { elbow, hand } = jointsOf(MINGU_BUST, side, GUARD);
+/** 글러브를 둔 자리. 싸울 때는 두 주먹의 높이를 다르게 들고, 슬프면 하나만 가슴에 대고 늘어뜨린다 */
+const GLOVE_PLACES: Readonly<Record<MinguMood, Hands>> = {
+  calm: [
+    [16, 67],
+    [14, 62],
+  ],
+  sad: [
+    [23, 88],
+    [11, 76],
+  ],
+  surprised: [
+    [24, 60],
+    [25, 57],
+  ],
+  glare: [
+    [15, 62],
+    [17, 65],
+  ],
+};
+const glove =
+  (side: -1 | 1, place: Point): Layer =>
+  (p) => {
+    bareArm(MINGU_BUST, side, place)(p);
+    const { elbow, hand } = jointsOf(MINGU_BUST, side, place);
     const [x, y] = hand;
     const wrist: Point = [(elbow[0] + x * 2) / 3, (elbow[1] + y * 2) / 3];
     const cuff = strand([...wrist, 4.8], [x, y, 5]);
     p.cel(cuff, 'cream', { base: 4, line: 1, shade: shadeOf(cuff, 2) });
-    const glove = strand([x - 0.6 * side, y - 7, 6.8], [x + 0.8 * side, y - 0.6, 7]);
-    p.cel(glove, 'red', {
+    const mitt = strand([x - 0.6 * side, y - 7, 6.8], [x + 0.8 * side, y - 0.6, 7]);
+    p.cel(mitt, 'red', {
       line: 1,
       base: 2,
-      shade: shadeOf(glove, 3),
+      shade: shadeOf(mitt, 3),
       light: ellipse(CX + x - 2.6, y - 9, 2.6, 2.4),
     });
     const thumb = strand([x - 6 * side, y - 6, 2.4], [x - 5.2 * side, y - 1, 2.6]);
     p.cel(thumb, 'red', { line: 1, base: 2, shade: shadeOf(thumb) });
-  }
-};
+  };
 
 const patientGown: Layer = (p) => {
   gown(MINGU_BUST, [5, 11])(p);
@@ -146,9 +181,14 @@ const patientGown: Layer = (p) => {
   p.stroke(tone('cream', 1), [CX, 62], [CX, 91]);
   for (const y of [70, 80]) p.fill(box(CX + 2, y, 2, 2), tone('sage', 1));
 };
+/** 소매와 몸통이 같은 색이라 가슴 앞에 쥔 주먹은 떠 보인다. 노려볼 때도 허리에 얹는다 */
+const PATIENT_HANDS: Readonly<Record<MinguMood, Hands>> = {
+  ...HAND_PLACES,
+  glare: [LOOSE, HANDS.hip],
+};
 /** 크게 다친 곳은 무릎이라 얼굴에는 경기에서 긁힌 콧등에만 반창고를 붙인다 */
 const nosePlaster: Layer = (p) => {
-  p.cel(box(CX - 5, 38, 10, 4, 1), 'cream', { base: 4, line: 1 });
+  p.cel(box(CX - 4, 38, 8, 4, 1), 'cream', { base: 4, line: 1 });
   p.fill(box(CX - 1, 39, 2, 2), tone('cream', 2));
 };
 
@@ -156,17 +196,28 @@ interface Outfit {
   readonly clothes: readonly Layer[];
   /** 옷 위에 놓이는 팔 */
   readonly arms: (mood: MinguMood) => readonly Layer[];
-  /** 얼굴보다 앞에 오는 것 */
-  readonly front: readonly Layer[];
+  /** 얼굴에 붙은 것 */
+  readonly onFace: readonly Layer[];
+  /** 얼굴보다 앞에 오는 손 */
+  readonly front: (mood: MinguMood) => readonly Layer[];
 }
 const OUTFITS: Readonly<Record<MinguOutfit, Outfit>> = {
-  fighter: { clothes: [neck, bareChest], arms: () => [], front: [gloves] },
+  fighter: {
+    clothes: [neck, bareChest],
+    arms: () => [],
+    onFace: [],
+    front: (mood) => bothSides(GLOVE_PLACES[mood], (side, place) => [glove(side, place)]),
+  },
   patient: {
     clothes: [neck, patientGown],
-    arms: () => gownArms(MINGU_BUST, HANDS.down),
-    front: [nosePlaster],
+    arms: (mood) => [
+      ...gownArms(MINGU_BUST, ...PATIENT_HANDS[mood]),
+      ...bothSides(PATIENT_HANDS[mood], (side, hand) => fingers(mood, side, hand)),
+    ],
+    onFace: [nosePlaster],
+    front: () => [],
   },
-  apron: { clothes: [neck, tshirt, apron], arms: shirtArms, front: [] },
+  apron: { clothes: [neck, tshirt, apron], arms: shirtArms, onFace: [], front: () => [] },
 };
 
 // ── 머리 ──
@@ -321,15 +372,14 @@ const MOODS: Readonly<Record<MinguMood, readonly Layer[]>> = {
 
 export const MINGU_STANDINGS: readonly SpriteSource[] = MINGU_OUTFITS.flatMap((outfit) =>
   MINGU_MOODS.map((mood) => {
-    const { clothes, arms, front } = OUTFITS[outfit];
+    const { clothes, arms, onFace, front } = OUTFITS[outfit];
     return drawStanding(`standing-mingu-${outfit}-${mood}`, [
-      ...clothes,
-      ...arms(mood),
-      face,
-      blush(8, 42),
-      scar,
-      ...MOODS[mood],
-      ...front,
+      posed(
+        STANCES[mood],
+        [...clothes, ...arms(mood)],
+        [face, blush(8, 42), scar, ...MOODS[mood], ...onFace],
+        front(mood),
+      ),
     ]);
   }),
 );
