@@ -157,3 +157,14 @@ export const flippedMask = ({ bounds, has }: Mask, centerX: number): Mask => ({
   bounds: { ...bounds, left: 2 * centerX - bounds.right, right: 2 * centerX - bounds.left },
   has: (x, y) => has(2 * centerX - 1 - x, y),
 });
+
+/** 점들을 이은 선이 지나는 칸 */
+export const cellsAlong = (points: readonly Point[]): Point[] =>
+  points.slice(1).flatMap(([toX, toY], index) => {
+    const [fromX, fromY] = points[index] ?? [toX, toY];
+    const steps = Math.max(1, Math.abs(toX - fromX), Math.abs(toY - fromY));
+    return Array.from({ length: Math.floor(steps) + 1 }, (_, step): Point => {
+      const t = step / steps;
+      return [Math.round(fromX + (toX - fromX) * t), Math.round(fromY + (toY - fromY) * t)];
+    });
+  });

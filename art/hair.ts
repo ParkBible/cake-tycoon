@@ -1,5 +1,13 @@
 import { centeredOn } from './centered.ts';
-import { brushstroke, shifted, without, type Mask, type Point, type StrandPoint } from './mask.ts';
+import {
+  brushstroke,
+  cellsAlong,
+  shifted,
+  without,
+  type Mask,
+  type Point,
+  type StrandPoint,
+} from './mask.ts';
 import type { Painter } from './painter.ts';
 import { stepped, tone, type Material, type Tone } from './ramps.ts';
 
@@ -44,6 +52,12 @@ export function overDome([rootX, rootY]: Point, [tipX, tipY]: Point, from = 0.3,
   });
 }
 
+/** 한 사람의 정수리와 머리끝 높이를 정해 두고, 끝의 x만 바꿔 가며 결을 여러 올 만든다 */
+export const domeOf =
+  (root: Point, tipY: number) =>
+  (tipXs: readonly number[], from: number, to?: number): readonly Hairline[] =>
+    tipXs.map((x) => overDome(root, [x, tipY], from, to));
+
 export interface HairBrush {
   /** 이미 칠한 머리카락에만 결을 넣는다. 얼굴이나 옷, 짙은 선 위로 지나가도 그대로 둔다 */
   readonly comb: (p: Painter, hair: Material, lines: Comb) => void;
@@ -54,17 +68,6 @@ export interface HairBrush {
   /** 머리카락 사이의 결. 끝, 가운데, 정수리 쪽 점을 차례로 적고, 정수리로 갈수록 옅어진다 */
   readonly drawParting: (p: Painter, hair: Material, ...points: readonly Point[]) => void;
 }
-
-/** 점을 이은 선이 지나는 칸 */
-const cellsAlong = (line: Hairline): Point[] =>
-  line.slice(1).flatMap(([toX, toY], index) => {
-    const [fromX, fromY] = line[index] ?? [toX, toY];
-    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))));
-    return Array.from({ length: steps + 1 }, (_, step): Point => {
-      const t = step / steps;
-      return [Math.round(fromX + (toX - fromX) * t), Math.round(fromY + (toY - fromY) * t)];
-    });
-  });
 
 /** 오른쪽 결만 적으면 왼쪽에도 놓는다 */
 export const onBothSides = (...lines: readonly Hairline[]): readonly Hairline[] =>
@@ -95,10 +98,10 @@ export function hairOn(centerX: number): HairBrush {
       [dark, -1],
       [light, 1],
     ] as const) {
-      const before = lines.flatMap((line) =>
+      const path = lines.flatMap((line) =>
         cellsAlong(line.map(([x, y]): Point => [centerX + x, y])),
       );
-      const combed = new Map(before.map(([x, y]) => [`${x},${y}`, [x, y, p.get(x, y)] as const]));
+      const combed = new Map(path.map(([x, y]) => [`${x},${y}`, [x, y, p.get(x, y)] as const]));
       for (const [x, y, pixel] of combed.values()) {
         if (combable.has(pixel)) p.set(x, y, stepped(pixel, steps));
       }

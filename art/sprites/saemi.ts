@@ -2,7 +2,7 @@ import { SAEMI_POSES, type SaemiPose } from '../../src/data/people.ts';
 import { centeredOn } from '../centered.ts';
 import { SAEMI_BUILD as BUILD } from '../figure.ts';
 import { frontArm, frontArms, frontLegs, hanging } from '../front.ts';
-import { hairOn, onBothSides, overDome } from '../hair.ts';
+import { hairOn, onBothSides, domeOf } from '../hair.ts';
 import { both, box, ellipse, shifted, union, without } from '../mask.ts';
 import {
   MINI_COLORS,
@@ -129,6 +129,7 @@ const FRINGE = shape(
   [-6, 2],
 );
 const DOME = ellipse(CX, 15.4, 11.5, 10.6);
+const bangs = domeOf([0, 3], 15);
 export const frontHair: Layer = (p) => {
   drawLockPair(
     p,
@@ -144,8 +145,8 @@ export const frontHair: Layer = (p) => {
   p.tint(both(FRINGE, without(DOME, shifted(DOME, 0, 2))), 1);
   stroke(p, tone(HAIR, 2), [-2, 11], [-2, 8], [0, 4]);
   comb(p, HAIR, {
-    dark: [-10, -6, 3, 7, 10].map((x) => overDome([0, 3], [x, 15], 0.55)),
-    light: [-8, -4, 5, 9].map((x) => overDome([0, 3], [x, 15], 0.5, 0.85)),
+    dark: bangs([-10, -6, 3, 7, 10], 0.55),
+    light: bangs([-8, -4, 5, 9], 0.5, 0.85),
   });
   p.stamp(['h.h', 'hhh', '.h.'], CX + 6, 8, { h: tone('berry', 2) });
   p.set(CX + 6, 8, tone('rose', 3));

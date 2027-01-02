@@ -4,7 +4,7 @@ import {
   type DaonMood,
   type DaonOutfit,
 } from '../../../src/data/people.ts';
-import { onBothSides, overDome, shadeOf } from '../../hair.ts';
+import { onBothSides, domeOf, shadeOf } from '../../hair.ts';
 import { drawLimb } from '../../limb.ts';
 import type { Point, StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
@@ -170,8 +170,16 @@ const SHINE = without(
   without(DOME, shifted(DOME, 0, 3)),
   union(box(CX - 9, 0, 2, 60), box(CX + 4, 0, 3, 60), box(CX + 12, 0, 1, 60)),
 );
+const bangs = domeOf([0, 21], 50);
 const frontHair: Layer = (p) => {
-  for (const points of SPROUT) drawLock(p, points, { hair: HAIR });
+  for (const points of SPROUT) {
+    drawLock(p, points, { hair: HAIR });
+    const spine = points.map(([x, y]): Point => [x, y]);
+    comb(p, HAIR, {
+      dark: [spine.map(([x, y]): Point => [x + 1, y + 1])],
+      light: [spine.map(([x, y]): Point => [x - 1, y - 0.6])],
+    });
+  }
   p.cel(FRINGE, HAIR, { line: 1, shade: union(shadeOf(FRINGE, 1.4), box(CX + 18, 34, 6, 30)) });
   p.tint(both(FRINGE, SHINE), 1);
   drawParting(p, HAIR, [-4, 47], [-4, 41], [-3, 33]);
@@ -180,12 +188,9 @@ const frontHair: Layer = (p) => {
   drawParting(p, HAIR, [15, 46], [16, 41], [15, 35]);
   for (const x of [-19, 19]) drawParting(p, HAIR, [x, 60], [x, 52], [x, 44]);
   comb(p, HAIR, {
-    dark: [
-      ...[-17, 2, 20].map((x) => overDome([0, 21], [x, 50], 0.5)),
-      ...[-18, -12, -4, 5, 15].map((x) => overDome([0, 21], [x, 50], 0.25, 0.5)),
-    ],
+    dark: [...bangs([-17, 2, 20], 0.5), ...bangs([-18, -12, -4, 5, 15], 0.25, 0.5)],
     light: [
-      ...[-15, -8, -1, 5, 12].map((x) => overDome([0, 21], [x, 50], 0.5, 0.88)),
+      ...bangs([-15, -8, -1, 5, 12], 0.5, 0.88),
       ...onBothSides([
         [21, 46],
         [21, 54],

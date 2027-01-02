@@ -1,4 +1,4 @@
-import { both, type Mask, type Point } from './mask.ts';
+import { both, cellsAlong, type Mask, type Point } from './mask.ts';
 import { GROUND_SHADOW, stepped, tone, type Material, type Tone } from './ramps.ts';
 import { TRANSPARENT, type SpriteSource } from './sprite.ts';
 
@@ -114,18 +114,7 @@ export class Painter {
 
   /** 점을 잇는 1px 선. 안티앨리어싱 없이 찍는다 */
   stroke(pixel: string, ...points: readonly Point[]): this {
-    points.slice(1).forEach(([toX, toY], index) => {
-      const [fromX, fromY] = points[index] ?? [toX, toY];
-      const steps = Math.max(1, Math.abs(toX - fromX), Math.abs(toY - fromY));
-      for (let step = 0; step <= steps; step++) {
-        const t = step / steps;
-        this.set(
-          Math.round(fromX + (toX - fromX) * t),
-          Math.round(fromY + (toY - fromY) * t),
-          pixel,
-        );
-      }
-    });
+    for (const [x, y] of cellsAlong(points)) this.set(x, y, pixel);
     return this;
   }
 

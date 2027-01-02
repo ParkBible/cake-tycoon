@@ -1,6 +1,6 @@
 import type { CustomerLook, CustomerMood } from '../../src/data/customers.ts';
 import { centeredOn } from '../centered.ts';
-import { hairOn, onBothSides, overDome, shadeOf, type Hairline } from '../hair.ts';
+import { domeOf, hairOn, onBothSides, shadeOf, type Hairline } from '../hair.ts';
 import { both, box, ellipse, shifted, without, type Mask, type StrandPoint } from '../mask.ts';
 import { MINI_COLORS, miniEyes, type Layer, type MiniCanvas } from '../mini.ts';
 import { tone, type Material, type Tone } from '../ramps.ts';
@@ -44,17 +44,21 @@ const locks =
   (p) =>
     drawLockPair(p, points, { hair, base, shadeWidth: 1 });
 
-/** 여자 손님의 머리에 얹는 가는 결. 단순한 덩어리로 보이지 않게 한다. lengths는 어깨로 내려온 머리의 결 */
-const fine =
-  (hair: Material, ...lengths: readonly Hairline[]): Layer =>
-  (p) =>
+/** 여자 손님의 앞머리에 얹는 가는 결. falling은 어깨로 내려온 머리의 결 */
+const fineHair =
+  (hair: Material, ...falling: readonly Hairline[]): Layer =>
+  (p) => {
+    const bangs = domeOf([0, 4], 15);
     comb(p, hair, {
-      dark: [-9, -5, 0, 5, 9].map((x) => overDome([0, 4], [x, 15], 0.55)),
-      light: [
-        ...[-7, -2, 3, 7].map((x) => overDome([0, 4], [x, 15], 0.5, 0.85)),
-        ...onBothSides(...lengths),
-      ],
+      dark: bangs([-9, 5], 0.55),
+      light: [...bangs([-6, 0, 8], 0.5, 0.85), ...onBothSides(...falling)],
     });
+  };
+/** 이마를 드러내고 위로 빗어 올린 결 */
+const COMBED_BACK: Layer = (p) => {
+  const swept = domeOf([0, 2], 12);
+  comb(p, 'silver', { dark: swept([-10, -7, -3, 4, 8, 10], 0.3), light: swept([-5, 6], 0.3) });
+};
 
 const FRINGE = shape(
   [0, 3],
@@ -202,6 +206,15 @@ const bun =
   (p) => {
     p.cel(BUN_MASK, hair, { base: baseOf(hair), line: 1, shade: shadeOf(BUN_MASK) });
     p.stroke(tone(hair, 1), [CX - 2, 2], [CX + 1, 3], [CX + 2, 6]);
+    comb(p, hair, {
+      light: [
+        [
+          [-3, 3],
+          [0, 5],
+          [1, 7],
+        ],
+      ],
+    });
   };
 const PIGTAIL: readonly StrandPoint[] = [
   [11, 14, 2],
@@ -484,31 +497,31 @@ const PLAIN = { behind: [], hairline: 15, worn: [], faces: FACES } as const;
 export type HeadId = CustomerLook | 'hangyeol';
 
 export const HEADS: Readonly<Record<HeadId, Head>> = {
-  bob: { ...PLAIN, hairline: 16, front: [cap(BOB, 'choco', BOB_TIPS), fine('choco')] },
+  bob: { ...PLAIN, hairline: 16, front: [cap(BOB, 'choco', BOB_TIPS), fineHair('choco')] },
   short: { ...PLAIN, hairline: 12, front: [cap(CROP, 'night', CROP_TIPS)] },
   student: {
     ...PLAIN,
     // 새미의 밝은 갈색과도, 단발 손님의 갈색과도 다르게 한 단계 짙게 칠한다
     behind: [locks(PIGTAIL, 'choco', 2)],
-    front: [cap(FRINGE, 'choco', FRINGE_TIPS, 2), fine('choco', PIGTAIL_LINE), PIGTAIL_TIES],
+    front: [cap(FRINGE, 'choco', FRINGE_TIPS, 2), fineHair('choco', PIGTAIL_LINE), PIGTAIL_TIES],
   },
   granny: {
     ...PLAIN,
     behind: [bun('silver')],
     hairline: 11,
-    front: [cap(SWEPT, 'silver', SWEPT_TIPS), fine('silver')],
+    front: [cap(SWEPT, 'silver', SWEPT_TIPS), COMBED_BACK],
     worn: [GLASSES],
   },
   curly: {
     ...PLAIN,
     behind: [locks(WAVES, 'caramel')],
-    front: [cap(FRINGE, 'caramel', FRINGE_TIPS), fine('caramel', WAVE_LINE)],
+    front: [cap(FRINGE, 'caramel', FRINGE_TIPS), fineHair('caramel', WAVE_LINE)],
   },
   messy: { ...PLAIN, front: [messy('gold')] },
   bun: {
     ...PLAIN,
     behind: [bun('night')],
-    front: [cap(FRINGE, 'night', FRINGE_TIPS), fine('night')],
+    front: [cap(FRINGE, 'night', FRINGE_TIPS), fineHair('night')],
   },
   grandpa: {
     ...PLAIN,
@@ -521,7 +534,7 @@ export const HEADS: Readonly<Record<HeadId, Head>> = {
   noble: {
     ...PLAIN,
     behind: [locks(LONG_WAVES, 'night')],
-    front: [cap(FRINGE, 'night', FRINGE_TIPS), fine('night', WAVE_LINE), CROWN],
+    front: [cap(FRINGE, 'night', FRINGE_TIPS), fineHair('night', WAVE_LINE), CROWN],
   },
   sanggu: { ...PLAIN, hairline: 12, front: [SLICKED], faces: GANG_FACES.sanggu },
   duchil: { ...PLAIN, hairline: 11, front: [SHAVED], faces: GANG_FACES.duchil },

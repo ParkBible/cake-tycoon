@@ -2,7 +2,7 @@ import { DAON_POSES, type DaonPose } from '../../src/data/people.ts';
 import { centeredOn } from '../centered.ts';
 import { DAON_BUILD as BUILD, topOn } from '../figure.ts';
 import { frontArms, frontLegs } from '../front.ts';
-import { hairOn, overDome, shadeOf } from '../hair.ts';
+import { hairOn, domeOf, shadeOf } from '../hair.ts';
 import { both, box, ellipse, shifted, union, without } from '../mask.ts';
 import {
   MINI_COLORS,
@@ -93,6 +93,7 @@ const EYES = miniEyes(CANVAS, {
   top: 25,
   shine: { left: -6, right: 4, y: 2 },
 });
+const bangs = domeOf([0, 11], 24);
 const frontHair: Layer = (p) => {
   drawLock(
     p,
@@ -129,8 +130,8 @@ const frontHair: Layer = (p) => {
   drawParting(p, HAIR, [4, 22], [4, 19], [3, 15]);
   drawParting(p, HAIR, [-7, 23], [-7, 19], [-6, 16]);
   comb(p, HAIR, {
-    dark: [-10, -5, 1, 7, 11].map((x) => overDome([0, 11], [x, 24], 0.55)),
-    light: [-8, -3, 2, 6, 9].map((x) => overDome([0, 11], [x, 24], 0.5, 0.85)),
+    dark: bangs([-10, -5, 1, 7, 11], 0.55),
+    light: bangs([-8, -3, 2, 6, 9], 0.5, 0.85),
   });
   p.cel(box(CX - 3, 8, 6, 3, 1), 'gold', { line: 1 });
 };
