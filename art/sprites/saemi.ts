@@ -2,7 +2,7 @@ import { SAEMI_POSES, type SaemiPose } from '../../src/data/people.ts';
 import { centeredOn } from '../centered.ts';
 import { SAEMI_BUILD as BUILD } from '../figure.ts';
 import { frontArm, frontArms, frontLegs, hanging } from '../front.ts';
-import { hairOn } from '../hair.ts';
+import { hairOn, onBothSides, domeOf } from '../hair.ts';
 import { both, box, ellipse, shifted, union, without } from '../mask.ts';
 import {
   MINI_COLORS,
@@ -21,7 +21,7 @@ export const CANVAS: MiniCanvas = { width: 40, height: 48, centerX: 20, groundY:
 const CX = CANVAS.centerX;
 const HAIR = 'hazel';
 const { shape, symmetric, stampMirrored, stroke } = centeredOn(CX);
-const { drawLockPair } = hairOn(CX);
+const { comb, drawLockPair } = hairOn(CX);
 
 /** 가닥으로 나누지 않고 한 덩어리로 물결치게 한다. 긴 머리는 가닥마다 선을 두르면 조각나 보인다 */
 const BACK_HAIR = symmetric(
@@ -44,6 +44,14 @@ export const backHair: Layer = (p) => {
   for (const side of [-1, 1]) {
     stroke(p, tone(HAIR, 1), [12.6 * side, 29], [12.4 * side, 34], [13.4 * side, 38]);
   }
+  comb(p, HAIR, {
+    light: onBothSides([
+      [13, 22],
+      [14, 28],
+      [14, 34],
+      [15, 38],
+    ]),
+  });
 };
 
 /** 카디건 안에 입은 원피스. turn은 깃이 옆으로 옮겨 간 거리 */
@@ -121,6 +129,7 @@ const FRINGE = shape(
   [-6, 2],
 );
 const DOME = ellipse(CX, 15.4, 11.5, 10.6);
+const bangs = domeOf([0, 3], 15);
 export const frontHair: Layer = (p) => {
   drawLockPair(
     p,
@@ -135,6 +144,10 @@ export const frontHair: Layer = (p) => {
   p.cel(FRINGE, HAIR, { line: 2, shade: box(CX + 11, 7, 3, 16) });
   p.tint(both(FRINGE, without(DOME, shifted(DOME, 0, 2))), 1);
   stroke(p, tone(HAIR, 2), [-2, 11], [-2, 8], [0, 4]);
+  comb(p, HAIR, {
+    dark: bangs([-10, -6, 3, 7, 10], 0.55),
+    light: bangs([-8, -4, 5, 9], 0.5, 0.85),
+  });
   p.stamp(['h.h', 'hhh', '.h.'], CX + 6, 8, { h: tone('berry', 2) });
   p.set(CX + 6, 8, tone('rose', 3));
 };

@@ -1,7 +1,15 @@
 import { centeredOn } from './centered.ts';
-import { brushstroke, shifted, without, type Mask, type Point, type StrandPoint } from './mask.ts';
+import {
+  brushstroke,
+  cellsAlong,
+  shifted,
+  without,
+  type Mask,
+  type Point,
+  type StrandPoint,
+} from './mask.ts';
 import type { Painter } from './painter.ts';
-import { tone, type Material, type Tone } from './ramps.ts';
+import { stepped, tone, type Material, type Tone } from './ramps.ts';
 
 // 머리카락은 한 덩어리로 칠하지 않고 끝이 가늘어지는 가닥을 겹쳐서 그린다.
 // 가닥마다 그늘과 옅은 선이 있어서, 색을 몇 개만 써도 머리카락으로 보인다.
@@ -22,7 +30,37 @@ export interface Lock {
   readonly line?: Tone;
 }
 
+/** 머릿결 한 올이 지나는 점들 */
+export type Hairline = readonly Point[];
+/** 테두리 없이 얹는 가는 결. 가닥을 나누지 않고도 머리카락이 세밀해 보인다 */
+export interface Comb {
+  /** 한 단계 어두운 올 */
+  readonly dark?: readonly Hairline[];
+  /** 한 단계 밝은 올 */
+  readonly light?: readonly Hairline[];
+}
+
+/** 정수리의 root에서 둥근 머리를 타고 tip까지 내려오는 결. from과 to로 그중 일부만 남긴다 */
+export function overDome([rootX, rootY]: Point, [tipX, tipY]: Point, from = 0.3, to = 1): Hairline {
+  const STEPS = 8;
+  return Array.from({ length: STEPS + 1 }, (_, step): Point => {
+    const angle = ((from + ((to - from) * step) / STEPS) * Math.PI) / 2;
+    return [
+      rootX + (tipX - rootX) * Math.sin(angle),
+      rootY + (tipY - rootY) * (1 - Math.cos(angle)),
+    ];
+  });
+}
+
+/** 한 사람의 정수리와 머리끝 높이를 정해 두고, 끝의 x만 바꿔 가며 결을 여러 올 만든다 */
+export const domeOf =
+  (root: Point, tipY: number) =>
+  (tipXs: readonly number[], from: number, to?: number): readonly Hairline[] =>
+    tipXs.map((x) => overDome(root, [x, tipY], from, to));
+
 export interface HairBrush {
+  /** 이미 칠한 머리카락에만 결을 넣는다. 얼굴이나 옷, 짙은 선 위로 지나가도 그대로 둔다 */
+  readonly comb: (p: Painter, hair: Material, lines: Comb) => void;
   /** 끝이 가늘어지는 머리카락 한 가닥 */
   readonly drawLock: (p: Painter, points: readonly StrandPoint[], look: Lock) => void;
   /** 오른쪽 가닥 하나를 적으면 왼쪽에도 놓는다. 그늘은 양쪽 모두 오른쪽 아래에 든다 */
@@ -30,6 +68,10 @@ export interface HairBrush {
   /** 머리카락 사이의 결. 끝, 가운데, 정수리 쪽 점을 차례로 적고, 정수리로 갈수록 옅어진다 */
   readonly drawParting: (p: Painter, hair: Material, ...points: readonly Point[]) => void;
 }
+
+/** 오른쪽 결만 적으면 왼쪽에도 놓는다 */
+export const onBothSides = (...lines: readonly Hairline[]): readonly Hairline[] =>
+  lines.flatMap((line) => [line, line.map(([x, y]): Point => [-x, y])]);
 
 export function hairOn(centerX: number): HairBrush {
   const { stroke } = centeredOn(centerX);
@@ -50,7 +92,23 @@ export function hairOn(centerX: number): HairBrush {
       ...(isShiny ? { light: brushstroke(...shine) } : {}),
     });
   };
+  const comb: HairBrush['comb'] = (p, hair, { dark = [], light = [] }) => {
+    const combable = new Set([tone(hair, 2), tone(hair, 3)]);
+    for (const [lines, steps] of [
+      [dark, -1],
+      [light, 1],
+    ] as const) {
+      const path = lines.flatMap((line) =>
+        cellsAlong(line.map(([x, y]): Point => [centerX + x, y])),
+      );
+      const combed = new Map(path.map(([x, y]) => [`${x},${y}`, [x, y, p.get(x, y)] as const]));
+      for (const [x, y, pixel] of combed.values()) {
+        if (combable.has(pixel)) p.set(x, y, stepped(pixel, steps));
+      }
+    }
+  };
   return {
+    comb,
     drawLock,
     drawLockPair: (p, points, look) => {
       drawLock(

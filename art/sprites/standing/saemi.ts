@@ -1,5 +1,5 @@
 import { SAEMI_MOODS, type SaemiMood } from '../../../src/data/people.ts';
-import { shadeOf } from '../../hair.ts';
+import { onBothSides, domeOf, shadeOf } from '../../hair.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
@@ -11,6 +11,7 @@ import {
   RIBBON,
   STANDING,
   blush,
+  comb,
   drawLockPair,
   drawStanding,
   facing,
@@ -49,7 +50,7 @@ const BACK_SHADE = symmetric([14, 30], [17, 44], [18, 58], [17, 72], [19, 84], [
 const backHair: Layer = (p) => {
   p.cel(BACK_HAIR, HAIR, { base: 2, line: 1 });
   p.fill(both(BACK_HAIR, BACK_SHADE), tone(HAIR, 1));
-  // 물결을 따라 흐르는 결은 양쪽에 하나씩만
+  // 짙은 결이 많으면 가닥으로 갈라져 보여서 적게 두고, 나머지는 밝은 결로 채운다
   for (const side of [-1, 1]) {
     stroke(
       p,
@@ -60,6 +61,26 @@ const backHair: Layer = (p) => {
       [24.6 * side, 82],
     );
   }
+  comb(p, HAIR, {
+    dark: onBothSides([
+      [25, 56],
+      [25.4, 66],
+      [26, 75],
+    ]),
+    light: onBothSides(
+      [
+        [22, 42],
+        [24, 52],
+        [24, 63],
+        [24.4, 73],
+        [26.4, 82],
+      ],
+      [
+        [21, 76],
+        [22.6, 83],
+      ],
+    ),
+  });
 };
 
 // ── 옷 ──
@@ -141,6 +162,9 @@ const FRINGE = shape(
 /** 머리를 둥글게 감싸는 윤기. 가르마에서만 끊어진다 */
 const DOME = ellipse(CX, 32, 20, 19);
 const SHINE = without(without(DOME, shifted(DOME, 0, 3)), box(CX - 5, 0, 3, 40));
+/** 가르마가 시작되는 정수리 */
+const CROWN = [-1, 7] as const;
+const bangs = domeOf(CROWN, 31);
 const frontHair: Layer = (p) => {
   // 얼굴 옆으로 내려오는 머리. 위는 앞머리에서, 아래는 뒷머리로 이어진다
   drawLockPair(
@@ -158,7 +182,33 @@ const frontHair: Layer = (p) => {
   p.cel(FRINGE, HAIR, { line: 2, shade: shadeOf(FRINGE, 1) });
   p.tint(both(FRINGE, SHINE), 1);
   stroke(p, tone(HAIR, 2), [-3, 24], [-3, 17], [0, 9]);
-  stroke(p, tone(HAIR, 2), [8, 29], [6.4, 24], [5.6, 19]);
+  comb(p, HAIR, {
+    dark: [
+      ...bangs([-19, -11, 4, 11, 18], 0.5),
+      ...bangs([-16, -6, 6, 16], 0.25, 0.5),
+      ...onBothSides(
+        [
+          [16, 32],
+          [16.4, 44],
+          [16, 53],
+          [18, 62],
+        ],
+        [
+          [20, 36],
+          [20, 46],
+          [19.4, 54],
+        ],
+      ),
+    ],
+    light: [
+      ...bangs([-16, -8, 7, 14], 0.45, 0.84),
+      ...onBothSides([
+        [18, 34],
+        [18.4, 45],
+        [17.6, 55],
+      ]),
+    ],
+  });
   p.stamp(HEART_PIN, CX + 11, 18, HEART_PIN_COLORS);
 };
 

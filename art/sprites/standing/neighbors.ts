@@ -1,5 +1,5 @@
 import { NEIGHBOR_IDS, type NeighborId } from '../../../src/data/alley/cast.ts';
-import { shadeOf } from '../../hair.ts';
+import { onBothSides, domeOf, shadeOf } from '../../hair.ts';
 import { both, box, ellipse, polygon, without, type Mask } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
@@ -11,12 +11,14 @@ import {
   SWEAT,
   WIDE_EYES,
   blush,
+  comb,
   drawLockPair,
   facing,
   mouth,
   openEyes,
   pair,
   shape,
+  stampMirrored,
   stroke,
   symmetric,
 } from '../../standing.ts';
@@ -170,7 +172,8 @@ const SWEPT_PARTINGS: readonly Parting[] = [
     [14, 12],
   ],
 ];
-const swept = cap(SWEPT, 'silver', ellipse(CX, 28, 18, 18), SWEPT_PARTINGS);
+const SWEPT_DOME = ellipse(CX, 28, 18, 18);
+const swept = cap(SWEPT, 'silver', SWEPT_DOME, SWEPT_PARTINGS);
 const VEST: Layer = (p) => {
   wornOn(FOLK_BUST, 'caramel', 2)(p);
   // 셔츠와 넥타이
@@ -224,6 +227,28 @@ const BUN: Layer = (p) => {
   p.cel(bun, 'silver', { base: 2, line: 1, shade: shadeOf(bun, 2) });
   stroke(p, tone('silver', 1), [-5, 4], [0, 5], [4, 9]);
   stroke(p, tone('silver', 3), [-6, 6], [-2, 7], [1, 10]);
+  comb(p, 'silver', {
+    dark: [
+      [
+        [-7, 8],
+        [-3, 9],
+        [1, 11],
+      ],
+      [
+        [-2, 2],
+        [3, 4],
+        [6, 8],
+      ],
+    ],
+    light: [
+      [
+        [-6, 3],
+        [-1, 3],
+        [3, 6],
+        [5, 10],
+      ],
+    ],
+  });
   // 꽃 비녀
   p.stamp(['.p.', 'pgp', '.p.'], CX + 7, 5, { p: tone('rose', 2), g: tone('gold', 4) });
 };
@@ -263,6 +288,7 @@ const THIN_BROWS: Layer = (p) => {
 };
 const KNIT_SLEEVE: Sleeve = { material: 'rose', base: 2, cuff: 'cream' };
 const CLASPED = [...arms(SLIM_BUST, KNIT_SLEEVE, [2.6, 85]), KNIT_SHAWL];
+const combedBack = domeOf([0, 4], 23);
 const SUNDEOK: Folk = {
   arms: { calm: CLASPED, stirred: CLASPED },
   behind: [NECK, KNIT, BUN, face(20), blush(9, 41), THIN_BROWS],
@@ -271,11 +297,23 @@ const SUNDEOK: Folk = {
     calm: [NARROW_EYES, mouth(['.qqqq.', 'q....q'], 43)],
     stirred: [SMILING_EYES, blush(8, 40), mouth(['q....q', '.qqqq.', '..RR..'], 42)],
   },
-  front: [ROUND_GLASSES, swept],
+  front: [
+    ROUND_GLASSES,
+    // 할아버지의 빗금 가르마는 위로 빗어 올린 결과 엇갈려서 뺀다
+    cap(SWEPT, 'silver', SWEPT_DOME, []),
+    // 쪽으로 빗어 올린 결
+    (p) =>
+      comb(p, 'silver', {
+        dark: combedBack([-16, -12, -7, -2, 3, 8, 13, 17], 0.35),
+        light: combedBack([-14, -9, 5, 10, 15], 0.4, 0.8),
+      }),
+  ],
 };
 
 // ── 학생: 양 갈래 머리 ──
 
+/** 새미의 밝은 갈색과 헷갈리지 않게 짙은 갈색으로 둔다 */
+const YUNA_HAIR_COLOR = 'choco';
 const PIGTAILS: Layer = (p) => {
   drawLockPair(
     p,
@@ -286,7 +324,7 @@ const PIGTAILS: Layer = (p) => {
       [25, 54, 4],
       [23, 63, 0.8],
     ],
-    { hair: 'hazel', base: 2 },
+    { hair: YUNA_HAIR_COLOR, base: 1 },
   );
   drawLockPair(
     p,
@@ -296,8 +334,24 @@ const PIGTAILS: Layer = (p) => {
       [20.4, 45, 2.8],
       [21.4, 55, 0.6],
     ],
-    { hair: 'hazel', isShiny: true },
+    { hair: YUNA_HAIR_COLOR, base: 2, isShiny: true },
   );
+  // 묶은 자리에서 끝으로 모이는 결
+  for (const line of onBothSides(
+    [
+      [23, 30],
+      [25.4, 40],
+      [26, 48],
+      [25, 58],
+    ],
+    [
+      [22, 34],
+      [23, 44],
+      [23.6, 54],
+    ],
+  )) {
+    stroke(p, tone(YUNA_HAIR_COLOR, 2), ...line);
+  }
 };
 const HAIR_TIES: Layer = (p) => {
   for (const tie of pair(ellipse(CX - 18.4, 26, 3))) p.cel(tie, 'berry', { line: 1 });
@@ -405,11 +459,22 @@ const YUNA_EYES = openEyes({
   iris: 'amber',
   shine: [3, 2],
 });
+const yunaBangs = domeOf([0, 7], 31);
 /** 눈썹이 앞머리 위로 비쳐야 해서 앞머리까지 표정에 넣는다 */
 const YUNA_HAIR: readonly Layer[] = [
-  cap(YUNA_FRINGE, 'hazel', ellipse(CX, 32, 19, 18), YUNA_PARTINGS),
+  cap(YUNA_FRINGE, YUNA_HAIR_COLOR, ellipse(CX, 32, 19, 18), YUNA_PARTINGS, 2),
+  (p) =>
+    comb(p, YUNA_HAIR_COLOR, {
+      dark: [...yunaBangs([-18, -8, 11, 18], 0.55), ...yunaBangs([-14, -5, 6, 15], 0.3, 0.55)],
+      light: yunaBangs([-15, -6, 3, 14], 0.5, 0.88),
+    }),
   HAIR_TIES,
 ];
+/** 짙은 앞머리에 묻히지 않게 눈썹은 속눈썹보다 더 어둡다 */
+const yunaBrows =
+  (rows: readonly string[], top: number): Layer =>
+  (p) =>
+    stampMirrored(p, rows, { apart: 5, top }, { K: tone('night', 0) });
 const UNIFORM_SLEEVE: Sleeve = { material: 'cream', base: 4, cuff: 'cream' };
 const YUNA: Folk = {
   arms: {
@@ -420,7 +485,7 @@ const YUNA: Folk = {
   behind: [PIGTAILS, NECK, UNIFORM, face(30), blush(9, 41)],
   moods: {
     // 못마땅한 눈썹
-    calm: [YUNA_EYES, mouth(['qqqq'], 43), ...YUNA_HAIR, facing(['KK...', '..KKK'], 5, 28)],
+    calm: [YUNA_EYES, mouth(['qqqq'], 43), ...YUNA_HAIR, yunaBrows(['KK...', '..KKK'], 28)],
     stirred: [
       YUNA_EYES,
       // 눈동자에 별이 뜬다
@@ -428,7 +493,7 @@ const YUNA: Folk = {
       blush(8, 41),
       mouth(['qqqqqqq', 'qRRRRRq', '.qTTTq.', '..qqq..'], 42),
       ...YUNA_HAIR,
-      facing(['.KKK.', 'K...K'], 5, 26),
+      yunaBrows(['.KKK.', 'K...K'], 26),
     ],
   },
   front: [],
