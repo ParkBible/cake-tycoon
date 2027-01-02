@@ -7,6 +7,7 @@ import {
   type GangId,
 } from '../../src/data/alley/cast.ts';
 import type { CustomerMood } from '../../src/data/customers.ts';
+import { MINGU_BUILD } from '../figure.ts';
 import type { Point } from '../mask.ts';
 import {
   MINI_COLORS,
@@ -163,14 +164,16 @@ function drawFoe(id: GangId, pose: FoePose): SpriteSource {
   const outfit = folk.OUTFITS[id];
   const { head: look, clothes, extraHeight = 0 } = outfit;
   const { behind, hairline, front, worn, faces } = HEADS[look];
-  const { arm, legs } = folk.limbsOf(outfit);
+  const { build, arm, legs } = folk.limbsOf(outfit);
+  const { radius } = build.arm;
   const drop = CANVAS.groundY - folk.CANVAS.groundY;
   const { onBody, armOf } = placedBody(folk.CANVAS, drop - extraHeight, shift);
   // 이마를 감싼 손은 얼굴보다 앞에 온다
   const isHoldingHead = pose === 'ouch';
   const farArm = armOf('far', {
     ...arm,
-    shoulder: folk.SHOULDER,
+    radius,
+    shoulder: build.shoulder,
     hand: farHand,
     ...(isHoldingHead && folk.HOLDING_HEAD),
   });
@@ -179,7 +182,7 @@ function drawFoe(id: GangId, pose: FoePose): SpriteSource {
       ...(isHoldingHead ? [] : [farArm]),
       standingLegs(CANVAS, { near, far }, { ...legs, hipY: legs.hipY + drop + shift[1] }),
       onBody(NECK, ...clothes),
-      armOf('near', { ...arm, shoulder: mirroredX(folk.SHOULDER), hand: nearHand }),
+      armOf('near', { ...arm, radius, shoulder: mirroredX(build.shoulder), hand: nearHand }),
       onBody(...behind, head(hairline), ...front, folk.turned(faces[mood], ...worn)),
       ...(isHoldingHead ? [farArm] : []),
     ],
@@ -257,6 +260,8 @@ const CROUCH_Y = 6;
 function drawFighter(pose: FighterPose): SpriteSource {
   const { near, far, shift, nearHand, farHand, face, effects = [] } = FIGHTER_STANCES[pose];
   const [, dy] = shift;
+  const { shoulder, arm } = MINGU_BUILD;
+  const sleeved = { ...walk.ARM, radius: arm.radius };
   const drop = CANVAS.groundY - mingu.CANVAS.groundY;
   const { onBody, armOf } = placedBody(mingu.CANVAS, drop, shift);
   // 몸을 낮추면 앞치마가 땅에 닿는 데서 끝나고, 무릎을 굽힌 발이 그 앞에 온다
@@ -270,9 +275,9 @@ function drawFighter(pose: FighterPose): SpriteSource {
   const isCrouching = dy >= CROUCH_Y;
   return drawMini(`fight-mingu-${pose}`, CANVAS, {
     body: [
-      armOf('far', { ...walk.ARM, shoulder: walk.SHOULDER, hand: farHand }),
+      armOf('far', { ...sleeved, shoulder, hand: farHand }),
       ...(isCrouching ? [torso, legs] : [legs, torso]),
-      armOf('near', { ...walk.ARM, shoulder: mirroredX(walk.SHOULDER), hand: nearHand }),
+      armOf('near', { ...sleeved, shoulder: mirroredX(shoulder), hand: nearHand }),
       onBody(mingu.headWith(face, TURN)),
     ],
     around: [groundShadow(CANVAS, 30), ...effects],

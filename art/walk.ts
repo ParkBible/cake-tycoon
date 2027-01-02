@@ -1,7 +1,8 @@
 import type { AlleyPose } from '../src/data/alley/cast.ts';
 import { centeredOn } from './centered.ts';
+import { reachOf, type ArmAngle, type Build } from './figure.ts';
 import { shadeOf } from './hair.ts';
-import { box, type Point, type StrandPoint } from './mask.ts';
+import { box, ellipse, type Point, type StrandPoint } from './mask.ts';
 import { movedBy, type Layer, type MiniCanvas } from './mini.ts';
 import type { Painter } from './painter.ts';
 import { tone, type Material } from './ramps.ts';
@@ -23,15 +24,45 @@ interface Step {
   readonly far: Foot;
   /** 두 발이 모일 때 몸이 올라가는 높이 */
   readonly rise: number;
-  /** 앞쪽 팔이 나간 거리의 비율. 앞이면 1, 뒤면 -1. 다리와 엇갈린다 */
-  readonly swing: number;
+  /** 두 팔의 각도. 다리와 엇갈린다 */
+  readonly nearArm: ArmAngle;
+  readonly farArm: ArmAngle;
 }
 
+const HANGING: ArmAngle = { lift: -4, bend: 8 };
+/** 앞으로 나간 팔은 팔꿈치가 굽고, 뒤로 간 팔은 거의 펴진다 */
+const FORWARD: ArmAngle = { lift: 14, bend: 20 };
+const BACKWARD: ArmAngle = { lift: -28, bend: 10 };
+
 const STEPS: Readonly<Record<AlleyPose, Step>> = {
-  stand: { near: { x: -3, lift: 0 }, far: { x: 3, lift: 0 }, rise: 0, swing: 0 },
-  'walk-1': { near: { x: 5, lift: 0 }, far: { x: -5, lift: 1 }, rise: 0, swing: -1 },
-  'walk-2': { near: { x: 0, lift: 0 }, far: { x: -1, lift: 3 }, rise: 1, swing: 0 },
-  'walk-3': { near: { x: -5, lift: 1 }, far: { x: 5, lift: 0 }, rise: 0, swing: 1 },
+  stand: {
+    near: { x: -2.6, lift: 0 },
+    far: { x: 2.6, lift: 0 },
+    rise: 0,
+    nearArm: HANGING,
+    farArm: HANGING,
+  },
+  'walk-1': {
+    near: { x: 4, lift: 0 },
+    far: { x: -5, lift: 1 },
+    rise: 0,
+    nearArm: BACKWARD,
+    farArm: FORWARD,
+  },
+  'walk-2': {
+    near: { x: 0, lift: 0 },
+    far: { x: -2, lift: 2 },
+    rise: 1,
+    nearArm: HANGING,
+    farArm: HANGING,
+  },
+  'walk-3': {
+    near: { x: -5, lift: 1 },
+    far: { x: 4, lift: 0 },
+    rise: 0,
+    nearArm: FORWARD,
+    farArm: BACKWARD,
+  },
 };
 
 /** 앞쪽 발과 뒤쪽 발 */
@@ -39,29 +70,35 @@ export type Footing = Pick<Step, 'near' | 'far'>;
 
 export interface Legs {
   readonly hipY: number;
-  readonly radius: number;
+  readonly build: Build['leg'];
   readonly leg: Material;
   readonly shoe: Material;
 }
+
+/** 무릎이 앞으로 나온 거리 */
+const KNEE = 0.8;
 
 /** 두 발을 딛고 선 다리 */
 export const standingLegs = (
   { centerX, groundY }: MiniCanvas,
   { near, far }: Footing,
-  { hipY, radius, leg, shoe }: Legs,
+  { hipY, build: { radius, hipX, shoe: size }, leg, shoe }: Legs,
 ): Layer => {
   const { strand } = centeredOn(centerX);
-  const drawLeg = (p: Painter, foot: Foot, hipX: number, isNear: boolean): void => {
+  const drawLeg = (p: Painter, foot: Foot, fromX: number, isNear: boolean): void => {
     const soleY = groundY - foot.lift;
+    const ankleY = soleY - size.height;
     const base = isNear ? 3 : 2;
-    p.cel(strand([hipX, hipY, radius], [foot.x, soleY - 3, radius]), leg, { base, line: 1 });
-    const left = centerX + foot.x - 3;
-    p.cel(box(left, soleY - 4, 8, 4, 1.5), shoe, { base: 2, line: isNear ? 1 : 0 });
-    if (isNear) p.set(left + 5, soleY - 3, tone(shoe, 4));
+    const knee: StrandPoint = [(fromX + foot.x) / 2 + KNEE, (hipY + ankleY) / 2, radius];
+    p.cel(strand([fromX, hipY, radius], knee, [foot.x, ankleY, radius]), leg, { base, line: 1 });
+    // 발꿈치보다 앞코가 길다
+    const left = Math.round(centerX + foot.x - size.width / 2 + 0.5);
+    p.cel(box(left, ankleY, size.width, size.height, 1), shoe, { base: 2, line: isNear ? 1 : 0 });
+    if (isNear) p.set(left + size.width - 2, ankleY + 1, tone(shoe, 4));
   };
   return (p) => {
-    drawLeg(p, far, 2, false);
-    drawLeg(p, near, -2, true);
+    drawLeg(p, far, hipX, false);
+    drawLeg(p, near, -hipX, true);
   };
 };
 
@@ -84,7 +121,36 @@ export interface Arm {
 
 type ArmSide = 'near' | 'far';
 
-/** 어깨에서 손까지. 앞쪽 팔이 뒤쪽 팔보다 밝다 */
+/** 꺾인 길을 따라 from에서 to까지. 길 전체가 0에서 1이다 */
+function partOf(path: readonly Point[], from: number, to: number, radius: number): StrandPoint[] {
+  const legs = path.slice(1).map((end, index) => {
+    const start = path[index] ?? end;
+    return { start, end, length: Math.hypot(end[0] - start[0], end[1] - start[1]) };
+  });
+  const total = legs.reduce((sum, { length }) => sum + length, 0);
+  const at = (t: number): StrandPoint => {
+    let left = t * total;
+    for (const { start, end, length } of legs) {
+      if (left <= length) {
+        const along = length === 0 ? 0 : left / length;
+        return [
+          start[0] + (end[0] - start[0]) * along,
+          start[1] + (end[1] - start[1]) * along,
+          radius,
+        ];
+      }
+      left -= length;
+    }
+    const [x, y] = path[path.length - 1] ?? [0, 0];
+    return [x, y, radius];
+  };
+  // 팔꿈치가 사이에 있으면 그 점도 지나야 꺾인 모양이 남는다
+  const elbow = (legs[0]?.length ?? 0) / total;
+  const hasElbow = legs.length > 1 && from < elbow && elbow < to;
+  return [at(from), ...(hasElbow ? [at(elbow)] : []), at(to)];
+}
+
+/** 어깨에서 손까지. 앞쪽 팔이 뒤쪽 팔보다 밝고, 소매 밖으로 손이 늘 보인다 */
 export const drawnArm = (
   { centerX }: MiniCanvas,
   side: ArmSide,
@@ -92,36 +158,32 @@ export const drawnArm = (
 ): Layer => {
   const { strand } = centeredOn(centerX);
   const isNear = side === 'near';
-  const at = (from: Point, to: Point, t: number): StrandPoint => [
-    from[0] + (to[0] - from[0]) * t,
-    from[1] + (to[1] - from[1]) * t,
-    radius,
-  ];
+  const path = elbow ? [shoulder, elbow, hand] : [shoulder, hand];
+  const part = (from: number, to: number) => strand(...partOf(path, from, to, radius));
   return (p) => {
-    // 굽힌 팔은 팔꿈치까지 옷으로 덮고, 그 앞만 곧은 팔처럼 그린다
-    const from = elbow ?? shoulder;
-    if (elbow) p.cel(strand(at(shoulder, elbow, 0), at(shoulder, elbow, 1)), sleeve, { base: 2 });
-    p.cel(strand(at(from, hand, 0.4), at(from, hand, 1)), 'skin', {
-      base: isNear ? 3 : 2,
-      line: 1,
-    });
-    if (wrist) {
-      const band = strand(at(from, hand, 0.7), at(from, hand, 0.78));
-      p.cel(band, wrist, { base: isNear ? 4 : 3, line: 1 });
-    }
-    const cloth = strand(at(from, hand, 0), at(from, hand, sleeveLength));
-    p.cel(cloth, sleeve, { base: isNear ? 3 : 2, line: 1, shade: shadeOf(cloth, 1) });
+    const base = isNear ? 3 : 2;
+    p.cel(part(0.3, 0.9), 'skin', { base, line: 1 });
+    p.cel(ellipse(centerX + hand[0], hand[1], radius), 'skin', { base, line: 1 });
+    if (wrist) p.cel(part(0.66, 0.74), wrist, { base: isNear ? 4 : 3, line: 1 });
+    const cloth = part(0, sleeveLength);
+    p.cel(cloth, sleeve, { base, line: 1, shade: shadeOf(cloth, 1) });
   };
 };
 
-const SWING_X = 4;
+export type WalkingArm = Omit<Arm, 'shoulder' | 'hand' | 'elbow' | 'radius'>;
 
-/** 앞쪽 팔이 pose에 맞춰 흔들린다. 뒤쪽 팔은 반대로 흔들리며 몸에 거의 가린다 */
-export const walkingArm = (canvas: MiniCanvas, pose: AlleyPose, side: ArmSide, arm: Arm): Layer => {
-  const swing = STEPS[pose].swing * (side === 'near' ? 1 : -1);
-  const [handX, handY] = arm.hand;
-  const hand: Point = [handX + swing * SWING_X, handY - Math.abs(swing)];
-  return drawnArm(canvas, side, { ...arm, hand });
+/** pose에 맞춰 팔꿈치까지 접히며 흔들리는 팔. 길이는 몸 틀이 정한 그대로다 */
+export const walkingArm = (
+  canvas: MiniCanvas,
+  pose: AlleyPose,
+  side: ArmSide,
+  build: Build,
+  clothes: WalkingArm,
+): Layer => {
+  const { nearArm, farArm } = STEPS[pose];
+  const shoulder = side === 'near' ? mirroredX(build.shoulder) : build.shoulder;
+  const reach = reachOf(shoulder, build.arm, side === 'near' ? nearArm : farArm);
+  return drawnArm(canvas, side, { ...clothes, ...reach, shoulder, radius: build.arm.radius });
 };
 
 /** 오른쪽 어깨와 손의 자리를 왼쪽으로 뒤집는다 */
