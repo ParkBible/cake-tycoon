@@ -56,6 +56,8 @@ export interface Outfit {
   readonly leg: Material;
   readonly shoe: Material;
   readonly sleeve: Material;
+  /** 윗옷의 바탕 밝기가 보통(3)이 아니면 소매도 맞춘다 */
+  readonly sleeveBase?: Tone;
   /** 소매가 덮는 만큼. 0.7을 넘으면 손까지 가린다 */
   readonly sleeveLength: number;
   /** 다리 위로 입은 옷. 아래에 있는 것부터 */
@@ -101,6 +103,7 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
     leg: 'hazel',
     shoe: 'choco',
     sleeve: 'cream',
+    sleeveBase: 4,
     sleeveLength: 0.36,
     clothes: [shirt('cream', 4), STRIPES, APRON],
   },
@@ -109,6 +112,7 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
     leg: 'night',
     shoe: 'choco',
     sleeve: 'caramel',
+    sleeveBase: 2,
     sleeveLength: 0.64,
     clothes: [shirt('caramel', 2), turned(SHIRT_AND_TIE)],
   },
@@ -126,6 +130,7 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
     leg: 'cream',
     shoe: 'choco',
     sleeve: 'cream',
+    sleeveBase: 4,
     sleeveLength: 0.64,
     clothes: [shirt('cream', 4), skirt('navy', 37.6), turned(SAILOR)],
   },
@@ -134,6 +139,7 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
     leg: 'night',
     shoe: 'berry',
     sleeve: 'lilac',
+    sleeveBase: 2,
     sleeveLength: 0.7,
     clothes: [shirt('lilac', 2), turned(GOLD_CHAIN)],
   },
@@ -142,6 +148,7 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
     leg: 'night',
     shoe: 'cream',
     sleeve: 'night',
+    sleeveBase: 2,
     sleeveLength: 0.7,
     clothes: [topOn(BIG_BUILD, 'night', 2), turned(TRACKSUIT)],
     extraHeight: 3,
@@ -152,6 +159,7 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
     leg: 'navy',
     shoe: 'red',
     sleeve: 'sky',
+    sleeveBase: 2,
     sleeveLength: 0.7,
     clothes: [shirt('sky', 2), turned(HOOD)],
   },
@@ -160,6 +168,7 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
     leg: 'cream',
     shoe: 'night',
     sleeve: 'cream',
+    sleeveBase: 4,
     sleeveLength: 0.7,
     clothes: [shirt('cream', 4), turned(WHITE_SUIT)],
   },
@@ -207,6 +216,7 @@ export const HOLDING_HEAD = {
 /** 옷에 맞춘 팔과 다리 */
 export function limbsOf({
   sleeve,
+  sleeveBase,
   sleeveLength,
   leg,
   shoe,
@@ -215,7 +225,7 @@ export function limbsOf({
 }: Outfit): { readonly build: Build; readonly arm: ArmClothes; readonly legs: Legs } {
   return {
     build,
-    arm: { sleeve, sleeveLength },
+    arm: { sleeve, sleeveLength, ...(sleeveBase && { sleeveBase }) },
     legs: { hipY: legTopOf(build) - extraHeight, size: build.leg, leg, shoe },
   };
 }

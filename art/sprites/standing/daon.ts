@@ -5,6 +5,7 @@ import {
   type DaonOutfit,
 } from '../../../src/data/people.ts';
 import { shadeOf } from '../../hair.ts';
+import { drawLimb } from '../../limb.ts';
 import type { Point, StrandPoint } from '../../mask.ts';
 import { both, box, ellipse, shifted, union, without } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
@@ -67,7 +68,8 @@ const dressArms = (mood: DaonMood): readonly Layer[] =>
         [shoulderX * side, shoulderY, 4],
         [(shoulderX + 1.4) * side, shoulderY + 2.6, 4.2],
       );
-      p.cel(puff, 'gold', { line: 1, shade: shadeOf(puff, 2) });
+      const shoulderCap = ellipse(CX + shoulderX * side, shoulderY, 4.6);
+      drawLimb(p, puff, shoulderCap, { material: 'gold', base: 3, shadeWidth: 2 });
       p.cel(strand([8 * side, 80.4, 1.3], [14 * side, 79, 1.3]), 'cream', { base: 4, line: 1 });
     },
   ]);

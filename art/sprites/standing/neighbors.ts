@@ -1,9 +1,9 @@
 import { NEIGHBOR_IDS, type NeighborId } from '../../../src/data/alley/cast.ts';
 import { shadeOf } from '../../hair.ts';
-import { both, box, ellipse, polygon, without } from '../../mask.ts';
+import { both, box, ellipse, polygon, without, type Mask } from '../../mask.ts';
 import type { Layer } from '../../mini.ts';
 import { tone } from '../../ramps.ts';
-import type { SpriteSource } from '../../sprite.ts';
+import { TRANSPARENT, type SpriteSource } from '../../sprite.ts';
 import {
   FACE_COLORS,
   RIBBON,
@@ -34,10 +34,17 @@ const SLIM_HANDS = handsOf(SLIM_BUST);
 
 // ── 덕배: 밀짚모자를 쓴 과일 장수 ──
 
+/** 맨 바깥 칸은 빼고 칠한다. 줄무늬가 거기까지 가면 바깥선이 두 색으로 토막 난다 */
 const STRIPES: Layer = (p) => {
   for (let y = 58; y < STANDING.height; y += 7) {
-    p.recolor(box(0, y, STANDING.width, 3), tone('cream', 4), tone('sage', 3));
-    p.recolor(box(0, y, STANDING.width, 3), tone('cream', 3), tone('sage', 2));
+    const band = box(0, y, STANDING.width, 3);
+    const inner: Mask = {
+      bounds: band.bounds,
+      has: (x, row) =>
+        band.has(x, row) && p.get(x - 1, row) !== TRANSPARENT && p.get(x + 1, row) !== TRANSPARENT,
+    };
+    p.recolor(inner, tone('cream', 4), tone('sage', 3));
+    p.recolor(inner, tone('cream', 3), tone('sage', 2));
   }
 };
 const STRIPED_SHIRT: Layer = (p) => {

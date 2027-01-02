@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creaseOf, drawLimb } from '../../art/limb.ts';
+import { drawLimb } from '../../art/limb.ts';
 import { box } from '../../art/mask.ts';
 import { Painter } from '../../art/painter.ts';
 import { tone } from '../../art/ramps.ts';
@@ -21,10 +21,5 @@ describe('몸통에서 이어진 팔', () => {
       expect(p.get(2, y)).toBe(tone('navy', 2));
       expect(p.get(7, y)).toBe(tone('navy', 2));
     }
-  });
-
-  it('가장 어두운 바탕에서도 주름 색이 있다', () => {
-    expect(creaseOf(0)).toBe(0);
-    expect(creaseOf(4)).toBe(3);
   });
 });

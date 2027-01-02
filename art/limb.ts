@@ -9,7 +9,7 @@ import { tone, type Material, type Tone } from './ramps.ts';
 
 const CREASES = { 0: 0, 1: 0, 2: 1, 3: 2, 4: 3 } as const satisfies Readonly<Record<Tone, Tone>>;
 /** 몸 앞에 놓인 팔의 가장자리 색. 바탕보다 한 단계만 어둡다 */
-export const creaseOf = (base: Tone): Tone => CREASES[base];
+const creaseOf = (base: Tone): Tone => CREASES[base];
 
 /** 몸통에서 이어져 나온 팔이나 소매. shoulder 안에는 선을 긋지 않아서 옷이 끊기지 않는다 */
 export function drawLimb(
