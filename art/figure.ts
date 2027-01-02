@@ -7,7 +7,7 @@ import type { Material, Tone } from './ramps.ts';
 // 작은 사람의 몸 틀. 관절 자리와 팔다리 길이를 체형마다 한 번만 정하고, 옷은 그 위에 입힌다.
 // 사람마다 팔다리를 따로 그리면 길이가 어긋나고, 걸을 때 팔이 늘어났다 줄었다 한다.
 
-/** 몸의 치수. x는 모두 가운데에서 잰 거리고, 팔다리 길이는 자세가 바뀌어도 그대로다 */
+/** 몸의 치수. x는 모두 가운데에서 잰 거리다. 다리는 엉덩이와 발 자리를 이어서 길이가 정해진다 */
 export interface Build {
   /** 도화지의 가운데 */
   readonly centerX: number;
@@ -67,6 +67,9 @@ export const SAEMI_BUILD: Build = {
   leg: { radius: 2, hipX: 2.3, shoe: { width: 6, height: 3 } },
 };
 
+/** 다리가 몸통 밑에서 시작하는 높이. 윗옷 끝에 살짝 겹쳐야 틈이 안 보인다 */
+export const legTopOf = ({ hip }: Build): number => hip[1] - 0.6;
+
 /** 목에서 엉덩이까지의 몸통. 허리가 살짝 들어간다 */
 export function torsoOf({ centerX, shoulder, neckY, waist, hip }: Build): Mask {
   const [shoulderX, shoulderY] = shoulder;
@@ -109,4 +112,23 @@ export function reachOf(
     elbow,
     hand: [elbow[0] + Math.sin(foreAngle) * fore, elbow[1] + Math.cos(foreAngle) * fore],
   };
+}
+
+/**
+ * 정해진 자리에 손을 대는 팔의 팔꿈치. 손이 가까우면 팔꿈치가 아래로 굽어 팔 길이가 그대로 남는다.
+ * 팔보다 먼 자리면 null이다. 뻗은 주먹은 만화처럼 늘려서 곧게 그린다.
+ */
+export function elbowTo(shoulder: Point, { upper, fore }: Build['arm'], hand: Point): Point | null {
+  const [dx, dy] = [hand[0] - shoulder[0], hand[1] - shoulder[1]];
+  const distance = Math.hypot(dx, dy);
+  if (distance >= upper + fore || distance <= Math.abs(upper - fore)) return null;
+  // 어깨와 손을 이은 선에서 팔꿈치까지: 선을 따라간 거리와 선에서 벗어난 거리
+  const along = (distance ** 2 + upper ** 2 - fore ** 2) / (2 * distance);
+  const aside = Math.sqrt(Math.max(0, upper ** 2 - along ** 2));
+  const [ux, uy] = [dx / distance, dy / distance];
+  const sideSign = ux >= 0 ? 1 : -1;
+  return [
+    shoulder[0] + ux * along - uy * aside * sideSign,
+    shoulder[1] + uy * along + ux * aside * sideSign,
+  ];
 }

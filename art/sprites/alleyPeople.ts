@@ -9,7 +9,7 @@ import {
   type PasserbyLook,
 } from '../../src/data/alley/cast.ts';
 import { centeredOn } from '../centered.ts';
-import { BIG_BUILD, FOLK_BUILD, topOn, type Build } from '../figure.ts';
+import { BIG_BUILD, FOLK_BUILD, legTopOf, topOn, type Build } from '../figure.ts';
 import { shadeOf } from '../hair.ts';
 import { box, union } from '../mask.ts';
 import {
@@ -56,7 +56,7 @@ export interface Outfit {
   readonly leg: Material;
   readonly shoe: Material;
   readonly sleeve: Material;
-  /** 소매가 덮는 만큼. 1이면 손목까지다 */
+  /** 소매가 덮는 만큼. 0.7을 넘으면 손까지 가린다 */
   readonly sleeveLength: number;
   /** 다리 위로 입은 옷. 아래에 있는 것부터 */
   readonly clothes: readonly Layer[];
@@ -216,7 +216,7 @@ export function limbsOf({
   return {
     build,
     arm: { sleeve, sleeveLength },
-    legs: { hipY: build.hip[1] - 0.6 - extraHeight, build: build.leg, leg, shoe },
+    legs: { hipY: legTopOf(build) - extraHeight, size: build.leg, leg, shoe },
   };
 }
 

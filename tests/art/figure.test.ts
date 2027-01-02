@@ -4,6 +4,7 @@ import {
   FOLK_BUILD,
   MINGU_BUILD,
   SAEMI_BUILD,
+  elbowTo,
   reachOf,
   torsoOf,
 } from '../../art/figure.ts';
@@ -29,7 +30,7 @@ describe('몸 틀', () => {
     }
   });
 
-  it.each(builds)('%s: 내린 손은 허리보다 아래, 무릎보다 위에 온다', (_name, build) => {
+  it.each(builds)('%s: 내린 손은 허리보다 아래, 엉덩이 언저리에 온다', (_name, build) => {
     const { hand } = reachOf(build.shoulder, build.arm, { lift: 0, bend: 0 });
     expect(hand[1]).toBeGreaterThan(build.waist[1]);
     expect(hand[1]).toBeLessThan(build.hip[1] + 3);
@@ -50,5 +51,27 @@ describe('팔 들기', () => {
     const at = (lift: number) => reachOf([0, 0], FOLK_BUILD.arm, { lift, bend: 0 }).hand[0];
     expect(at(20)).toBeGreaterThan(0);
     expect(at(-20)).toBeLessThan(0);
+  });
+});
+
+describe('정해진 자리에 손 대기', () => {
+  const { arm } = MINGU_BUILD;
+
+  it.each([[[3, 4]], [[-4, 1]], [[2, -5]], [[0, 6]]] as const)(
+    '손이 가까우면(%j) 팔꿈치가 굽어 팔 길이가 그대로다',
+    (hand) => {
+      const elbow = elbowTo([0, 0], arm, hand);
+      if (!elbow) throw new Error('팔꿈치가 굽어야 한다');
+      expect(distance([0, 0], elbow)).toBeCloseTo(arm.upper);
+      expect(distance(elbow, hand)).toBeCloseTo(arm.fore);
+    },
+  );
+
+  it('옆으로 든 팔은 어느 쪽이든 팔꿈치가 아래로 처진다', () => {
+    for (const x of [-6, 6]) expect(elbowTo([0, 0], arm, [x, 0])?.[1]).toBeGreaterThan(0);
+  });
+
+  it('팔보다 먼 자리는 굽히지 않는다', () => {
+    expect(elbowTo([0, 0], arm, [20, 0])).toBeNull();
   });
 });

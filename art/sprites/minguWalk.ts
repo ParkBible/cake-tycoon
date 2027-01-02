@@ -1,6 +1,6 @@
 import { ALLEY_POSES, type AlleyPose } from '../../src/data/alley/cast.ts';
 import { centeredOn } from '../centered.ts';
-import { MINGU_BUILD as BUILD, topOn } from '../figure.ts';
+import { MINGU_BUILD as BUILD, legTopOf, topOn } from '../figure.ts';
 import { shadeOf } from '../hair.ts';
 import { box, union } from '../mask.ts';
 import { MINI_COLORS, drawMini, type Layer } from '../mini.ts';
@@ -34,7 +34,12 @@ export const ARM = {
   sleeveLength: 0.3,
   wrist: 'cream',
 } as const;
-export const LEGS = { hipY: 44, build: BUILD.leg, leg: 'night', shoe: 'choco' } as const;
+export const LEGS = {
+  hipY: legTopOf(BUILD),
+  size: BUILD.leg,
+  leg: 'night',
+  shoe: 'choco',
+} as const;
 
 const drawWalk = (pose: AlleyPose): SpriteSource =>
   drawMini(`alley-mingu-${pose}`, CANVAS, {

@@ -61,7 +61,8 @@ const STEPS: Readonly<Record<AlleyPose, Step>> = {
     far: { x: 4, lift: 0 },
     rise: 0,
     nearArm: FORWARD,
-    farArm: BACKWARD,
+    // 더 뒤로 가면 손이 몸에 가려 어깨만 혹처럼 남는다
+    farArm: HANGING,
   },
 };
 
@@ -70,7 +71,7 @@ export type Footing = Pick<Step, 'near' | 'far'>;
 
 export interface Legs {
   readonly hipY: number;
-  readonly build: Build['leg'];
+  readonly size: Build['leg'];
   readonly leg: Material;
   readonly shoe: Material;
 }
@@ -82,19 +83,22 @@ const KNEE = 0.8;
 export const standingLegs = (
   { centerX, groundY }: MiniCanvas,
   { near, far }: Footing,
-  { hipY, build: { radius, hipX, shoe: size }, leg, shoe }: Legs,
+  { hipY, size: { radius, hipX, shoe: shoeSize }, leg, shoe }: Legs,
 ): Layer => {
   const { strand } = centeredOn(centerX);
   const drawLeg = (p: Painter, foot: Foot, fromX: number, isNear: boolean): void => {
     const soleY = groundY - foot.lift;
-    const ankleY = soleY - size.height;
+    const ankleY = soleY - shoeSize.height;
     const base = isNear ? 3 : 2;
     const knee: StrandPoint = [(fromX + foot.x) / 2 + KNEE, (hipY + ankleY) / 2, radius];
     p.cel(strand([fromX, hipY, radius], knee, [foot.x, ankleY, radius]), leg, { base, line: 1 });
     // 발꿈치보다 앞코가 길다
-    const left = Math.round(centerX + foot.x - size.width / 2 + 0.5);
-    p.cel(box(left, ankleY, size.width, size.height, 1), shoe, { base: 2, line: isNear ? 1 : 0 });
-    if (isNear) p.set(left + size.width - 2, ankleY + 1, tone(shoe, 4));
+    const left = Math.round(centerX + foot.x - shoeSize.width / 2 + 0.5);
+    p.cel(box(left, ankleY, shoeSize.width, shoeSize.height, 1), shoe, {
+      base: 2,
+      line: isNear ? 1 : 0,
+    });
+    if (isNear) p.set(left + shoeSize.width - 2, ankleY + 1, tone(shoe, 4));
   };
   return (p) => {
     drawLeg(p, far, hipX, false);
@@ -107,11 +111,11 @@ export const walkingLegs = (canvas: MiniCanvas, pose: AlleyPose, legs: Legs): La
 
 export interface Arm {
   readonly shoulder: Point;
-  /** 손의 자리. 걸을 때는 팔을 늘어뜨린 자리 */
+  /** 손의 자리 */
   readonly hand: Point;
   readonly radius: number;
   readonly sleeve: Material;
-  /** 소매가 덮는 만큼. 1이면 손목까지다 */
+  /** 소매가 덮는 만큼. 0.7을 넘으면 손까지 가린다 */
   readonly sleeveLength: number;
   /** 손목에 감은 것 */
   readonly wrist?: Material;
@@ -123,14 +127,14 @@ type ArmSide = 'near' | 'far';
 
 /** 꺾인 길을 따라 from에서 to까지. 길 전체가 0에서 1이다 */
 function partOf(path: readonly Point[], from: number, to: number, radius: number): StrandPoint[] {
-  const legs = path.slice(1).map((end, index) => {
+  const segments = path.slice(1).map((end, index) => {
     const start = path[index] ?? end;
     return { start, end, length: Math.hypot(end[0] - start[0], end[1] - start[1]) };
   });
-  const total = legs.reduce((sum, { length }) => sum + length, 0);
+  const total = segments.reduce((sum, { length }) => sum + length, 0);
   const at = (t: number): StrandPoint => {
     let left = t * total;
-    for (const { start, end, length } of legs) {
+    for (const { start, end, length } of segments) {
       if (left <= length) {
         const along = length === 0 ? 0 : left / length;
         return [
@@ -145,12 +149,12 @@ function partOf(path: readonly Point[], from: number, to: number, radius: number
     return [x, y, radius];
   };
   // 팔꿈치가 사이에 있으면 그 점도 지나야 꺾인 모양이 남는다
-  const elbow = (legs[0]?.length ?? 0) / total;
-  const hasElbow = legs.length > 1 && from < elbow && elbow < to;
+  const elbow = (segments[0]?.length ?? 0) / total;
+  const hasElbow = segments.length > 1 && from < elbow && elbow < to;
   return [at(from), ...(hasElbow ? [at(elbow)] : []), at(to)];
 }
 
-/** 어깨에서 손까지. 앞쪽 팔이 뒤쪽 팔보다 밝고, 소매 밖으로 손이 늘 보인다 */
+/** 어깨에서 손까지. 앞쪽 팔이 뒤쪽 팔보다 밝다 */
 export const drawnArm = (
   { centerX }: MiniCanvas,
   side: ArmSide,

@@ -1,6 +1,6 @@
 import { ALLEY_POSES, type AlleyPose } from '../../src/data/alley/cast.ts';
 import { centeredOn } from '../centered.ts';
-import { SAEMI_BUILD as BUILD } from '../figure.ts';
+import { SAEMI_BUILD as BUILD, legTopOf } from '../figure.ts';
 import { box, union } from '../mask.ts';
 import { MINI_COLORS, drawMini, movedBy, type Layer } from '../mini.ts';
 import { tone } from '../ramps.ts';
@@ -14,11 +14,22 @@ const CX = CANVAS.centerX;
 const { symmetric } = centeredOn(CX);
 
 const dress: Layer = (p) => {
-  p.cel(symmetric([3, 25], [5.4, 28.4], [4.4, 33.4], [6.4, 36.6], [8, 39.4], [4, 40.4]), 'cream', {
-    base: 4,
-    line: 1,
-    shade: union(box(CX - 4, 37, 1, 4), box(CX + 1, 37, 1, 4), box(CX + 4, 36, 6, 5)),
-  });
+  p.cel(
+    symmetric(
+      [3, BUILD.neckY],
+      [5.4, 28.4],
+      BUILD.waist,
+      [BUILD.hip[0] + 1, BUILD.hip[1]],
+      [8, 39.4],
+      [4, 40.4],
+    ),
+    'cream',
+    {
+      base: 4,
+      line: 1,
+      shade: union(box(CX - 4, 37, 1, 4), box(CX + 1, 37, 1, 4), box(CX + 4, 36, 6, 5)),
+    },
+  );
   p.fill(box(CX - 4, 33, 9, 2), tone('rose', 2));
   p.stamp(['Ccc..ccC', '.CchhcC.', '..h..h..'], CX - 4 + TURN, 27, MINI_COLORS);
 };
@@ -29,7 +40,12 @@ const drawWalk = (pose: AlleyPose): SpriteSource =>
   drawMini(`alley-saemi-${pose}`, CANVAS, {
     body: [
       risen(pose, backHair, walkingArm(CANVAS, pose, 'far', BUILD, ARM)),
-      walkingLegs(CANVAS, pose, { hipY: 37, build: BUILD.leg, leg: 'skin', shoe: 'berry' }),
+      walkingLegs(CANVAS, pose, {
+        hipY: legTopOf(BUILD),
+        size: BUILD.leg,
+        leg: 'skin',
+        shoe: 'berry',
+      }),
       risen(
         pose,
         dress,
