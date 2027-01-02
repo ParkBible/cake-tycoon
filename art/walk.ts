@@ -1,8 +1,8 @@
 import type { AlleyPose } from '../src/data/alley/cast.ts';
 import { centeredOn } from './centered.ts';
 import { reachOf, type ArmAngle, type Build } from './figure.ts';
-import { shadeOf } from './hair.ts';
-import { box, ellipse, type Point, type StrandPoint } from './mask.ts';
+import { drawLimb } from './limb.ts';
+import { box, ellipse, union, type Point, type StrandPoint } from './mask.ts';
 import { movedBy, type Layer, type MiniCanvas } from './mini.ts';
 import type { Painter } from './painter.ts';
 import { tone, type Material, type Tone } from './ramps.ts';
@@ -115,7 +115,7 @@ export interface Arm {
   readonly hand: Point;
   readonly radius: number;
   readonly sleeve: Material;
-  /** 소매의 바탕 밝기. 적지 않으면 팔과 같다 */
+  /** 소매의 바탕 밝기. 윗옷과 같아야 팔이 따로 붙인 것처럼 보이지 않는다. 적지 않으면 팔과 같다 */
   readonly sleeveBase?: Tone;
   /** 소매가 덮는 만큼. 0.7을 넘으면 손까지 가린다 */
   readonly sleeveLength: number;
@@ -156,6 +156,8 @@ function partOf(path: readonly Point[], from: number, to: number, radius: number
   return [at(from), ...(hasElbow ? [at(elbow)] : []), at(to)];
 }
 
+const darker = (a: Tone, b: Tone): Tone => (a < b ? a : b);
+
 /** 어깨에서 손까지. 앞쪽 팔이 뒤쪽 팔보다 밝다 */
 export const drawnArm = (
   { centerX }: MiniCanvas,
@@ -168,11 +170,19 @@ export const drawnArm = (
   const part = (from: number, to: number) => strand(...partOf(path, from, to, radius));
   return (p) => {
     const base = isNear ? 3 : 2;
-    p.cel(part(0.3, 0.9), 'skin', { base, line: 1 });
-    p.cel(ellipse(centerX + hand[0], hand[1], radius), 'skin', { base, line: 1 });
-    if (wrist) p.cel(part(0.66, 0.74), wrist, { base: isNear ? 4 : 3, line: 1 });
-    const cloth = part(0, sleeveLength);
-    p.cel(cloth, sleeve, { base: sleeveBase ?? base, line: 1, shade: shadeOf(cloth, 1) });
+    const fist = ellipse(centerX + hand[0], hand[1], radius);
+    // 소매 밑은 끝자락만 겹쳐 칠한다. 더 올라가면 접힌 팔꿈치에서 살이 삐져나온다.
+    // 손은 흰 치마나 얼굴 앞에서도 보여야 해서 선을 또렷하게 두른다
+    const skin = union(part(Math.max(0.3, sleeveLength - 0.1), 0.9), fist);
+    p.cel(skin, 'skin', { base, line: 1 });
+    if (wrist) p.cel(part(0.66, 0.74), wrist, { base: isNear ? 4 : 3, line: 2 });
+    const clothBase = sleeveBase ?? base;
+    const shoulderCap = ellipse(centerX + shoulder[0], shoulder[1], radius + 0.8);
+    drawLimb(p, part(0, sleeveLength), shoulderCap, {
+      material: sleeve,
+      base: isNear ? clothBase : darker(clothBase, base),
+      shadeWidth: 1,
+    });
   };
 };
 
