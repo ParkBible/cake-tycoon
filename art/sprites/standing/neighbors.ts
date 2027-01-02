@@ -17,6 +17,7 @@ import {
   openEyes,
   pair,
   shape,
+  stampMirrored,
   stroke,
   symmetric,
 } from '../../standing.ts';
@@ -276,6 +277,8 @@ const SUNDEOK: Folk = {
 
 // ── 학생: 양 갈래 머리 ──
 
+/** 새미의 밝은 갈색과 헷갈리지 않게 짙은 갈색으로 둔다 */
+const YUNA_HAIR_COLOR = 'choco';
 const PIGTAILS: Layer = (p) => {
   drawLockPair(
     p,
@@ -286,7 +289,7 @@ const PIGTAILS: Layer = (p) => {
       [25, 54, 4],
       [23, 63, 0.8],
     ],
-    { hair: 'hazel', base: 2 },
+    { hair: YUNA_HAIR_COLOR, base: 1 },
   );
   drawLockPair(
     p,
@@ -296,7 +299,7 @@ const PIGTAILS: Layer = (p) => {
       [20.4, 45, 2.8],
       [21.4, 55, 0.6],
     ],
-    { hair: 'hazel', isShiny: true },
+    { hair: YUNA_HAIR_COLOR, base: 2, isShiny: true },
   );
 };
 const HAIR_TIES: Layer = (p) => {
@@ -407,9 +410,14 @@ const YUNA_EYES = openEyes({
 });
 /** 눈썹이 앞머리 위로 비쳐야 해서 앞머리까지 표정에 넣는다 */
 const YUNA_HAIR: readonly Layer[] = [
-  cap(YUNA_FRINGE, 'hazel', ellipse(CX, 32, 19, 18), YUNA_PARTINGS),
+  cap(YUNA_FRINGE, YUNA_HAIR_COLOR, ellipse(CX, 32, 19, 18), YUNA_PARTINGS, 2),
   HAIR_TIES,
 ];
+/** 짙은 앞머리에 묻히지 않게 눈썹은 속눈썹보다 더 어둡다 */
+const yunaBrows =
+  (rows: readonly string[], top: number): Layer =>
+  (p) =>
+    stampMirrored(p, rows, { apart: 5, top }, { K: tone('night', 0) });
 const UNIFORM_SLEEVE: Sleeve = { material: 'cream', base: 4, cuff: 'cream' };
 const YUNA: Folk = {
   arms: {
@@ -420,7 +428,7 @@ const YUNA: Folk = {
   behind: [PIGTAILS, NECK, UNIFORM, face(30), blush(9, 41)],
   moods: {
     // 못마땅한 눈썹
-    calm: [YUNA_EYES, mouth(['qqqq'], 43), ...YUNA_HAIR, facing(['KK...', '..KKK'], 5, 28)],
+    calm: [YUNA_EYES, mouth(['qqqq'], 43), ...YUNA_HAIR, yunaBrows(['KK...', '..KKK'], 28)],
     stirred: [
       YUNA_EYES,
       // 눈동자에 별이 뜬다
@@ -428,7 +436,7 @@ const YUNA: Folk = {
       blush(8, 41),
       mouth(['qqqqqqq', 'qRRRRRq', '.qTTTq.', '..qqq..'], 42),
       ...YUNA_HAIR,
-      facing(['.KKK.', 'K...K'], 5, 26),
+      yunaBrows(['.KKK.', 'K...K'], 26),
     ],
   },
   front: [],

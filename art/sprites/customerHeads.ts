@@ -33,16 +33,16 @@ const SHINE = without(DOME, shifted(DOME, 0, 1.6));
 type Tips = readonly (readonly [number, number])[];
 /** 정수리를 덮고 이마로 내려온 머리. 끝마다 결을 하나씩 그어 가닥을 나눈다 */
 const cap =
-  (mask: Mask, hair: Material, tips: Tips): Layer =>
+  (mask: Mask, hair: Material, tips: Tips, base = baseOf(hair)): Layer =>
   (p) => {
-    p.cel(mask, hair, { base: baseOf(hair), line: 1, shade: shadeOf(mask, 1) });
+    p.cel(mask, hair, { base, line: 1, shade: shadeOf(mask, 1) });
     p.tint(both(mask, SHINE), 1);
     for (const [x, y] of tips) drawParting(p, hair, [x, y], [x, y - 3], [x * 0.8, y - 7]);
   };
 const locks =
-  (points: readonly StrandPoint[], hair: Material): Layer =>
+  (points: readonly StrandPoint[], hair: Material, base = baseOf(hair)): Layer =>
   (p) =>
-    drawLockPair(p, points, { hair, base: baseOf(hair), shadeWidth: 1 });
+    drawLockPair(p, points, { hair, base, shadeWidth: 1 });
 
 const FRINGE = shape(
   [0, 3],
@@ -466,8 +466,9 @@ export const HEADS: Readonly<Record<HeadId, Head>> = {
   short: { ...PLAIN, hairline: 12, front: [cap(CROP, 'night', CROP_TIPS)] },
   student: {
     ...PLAIN,
-    behind: [locks(PIGTAIL, 'hazel')],
-    front: [cap(FRINGE, 'hazel', FRINGE_TIPS), PIGTAIL_TIES],
+    // 새미의 밝은 갈색과도, 단발 손님의 갈색과도 다르게 한 단계 짙게 칠한다
+    behind: [locks(PIGTAIL, 'choco', 2)],
+    front: [cap(FRINGE, 'choco', FRINGE_TIPS, 2), PIGTAIL_TIES],
   },
   granny: {
     ...PLAIN,
