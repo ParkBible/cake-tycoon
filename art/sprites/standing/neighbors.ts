@@ -6,7 +6,6 @@ import { tone } from '../../ramps.ts';
 import { TRANSPARENT, type SpriteSource } from '../../sprite.ts';
 import {
   FACE_COLORS,
-  RIBBON,
   SMILING_EYES,
   STANDING,
   SWEAT,
@@ -18,7 +17,6 @@ import {
   openEyes,
   pair,
   shape,
-  strand,
   stroke,
   symmetric,
 } from '../../standing.ts';
@@ -344,21 +342,48 @@ const YUNA_PARTINGS: readonly Parting[] = [
     [-10, 16],
   ],
 ];
+/** 회색 체크무늬 주름치마 */
+const CHECKED_SKIRT: Layer = (p) => {
+  const cloth = symmetric([12, 84], [16, 98], [6, 100]);
+  p.cel(cloth, 'silver', { base: 2, line: 1, shade: shadeOf(cloth, 2) });
+  for (const x of [-12, -6, 0, 6, 12]) {
+    p.recolor(box(CX + x, 84, 1, 16), tone('silver', 2), tone('navy', 2));
+  }
+  p.recolor(box(0, 88, STANDING.width, 1), tone('silver', 2), tone('navy', 2));
+};
+/** 책가방 끈. 몸통과 조끼 앞섶에 나눠 그려서, 이어지는 자리에 선이 생기지 않게 면으로 칠한다 */
+const schoolbagStraps =
+  (until: number): Layer =>
+  (p) => {
+    for (const left of [CX - 11, CX + 8]) {
+      p.rect(left, 53, 3, until - 53, tone('choco', 1));
+      p.rect(left + 1, 54, 1, until - 54, tone('choco', 2));
+    }
+  };
 const UNIFORM: Layer = (p) => {
-  wornOn(SLIM_BUST, 'cream', 4)(p);
-  p.cel(shape([-5, 49], [5, 49], [0, 60]), 'skin', { base: 2, line: 1 });
-  for (const flap of pair(shape([0, 62], [-5, 50], [-14, 54], [-13, 62], [-6, 66]))) {
-    p.cel(flap, 'navy', { base: 2, line: 1 });
+  wornOn(SLIM_BUST, 'navy', 2)(p);
+  CHECKED_SKIRT(p);
+  schoolbagStraps(84)(p);
+};
+/** 소매 없는 조끼라서 어깨와 앞섶은 셔츠 소매보다 위에 온다 */
+const VEST_FRONT: Layer = (p) => {
+  const front = symmetric([5, 50], [13, 53], [12.4, 60], [10.4, 68], [9, 72]);
+  p.fill(front, tone('navy', 2));
+  for (const edge of [-1, 1]) {
+    stroke(p, tone('navy', 1), [12 * edge, 53], [11.4 * edge, 60], [9.6 * edge, 68]);
   }
-  for (const side of [-1, 1]) {
-    stroke(p, tone('cream', 4), [12 * side, 58], [6 * side, 63], [1.4 * side, 60]);
+  // 목둘레에 흰 줄을 두른 조끼 사이로 셔츠가 보인다
+  p.fill(shape([-8, 50], [8, 50], [0, 76]), tone('cream', 2));
+  p.fill(shape([-6.6, 50], [6.6, 50], [0, 72]), tone('cream', 4));
+  p.cel(shape([-2, 57], [2, 57], [3, 67], [0, 71], [-3, 67]), 'berry', { base: 2, line: 1 });
+  stroke(p, tone('berry', 4), [-1, 64], [1, 62]);
+  for (const collar of pair(shape([0, 57], [-4, 49], [-8, 51], [-6.4, 59]))) {
+    p.cel(collar, 'cream', { base: 4, line: 1 });
   }
-  p.stamp(RIBBON, CX - 3, 61, FACE_COLORS);
-  // 책가방 끈
-  for (const strap of pair(strand([-7.6, 65, 1.5], [-7.6, 78, 1.5], [-8.6, 88, 1.5]))) {
-    p.cel(strap, 'choco', { line: 1 });
-  }
-  p.cel(symmetric([13, 86], [16, 98], [6, 100]), 'navy', { base: 2, line: 1 });
+  p.cel(box(CX - 2, 55, 4, 4, 1), 'berry', { base: 2, line: 1 });
+  schoolbagStraps(72)(p);
+  // 명찰
+  p.cel(box(CX + 3, 69, 5, 3), 'gold', { base: 4, line: 1 });
 };
 const YUNA_EYES = openEyes({
   rows: [
@@ -381,12 +406,12 @@ const YUNA_HAIR: readonly Layer[] = [
   cap(YUNA_FRINGE, 'hazel', ellipse(CX, 32, 19, 18), YUNA_PARTINGS),
   HAIR_TIES,
 ];
-const UNIFORM_SLEEVE: Sleeve = { material: 'cream', base: 4, cuff: 'navy' };
+const UNIFORM_SLEEVE: Sleeve = { material: 'cream', base: 4, cuff: 'cream' };
 const YUNA: Folk = {
   arms: {
     // 못마땅하면 허리에 손을 얹고, 신나면 두 주먹을 불끈 쥔다
-    calm: arms(SLIM_BUST, UNIFORM_SLEEVE, SLIM_HANDS.hip),
-    stirred: arms(SLIM_BUST, UNIFORM_SLEEVE, [19, 52]),
+    calm: [...arms(SLIM_BUST, UNIFORM_SLEEVE, SLIM_HANDS.hip), VEST_FRONT],
+    stirred: [...arms(SLIM_BUST, UNIFORM_SLEEVE, [19, 52]), VEST_FRONT],
   },
   behind: [PIGTAILS, NECK, UNIFORM, face(30), blush(9, 41)],
   moods: {

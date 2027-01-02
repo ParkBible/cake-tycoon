@@ -38,7 +38,7 @@ import {
   COLLAR,
   GOLD_CHAIN,
   HOOD,
-  SAILOR,
+  SCHOOL_VEST,
   SHAWL,
   SHIRT_AND_TIE,
   TRACKSUIT,
@@ -80,6 +80,12 @@ const skirt =
     const pleats = union(box(CX - 3, 34, 1, 8), box(CX + 2, 34, 1, 8));
     p.cel(cloth, material, { line: 1, shade: union(shadeOf(cloth, 2), pleats) });
   };
+/** 교복 치마의 체크무늬 */
+const CHECKS: Layer = (p) => {
+  const check = box(CX - 8, 36, 16, 1);
+  p.recolor(check, tone('silver', 3), tone('navy', 4));
+  p.recolor(check, tone('silver', 2), tone('navy', 3));
+};
 /** 어깨끈이 달린 장사꾼 앞치마 */
 const APRON: Layer = (p) => {
   for (const x of [-1, 5]) p.fill(box(CX + x, 25, 1, 5), tone('sage', 1));
@@ -127,12 +133,12 @@ export const OUTFITS: Readonly<Record<WalkerId, Outfit>> = {
   },
   yuna: {
     head: 'student',
-    leg: 'cream',
+    leg: 'night',
     shoe: 'choco',
     sleeve: 'cream',
     sleeveBase: 4,
     sleeveLength: 0.64,
-    clothes: [shirt('cream', 4), skirt('navy', 37.6), turned(SAILOR)],
+    clothes: [shirt('navy', 2), skirt('silver', 38.4), CHECKS, turned(SCHOOL_VEST)],
   },
   sanggu: {
     head: 'sanggu',
